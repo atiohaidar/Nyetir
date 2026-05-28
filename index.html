@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyetir - 3D Realistic Car Parking Simulator</title>
+    <!-- Google Fonts: Outfit untuk UI Premium, Share Tech Mono untuk Speedometer Digital -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Overlay Mulai (Mengatasi Autoplay Blokir Browser) -->
+    <div id="start-overlay" class="overlay-fullscreen">
+        <div class="glass-card start-card animate-fade-in">
+            <h1 class="logo">NYETIR</h1>
+            <p class="subtitle">3D Realistic Car Parking Simulator</p>
+            <div class="car-graphic">
+                <svg viewBox="0 0 100 60" width="120">
+                    <rect x="15" y="10" width="70" height="40" rx="8" fill="none" stroke="var(--accent)" stroke-width="2" />
+                    <circle cx="30" cy="8" r="6" fill="var(--accent-glow)" />
+                    <circle cx="30" cy="52" r="6" fill="var(--accent-glow)" />
+                    <circle cx="70" cy="8" r="6" fill="var(--accent-glow)" />
+                    <circle cx="70" cy="52" r="6" fill="var(--accent-glow)" />
+                    <path d="M 40 20 H 65 V 40 H 40 Z" fill="rgba(255,255,255,0.1)" stroke="var(--accent)" />
+                </svg>
+            </div>
+            <p class="instructions-brief">
+                Simulasi menyetir dengan kemudi geometri Ackermann asli, transmisi manual P-R-N-D, sensor jarak bunyi dinamis, dan grafis 3D Three.js.
+            </p>
+            <button id="btn-start" class="btn-primary animate-pulse">
+                MULAI MENGEMUDI
+            </button>
+        </div>
+    </div>
+
+        <!-- Tombol Melayang Toggle HUD (Cinema Mode) -->
+        <button id="btn-toggle-hud-float" class="hud-toggle-floating glass-panel" title="Sembunyikan/Tampilkan HUD (H)">
+            <i data-lucide="eye-off" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> Toggle HUD (H)
+        </button>
+
+        <!-- 3D Canvas (Three.js) -->
+        <canvas id="three-canvas"></canvas>
+
+        <!-- HUD Notifikasi Mouse Steering -->
+        <div id="mouse-steer-hud" class="glass-panel mouse-steer-panel hidden">
+            <span class="pulse-red-dot"></span>
+            <div class="hud-steer-text">KENDALI SETIR MOUSE AKTIF</div>
+            <div class="hud-steer-sub">Geser mouse kiri/kanan untuk menyetir. Tekan ESC atau Klik Setir untuk melepas.</div>
+        </div>
+
+        <!-- HUD Peringatan Jackknife -->
+        <div id="jackknife-warning-hud" class="glass-panel jackknife-warning-panel hidden animate-pulse">
+            <span class="pulse-red-dot" style="background:#ff0055; box-shadow:0 0 10px #ff0055;"></span>
+            <div class="hud-jackknife-text" style="color:#ff0055; font-weight:800; letter-spacing:1px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                <i data-lucide="alert-triangle" style="width: 16px; height: 16px; display: inline-block;"></i> JACKKNIFE WARNING!
+            </div>
+            <div class="hud-jackknife-sub" style="font-size:0.7rem; color:var(--panel-muted);">Sudut gandengan terlalu tajam. Luruskan setir atau maju!</div>
+        </div>
+
+
+        <!-- Spion Samping Kiri & Kanan (Bingkai HTML untuk Proyeksi WebGL) -->
+        <div id="side-mirrors-container">
+            <div id="mirror-left" class="mirror-frame glass-panel">
+                <div class="mirror-label">SPION KIRI</div>
+            </div>
+            <div id="mirror-right" class="mirror-frame glass-panel">
+                <div class="mirror-label">SPION KANAN</div>
+            </div>
+        </div>
+
+        <!-- UI Dashboard Overlay -->
+        <div id="ui-dashboard" class="dashboard-container">
+            <!-- HEADER: Logo, Damage Bar, Level -->
+            <header class="dashboard-header glass-panel">
+                <div class="header-left">
+                    <h2 class="game-logo">NYETIR</h2>
+                    <span id="level-title" class="badge">Level 1: Parkir Paralel</span>
+                </div>
+                <div class="header-right">
+                    <div class="damage-container">
+                        <span class="damage-label">LEcet / kerusakan</span>
+                        <div class="damage-bar-bg">
+                            <div id="damage-bar-fill" style="width: 0%;"></div>
+                        </div>
+                        <span id="damage-text" class="damage-value">0%</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- LEFT SIDEBAR: Kontrol Kamera, Level Select & Reset -->
+            <aside class="sidebar-panel glass-panel">
+                <h3>PILIH KENDARAAN</h3>
+                <div class="vehicle-selector" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px;">
+                    <button id="veh-sedan" class="btn-vehicle active" data-vehicle="sedan">
+                        <i data-lucide="car" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> SEDAN SPORT
+                    </button>
+                    <button id="veh-trailer" class="btn-vehicle" data-vehicle="trailer">
+                        <i data-lucide="truck" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> TRUK TRAILER
+                    </button>
+                </div>
+
+                <h3>Kamera (C)</h3>
+                <div class="camera-selector">
+                    <button id="cam-chase" class="btn-camera active">
+                        <i data-lucide="video" style="width: 13px; height: 13px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> CHASE CAM
+                    </button>
+                    <button id="cam-top" class="btn-camera">
+                        <i data-lucide="map" style="width: 13px; height: 13px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> TOP-DOWN
+                    </button>
+                    <button id="cam-cockpit" class="btn-camera">
+                        <i data-lucide="gauge" style="width: 13px; height: 13px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> CABIN CAM
+                    </button>
+                </div>
+
+                <h3 class="mt-2">Jarak Kamera (Scroll)</h3>
+                <div style="display:flex; gap:8px;">
+                    <button id="btn-zoom-in" class="btn-camera" style="text-align:center; flex:1; font-weight:bold; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                        <i data-lucide="zoom-in" style="width: 13px; height: 13px;"></i> IN
+                    </button>
+                    <button id="btn-zoom-out" class="btn-camera" style="text-align:center; flex:1; font-weight:bold; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                        <i data-lucide="zoom-out" style="width: 13px; height: 13px;"></i> OUT
+                    </button>
+                </div>
+
+                <h3 class="mt-4">Bantuan Mengemudi</h3>
+                <button id="btn-toggle-trajectory" class="btn-camera active" style="width:100%; font-weight:600; color:var(--accent); display: flex; align-items: center; justify-content: left; gap: 6px;">
+                    <i data-lucide="route" style="width: 14px; height: 14px;"></i> TRAJEKTORI: AKTIF
+                </button>
+
+                <h3 class="mt-4">Pilih Level</h3>
+                <div class="level-list">
+                    <button class="btn-level active" data-level="1">
+                        <i data-lucide="flag" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> 1. Parkir Paralel
+                    </button>
+                    <button class="btn-level" data-level="2">
+                        <i data-lucide="flag" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> 2. Parkir Mundur Seri
+                    </button>
+                    <button class="btn-level" data-level="3">
+                        <i data-lucide="flag" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> 3. Gang Sempit Berliku
+                    </button>
+                </div>
+
+                <div class="mt-auto">
+                    <button id="btn-reset" class="btn-danger" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i> RESET MOBIL (R)
+                    </button>
+                </div>
+            </aside>
+
+            <!-- RIGHT SIDEBAR: Sensor Parkir & Tuas Transmisi (Gigi) -->
+            <aside class="sidebar-panel right glass-panel">
+                <h3>Radar Sensor Parkir</h3>
+                <div class="parking-sensor-radar">
+                    <!-- SVG Visualisasi Radar Parkir -->
+                    <svg viewBox="0 0 100 160" width="100%" height="160" id="radar-svg">
+                        <!-- Garis Sensor Depan -->
+                        <path id="sensor-f-l" d="M 25 35 A 25 25 0 0 1 35 15" fill="none" stroke="var(--panel-border)" stroke-width="3" stroke-linecap="round" />
+                        <path id="sensor-f-c" d="M 40 10 Q 50 2 60 10" fill="none" stroke="var(--panel-border)" stroke-width="4" stroke-linecap="round" />
+                        <path id="sensor-f-r" d="M 65 15 A 25 25 0 0 1 75 35" fill="none" stroke="var(--panel-border)" stroke-width="3" stroke-linecap="round" />
+
+                        <!-- Mobil (Top-Down Silhouette) -->
+                        <rect x="30" y="35" width="40" height="90" rx="8" fill="rgba(255,255,255,0.05)" stroke="var(--accent)" stroke-width="2" />
+                        <!-- Roda-roda -->
+                        <rect x="25" y="45" width="4" height="16" rx="2" fill="var(--accent-glow)" id="front-wheel-l-svg" />
+                        <rect x="71" y="45" width="4" height="16" rx="2" fill="var(--accent-glow)" id="front-wheel-r-svg" />
+                        <rect x="25" y="100" width="4" height="16" rx="2" fill="rgba(255,255,255,0.4)" />
+                        <rect x="71" y="100" width="4" height="16" rx="2" fill="rgba(255,255,255,0.4)" />
+
+                        <!-- Garis Sensor Belakang -->
+                        <path id="sensor-b-l" d="M 25 125 A 25 25 0 0 0 35 145" fill="none" stroke="var(--panel-border)" stroke-width="3" stroke-linecap="round" />
+                        <path id="sensor-b-c" d="M 40 150 Q 50 158 60 150" fill="none" stroke="var(--panel-border)" stroke-width="4" stroke-linecap="round" />
+                        <path id="sensor-b-r" d="M 65 145 A 25 25 0 0 0 75 125" fill="none" stroke="var(--panel-border)" stroke-width="3" stroke-linecap="round" />
+                    </svg>
+                </div>
+
+                <h3 class="mt-2">Tuas Transmisi</h3>
+                <div class="gear-shifter">
+                    <button class="btn-gear" data-gear="P">P</button>
+                    <button class="btn-gear" data-gear="R">R</button>
+                    <button class="btn-gear" data-gear="N">N</button>
+                    <button class="btn-gear active" data-gear="D">D</button>
+                </div>
+            </aside>
+
+            <!-- FOOTER COCKPIT: Speedometer Digital, Roda Setir Visual, Panduan -->
+            <footer class="dashboard-footer">
+                <!-- Speedometer Panel -->
+                <div class="dashboard-foot-panel glass-panel speedo-panel">
+                    <div class="digital-speed">
+                        <span id="speed-number">0</span>
+                        <span class="unit">KM/H</span>
+                    </div>
+                    <div class="foot-gear-indicator" id="gear-indicator-large">
+                        D
+                    </div>
+                </div>
+
+                <!-- Steering Wheel Panel -->
+                <div class="dashboard-foot-panel glass-panel wheel-panel">
+                    <div class="wheel-container">
+                        <!-- Roda setir yang berputar sesuai input Left/Right -->
+                        <svg viewBox="0 0 100 100" width="110" height="110" id="steering-wheel-svg">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="var(--panel-text)" stroke-width="6" />
+                            <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="2" />
+                            <!-- Jari-jari setir -->
+                            <line x1="5" y1="50" x2="40" y2="50" stroke="var(--panel-text)" stroke-width="6" />
+                            <line x1="60" y1="50" x2="95" y2="50" stroke="var(--panel-text)" stroke-width="6" />
+                            <line x1="50" y1="50" x2="50" y2="92" stroke="var(--panel-text)" stroke-width="6" />
+                            <!-- Pusat setir -->
+                            <circle cx="50" cy="50" r="12" fill="var(--panel-bg)" stroke="var(--panel-text)" stroke-width="3" />
+                            <circle cx="50" cy="50" r="4" fill="var(--accent)" />
+                            <!-- Marka Lurus Setir -->
+                            <line x1="50" y1="5" x2="50" y2="12" stroke="var(--accent)" stroke-width="4" />
+                        </svg>
+                    </div>
+                    <div class="handbrake-indicator" id="handbrake-light">
+                        PARK / HANDBRAKE
+                    </div>
+                </div>
+
+                <!-- Panduan Tombol Keyboard -->
+                <div class="dashboard-foot-panel glass-panel help-panel">
+                    <div class="controls-guide">
+                        <div><strong>Gas:</strong> W / ↑</div>
+                        <div><strong>Rem:</strong> S / ↓</div>
+                        <div><strong>Setir:</strong> A, D / ←, →</div>
+                        <div><strong>Rem Tangan:</strong> SPASI</div>
+                        <div><strong>Ubah Gigi:</strong> Tombol P, R, N, D</div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+        <!-- Pop-up Kemenangan / Crash Screen -->
+        <div id="game-modal" class="modal-overlay hidden">
+            <div class="glass-card modal-card">
+                <h2 id="modal-title">Kerusakan Parah!</h2>
+                <p id="modal-message">Mobil Anda menabrak terlalu keras. Silakan coba lagi.</p>
+                <div class="modal-buttons">
+                    <button id="modal-btn-action" class="btn-primary">COBA LAGI (R)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Library 3D Three.js dan Kelengkapannya via CDN unpkg (ES Modules) -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <!-- File Game JS Utama (Masuk sebagai ES Module) -->
+    <script type="module" src="js/game.js"></script>
+</body>
+</html>
