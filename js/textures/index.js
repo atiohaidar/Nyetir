@@ -1099,3 +1099,335 @@ export function getCockpitNavTexture() {
     cache.set(key, tex);
     return tex;
 }
+
+
+/**
+ * Livery Samping Mobil Patroli Satlantas Polri Terbaru (Keputusan Kakorlantas):
+ * Putih terang (Arctic White) + Strip Biru Polantas + Grafis Panah Putih Menyala (tanpa merah!)
+ */
+export function getPoliceSideLiveryTexture(unitCode = '1204') {
+    const key = `police_side_v2_${unitCode}`;
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 512, h = 128;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+
+    // Strip biru tua resmi Polantas + list tipis perak/putih
+    ctx.fillStyle = '#0f3d91';
+    ctx.fillRect(0, 56, w, 46);
+    ctx.fillStyle = '#1e40af';
+    ctx.fillRect(0, 50, w, 4);
+
+    // Grafis tanda panah putih menyala di sisi kanan & kiri (makna petunjuk/perintah Permenhub!)
+    ctx.fillStyle = '#ffffff';
+    [32, 66, 412, 446].forEach((ax) => {
+        ctx.beginPath();
+        ctx.moveTo(ax, 64);
+        ctx.lineTo(ax + 18, 64);
+        ctx.lineTo(ax + 30, 79);
+        ctx.lineTo(ax + 18, 94);
+        ctx.lineTo(ax, 94);
+        ctx.lineTo(ax + 12, 79);
+        ctx.closePath();
+        ctx.fill();
+    });
+
+    // Tulisan POLISI tegas di atas strip biru
+    ctx.fillStyle = '#0f3d91';
+    ctx.font = '800 36px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('POLISI', w * 0.44, 27);
+
+    // Subtext POLANTAS / SATLANTAS di dalam strip biru
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 17px Inter, Arial, sans-serif';
+    ctx.fillText(`POLANTAS • UNIT ${unitCode}`, w * 0.50, 79);
+
+    // Emblem perisai Polri emas-biru
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath();
+    ctx.arc(w * 0.78, 27, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f3d91';
+    ctx.beginPath();
+    ctx.arc(w * 0.78, 27, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Stiker Kap Mesin Mobil Polisi (Biru Polantas + Panah Putih + POLISI)
+ */
+export function getPoliceHoodTexture() {
+    const key = 'police_hood_v2';
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 512, h = 256;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = '#0f3d91';
+    ctx.fillRect(36, 154, w - 72, 32);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(52, 167, w - 104, 6);
+
+    ctx.fillStyle = '#0f3d91';
+    ctx.font = '800 84px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('POLISI', w / 2, 92);
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Plat Nomor Dinas Resmi Polri (TNKB Polri):
+ * Dasar HITAM + Bingkai KUNING + Lambang Polri Emas di sisi kiri + Nomor Putih (contoh: 1204-VII)
+ */
+export function getPolicePlateTexture(code = '1204-VII') {
+    const key = `police_plate_${code}`;
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 256, h = 80;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#0b0d12';
+    ctx.fillRect(0, 0, w, h);
+
+    // Bingkai garis kuning khas TNKB Polri
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+
+    // Lambang perisai Polri di sisi kiri plat
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath();
+    ctx.moveTo(34, 18);
+    ctx.lineTo(50, 24);
+    ctx.lineTo(46, 52);
+    ctx.lineTo(34, 62);
+    ctx.lineTo(22, 52);
+    ctx.lineTo(18, 24);
+    ctx.closePath();
+    ctx.fill();
+
+    // Nomor dinas putih tegas
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 32px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(code, w * 0.58, h * 0.52);
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Fasad Gedung Utama SATPAS / Monitoring Center E-Drives Polri
+ */
+export function getSatpasBuildingFacadeTexture(isNight = false) {
+    const key = `satpas_facade_${isNight ? 'n' : 'd'}`;
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 1024, h = 512;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#e8eaee';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#0c2a5b';
+    ctx.fillRect(0, 0, w, 92);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(0, 88, w, 8);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SATPAS POLRI • PELAYANAN & UJIAN SIM A', w / 2, 46);
+
+    const winGrad = ctx.createLinearGradient(0, 120, 0, 265);
+    if (isNight) {
+        winGrad.addColorStop(0, '#93c5fd');
+        winGrad.addColorStop(1, '#1e3a8a');
+    } else {
+        winGrad.addColorStop(0, '#1e3a5f');
+        winGrad.addColorStop(1, '#0f172a');
+    }
+    ctx.fillStyle = winGrad;
+    ctx.fillRect(48, 122, w - 96, 138);
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(48, 122, w - 96, 138);
+    for (let x = 200; x < w - 100; x += 156) {
+        ctx.beginPath(); ctx.moveTo(x, 122); ctx.lineTo(x, 260); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(280, 272, 464, 34);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 18px monospace';
+    ctx.fillText('E-DRIVES MONITORING CENTER • LIVE SENSOR', w / 2, 289);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 318, w, 194);
+
+    [72, 340, 684].forEach((bx, idx) => {
+        const bw = idx === 1 ? 304 : 228;
+        ctx.fillStyle = isNight ? '#fef08a' : '#182638';
+        ctx.fillRect(bx, 336, bw, 168);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(bx, 336, bw, 168);
+    });
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 42, 336); ctx.lineTo(w / 2 - 42, 504);
+    ctx.moveTo(w / 2 + 42, 336); ctx.lineTo(w / 2 + 42, 504);
+    ctx.stroke();
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Spanduk Gapura Masuk Arena SATPAS SIM A
+ */
+export function getSatpasGapuraBannerTexture() {
+    const key = 'satpas_gapura_banner';
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 1024, h = 192;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#0b244e';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = '700 28px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('KORLANTAS POLRI • SATPAS UJIAN PRAKTIK', w / 2, 62);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 56px Inter, Arial, sans-serif';
+    ctx.fillText('ARENA SIM A  (E-DRIVES)', w / 2, 134);
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Papan LED Digital E-Drives di pinggir lintasan SATPAS
+ */
+export function getEDrivesBoardTexture() {
+    const key = 'satpas_edrives_led';
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 512, h = 256;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#090d14';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+
+    ctx.fillStyle = '#0f2744';
+    ctx.fillRect(20, 20, w - 40, 46);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('SATPAS E-DRIVES TELEMETRY', w / 2, 50);
+
+    ctx.fillStyle = '#10b981';
+    ctx.font = '800 42px monospace';
+    ctx.fillText('SENSOR AKTIF', w / 2, 128);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 20px monospace';
+    ctx.fillText('1. JALUR SEMPIT  •  2. ZIG-ZAG', w / 2, 184);
+    ctx.fillText('3. PARKIR SERI   •  4. TANJAKAN', w / 2, 218);
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Marka Tulisan Cat Aspal (START, STOP, ZIG-ZAG, JALUR SEMPIT, PARKIR SERI, TANJAKAN)
+ */
+export function getAsphaltStencilTexture(label, color = '#f8fafc') {
+    const key = `stencil_${label}_${color}`;
+    if (cache.has(key)) return cache.get(key);
+
+    const w = 512, h = 160;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = color;
+    ctx.font = '800 72px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.88;
+    ctx.fillText(label, w / 2, h / 2);
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}
+
+/**
+ * Marka Yellow Box Junction Resmi Satpas / Persimpangan Indonesia
+ */
+export function getYellowBoxTexture() {
+    const key = 'yellow_box_junction';
+    if (cache.has(key)) return cache.get(key);
+
+    const size = 512;
+    const canvas = makeCanvas(size, size);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.88)';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(12, 12, size - 24, size - 24);
+
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    for (let i = -size; i < size * 2; i += 84) {
+        ctx.moveTo(i, 16);
+        ctx.lineTo(i + size - 32, size - 16);
+        ctx.moveTo(i + size - 32, 16);
+        ctx.lineTo(i, size - 16);
+    }
+    ctx.stroke();
+
+    const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+    cache.set(key, tex);
+    return tex;
+}

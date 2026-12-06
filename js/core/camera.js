@@ -110,7 +110,8 @@ export class CameraManager {
 
             const baseYaw = physics.theta + Math.PI + this.orbitYaw + (this.lookBack ? Math.PI : 0);
             const horiz = Math.cos(pitch) * dist;
-            const height = Math.max(1.3, Math.sin(pitch) * dist + (physics.hasTrailer ? 1.1 : 0.5));
+            const elevY = physics.groundY || 0;
+            const height = Math.max(1.3, Math.sin(pitch) * dist + (physics.hasTrailer ? 1.1 : 0.5)) + elevY;
 
             const targetX = focusX + Math.cos(baseYaw) * horiz;
             const targetZ = focusZ - Math.sin(baseYaw) * horiz;
@@ -120,7 +121,7 @@ export class CameraManager {
             camera.position.y += (height - camera.position.y) * lerp + shakeY;
             camera.position.z += (targetZ - camera.position.z) * lerp;
 
-            camera.lookAt(focusX + cos * (physics.hasTrailer ? 2.6 : 1.4), lookY, focusZ - sin * (physics.hasTrailer ? 2.6 : 1.4));
+            camera.lookAt(focusX + cos * (physics.hasTrailer ? 2.6 : 1.4), lookY + elevY, focusZ - sin * (physics.hasTrailer ? 2.6 : 1.4));
 
         } else if (this.mode === 'cabin') {
             const eyeLocal = vehicleRefs.cabinEyeLocal || new THREE.Vector3(0.35, 1.11, 1.35);

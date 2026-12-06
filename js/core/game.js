@@ -4,21 +4,26 @@
  */
 
 import * as THREE from 'three';
-import { CarPhysics, OBB, Vector2D } from './physics.js?v=3';
-import { CarSound } from './sound.js?v=3';
-import { LEVELS } from './levels.js?v=3';
-import { GameRenderer } from './renderer.js?v=3';
-import { CameraManager } from './camera.js?v=3';
-import { InputManager } from './input.js?v=3';
-import { UIManager } from './ui.js?v=3';
-import { getAsphaltTextures, getRukoStorefrontTexture, getTrajectoryRibbonTexture } from './textures.js?v=3';
+import { CarPhysics, OBB, Vector2D } from './physics.js';
+import { CarSound } from './sound.js';
+import { LEVELS } from '../data/levels.js';
+import { GameRenderer } from './renderer.js';
+import { CameraManager } from './camera.js';
+import { InputManager } from './input.js';
+import { UIManager } from '../ui/ui.js';
+import {
+    getAsphaltTextures,
+    getRukoStorefrontTexture,
+    getSatpasBuildingFacadeTexture,
+    getTrajectoryRibbonTexture
+} from '../textures/index.js';
 import {
     createPlayerCarVehicle,
     createTractorVehicle,
     createTrailerVehicle,
     createRealisticParkedCar,
     PAINT_SWATCHES
-} from './vehicles.js?v=3';
+} from '../vehicles/index.js';
 import {
     buildScenarioEnvironment,
     createTargetSpot,
@@ -27,7 +32,7 @@ import {
     createWheelStopperMesh,
     createConcreteWallOrPillarMesh,
     createPlanterObstacleMesh
-} from './environment.js?v=3';
+} from '../world/maps/index.js';
 
 let renderer, cameraManager, inputManager, uiManager, sound;
 let physics = null;
@@ -47,6 +52,8 @@ let dynamicLights = [];
 let streetLampBulbs = [];
 let streetLampHalos = [];
 let rukoMaterials = [];
+let satpasFacades = [];
+let policeRotators = [];
 let roadMaterial = null;
 let targetSpot = null;
 
@@ -197,6 +204,10 @@ function applyTimeOfDayToWorld(preset) {
         rm.mat.emissiveIntensity = 0.0;
         rm.mat.needsUpdate = true;
     });
+    satpasFacades.forEach((mat) => {
+        mat.map = getSatpasBuildingFacadeTexture(isNight);
+        mat.needsUpdate = true;
+    });
 }
 
 function initGameLevel(levelIndex) {
@@ -211,6 +222,8 @@ function initGameLevel(levelIndex) {
     streetLampBulbs = [];
     streetLampHalos = [];
     rukoMaterials = [];
+    satpasFacades = [];
+    policeRotators = [];
 
     if (targetSpot && targetSpot.mesh) scene.remove(targetSpot.mesh);
     if (vehicleRefs && vehicleRefs.carGroup) scene.remove(vehicleRefs.carGroup);
@@ -231,6 +244,7 @@ function initGameLevel(levelIndex) {
     physics = new CarPhysics(config.playerStart.x, config.playerStart.y, config.playerStart.theta);
     physics.configureVehicleType(selectedVehicleType);
     physics.reset(config.playerStart.x, config.playerStart.y, config.playerStart.theta);
+    physics.setRamp(config.ramp || null);
     inputManager.physicsRef = physics;
 
     physics.onConeKnocked = () => {
@@ -271,6 +285,8 @@ function initGameLevel(levelIndex) {
     streetLampBulbs = env.streetLampBulbs;
     streetLampHalos = env.streetLampHalos;
     rukoMaterials = env.rukoMaterials;
+    satpasFacades = env.satpasFacades || [];
+    policeRotators = env.policeRotators || [];
     roadMaterial = env.roadMaterial;
 
     createTrajectoryLineMesh(scene);
@@ -282,7 +298,7 @@ function initGameLevel(levelIndex) {
         if (obs.type === 'car') {
             mesh = createRealisticParkedCar(obs.color, obs.variant || 'sedan', obs.plate || 'B 1234 XYZ');
         } else if (obs.type === 'cone') {
-            mesh = createTrafficConeMesh();
+            mesh = createTrafficConeMesh(Boolean(obs.sensor));
         } else if (obs.type === 'curb') {
             mesh = createCurbObstacleMesh(obs.width, obs.length);
         } else if (obs.type === 'stopper') {
@@ -369,6 +385,17 @@ function gameLoop(timestamp) {
 
     if (gameStarted && physics) sound.update(dt, physics, minSensorDist);
 
+    // Animasi Rotator Biru-Biru Mobil Patroli Polisi Satlantas (UU No. 22/2009!)
+    if (policeRotators.length > 0) {
+        const phase = Math.floor(timestamp / 180) % 2 === 0;
+        for (let i = 0; i < policeRotators.length; i++) {
+            const rot = policeRotators[i];
+            const flip = (i % 2 === 0) ? phase : !phase;
+            rot.leftMat.emissiveIntensity = flip ? 4.2 : 0.45;
+            rot.rightMat.emissiveIntensity = flip ? 0.45 : 4.2;
+        }
+    }
+
     syncVehicleTransforms(dt);
     updateVehicleLights();
     updateTrajectoryVisual();
@@ -402,11 +429,11 @@ function syncVehicleTransforms(dt) {
     if (!vehicleRefs || !physics) return;
     const { carGroup, chassisGroup, frontWheelL, frontWheelR, spinningWheels, steeringWheel } = vehicleRefs;
 
-    carGroup.position.set(physics.x, 0, -physics.y);
+    carGroup.position.set(physics.x, physics.groundY || 0, -physics.y);
     carGroup.rotation.y = physics.theta + Math.PI / 2;
 
     if (chassisGroup) {
-        chassisGroup.rotation.x = physics.pitch;
+        chassisGroup.rotation.x = physics.pitch - (physics.rampPitch || 0);
         chassisGroup.rotation.z = physics.roll;
         chassisGroup.position.y = Math.max(-0.025, Math.min(0.045, physics.bumpY));
     }
@@ -610,8 +637,9 @@ function updateTrajectoryVisual() {
         }
         const perpX = -Math.sin(ang) * halfW;
         const perpY = Math.cos(ang) * halfW;
-        posAttr.setXYZ(i * 2,     cx + perpX, 0.032, -(cy + perpY));
-        posAttr.setXYZ(i * 2 + 1, cx - perpX, 0.032, -(cy - perpY));
+        const ySurf = physics.activeRamp ? physics._sampleRamp(cx, cy).y + 0.055 : 0.032;
+        posAttr.setXYZ(i * 2,     cx + perpX, ySurf, -(cy + perpY));
+        posAttr.setXYZ(i * 2 + 1, cx - perpX, ySurf, -(cy - perpY));
 
         if (physics.hasTrailer) {
             const omega = vel * Math.tan(physics.steerAngle) / physics.wheelbase;

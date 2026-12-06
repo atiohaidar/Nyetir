@@ -15,12 +15,28 @@
 ### 2. Dunia Lapangan Nyata Indonesia & Engine 60 FPS
 - **Single-Pass Shadow Map + Direct Hardware MSAA**: Bayangan dirender sekali per frame (tidak diulang di spion & kamera mundur), spion kiri/kanan GPU-flipped *interleaved* bergantian, dan `UnrealBloomPass` selektif hanya aktif saat malam — menjaga framerate mulus di **60 FPS**.
 - **3 Mode Waktu Real-Time**: **Siang Cerah**, **Sore (Golden Hour)**, dan **Malam Pasca Hujan** (aspal basah reflektif + lampu PJU lengkung + sorot lampu utama).
-- **5 Skenario Lapangan Khas Indonesia**:
+- **7 Skenario Lapangan Khas Indonesia (termasuk Arena SATPAS SIM A Resmi)**:
   1. **Boulevard Ruko: Parkir Paralel** — deretan ruko/cafe 2-lantai modern, zebra cross, pos satpam, trotoar kanstin 15cm.
   2. **Parkiran Mall: Mundur Seri 90°** — area kanopi baja carport mall, paviliun pintu masuk, dan *wheel stopper*.
-  3. **Ujian SIM A: Slalom Zig-Zag Cone** — lapangan terbuka Satpas lengkap dengan tenda penguji biru dan 5 cone reflektor fisik.
+  3. **SATPAS SIM A: Slalom Zig-Zag (e-Drives)** — lapangan resmi Satpas Polri lengkap dengan Gedung Monitoring Center, Gapura, Mobil Patroli Polantas (rotator biru-biru sesuai UU 22/2009), & patok sensor LED hijau→merah.
   4. **Gang Sempit Perumahan (Tikungan 90°)** — perumahan minimalis 2-lantai beratap genteng limasan, pot warga, dan mobil parkir di pinggir gang.
   5. **Loading Dock Gudang Logistik** — gudang atap pelana 3-pintu dermaga bongkar muat dan kontainer yard.
+  6. **SATPAS: Jalur Sempit & Tanjakan 3D** — lorong patok sensor e-Drives menuju Jembatan Uji Tanjakan 3D (*Stop & Go*) dengan gravitasi kemiringan nyata.
+  7. **Arena SATPAS: Full Sirkuit SIM A** — lapangan latihan bebas mencakup seluruh 4 materi uji resmi sekaligus (Jalur Sempit, Zig-Zag, Parkir Paralel & Seri, serta Jembatan Tanjakan 3D).
+
+---
+
+## Struktur Modul (`js/`)
+
+```text
+js/
+├── core/        # game.js, physics.js, renderer.js, camera.js, input.js, sound.js
+├── vehicles/    # wheelKit.js, carBuilder.js, policeCar.js, truckBuilder.js, index.js
+├── world/       # props.js, satpasProps.js, maps/{index,ruko,mall,satpasArena,perumahan,gudang}.js
+├── textures/    # index.js (procedural PBR asphalt, buildings, SATPAS & Polri liveries)
+├── data/        # levels.js (7 Indonesian driving & SATPAS scenarios)
+└── ui/          # ui.js (Soft Monochrome Minimalism HUD & Garage Drawer)
+```
 
 ### 3. Realitas Mengemudi & Fokus Setir
 - **Kontrol Simpel Fokus Setir (`W` Maju, `S` Rem & Mundur Otomatis)**: Tidak perlu repot pindah gigi `P/R/N/D` — cukup tekan `W` untuk maju, `S` untuk mengerem lalu otomatis mundur (`R`), dan lepas pedal untuk berhenti halus.

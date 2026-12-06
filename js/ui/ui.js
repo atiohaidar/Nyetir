@@ -3,7 +3,7 @@
  * Pengelola Antarmuka OEM Minimalis + Live FPS + Scorecard Penilaian Lapangan.
  */
 
-import { PAINT_SWATCHES } from './vehicles.js?v=3';
+import { PAINT_SWATCHES } from '../vehicles/index.js';
 
 export class UIManager {
     constructor() {

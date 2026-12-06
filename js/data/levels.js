@@ -31,16 +31,16 @@ const standardMallBay = {
 };
 
 const standardSlalom = {
-    playerStart: { x: -2, y: 1.8, theta: 0 },
+    playerStart: { x: -3.5, y: 1.8, theta: 0 },
     target: { x: 34, y: 0.0, width: 2.4, length: 5.3, theta: 0 },
     obstacles: [
-        { type: 'cone', x: 5,  y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-        { type: 'cone', x: 11, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-        { type: 'cone', x: 17, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-        { type: 'cone', x: 23, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-        { type: 'cone', x: 29, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-        { type: 'curb', x: 17, y: 3.9,  width: 0.28, length: 42, theta: 0 },
-        { type: 'curb', x: 17, y: -3.9, width: 0.28, length: 42, theta: 0 }
+        { type: 'cone', sensor: true, x: 6,  y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 12, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 18, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 24, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 30, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'curb', x: 17, y: 4.1,  width: 0.28, length: 48, theta: 0 },
+        { type: 'curb', x: 17, y: -4.1, width: 0.28, length: 48, theta: 0 }
     ]
 };
 
@@ -68,6 +68,68 @@ const standardLoadingDock = {
         { type: 'cone', x: 14.3, y: 4.9, width: 0.36, length: 0.36, theta: 0 },
         { type: 'cone', x: 17.7, y: 4.9, width: 0.36, length: 0.36, theta: 0 },
         { type: 'pillar', x: 8.5, y: 5.5, width: 0.75, length: 0.75, theta: 0 }
+    ]
+};
+
+const satpasRamp = {
+    xStart: 18,
+    climbLen: 6.5,
+    flatLen: 5.0,
+    descendLen: 6.5,
+    yCenter: 0,
+    width: 4.4,
+    height: 1.45
+};
+
+const satpasNarrowAndHill = {
+    playerStart: { x: -11.5, y: 0.0, theta: 0 },
+    target: { x: 45.5, y: 0.0, width: 2.5, length: 5.4, theta: 0 },
+    ramp: satpasRamp,
+    obstacles: [
+        // Lorong Jalur Sempit (±16m) diapit patok sensor e-Drives kiri & kanan (toleransi ~70cm!)
+        { type: 'cone', sensor: true, x: -2, y:  1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  2, y:  1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  6, y:  1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 10, y:  1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 14, y:  1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: -2, y: -1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  2, y: -1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  6, y: -1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 10, y: -1.75, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 14, y: -1.75, width: 0.36, length: 0.36, theta: 0 },
+        // Patok pengarah finis setelah turun jembatan tanjakan
+        { type: 'cone', sensor: true, x: 41.5, y:  2.2, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 41.5, y: -2.2, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'stopper', x: 48.2, y: 0.0, width: 0.24, length: 2.2, theta: Math.PI / 2 }
+    ]
+};
+
+const satpasFullFreeArena = {
+    playerStart: { x: -11.5, y: 0.0, theta: 0 },
+    target: { x: 47.5, y: 12.6, width: 2.5, length: 5.3, theta: -Math.PI / 2 },
+    ramp: satpasRamp,
+    obstacles: [
+        // Zona A: Jalur Sempit e-Drives menuju Jembatan Uji Tanjakan 3D
+        { type: 'cone', sensor: true, x: -1, y:  1.85, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  5, y:  1.85, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 11, y:  1.85, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: -1, y: -1.85, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  5, y: -1.85, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 11, y: -1.85, width: 0.36, length: 0.36, theta: 0 },
+        // Zona B: Lintasan Zig-Zag 4 Patok Sensor e-Drives (y = 13.4)
+        { type: 'cone', sensor: true, x:  0, y: 13.4, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x:  6, y: 13.4, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 12, y: 13.4, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 18, y: 13.4, width: 0.36, length: 0.36, theta: 0 },
+        // Zona C: Kotak Parkir Paralel dengan patok sudut e-Drives (x = 32, y = 12.0)
+        { type: 'cone', sensor: true, x: 28.8, y: 10.6, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 35.2, y: 10.6, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 28.8, y: 13.4, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 35.2, y: 13.4, width: 0.36, length: 0.36, theta: 0 },
+        // Zona D: Parkir Seri (Garasi) dengan patok pembatas kiri-kanan + wheel stopper
+        { type: 'cone', sensor: true, x: 44.8, y: 15.2, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', sensor: true, x: 50.2, y: 15.2, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'stopper', x: 47.5, y: 10.2, width: 0.24, length: 2.0, theta: 0 }
     ]
 };
 
@@ -107,17 +169,17 @@ export const LEVELS = {
         }
     },
     3: {
-        title: 'Ujian SIM A: Slalom Zig-Zag',
-        subtitle: 'Lapangan Satpas • Lewati 5 cone reflektor tanpa roboh',
+        title: 'SATPAS SIM A: Slalom Zig-Zag',
+        subtitle: 'Lapangan SATPAS e-Drives • Lewati 5 patok sensor tanpa merah',
         hatchback: standardSlalom,
         mpv: standardSlalom,
         trailer: {
             playerStart: { x: -4, y: 2.6, theta: 0 },
             target: { x: 46, y: 0.0, width: 2.8, length: 9.0, theta: 0 },
             obstacles: [
-                { type: 'cone', x: 10, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-                { type: 'cone', x: 22, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
-                { type: 'cone', x: 34, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', sensor: true, x: 10, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', sensor: true, x: 22, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', sensor: true, x: 34, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
                 { type: 'curb', x: 22, y: 5.2,  width: 0.30, length: 58, theta: 0 },
                 { type: 'curb', x: 22, y: -5.2, width: 0.30, length: 58, theta: 0 }
             ]
@@ -157,5 +219,29 @@ export const LEVELS = {
                 { type: 'stopper', x: 16.0, y: -1.4, width: 0.30, length: 2.5, theta: 0 }
             ]
         }
+    },
+    6: {
+        title: 'SATPAS: Jalur Sempit & Tanjakan',
+        subtitle: 'Ujian SIM A e-Drives • Lorong patok -> Stop di Tanjakan 3D -> Finis',
+        hatchback: satpasNarrowAndHill,
+        mpv: satpasNarrowAndHill,
+        trailer: {
+            playerStart: { x: -13.0, y: 0.0, theta: 0 },
+            target: { x: 46.0, y: 0.0, width: 2.9, length: 9.0, theta: 0 },
+            ramp: satpasRamp,
+            obstacles: [
+                { type: 'cone', sensor: true, x: 0,  y:  2.4, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', sensor: true, x: 10, y:  2.4, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', sensor: true, x: 0,  y: -2.4, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', sensor: true, x: 10, y: -2.4, width: 0.36, length: 0.36, theta: 0 }
+            ]
+        }
+    },
+    7: {
+        title: 'Arena SATPAS: Full Sirkuit SIM A',
+        subtitle: 'Latihan Bebas 4 Materi • Jalur Sempit, Zig-Zag, Parkir & Tanjakan 3D',
+        hatchback: satpasFullFreeArena,
+        mpv: satpasFullFreeArena,
+        trailer: satpasFullFreeArena
     }
 };

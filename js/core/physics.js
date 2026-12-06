@@ -155,12 +155,16 @@ export class CarPhysics {
         this.idleRpm = 820;
         this.maxRpm = 6200;
 
-        // Suspensi Dinamis (Spring-Damper untuk visual realistis)
+        // Suspensi Dinamis & Elevasi Tanjakan 3D (Hill-Start Ramp SATPAS!)
         this.pitch = 0;
         this.roll = 0;
         this.bumpY = 0;
         this.bumpVel = 0;
         this._prevVel = 0;
+        this.groundY = 0;
+        this.rampPitch = 0;
+        this.activeRamp = null;
+        this.onRampZone = false;
 
         // Transmisi & Lampu
         this.gear = 'D';
@@ -215,6 +219,34 @@ export class CarPhysics {
             right: false,
             dragActive: false
         };
+    }
+
+    setRamp(rampCfg) {
+        this.activeRamp = rampCfg || null;
+        this.groundY = 0;
+        this.rampPitch = 0;
+        this.onRampZone = false;
+    }
+
+    _sampleRamp(cx, cy) {
+        const r = this.activeRamp;
+        if (!r) return { y: 0, slopeX: 0, onRamp: false };
+        const x1 = r.xStart;
+        const x2 = x1 + r.climbLen;
+        const x3 = x2 + r.flatLen;
+        const x4 = x3 + r.descendLen;
+        if (cx < x1 || cx > x4 || Math.abs(cy - r.yCenter) > r.width * 0.52) {
+            return { y: 0, slopeX: 0, onRamp: false };
+        }
+        if (cx <= x2) {
+            const t = (cx - x1) / r.climbLen;
+            return { y: t * r.height, slopeX: r.height / r.climbLen, onRamp: true };
+        }
+        if (cx <= x3) {
+            return { y: r.height, slopeX: 0, onRamp: true };
+        }
+        const t = (x4 - cx) / r.descendLen;
+        return { y: t * r.height, slopeX: -r.height / r.descendLen, onRamp: true };
     }
 
     configureVehicleType(type) {
@@ -490,13 +522,19 @@ export class CarPhysics {
                 if (Math.abs(this.velocity) <= decel) this.velocity = 0;
                 else this.velocity -= Math.sign(this.velocity) * decel;
             } else {
-                // Lepas gas & rem -> meluncur halus lalu berhenti sendiri (NO Idle Creep!)
-                const coastDecel = (this.rollingResistance + this.engineBrake * 1.35) * dt;
-                if (Math.abs(this.velocity) <= Math.max(0.05, coastDecel)) {
+                // Lepas gas & rem -> meluncur halus lalu berhenti sendiri (kecuali di lereng tanjakan!)
+                const onSlope = this.onRampZone && Math.abs(this.rampPitch) > 0.04;
+                const coastDecel = (this.rollingResistance + (onSlope ? 0.12 : this.engineBrake * 1.35)) * dt;
+                if (!onSlope && Math.abs(this.velocity) <= Math.max(0.05, coastDecel)) {
                     this.velocity = 0;
-                } else {
+                } else if (Math.abs(this.velocity) > coastDecel) {
                     this.velocity -= Math.sign(this.velocity) * coastDecel;
                 }
+            }
+
+            // Gaya gravitasi realistis saat berada di Jembatan Uji Tanjakan 3D SATPAS!
+            if (this.onRampZone && Math.abs(this.rampPitch) > 0.03) {
+                this.velocity -= Math.sin(this.rampPitch) * 5.2 * dt;
             }
 
             this.velocity = Math.max(this.maxSpeedReverse, Math.min(this.maxSpeedForward, this.velocity));
@@ -553,6 +591,17 @@ export class CarPhysics {
         this.x += this.velocity * Math.cos(this.theta) * dt;
         this.y += this.velocity * Math.sin(this.theta) * dt;
 
+        // Evaluasi elevasi & kemiringan Jembatan Tanjakan 3D (smooth visual & physics)
+        const midOff = this.length / 2 - this.rearOverhang;
+        const rSample = this._sampleRamp(
+            this.x + Math.cos(this.theta) * midOff,
+            this.y + Math.sin(this.theta) * midOff
+        );
+        this.onRampZone = rSample.onRamp;
+        this.groundY += (rSample.y - this.groundY) * Math.min(1, dt * 18);
+        const targetRampPitch = rSample.onRamp ? Math.atan(rSample.slopeX * Math.cos(this.theta)) : 0;
+        this.rampPitch += (targetRampPitch - this.rampPitch) * Math.min(1, dt * 12);
+
         if (this.hasTrailer) {
             const hx = this.x - this.hitchOffset * Math.cos(this.theta);
             const hy = this.y - this.hitchOffset * Math.sin(this.theta);
@@ -602,7 +651,14 @@ export class CarPhysics {
                 obs.knockVelX = Math.cos(moveDir) * speed * 1.35;
                 obs.knockVelY = Math.sin(moveDir) * speed * 1.35;
                 this.conesHit++;
-                this.bumpVel += 0.35;
+                this.bumpVel = Math.min(0.45, this.bumpVel + 0.25);
+                // Sensor E-Drives LED: langsung berubah dari HIJAU ke MERAH saat patok tersenggol!
+                if (obs.meshRef && obs.meshRef.userData && obs.meshRef.userData.sensorLedMat) {
+                    const lm = obs.meshRef.userData.sensorLedMat;
+                    lm.color.setHex(0xef4444);
+                    lm.emissive.setHex(0xef4444);
+                    lm.emissiveIntensity = 4.2;
+                }
                 if (this.onConeKnocked) this.onConeKnocked(obs);
             } else {
                 hardHitObs = obs;
