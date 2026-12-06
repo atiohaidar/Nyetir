@@ -415,7 +415,7 @@ function syncVehicleTransforms(dt) {
     if (chassisGroup) {
         chassisGroup.rotation.x = physics.pitch;
         chassisGroup.rotation.z = physics.roll;
-        chassisGroup.position.y = Math.max(-0.04, physics.bumpY);
+        chassisGroup.position.y = Math.max(-0.025, Math.min(0.045, physics.bumpY));
     }
 
     if (frontWheelL) frontWheelL.rotation.y = physics.leftWheelAngle;

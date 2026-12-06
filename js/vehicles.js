@@ -158,29 +158,29 @@ function buildLoftedCarGeometries(stations) {
 
 // Preset Profil Station untuk 3 Bentuk Mobil Indonesia Nyata (semua berpusat di z = 0)
 const BODY_SPECS = {
-    // 1. City Hatchback Indonesia (ala Honda Brio / Toyota Yaris — L = 4.02m, W = 1.72m)
+    // 1. City Hatchback Indonesia (ala Honda Brio RS / Toyota Yaris — L = 4.02m, W = 1.72m)
     hatchback: {
         width: 1.72,
         length: 4.02,
         wheelbase: 2.48,
         rearOverhang: 0.76,
-        wheelR: 0.30,
-        wheelW: 0.20,
+        wheelR: 0.32,
+        wheelW: 0.21,
         plate: 'B 1824 KJA',
         cabinEye: new THREE.Vector3(-0.35, 1.24, 1.15), // RHD SETIR KANAN (-X), pandangan lega di atas setir!
         hoodEye:  new THREE.Vector3(0, 1.04, 2.10),
         mirrorPos: { x: 0.96, y: 0.96, z: 1.66 },
         stations: [
-            { z:  2.01, wBot: 0.66, wBelt: 0.62, yBot: 0.24, yBelt: 0.62, yDeckBoost: 0.01 },
-            { z:  1.88, wBot: 0.78, wBelt: 0.75, yBot: 0.20, yBelt: 0.77, yDeckBoost: 0.02 },
-            { z:  1.52, wBot: 0.84, wBelt: 0.82, yBot: 0.19, yBelt: 0.86, yDeckBoost: 0.03 },
-            { z:  1.02, wBot: 0.85, wBelt: 0.83, yBot: 0.19, yBelt: 0.90, yDeckBoost: 0.02, hasCabin: true, wRoof: 0.68, yRoof: 0.93 },
-            { z:  0.30, wBot: 0.85, wBelt: 0.84, yBot: 0.19, yBelt: 0.92, yDeckBoost: 0.01, hasCabin: true, isRoof: true, wRoof: 0.63, yRoof: 1.43 },
-            { z: -0.45, wBot: 0.85, wBelt: 0.84, yBot: 0.19, yBelt: 0.94, yDeckBoost: 0.01, hasCabin: true, isRoof: true, wRoof: 0.62, yRoof: 1.44 },
-            { z: -1.26, wBot: 0.84, wBelt: 0.82, yBot: 0.20, yBelt: 0.97, yDeckBoost: 0.01, hasCabin: true, isRoof: true, wRoof: 0.60, yRoof: 1.38 },
-            { z: -1.80, wBot: 0.81, wBelt: 0.79, yBot: 0.22, yBelt: 0.97, yDeckBoost: 0.02, hasCabin: true, wRoof: 0.64, yRoof: 0.99 },
-            { z: -1.96, wBot: 0.75, wBelt: 0.73, yBot: 0.26, yBelt: 0.90, yDeckBoost: 0.01 },
-            { z: -2.01, wBot: 0.66, wBelt: 0.64, yBot: 0.30, yBelt: 0.80, yDeckBoost: 0.00 }
+            { z:  2.01, wBot: 0.66, wBelt: 0.62, yBot: 0.22, yBelt: 0.56, yDeckBoost: 0.00 },
+            { z:  1.86, wBot: 0.80, wBelt: 0.76, yBot: 0.17, yBelt: 0.73, yDeckBoost: 0.02 },
+            { z:  1.48, wBot: 0.84, wBelt: 0.82, yBot: 0.16, yBelt: 0.84, yDeckBoost: 0.03 },
+            { z:  0.96, wBot: 0.85, wBelt: 0.83, yBot: 0.16, yBelt: 0.89, yDeckBoost: 0.02, hasCabin: true, wRoof: 0.68, yRoof: 0.91 },
+            { z:  0.24, wBot: 0.85, wBelt: 0.84, yBot: 0.16, yBelt: 0.91, yDeckBoost: 0.01, hasCabin: true, isRoof: true, wRoof: 0.63, yRoof: 1.42 },
+            { z: -0.52, wBot: 0.85, wBelt: 0.84, yBot: 0.16, yBelt: 0.94, yDeckBoost: 0.01, hasCabin: true, isRoof: true, wRoof: 0.62, yRoof: 1.43 },
+            { z: -1.30, wBot: 0.84, wBelt: 0.82, yBot: 0.18, yBelt: 0.97, yDeckBoost: 0.01, hasCabin: true, isRoof: true, wRoof: 0.60, yRoof: 1.37 },
+            { z: -1.80, wBot: 0.81, wBelt: 0.79, yBot: 0.21, yBelt: 0.96, yDeckBoost: 0.02, hasCabin: true, wRoof: 0.65, yRoof: 0.98 },
+            { z: -1.96, wBot: 0.75, wBelt: 0.73, yBot: 0.25, yBelt: 0.88, yDeckBoost: 0.01 },
+            { z: -2.01, wBot: 0.66, wBelt: 0.64, yBot: 0.28, yBelt: 0.78, yDeckBoost: 0.00 }
         ]
     },
     // 2. Family MPV / SUV Indonesia (ala Innova Zenix / Xpander — L = 4.58m, W = 1.84m)
@@ -319,14 +319,14 @@ function createRealisticWheelAssembly(radius, width, isTruck = false, isPlayer =
         }
     }
 
-    // 5-Spoke Machined Alloy Rim (kelihatan jelas berputar!)
+    // 5-Spoke Radial Machined Alloy Rim (rotasi +a sejajar jari-jari -> 100% simetris!)
     const spokes = isTruck ? 6 : 5;
-    const spokeGeo = new THREE.BoxGeometry(0.022, rimR * 0.86, 0.038);
+    const spokeGeo = new THREE.BoxGeometry(0.022, rimR * 0.86, 0.032);
     for (let i = 0; i < spokes; i++) {
         const a = (i / spokes) * Math.PI * 2;
         const sL = new THREE.Mesh(spokeGeo, sharedMats.rim);
         sL.position.set(width / 2 - 0.015, Math.cos(a) * rimR * 0.43, Math.sin(a) * rimR * 0.43);
-        sL.rotation.x = -a;
+        sL.rotation.x = a;
         spinGroup.add(sL);
 
         const sR = sL.clone();
@@ -606,125 +606,225 @@ function buildCompleteLoftedCar(type, paintHex, { isPlayer = false, plateText = 
         });
     }
 
-    // 3. Window Pillars (B/C), Chrome Beltline Trim, Door Handles & Side Mirrors
-    const beltY = isMPV ? 1.09 : 0.93;
-    [-1, 1].forEach((s) => {
-        // B-pillar hitam gloss
-        const bp = new THREE.Mesh(new THREE.BoxGeometry(0.025, isMPV ? 0.56 : 0.48, 0.10), sharedMats.glossBlack);
-        bp.position.set(s * (halfW - 0.17), beltY + (isMPV ? 0.28 : 0.23), -0.08);
-        bp.rotation.z = s * 0.20;
-        group.add(bp);
+    // 3. Flush Exact-Vertex Body-Colored A-Pillar, Wide C-Pillar, Roof Side Rails & Gloss B-Pillar
+    //    (Menggunakan prisma 6-sisi presisi menempel pas pada kurva kaca & atap -> ZERO sudut menonjol!)
+    const beltY = isMPV ? 1.09 : 0.92;
+    const cabinSt = spec.stations.filter(s => s.hasCabin);
+    const roofSt = cabinSt.filter(s => s.isRoof);
+    const cStart = cabinSt[0];
+    const rFront = roofSt[0];
+    const rRear = roofSt[roofSt.length - 1];
+    const cEnd = cabinSt[cabinSt.length - 1];
 
-        // Chrome side window strip
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.024, isMPV ? 2.55 : 2.10), sharedMats.chrome);
-        strip.position.set(s * (halfW - 0.08), beltY + 0.01, -0.35);
+    const addFlushQuadPillar = (side, pBotF, pBotR, pTopR, pTopF, mat, outset = 0.016, depth = 0.045) => {
+        // 4 outer vertices & 4 inner vertices creating a clean solid automotive pillar flush on the greenhouse!
+        const o = [pBotF, pBotR, pTopR, pTopF].map(([x, y, z]) => [side * (x + outset), y, z]);
+        const inn = [pBotF, pBotR, pTopR, pTopF].map(([x, y, z]) => [side * Math.max(0.02, x - depth), y, z]);
+        const pts = [...o, ...inn];
+        const pos = [];
+        pts.forEach(p => pos.push(p[0], p[1], p[2]));
+        // Outer, inner, front, rear, top, bottom quads (double-sided safe winding via flat/side)
+        const idx = side > 0
+            ? [0, 1, 2, 0, 2, 3,  4, 6, 5, 4, 7, 6,  0, 3, 7, 0, 7, 4,  1, 5, 6, 1, 6, 2,  3, 2, 6, 3, 6, 7,  0, 4, 5, 0, 5, 1]
+            : [0, 2, 1, 0, 3, 2,  4, 5, 6, 4, 6, 7,  0, 7, 3, 0, 4, 7,  1, 6, 5, 1, 2, 6,  3, 6, 2, 3, 7, 6,  0, 5, 4, 0, 1, 5];
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+    };
+
+    const lerpNum = (a, b, t) => a + (b - a) * t;
+    [-1, 1].forEach((s) => {
+        const wBotF = cStart.wBelt * 0.89;
+        const wBotR = cEnd.wBelt * 0.89;
+        const wTopF = rFront.wRoof * 1.00;
+        const wTopR = rRear.wRoof * 1.00;
+
+        // 1) Flush Painted A-Pillar (tepat mengikuti sudut kaca depan!)
+        addFlushQuadPillar(
+            s,
+            [wBotF, cStart.yBelt - 0.01, cStart.z - 0.02],
+            [wBotF, cStart.yBelt - 0.01, cStart.z - 0.14],
+            [wTopF, rFront.yRoof + 0.01, rFront.z - 0.08],
+            [wTopF, rFront.yRoof + 0.01, rFront.z + 0.02],
+            bodyPaintMat, 0.014, 0.05
+        );
+
+        // 2) Flush Painted Roof Side Cant Rail (menyambung mulus A-pillar ke C-pillar!)
+        addFlushQuadPillar(
+            s,
+            [wTopF * 1.02, rFront.yRoof - 0.035, rFront.z],
+            [wTopR * 1.02, rRear.yRoof - 0.035,  rRear.z],
+            [wTopR,        rRear.yRoof + 0.015,  rRear.z],
+            [wTopF,        rFront.yRoof + 0.015, rFront.z],
+            bodyPaintMat, 0.016, 0.05
+        );
+
+        // 3) Flush Painted Wide C-Pillar (siluet Hatchback / MPV / Sedan modern yang mulus & solid!)
+        const cBotWidth = isHatch ? 0.34 : (isMPV ? 0.30 : 0.42);
+        const cTopWidth = isHatch ? 0.24 : (isMPV ? 0.20 : 0.26);
+        addFlushQuadPillar(
+            s,
+            [wBotR, cEnd.yBelt - 0.01, cEnd.z + cBotWidth],
+            [wBotR, cEnd.yBelt - 0.01, cEnd.z + 0.02],
+            [wTopR, rRear.yRoof + 0.01, rRear.z - 0.01],
+            [wTopR, rRear.yRoof + 0.01, rRear.z + cTopWidth],
+            bodyPaintMat, 0.014, 0.055
+        );
+
+        // 4) Flush Gloss-Black B-Pillar (membagi kaca pintu depan & belakang rapi!)
+        const bZ = isMPV ? -0.04 : -0.10;
+        const tB = Math.max(0, Math.min(1, (rFront.z - bZ) / Math.max(0.1, rFront.z - rRear.z)));
+        const yTopB = lerpNum(rFront.yRoof, rRear.yRoof, tB);
+        const wTopB = lerpNum(wTopF, wTopR, tB);
+        addFlushQuadPillar(
+            s,
+            [halfW * 0.89, beltY - 0.01, bZ + 0.055],
+            [halfW * 0.89, beltY - 0.01, bZ - 0.055],
+            [wTopB,        yTopB,        bZ - 0.055],
+            [wTopB,        yTopB,        bZ + 0.055],
+            sharedMats.glossBlack, 0.012, 0.035
+        );
+
+        // Chrome side window beltline strip
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.020, Math.abs(cStart.z - cEnd.z) * 0.84), sharedMats.chrome);
+        strip.position.set(s * (halfW * 0.91), beltY + 0.008, (cStart.z + cEnd.z) * 0.5);
         group.add(strip);
 
-        // Door handles (depan & belakang)
-        const dh1 = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.15), sharedMats.chrome);
-        dh1.position.set(s * (halfW + 0.01), beltY - 0.12, 0.22);
+        // Body-colored aerodynamic door handles (depan & belakang)
+        const dh1 = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.026, 0.14), bodyPaintMat);
+        dh1.position.set(s * (halfW + 0.012), beltY - 0.13, 0.18);
         group.add(dh1);
         const dh2 = dh1.clone();
-        dh2.position.z = -0.62;
+        dh2.position.z = -0.68;
         group.add(dh2);
 
         // Aerodynamic Side Mirrors on stalks
-        const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.045), sharedMats.trim);
-        stalk.position.set(s * (halfW + 0.02), beltY + 0.04, isMPV ? 0.72 : 0.64);
+        const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.042), sharedMats.trim);
+        stalk.position.set(s * (halfW + 0.02), beltY + 0.03, isMPV ? 0.72 : 0.60);
         group.add(stalk);
-        const mirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.11), bodyPaintMat);
-        mirrorCap.position.set(s * (halfW + 0.10), beltY + 0.06, isMPV ? 0.71 : 0.63);
+        const mirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.085, 0.10), bodyPaintMat);
+        mirrorCap.position.set(s * (halfW + 0.10), beltY + 0.05, isMPV ? 0.71 : 0.59);
         mirrorCap.castShadow = true;
         group.add(mirrorCap);
     });
 
-    // 4. Recessed Dark Wheel Wells & Fender Flares (tertanam rapi mengikuti lekuk bodi!)
+    // 4. Deep Pitch-Black Wheel Wells + Sculpted Fender Arch Flares (ZERO cat putih terlihat di dalam lengkung roda!)
     const rearZ = -halfL + spec.rearOverhang;
     const frontZ = rearZ + spec.wheelbase;
-    const wellGeo = new THREE.CylinderGeometry(spec.wheelR + 0.035, spec.wheelR + 0.035, 0.14, 16).rotateZ(Math.PI / 2);
-    const flareGeo = new THREE.TorusGeometry(spec.wheelR + 0.042, 0.028, 8, 18, Math.PI).rotateY(Math.PI / 2);
+    const wellMat = new THREE.MeshBasicMaterial({ color: 0x090b0f });
+    const wellDiskGeo = new THREE.CircleGeometry(spec.wheelR + 0.044, 22, 0, Math.PI);
+    const flareGeo = new THREE.TorusGeometry(spec.wheelR + 0.048, 0.026, 8, 22, Math.PI).rotateY(Math.PI / 2);
 
     [frontZ, rearZ].forEach((wz) => {
         [-1, 1].forEach((s) => {
-            const well = new THREE.Mesh(wellGeo, sharedMats.glossBlack);
-            well.position.set(s * (halfW - 0.16), spec.wheelR, wz);
-            group.add(well);
+            const wellDisk = new THREE.Mesh(wellDiskGeo, wellMat);
+            wellDisk.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+            wellDisk.position.set(s * (halfW + 0.014), spec.wheelR - 0.02, wz);
+            group.add(wellDisk);
 
             const flare = new THREE.Mesh(flareGeo, sharedMats.trim);
-            flare.position.set(s * (halfW - 0.015), spec.wheelR, wz);
+            flare.position.set(s * (halfW + 0.016), spec.wheelR - 0.02, wz);
             group.add(flare);
         });
     });
 
-    // 5. Front Grille, Flush Sculpted LED Headlights + DRL + Fog Lamps, Wraparound Taillights & Plates
+    // 5. Sculpted Front Fascia: Recessed Grille, Full-Visibility Wraparound LED Headlights + DRL + Fog Lamps!
     const lightMats = createLightMaterials();
     const brakeLights = [], reverseLights = [], leftSignals = [], rightSignals = [], headlightMeshes = [];
 
-    const grilleY = isMPV ? 0.65 : 0.50;
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.44, isMPV ? 0.28 : 0.21, 0.09), sharedMats.glossBlack);
-    grille.position.set(0, grilleY, halfL - 0.015);
+    const s0 = spec.stations[0];
+    const s1 = spec.stations[1];
+    const noseZ = s0.z; // Frontmost surface (+halfL)
+    const grilleY = isMPV ? 0.56 : 0.44;
+    const grilleH = isMPV ? 0.24 : 0.17;
+
+    // Gloss-black hexagonal-feel front grille sitting flush on noseZ
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(s0.wBelt * 1.15, grilleH, 0.05), sharedMats.glossBlack);
+    grille.position.set(0, grilleY, noseZ - 0.005);
     group.add(grille);
 
-    // Chrome top wing bar linking grille to headlights (desain mobil modern Indonesia!)
-    const wingBar = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.72, 0.028, 0.075), sharedMats.chrome);
-    wingBar.position.set(0, grilleY + (isMPV ? 0.13 : 0.095), halfL - 0.015);
+    // Chrome top wing bar spanning grille cleanly
+    const wingBar = new THREE.Mesh(new THREE.BoxGeometry(s0.wBelt * 1.48, 0.022, 0.055), sharedMats.chrome);
+    wingBar.position.set(0, grilleY + grilleH * 0.5 + 0.01, noseZ - 0.002);
     group.add(wingBar);
 
     const barCount = isMPV ? 3 : 2;
     for (let i = 0; i < barCount; i++) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.40, 0.018, 0.10), sharedMats.chrome);
-        bar.position.set(0, grilleY - 0.06 + i * 0.065, halfL - 0.008);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(s0.wBelt * 1.06, 0.015, 0.058), sharedMats.chrome);
+        bar.position.set(0, grilleY - grilleH * 0.26 + i * (grilleH * 0.28), noseZ);
         group.add(bar);
     }
 
     // Center Emblem
-    const emblem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.025, 16).rotateX(Math.PI / 2), sharedMats.chrome);
-    emblem.position.set(0, grilleY + 0.035, halfL + 0.038);
+    const emblem = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.022, 16).rotateX(Math.PI / 2), sharedMats.chrome);
+    emblem.position.set(0, grilleY + grilleH * 0.16, noseZ + 0.026);
     group.add(emblem);
 
     // Lower bumper sporty intake
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.56, 0.11, 0.09), sharedMats.trim);
-    intake.position.set(0, isMPV ? 0.38 : 0.30, halfL - 0.02);
+    const intake = new THREE.Mesh(new THREE.BoxGeometry(s0.wBot * 1.38, 0.085, 0.05), sharedMats.trim);
+    intake.position.set(0, isMPV ? 0.34 : 0.27, noseZ - 0.008);
     group.add(intake);
 
-    // Sculpted Flush LED Projector Headlights + Crisp White L-DRL + Lower Fog Lamps!
-    const hlY = isMPV ? 0.77 : 0.60;
+    // Exact-Contour 2-Segment Wraparound LED Headlights (depan + tikungan sudut fender s0 -> s1, ZERO clipping!)
+    const addBendLamp = (side, yOffBot, yOffTop, outZ, outX, mat) => {
+        // 3 stations: Inner (edge of grille) -> Corner (outer edge of s0) -> Side wrap (outer shoulder of s1)
+        const x0 = side * (s0.wBelt * 0.52);
+        const x1 = side * (s0.wBelt * 0.98 + outX);
+        const x2 = side * (s1.wBelt * 1.03 + outX);
+
+        const z0 = s0.z + outZ;
+        const z1 = s0.z + outZ * 0.7;
+        const z2 = s1.z + 0.01;
+
+        const y0B = s0.yBelt + yOffBot, y0T = s0.yBelt + yOffTop;
+        const y2B = s1.yBelt + yOffBot - 0.04, y2T = s1.yBelt + yOffTop - 0.03;
+
+        const pos = [
+            x0, y0B, z0,  x1, y0B + 0.01, z1,  x2, y2B, z2,
+            x0, y0T, z0,  x1, y0T + 0.01, z1,  x2, y2T, z2
+        ];
+        const idx = side > 0
+            ? [0, 1, 4, 0, 4, 3,  1, 2, 5, 1, 5, 4]
+            : [0, 4, 1, 0, 3, 4,  1, 5, 2, 1, 4, 5];
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat);
+        group.add(mesh);
+        return mesh;
+    };
+
+    const hlAngle = Math.atan2(s1.wBelt - s0.wBelt, s0.z - s1.z) * 0.65;
     [-1, 1].forEach((s) => {
-        // Gloss-black swept headlamp housing sitting cleanly ON the tapered front fascia
-        const hlBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.115, 0.095), sharedMats.glossBlack);
-        hlBack.position.set(s * (halfW * 0.54), hlY, halfL - 0.02);
-        hlBack.rotation.y = s * 0.22;
-        group.add(hlBack);
-
-        // Dual LED projector lens
-        const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.062, 0.045), lightMats.headlightOn);
-        hlLens.position.set(s * (halfW * 0.54), hlY + 0.01, halfL + 0.012);
-        hlLens.rotation.y = s * 0.22;
-        group.add(hlLens);
+        // Gloss-black swept headlamp bezel hugging exact nose-to-fender corner
+        addBendLamp(s, -0.10, 0.015, 0.014, 0.012, sharedMats.glossBlack);
+        // Bright crisp LED projector headlamp bar
+        const hlLens = addBendLamp(s, -0.072, -0.012, 0.022, 0.020, lightMats.headlightOn);
         headlightMeshes.push(hlLens);
+        // Razor-sharp white LED DRL signature strip along lower brow
+        addBendLamp(s, -0.092, -0.076, 0.024, 0.022, lightMats.headlightOn);
 
-        // Razor-sharp white LED Daytime Running Light (DRL) strip along bottom edge
-        const drl = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.020, 0.042), lightMats.headlightOn);
-        drl.position.set(s * (halfW * 0.53), hlY - 0.036, halfL + 0.016);
-        drl.rotation.y = s * 0.22;
-        group.add(drl);
-
-        // Amber corner turn signal wrapping onto front fender corner
-        const sigF = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.040, 0.055), lightMats.signalOff);
-        sigF.position.set(s * (halfW * 0.76), hlY - 0.005, halfL - 0.075);
-        sigF.rotation.y = s * 0.58;
+        // Outer amber wraparound corner turn signal tucked neatly at s1 outer corner
+        const sigF = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.036, 0.085), lightMats.signalOff);
+        sigF.position.set(s * (s1.wBelt * 1.035), s1.yBelt - 0.06, s1.z - 0.02);
         group.add(sigF);
         (s > 0 ? leftSignals : rightSignals).push(sigF);
 
-        // Lower Bumper Fog Lamp Housing + Chrome Ring
-        const fogBezel = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.085, 0.075), sharedMats.glossBlack);
-        fogBezel.position.set(s * (halfW * 0.58), isMPV ? 0.43 : 0.34, halfL - 0.012);
-        fogBezel.rotation.y = s * 0.22;
+        // Lower Bumper Fog Lamp Housing + Bright Lens
+        const fogBezel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.068, 0.05), sharedMats.glossBlack);
+        fogBezel.position.set(s * (s0.wBot * 0.78), isMPV ? 0.39 : 0.31, noseZ - 0.012);
+        fogBezel.rotation.y = s * (hlAngle * 0.85);
         group.add(fogBezel);
 
-        const fogBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.045, 12).rotateX(Math.PI / 2), lightMats.headlightOff);
-        fogBulb.position.set(s * (halfW * 0.58), isMPV ? 0.43 : 0.34, halfL + 0.015);
-        fogBulb.rotation.y = s * 0.22;
+        const fogBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.035, 12).rotateX(Math.PI / 2), lightMats.headlightOff);
+        fogBulb.position.set(s * (s0.wBot * 0.78), isMPV ? 0.39 : 0.31, noseZ + 0.009);
+        fogBulb.rotation.y = s * (hlAngle * 0.85);
         group.add(fogBulb);
     });
 
@@ -840,7 +940,7 @@ export function createPlayerCarVehicle(type, physics, scene, paintHex = 0xf1f4f8
     // 4 Roda Rounded Tire + 5-Spoke Alloy + Stationary Calipers (terpasang di carGroup agar menapak aspal!)
     const wheelsRoot = new THREE.Group();
     carGroup.add(wheelsRoot);
-    const wx = spec.width / 2 - 0.08;
+    const wx = spec.width / 2 - 0.06;
     const fl = createRealisticWheelAssembly(spec.wheelR, spec.wheelW, false, true);
     fl.pivot.position.set(wx, spec.wheelR, spec.wheelbase);
     wheelsRoot.add(fl.pivot);
@@ -912,7 +1012,7 @@ export function createRealisticParkedCar(colorHex, variant = 'sedan', plateText 
     group.add(built.bodyGroup);
 
     // 4 Roda stasioner
-    const wx = spec.width / 2 - 0.08;
+    const wx = spec.width / 2 - 0.06;
     const rearZ = -spec.length / 2 + spec.rearOverhang;
     const frontZ = rearZ + spec.wheelbase;
     [frontZ, rearZ].forEach((wz) => {

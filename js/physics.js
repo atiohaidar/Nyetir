@@ -535,10 +535,10 @@ export class CarPhysics {
         this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 8);
         this.roll += (targetRoll - this.roll) * Math.min(1, dt * 8);
 
-        // Damped spring vertical bump (kanstin / wheel stopper)
-        const springForce = -110 * this.bumpY - 12 * this.bumpVel;
-        this.bumpVel += springForce * dt;
-        this.bumpY += this.bumpVel * dt;
+        // Damped spring vertical bump (kanstin / wheel stopper) — strictly clamped agar bodi tidak pernah melayang!
+        const springForce = -135 * this.bumpY - 16 * this.bumpVel;
+        this.bumpVel = Math.max(-0.65, Math.min(0.65, this.bumpVel + springForce * dt));
+        this.bumpY = Math.max(-0.025, Math.min(0.045, this.bumpY + this.bumpVel * dt));
 
         // 4. Integrasi Posisi & Trailer Fifth-Wheel
         const prevX = this.x, prevY = this.y, prevTheta = this.theta;
@@ -627,10 +627,10 @@ export class CarPhysics {
             }
 
             if (hardHitObs.category === 'curb' || hardHitObs.category === 'stopper') {
-                // Kanstin 15cm / Wheel Stopper: ban mentok halus + guncangan suspensi!
-                this.velocity = -Math.sign(this.velocity) * Math.min(0.25, impactSpeed * 0.25);
-                this.bumpVel += Math.min(1.6, 0.5 + impactSpeed * 0.5);
-                if (this._curbCooldown <= 0 && impactSpeed > 0.2) {
+                // Kanstin 15cm / Wheel Stopper: ban mentok halus + guncangan suspensi HANYA saat benturan baru!
+                this.velocity = -Math.sign(this.velocity) * Math.min(0.22, impactSpeed * 0.22);
+                if (this._curbCooldown <= 0 && impactSpeed > 0.22) {
+                    this.bumpVel = Math.min(0.55, 0.24 + impactSpeed * 0.16);
                     if (hardHitObs.category === 'curb') this.curbTouches++;
                     this._curbCooldown = 0.85;
                     if (this.onImpact) {
@@ -643,10 +643,10 @@ export class CarPhysics {
                 }
             } else {
                 // Mobil / Tembok / Pilar: kerusakan bertahap proporsional kecepatan!
-                this.velocity = -Math.sign(this.velocity) * Math.min(0.4, impactSpeed * 0.22);
-                this.bumpVel += Math.min(2.2, 0.6 + impactSpeed * 0.7);
+                this.velocity = -Math.sign(this.velocity) * Math.min(0.35, impactSpeed * 0.20);
 
                 if (this._hitCooldown <= 0 && impactSpeed > 0.22) {
+                    this.bumpVel = Math.min(0.62, 0.28 + impactSpeed * 0.18);
                     const dmgAdd = impactSpeed > 3.6
                         ? 100
                         : Math.max(8, Math.round(impactSpeed * 18));
