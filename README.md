@@ -1,6 +1,6 @@
 # Nyetir — 3D Indonesian Driving & Parking Simulator
 
-**Nyetir** adalah simulator mengemudi & parkir 3D berbasis WebGL (Three.js r170) dengan **100% kendaraan 3D prosedural setir kanan Indonesia (tanpa GLB eksternal)**, performa **60 FPS**, antarmuka *Soft Monochrome Minimalism*, fisika transmisi matic *idle creep*, dan 5 skenario lapangan nyata khas Indonesia.
+**Nyetir** adalah simulator mengemudi & parkir 3D berbasis WebGL (Three.js r170) dengan **100% kendaraan 3D prosedural setir kanan Indonesia (tanpa GLB eksternal)**, performa **60 FPS**, antarmuka *Soft Monochrome Minimalism*, kontrol simpel fokus di setir (`W` maju, `S` rem & mundur otomatis), dan 5 skenario lapangan nyata khas Indonesia.
 
 ---
 
@@ -22,11 +22,10 @@
   4. **Gang Sempit Perumahan (Tikungan 90°)** — perumahan minimalis 2-lantai beratap genteng limasan, pot warga, dan mobil parkir di pinggir gang.
   5. **Loading Dock Gudang Logistik** — gudang atap pelana 3-pintu dermaga bongkar muat dan kontainer yard.
 
-### 3. Realitas Mengemudi di Lapangan
-- **Idle Creep Transmisi Matic**: Lepas rem di gigi `D` atau `R` → mobil merayap pelan (~4.5 km/jam), persis teknik parkir mobil matic sungguhan.
-- **Brake-to-Shift Interlock**: Mencegah pindah gigi mendadak antara `P`, `R`, dan `D` saat mobil masih melaju.
-- **True Ackermann + Suspensi Dinamis**: Sudut belok ban dalam lebih tajam daripada ban luar, lengkap dengan efek *nose-dive* saat mengerem, *body roll* saat berbelok, dan guncangan suspensi saat menyentuh kanstin.
-- **Kamera Mundur Live + Spion GPU-Flipped**: Monitor kamera mundur muncul otomatis saat gigi `R` dengan garis panduan melengkung dinamis mengikuti sudut setir, ditambah pita proyeksi AR 3D di atas aspal.
+### 3. Realitas Mengemudi & Fokus Setir
+- **Kontrol Simpel Fokus Setir (`W` Maju, `S` Rem & Mundur Otomatis)**: Tidak perlu repot pindah gigi `P/R/N/D` — cukup tekan `W` untuk maju, `S` untuk mengerem lalu otomatis mundur (`R`), dan lepas pedal untuk berhenti halus.
+- **True Ackermann + Suspensi Dinamis**: Sudut belok ban dalam lebih tajam daripada ban luar, lengkap dengan efek *nose-dive* saat mengerem, *body roll* saat berbelok, dan guncangan suspensi terukur saat menyentuh kanstin.
+- **Kamera Mundur Live + Spion GPU-Flipped**: Monitor kamera mundur muncul otomatis saat mundur (`R`) dengan garis panduan melengkung dinamis mengikuti sudut setir, ditambah pita proyeksi AR 3D di atas aspal.
 - **Antarmuka Soft Monochrome Minimalism**: Menggunakan tipografi *Instrument Serif*, *Inter*, dan *IBM Plex Mono* dengan tata letak bersih tanpa efek blur berat.
 
 ---
@@ -35,9 +34,9 @@
 
 | Fungsi | Tombol |
 | :--- | :--- |
-| **Gas / Rem / Setir** | `W` `S` `A` `D` atau Panah `↑` `↓` `←` `→` |
-| **Rem Tangan (Handbrake)** | `Spasi` |
-| **Pindah Gigi P · R · N · D** | `1` (P), `2` (R), `3` (N), `4` (D) atau `Shift` / `Ctrl` |
+| **Maju / Rem & Mundur Otomatis** | `W` / `S` atau Panah `↑` / `↓` |
+| **Putar Setir Kiri / Kanan** | `A` / `D` atau Panah `←` / `→` |
+| **Rem Instan (Handbrake)** | `Spasi` |
 | **Lampu Sein & Hazard** | `Q` (Kiri), `E` (Kanan), `Z` (Hazard) |
 | **Lampu Utama** | `L` |
 | **Ganti Kamera (4 Mode)** | `C` (Chase → Kabin RHD → Kap Mesin → Drone) |

@@ -90,7 +90,7 @@ window.addEventListener('DOMContentLoaded', () => {
         cameraManager.showcaseActive = false;
         document.getElementById('start-overlay').classList.add('hidden');
         uiManager.setHudHidden(false);
-        uiManager.showToast('Lepas rem di gigi D/R untuk jalan merayap (Idle Creep)', 'info', 3400);
+        uiManager.showToast('W maju • S rem & otomatis mundur • Fokus di setir (A/D)', 'info', 3000);
     });
 });
 
@@ -123,7 +123,6 @@ function initHandlers(canvas) {
         const next = order[(order.indexOf(renderer.timeOfDay) + 1) % order.length];
         renderer.setTimeOfDay(next);
     };
-    uiManager.onGearSelect = (g) => changeGear(g);
     uiManager.onToggleTrajectory = () => {
         trajectoryActive = !trajectoryActive;
         uiManager.updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted: sound.muted });
@@ -150,7 +149,6 @@ function initHandlers(canvas) {
     cameraManager.onModeChange = (mode) => uiManager.updateCameraUI(mode);
 
     inputManager.cameraManagerRef = cameraManager;
-    inputManager.onGearChange = (g) => changeGear(g);
     inputManager.onCameraCycle = () => cameraManager.cycle();
     inputManager.onResetLevel = () => initGameLevel(currentLevel);
     inputManager.onToggleHud = () => uiManager.setHudHidden(!uiManager.isHudHidden);
@@ -260,7 +258,10 @@ function initGameLevel(levelIndex) {
             uiManager.showToast(`Bodi menyerempet! (-${dmgAdd}% kondisi bodi)`, 'danger', 2100);
         }
     };
-    physics.onShiftError = (msg) => uiManager.showToast(msg, 'warn', 1900);
+    physics.onGearAutoSwitch = (g) => {
+        sound.playGearShift();
+        uiManager.updateGearUI(g);
+    };
 
     sound.stop();
 
@@ -327,14 +328,6 @@ function initGameLevel(levelIndex) {
     uiManager.updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted: sound.muted });
 }
 
-function changeGear(g) {
-    if (!physics || !gameStarted) return;
-    if (physics.setGear(g)) {
-        sound.playGearShift();
-        uiManager.updateGearUI(physics.gear);
-    }
-}
-
 function gameLoop(timestamp) {
     requestAnimationFrame(gameLoop);
 
@@ -383,7 +376,7 @@ function gameLoop(timestamp) {
     if (physics) renderer.updateSunTarget(physics.x, -physics.y);
     cameraManager.update(renderer.camera, physics, vehicleRefs, dt);
 
-    const parkStatus = evaluateParkStatus();
+    const parkStatus = evaluateParkStatus(dt);
     if (gameStarted && !levelCompleted && parkStatus.completed) {
         onParkingSuccess(parkStatus);
     }
@@ -454,7 +447,7 @@ function updateVehicleLights() {
     const lm = vehicleRefs.lightMats;
     const isNight = renderer.timeOfDay === 'night';
 
-    const braking = physics.inputs.brake || physics.handbrake || physics.gear === 'P';
+    const braking = physics.isBraking || physics.handbrake;
     const bMat = braking ? lm.brakeOn : lm.brakeOff;
     vehicleRefs.brakeLights.forEach((m) => { m.material = bMat; });
     if (trailerRefs) trailerRefs.brakeLights.forEach((m) => { m.material = bMat; });
@@ -480,7 +473,7 @@ function updateVehicleLights() {
     vehicleRefs.spotLights.forEach((sp) => { sp.intensity = spotIntensity; });
 }
 
-function evaluateParkStatus() {
+function evaluateParkStatus(dt = 0) {
     if (!physics || !targetSpot) {
         return { inPosition: false, aligned: false, secured: false, completed: false, dist: 99, angleDiff: 99 };
     }
@@ -504,8 +497,15 @@ function evaluateParkStatus() {
 
     const inPosition = dist < maxDist;
     const aligned = angleDiff < maxAng;
-    const stopped = Math.abs(physics.velocity) < 0.08;
-    const secured = stopped && (physics.gear === 'P' || physics.handbrake);
+    const stopped = Math.abs(physics.velocity) < 0.06;
+
+    if (inPosition && aligned && stopped && physics.hasMoved) {
+        physics._parkHoldTime = (physics._parkHoldTime || 0) + dt;
+    } else {
+        physics._parkHoldTime = 0;
+    }
+
+    const secured = stopped && (physics._parkHoldTime >= 0.45 || physics.handbrake);
 
     return { inPosition, aligned, secured, dist, angleDiff, maxDist, maxAng, completed: inPosition && aligned && secured };
 }

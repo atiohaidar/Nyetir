@@ -189,9 +189,11 @@ export class CarPhysics {
         this._curbCooldown = 0;
 
         // Event callbacks untuk UI & Audio
-        this.onImpact = null;      // ({ category, severity, speed })
-        this.onConeKnocked = null; // (obs)
-        this.onShiftError = null;  // (message)
+        this.onImpact = null;          // ({ category, severity, speed })
+        this.onConeKnocked = null;     // (obs)
+        this.onGearAutoSwitch = null;  // ('D' | 'R')
+        this.isBraking = false;
+        this._parkHoldTime = 0;
 
         // Trailer Fifth-Wheel
         this.hasTrailer = false;
@@ -443,74 +445,69 @@ export class CarPhysics {
             this.rightWheelAngle = 0;
         }
 
-        // 2. Transmisi Matic Realistis (P-R-N-D + Idle Creep!)
-        const isLocked = this.gear === 'P' || this.handbrake;
-        if (isLocked) {
-            const decel = this.decelerationRate * 2.8 * dt;
+        // 2. Simple Auto WASD Driving (W maju, S rem -> otomatis mundur R, lepas = berhenti halus, ZERO idle creep!)
+        const prevGear = this.gear;
+        this.isBraking = false;
+
+        if (this.handbrake) {
+            this.isBraking = true;
+            const decel = this.decelerationRate * 3.0 * dt;
             if (Math.abs(this.velocity) <= decel) this.velocity = 0;
             else this.velocity -= Math.sign(this.velocity) * decel;
         } else {
             let accel = 0;
 
-            if (this.gear === 'D') {
-                if (this.inputs.brake) {
-                    // Rem kaki menghentikan mobil dengan halus tanpa mundur di gigi D
-                    if (this.velocity > 0) {
-                        accel -= this.decelerationRate * this.brakeAmount;
-                    } else if (this.velocity < 0) {
-                        accel += this.decelerationRate * this.brakeAmount;
-                    }
-                } else if (this.inputs.throttle) {
-                    accel += this.accelerationRate * this.throttleAmount;
+            if (this.inputs.throttle && !this.inputs.brake) {
+                if (this.velocity < -0.05) {
+                    // Sedang mundur lalu tekan W -> rem halus ke 0 dulu
+                    this.isBraking = true;
+                    accel = this.decelerationRate * Math.max(0.55, this.throttleAmount);
+                    this.velocity += accel * dt;
+                    if (this.velocity > 0) this.velocity = 0;
                 } else {
-                    // IDLE CREEP MATIC: tanpa gas & tanpa rem, mobil merayap pelan ke ~4.5 km/jam!
-                    const creepDiff = this.creepSpeedForward - this.velocity;
-                    if (creepDiff > 0) {
-                        accel += Math.min(1.15, creepDiff * 1.4);
-                    } else {
-                        accel -= (this.rollingResistance + this.engineBrake * 0.7);
-                    }
+                    // Akselerasi maju (D)
+                    this.gear = 'D';
+                    accel = this.accelerationRate * this.throttleAmount;
+                    this.velocity += accel * dt;
                 }
-            } else if (this.gear === 'R') {
-                if (this.inputs.brake) {
-                    if (this.velocity < 0) {
-                        accel += this.decelerationRate * this.brakeAmount;
-                    } else if (this.velocity > 0) {
-                        accel -= this.decelerationRate * this.brakeAmount;
-                    }
-                } else if (this.inputs.throttle) {
-                    accel -= this.accelerationRate * 0.72 * this.throttleAmount;
+            } else if (this.inputs.brake && !this.inputs.throttle) {
+                if (this.velocity > 0.05) {
+                    // Sedang maju lalu tekan S -> rem halus ke 0 dulu
+                    this.isBraking = true;
+                    accel = -this.decelerationRate * Math.max(0.55, this.brakeAmount);
+                    this.velocity += accel * dt;
+                    if (this.velocity < 0) this.velocity = 0;
                 } else {
-                    // IDLE CREEP MUNDUR (~3.4 km/jam) — persis parkir mobil matic asli!
-                    const creepDiff = this.creepSpeedReverse - this.velocity;
-                    if (creepDiff < 0) {
-                        accel += Math.max(-0.95, creepDiff * 1.4);
-                    } else {
-                        accel += (this.rollingResistance + this.engineBrake * 0.7);
-                    }
+                    // Otomatis masuk Mundur (R)
+                    this.gear = 'R';
+                    accel = -this.accelerationRate * 0.72 * this.brakeAmount;
+                    this.velocity += accel * dt;
                 }
-            } else if (this.gear === 'N') {
-                if (this.inputs.brake) {
-                    if (Math.abs(this.velocity) > 0.02) {
-                        accel -= Math.sign(this.velocity) * this.decelerationRate * this.brakeAmount;
-                    }
-                } else if (Math.abs(this.velocity) > 0.02) {
-                    accel -= Math.sign(this.velocity) * this.rollingResistance;
+            } else if (this.inputs.throttle && this.inputs.brake) {
+                // Tekan W + S bersamaan -> rem berhenti
+                this.isBraking = true;
+                const decel = this.decelerationRate * 1.4 * dt;
+                if (Math.abs(this.velocity) <= decel) this.velocity = 0;
+                else this.velocity -= Math.sign(this.velocity) * decel;
+            } else {
+                // Lepas gas & rem -> meluncur halus lalu berhenti sendiri (NO Idle Creep!)
+                const coastDecel = (this.rollingResistance + this.engineBrake * 1.35) * dt;
+                if (Math.abs(this.velocity) <= Math.max(0.05, coastDecel)) {
+                    this.velocity = 0;
+                } else {
+                    this.velocity -= Math.sign(this.velocity) * coastDecel;
                 }
             }
-
-            const prevV = this.velocity;
-            this.velocity += accel * dt;
-
-            // Cegah rem kaki membalik arah gerak di gigi D/R/N
-            if (this.inputs.brake && Math.sign(prevV) !== 0 && Math.sign(this.velocity) !== Math.sign(prevV)) {
-                this.velocity = 0;
-            }
-            if (this.gear === 'D' && this.velocity < 0) this.velocity = 0;
-            if (this.gear === 'R' && this.velocity > 0) this.velocity = 0;
 
             this.velocity = Math.max(this.maxSpeedReverse, Math.min(this.maxSpeedForward, this.velocity));
-            if (this.inputs.brake && Math.abs(this.velocity) < 0.04) this.velocity = 0;
+        }
+
+        if (this.gear !== prevGear && (this.gear === 'D' || this.gear === 'R')) {
+            if (this.hasMoved && this.gear !== this._lastDriveGear) {
+                this.shuntCount++;
+                this._lastDriveGear = this.gear;
+            }
+            if (this.onGearAutoSwitch) this.onGearAutoSwitch(this.gear);
         }
 
         if (Math.abs(this.velocity) > 0.15) {
@@ -519,9 +516,8 @@ export class CarPhysics {
 
         // 3. RPM & Suspensi Dinamis (Pitch, Roll, Spring Bump)
         const speedNorm = Math.abs(this.velocity) / Math.max(1, this.maxSpeedForward);
-        const revBonus = (this.gear === 'N' || this.gear === 'P')
-            ? this.throttleAmount * 2200
-            : this.throttleAmount * 1450;
+        const drivePedal = this.gear === 'R' ? this.brakeAmount : this.throttleAmount;
+        const revBonus = this.isBraking ? 0 : drivePedal * 1450;
         const targetRpm = this.idleRpm + speedNorm * (this.maxRpm - this.idleRpm) * 0.78 + revBonus;
         this.rpm += (targetRpm - this.rpm) * Math.min(1, dt * 7);
 

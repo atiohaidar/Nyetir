@@ -1,9 +1,8 @@
 /**
  * input.js
- * Pengelola Input Bebas Konflik (Keyboard, Right-Click Camera Orbit, Mouse Steering & Touch):
- * - W/S/A/D & Panah: Gas, Rem, Setir
- * - Spasi: Rem Tangan (Handbrake)
- * - 1/2/3/4 atau Shift/Ctrl: Pindah Gigi P - R - N - D (TIDAK LAGI BENTROK DENGAN A/D/RESET!)
+ * Pengelola Input Fokus Setir (Simple WASD: W Maju, S Rem & Mundur Otomatis, A/D Setir, Spasi Rem):
+ * - W/S/A/D & Panah: Maju, Rem/Mundur Otomatis, Setir
+ * - Spasi: Rem Tangan (Berhenti Instan)
  * - Q / E / Z: Lampu Sein Kiri / Kanan / Hazard
  * - L: Lampu Utama (Headlights)
  * - C: Ganti Kamera | V (Tahan): Tengok Belakang | Klik-Kanan Geser: Orbit / Tengok Kabin
@@ -71,19 +70,6 @@ export class InputManager {
             }
 
             if (e.repeat) return;
-
-            // Transmisi P - R - N - D via angka 1-4 atau Shift/Ctrl (zero conflict with WASD!)
-            if (key === '1' && this.onGearChange) this.onGearChange('P');
-            else if (key === '2' && this.onGearChange) this.onGearChange('R');
-            else if (key === '3' && this.onGearChange) this.onGearChange('N');
-            else if (key === '4' && this.onGearChange) this.onGearChange('D');
-            else if (key === 'shift' && this.physicsRef && this.onGearChange) {
-                const idx = gearOrder.indexOf(this.physicsRef.gear);
-                if (idx < gearOrder.length - 1) this.onGearChange(gearOrder[idx + 1]);
-            } else if (key === 'control' && this.physicsRef && this.onGearChange) {
-                const idx = gearOrder.indexOf(this.physicsRef.gear);
-                if (idx > 0) this.onGearChange(gearOrder[idx - 1]);
-            }
 
             // Lampu Sein & Headlight
             if (key === 'q' && this.onSignalLeft) this.onSignalLeft();

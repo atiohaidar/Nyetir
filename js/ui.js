@@ -119,10 +119,6 @@ export class UIManager {
         $('btn-toggle-hud').addEventListener('click', () => this.onToggleHud && this.onToggleHud());
         $('btn-restore-hud').addEventListener('click', () => this.onToggleHud && this.onToggleHud());
 
-        document.querySelectorAll('.btn-gear[data-gear]').forEach(btn => {
-            btn.addEventListener('click', () => this.onGearSelect && this.onGearSelect(btn.getAttribute('data-gear')));
-        });
-
         $('lamp-sig-l').addEventListener('click', () => this.onSignalLeft && this.onSignalLeft());
         $('lamp-sig-r').addEventListener('click', () => this.onSignalRight && this.onSignalRight());
         $('lamp-hazard').addEventListener('click', () => this.onHazard && this.onHazard());
@@ -173,8 +169,8 @@ export class UIManager {
     }
 
     updateGearUI(gear) {
-        document.querySelectorAll('.btn-gear[data-gear]').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-gear') === gear);
+        document.querySelectorAll('.gear-ind[data-gear]').forEach(el => {
+            el.classList.toggle('active', el.getAttribute('data-gear') === gear);
         });
     }
 
@@ -234,15 +230,17 @@ export class UIManager {
             this._lastHealth = health;
         }
 
-        d.gasFill.style.height = `${Math.round(physics.throttleAmount * 100)}%`;
-        d.brakeFill.style.height = `${Math.round(physics.brakeAmount * 100)}%`;
+        const forwardActive = physics.gear === 'D' && physics.inputs.throttle && !physics.isBraking;
+        const revActive = physics.gear === 'R' && physics.inputs.brake && !physics.isBraking;
+        d.gasFill.style.height = `${Math.round((forwardActive ? physics.throttleAmount : revActive ? physics.brakeAmount : 0) * 100)}%`;
+        d.brakeFill.style.height = `${Math.round((physics.isBraking ? Math.max(physics.brakeAmount, physics.handbrake ? 1 : physics.throttleAmount) : 0) * 100)}%`;
 
         const blink = physics.signalBlinkOn;
         d.sigL.classList.toggle('signal-on', (physics.leftSignal || physics.hazard) && blink);
         d.sigR.classList.toggle('signal-on', (physics.rightSignal || physics.hazard) && blink);
         d.hazard.classList.toggle('signal-on', physics.hazard && blink);
         d.headlight.classList.toggle('active', physics.headlightsOn);
-        d.handbrake.classList.toggle('active', physics.handbrake || physics.gear === 'P');
+        d.handbrake.classList.toggle('active', physics.handbrake);
 
         const steerRatio = physics.steerAngle / physics.maxSteerAngle;
         d.wheelSvg.style.transform = `rotate(${(-steerRatio * 450).toFixed(1)}deg)`;
@@ -327,7 +325,7 @@ export class UIManager {
         document.getElementById('modal-stars').textContent = '✕';
         document.getElementById('modal-stars').style.color = '#ef4444';
         document.getElementById('modal-title').textContent = 'Kerusakan Berat!';
-        document.getElementById('modal-message').textContent = `Akumulasi benturan mencapai ${damage}%. Gunakan rem halus & idle creep saat manuver sempit.`;
+        document.getElementById('modal-message').textContent = `Akumulasi benturan mencapai ${damage}%. Kurangi kecepatan dan atur sudut setir perlahan saat manuver sempit.`;
         document.getElementById('score-breakdown').classList.add('hidden');
         document.getElementById('modal-btn-secondary').classList.add('hidden');
         const btnMain = document.getElementById('modal-btn-action');

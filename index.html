@@ -20,16 +20,16 @@
             <div class="start-kicker">SIMULASI MENGEMUDI INDONESIA</div>
             <h1 class="start-logo">Nyetir</h1>
             <p class="start-desc">
-                Latihan mengemudi &amp; parkir mobil setir kanan Indonesia — Hatchback, MPV, hingga Truk Kontainer 40FT — dengan transmisi matic <em>idle creep</em>, suspensi nyata, kamera mundur langsung, dan lima skenario lapangan.
+                Latihan mengemudi &amp; parkir mobil setir kanan Indonesia — Hatchback, MPV, hingga Truk Kontainer 40FT — dengan kontrol simpel fokus di setir, kamera mundur otomatis, dan lima skenario lapangan.
             </p>
             <button id="btn-start" class="btn-hero">
                 <span>Mulai Mengemudi</span>
                 <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
             </button>
             <div class="start-hints">
-                <span><kbd>WASD</kbd> Kemudi</span>
-                <span><kbd>1–4</kbd> P·R·N·D</span>
-                <span><kbd>Spasi</kbd> Handbrake</span>
+                <span><kbd>W</kbd>/<kbd>S</kbd> Maju &amp; Mundur</span>
+                <span><kbd>A</kbd>/<kbd>D</kbd> Setir</span>
+                <span><kbd>Spasi</kbd> Rem</span>
                 <span><kbd>Q/E</kbd> Sein</span>
                 <span><kbd>C</kbd> Kamera</span>
             </div>
@@ -101,7 +101,7 @@
             <div class="hud-pill checklist-pill" id="park-checklist">
                 <span class="chk-item" id="chk-pos"><i data-lucide="circle" class="chk-ic"></i> Masuk Slot</span>
                 <span class="chk-item" id="chk-ang"><i data-lucide="circle" class="chk-ic"></i> Lurus</span>
-                <span class="chk-item" id="chk-park"><i data-lucide="circle" class="chk-ic"></i> P / Handbrake</span>
+                <span class="chk-item" id="chk-park"><i data-lucide="circle" class="chk-ic"></i> Berhenti</span>
             </div>
 
             <div class="hud-pill toolbar-pill">
@@ -198,11 +198,9 @@
                         <span>G</span>
                     </div>
                 </div>
-                <div class="prnd-shifter" title="Transmisi Matic (1-4 / Shift·Ctrl)">
-                    <button class="btn-gear" data-gear="P">P</button>
-                    <button class="btn-gear" data-gear="R">R</button>
-                    <button class="btn-gear" data-gear="N">N</button>
-                    <button class="btn-gear active" data-gear="D">D</button>
+                <div class="dir-indicator" title="Arah Otomatis (W Maju / S Mundur)">
+                    <span class="gear-ind active" data-gear="D">D</span>
+                    <span class="gear-ind" data-gear="R">R</span>
                 </div>
             </div>
         </div>
@@ -274,9 +272,9 @@
             <section class="drawer-section">
                 <h3>PANDUAN KONTROL</h3>
                 <div class="shortcut-list">
-                    <div><span>Gas / Rem / Setir</span><kbd>W S A D / Panah</kbd></div>
-                    <div><span>Pindah Gigi P·R·N·D</span><kbd>1 2 3 4 / Shift·Ctrl</kbd></div>
-                    <div><span>Rem Tangan (Handbrake)</span><kbd>Spasi</kbd></div>
+                    <div><span>Maju / Rem &amp; Mundur</span><kbd>W / S atau ↑ / ↓</kbd></div>
+                    <div><span>Putar Setir Kiri / Kanan</span><kbd>A / D atau ← / →</kbd></div>
+                    <div><span>Rem Instan (Handbrake)</span><kbd>Spasi</kbd></div>
                     <div><span>Sein Kiri / Kanan / Hazard</span><kbd>Q / E / Z</kbd></div>
                     <div><span>Lampu Utama / Tengok Blkg</span><kbd>L / V</kbd></div>
                     <div><span>Orbit Kamera / Tengok Kabin</span><kbd>Klik Kanan + Geser</kbd></div>

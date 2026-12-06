@@ -703,44 +703,38 @@ kbd {
 .pedal-fill.brake { background: var(--red); }
 .pedal-fill.gas { background: var(--text); }
 
-.prnd-shifter {
+.dir-indicator {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     background: rgba(0, 0, 0, 0.28);
-    padding: 4px;
+    padding: 5px;
     border-radius: var(--radius-sm);
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.btn-gear {
-    width: 28px;
-    height: 20px;
+.gear-ind {
+    width: 26px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 5px;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.76rem;
     font-weight: 600;
     color: var(--muted);
+    transition: var(--ease);
 }
 
-.btn-gear:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-}
-
-.btn-gear.active {
+.gear-ind.active {
     background: var(--text);
     color: var(--ink);
 }
 
-.btn-gear[data-gear="R"].active {
+.gear-ind[data-gear="R"].active {
     background: var(--amber);
     color: var(--ink);
-}
-
-.btn-gear[data-gear="P"].active {
-    background: var(--red);
-    color: var(--text);
 }
 
 /* =====================================================================
