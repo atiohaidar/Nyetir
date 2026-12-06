@@ -1,95 +1,160 @@
 /**
- * levels.js
- * Modul Konfigurasi Level dan Rintangan Game Simulasi Nyetir
- * Mendukung konfigurasi layout yang berbeda antara Sedan Sport dan Truk Trailer.
+ * levels.js — NYETIR 3.0
+ * 5 Skenario Nyata Lapangan Indonesia untuk Hatchback, MPV/SUV, dan Truk Kontainer 40FT.
  */
+
+const standardParallel = {
+    playerStart: { x: 0, y: 3.4, theta: 0 },
+    target: { x: 11.0, y: 0.0, width: 2.35, length: 5.3, theta: 0 },
+    obstacles: [
+        { type: 'car', variant: 'mpv', x: 17.0, y: 0.0, width: 1.84, length: 4.58, theta: 0, color: 0xf1f4f8, plate: 'B 1482 KJD' },
+        { type: 'car', variant: 'sedan', x: 4.9, y: 0.0, width: 1.80, length: 4.54, theta: 0, color: 0x47515e, plate: 'D 1109 VZA' },
+        { type: 'curb', x: 11.0, y: -1.85, width: 0.28, length: 34, theta: 0 },
+        { type: 'cone', x: 14.0, y: -1.32, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', x: 8.0,  y: -1.32, width: 0.36, length: 0.36, theta: 0 }
+    ]
+};
+
+const standardMallBay = {
+    playerStart: { x: 0, y: 9.2, theta: 0 },
+    target: { x: 11.2, y: 2.6, width: 2.45, length: 5.1, theta: -Math.PI / 2 },
+    obstacles: [
+        { type: 'car', variant: 'mpv', x: 5.9, y: 2.6, width: 1.84, length: 4.58, theta: -Math.PI / 2, color: 0x1a1d24, plate: 'B 2190 PQR' },
+        { type: 'car', variant: 'sedan', x: 8.55, y: 2.6, width: 1.80, length: 4.54, theta: -Math.PI / 2, color: 0xa3adb8, plate: 'B 8821 ZZZ' },
+        { type: 'car', variant: 'mpv', x: 13.85, y: 2.6, width: 1.84, length: 4.58, theta: -Math.PI / 2, color: 0x1d4b8f, plate: 'B 7012 KLM' },
+        { type: 'car', variant: 'hatchback', x: 16.5, y: 2.6, width: 1.72, length: 4.02, theta: -Math.PI / 2, color: 0xc41e2e, plate: 'F 1923 AAB' },
+        { type: 'stopper', x: 11.2, y: 0.45, width: 0.22, length: 1.8, theta: 0 },
+        { type: 'curb', x: 11.2, y: -0.35, width: 0.30, length: 24, theta: 0 },
+        { type: 'pillar', x: 3.4, y: 5.6, width: 0.70, length: 0.70, theta: 0 },
+        { type: 'pillar', x: 19.2, y: 5.6, width: 0.70, length: 0.70, theta: 0 }
+    ]
+};
+
+const standardSlalom = {
+    playerStart: { x: -2, y: 1.8, theta: 0 },
+    target: { x: 34, y: 0.0, width: 2.4, length: 5.3, theta: 0 },
+    obstacles: [
+        { type: 'cone', x: 5,  y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', x: 11, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', x: 17, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', x: 23, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', x: 29, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'curb', x: 17, y: 3.9,  width: 0.28, length: 42, theta: 0 },
+        { type: 'curb', x: 17, y: -3.9, width: 0.28, length: 42, theta: 0 }
+    ]
+};
+
+const standardGangSempit = {
+    playerStart: { x: -4, y: 0.0, theta: 0 },
+    target: { x: 20.5, y: 10.5, width: 2.4, length: 5.2, theta: Math.PI / 2 },
+    obstacles: [
+        { type: 'wall', x: 9.5, y: -3.3, width: 0.45, length: 28, theta: 0 },
+        { type: 'wall', x: 5.5, y: 3.3, width: 0.45, length: 20, theta: 0 },
+        { type: 'car', variant: 'hatchback', x: 3.5, y: 1.85, width: 1.72, length: 4.02, theta: 0, color: 0x1d4b8f, plate: 'B 1094 UUY' },
+        { type: 'planter', x: 12.2, y: -2.2, width: 0.75, length: 1.8, theta: 0 },
+        { type: 'wall', x: 23.6, y: 5.5, width: 0.45, length: 18, theta: Math.PI / 2 },
+        { type: 'wall', x: 16.0, y: 9.2, width: 0.45, length: 12, theta: Math.PI / 2 },
+        { type: 'cone', x: 16.5, y: 3.4, width: 0.36, length: 0.36, theta: 0 }
+    ]
+};
+
+const standardLoadingDock = {
+    playerStart: { x: 2, y: 9.8, theta: 0 },
+    target: { x: 16, y: 2.2, width: 2.5, length: 5.4, theta: -Math.PI / 2 },
+    obstacles: [
+        { type: 'car', variant: 'mpv', x: 12.6, y: 2.2, width: 1.84, length: 4.58, theta: -Math.PI / 2, color: 0x47515e, plate: 'B 9321 KKA' },
+        { type: 'car', variant: 'sedan', x: 19.4, y: 2.2, width: 1.80, length: 4.54, theta: -Math.PI / 2, color: 0xf1f4f8, plate: 'B 4412 EFG' },
+        { type: 'stopper', x: 16.0, y: -0.1, width: 0.25, length: 2.0, theta: 0 },
+        { type: 'cone', x: 14.3, y: 4.9, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'cone', x: 17.7, y: 4.9, width: 0.36, length: 0.36, theta: 0 },
+        { type: 'pillar', x: 8.5, y: 5.5, width: 0.75, length: 0.75, theta: 0 }
+    ]
+};
 
 export const LEVELS = {
     1: {
-        title: "Level 1: Parkir Paralel",
-        sedan: {
-            playerStart: { x: 0, y: 4.5, theta: 0 }, // Mulai meluncur lurus
-            target: { x: 10, y: 0.0, width: 2.2, length: 5.0, theta: 0 }, // Spot parkir paralel di samping
-            obstacles: [
-                // Mobil Depan
-                { type: 'car', x: 15.5, y: 0.0, width: 1.8, length: 4.4, theta: 0, color: 0xffaa00 },
-                // Mobil Belakang
-                { type: 'car', x: 4.5, y: 0.0, width: 1.8, length: 4.4, theta: 0, color: 0x555555 },
-                // Trotoar Samping kanan
-                { type: 'barrier', x: 10, y: -1.8, width: 0.4, length: 20, theta: 0, color: 0x333333 }
-            ]
-        },
+        title: 'Boulevard Ruko: Parkir Paralel',
+        subtitle: 'Tepi Jalan Ruko • Masuk rapi tanpa menyentuh patok',
+        hatchback: standardParallel,
+        mpv: standardParallel,
         trailer: {
-            playerStart: { x: -4, y: 7.0, theta: 0 }, // Mulai lebih mundur & ke atas agar ada ruang maneuver
-            target: { x: 12, y: 0.0, width: 2.6, length: 8.5, theta: 0 }, // Area parkir jauh lebih lebar & panjang
+            playerStart: { x: -6, y: 6.5, theta: 0 },
+            target: { x: 14, y: 0.0, width: 2.8, length: 9.2, theta: 0 },
             obstacles: [
-                // Mobil Depan (digeser maju sejauh 23m untuk memberikan gap 20m yang lega bagi trailer)
-                { type: 'car', x: 23.0, y: 0.0, width: 1.8, length: 4.4, theta: 0, color: 0xffaa00 },
-                // Mobil Belakang (digeser mundur ke x = 1.0)
-                { type: 'car', x: 1.0, y: 0.0, width: 1.8, length: 4.4, theta: 0, color: 0x555555 },
-                // Trotoar Samping kanan disesuaikan panjangnya
-                { type: 'barrier', x: 12, y: -2.0, width: 0.4, length: 30, theta: 0, color: 0x333333 }
+                { type: 'car', variant: 'mpv', x: 27.5, y: 0.0, width: 1.84, length: 4.58, theta: 0, color: 0xf1f4f8, plate: 'B 1482 KJD' },
+                { type: 'car', variant: 'sedan', x: 0.5, y: 0.0, width: 1.80, length: 4.54, theta: 0, color: 0x47515e, plate: 'B 5510 DFR' },
+                { type: 'curb', x: 14, y: -2.1, width: 0.30, length: 42, theta: 0 },
+                { type: 'cone', x: 20.0, y: -1.5, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', x: 8.0,  y: -1.5, width: 0.36, length: 0.36, theta: 0 }
             ]
         }
     },
     2: {
-        title: "Level 2: Parkir Mundur Seri",
-        sedan: {
-            playerStart: { x: 0, y: 10.0, theta: 0 }, // Mulai dari jalan atas
-            target: { x: 11, y: 3.0, width: 2.2, length: 4.8, theta: -Math.PI / 2 }, // Spot tegak lurus
-            obstacles: [
-                // Mobil tetangga kiri
-                { type: 'car', x: 8.5, y: 3.0, width: 1.8, length: 4.4, theta: -Math.PI / 2, color: 0xff3300 },
-                // Mobil tetangga kanan
-                { type: 'car', x: 13.5, y: 3.0, width: 1.8, length: 4.4, theta: -Math.PI / 2, color: 0x00aa55 },
-                // Tembok Beton Belakang
-                { type: 'barrier', x: 11, y: 0.0, width: 0.5, length: 12, theta: 0, color: 0x444444 },
-                // Tiang beton samping
-                { type: 'barrier', x: 5.0, y: 5.0, width: 0.8, length: 0.8, theta: 0, color: 0x666666 }
-            ]
-        },
+        title: 'Parkiran Mall: Mundur Seri 90°',
+        subtitle: 'Area Kanopi Mall • Mundur pas di ganjalan ban',
+        hatchback: standardMallBay,
+        mpv: standardMallBay,
         trailer: {
-            playerStart: { x: -3, y: 13.0, theta: 0 }, // Lebih ke atas & belakang untuk ancang-ancang memutar kopel
-            target: { x: 13, y: 4.0, width: 2.6, length: 7.5, theta: -Math.PI / 2 }, // Spot parkir kontainer lebih dalam
+            playerStart: { x: -5, y: 13.0, theta: 0 },
+            target: { x: 14, y: 3.8, width: 2.9, length: 8.6, theta: -Math.PI / 2 },
             obstacles: [
-                // Mobil tetangga kiri digeser ke kiri (x = 7.5)
-                { type: 'car', x: 7.5, y: 4.0, width: 1.8, length: 4.4, theta: -Math.PI / 2, color: 0xff3300 },
-                // Mobil tetangga kanan digeser ke kanan (x = 17.5 untuk memberikan celah 10 meter)
-                { type: 'car', x: 18.5, y: 4.0, width: 1.8, length: 4.4, theta: -Math.PI / 2, color: 0x00aa55 },
-                // Tembok Beton Belakang lebih panjang
-                { type: 'barrier', x: 13, y: -0.2, width: 0.5, length: 22, theta: 0, color: 0x444444 },
-                // Tiang beton samping disesuaikan jaraknya
-                { type: 'barrier', x: 2.0, y: 6.0, width: 0.8, length: 0.8, theta: 0, color: 0x666666 }
+                { type: 'car', variant: 'mpv', x: 8.0, y: 3.8, width: 1.84, length: 4.58, theta: -Math.PI / 2, color: 0x1a1d24, plate: 'B 2190 PQR' },
+                { type: 'car', variant: 'sedan', x: 20.0, y: 3.8, width: 1.80, length: 4.54, theta: -Math.PI / 2, color: 0x1d4b8f, plate: 'B 7012 KLM' },
+                { type: 'stopper', x: 14.0, y: -0.2, width: 0.28, length: 2.4, theta: 0 },
+                { type: 'curb', x: 14.0, y: -0.8, width: 0.35, length: 26, theta: 0 },
+                { type: 'pillar', x: 2.5, y: 7.0, width: 0.80, length: 0.80, theta: 0 }
             ]
         }
     },
     3: {
-        title: "Level 3: Latihan Slalom Zig-Zag",
-        sedan: {
-            playerStart: { x: 0, y: 1.8, theta: 0 }, // Mulai di sisi atas
-            target: { x: 30, y: 0.0, width: 2.2, length: 5.0, theta: 0 },
-            obstacles: [
-                // 4 Tiang kerucut oranye di poros tengah (y = 0) setiap 6 meter
-                { type: 'barrier', x: 6, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                { type: 'barrier', x: 12, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                { type: 'barrier', x: 18, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                { type: 'barrier', x: 24, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                // Koridor sempit (lebar 7m)
-                { type: 'barrier', x: 15, y: 3.5, width: 0.4, length: 32, theta: 0, color: 0x3a3d4d },
-                { type: 'barrier', x: 15, y: -3.5, width: 0.4, length: 32, theta: 0, color: 0x3a3d4d }
-            ]
-        },
+        title: 'Ujian SIM A: Slalom Zig-Zag',
+        subtitle: 'Lapangan Satpas • Lewati 5 cone reflektor tanpa roboh',
+        hatchback: standardSlalom,
+        mpv: standardSlalom,
         trailer: {
-            playerStart: { x: 0, y: 2.8, theta: 0 }, // Mulai agak ke atas
-            target: { x: 48, y: 0.0, width: 2.6, length: 8.0, theta: 0 }, // Target parkir di ujung lintasan panjang
+            playerStart: { x: -4, y: 2.6, theta: 0 },
+            target: { x: 46, y: 0.0, width: 2.8, length: 9.0, theta: 0 },
             obstacles: [
-                // 3 Tiang kerucut oranye (poles) diletakkan lebih renggang (jarak 12 meter) agar trailer bisa meliuk
-                { type: 'barrier', x: 10, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                { type: 'barrier', x: 22, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                { type: 'barrier', x: 34, y: 0.0, width: 0.8, length: 0.8, theta: 0, color: 0xff6600 },
-                // Koridor jauh lebih lebar (lebar 10m: y = 5.0 sampai y = -5.0)
-                { type: 'barrier', x: 24, y: 5.0, width: 0.4, length: 54, theta: 0, color: 0x3a3d4d },
-                { type: 'barrier', x: 24, y: -5.0, width: 0.4, length: 54, theta: 0, color: 0x3a3d4d }
+                { type: 'cone', x: 10, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', x: 22, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone', x: 34, y: 0.0, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'curb', x: 22, y: 5.2,  width: 0.30, length: 58, theta: 0 },
+                { type: 'curb', x: 22, y: -5.2, width: 0.30, length: 58, theta: 0 }
+            ]
+        }
+    },
+    4: {
+        title: 'Gang Sempit Perumahan',
+        subtitle: 'Tikungan 90° • Jaga overhang depan & bodi samping',
+        hatchback: standardGangSempit,
+        mpv: standardGangSempit,
+        trailer: {
+            playerStart: { x: -6, y: 0.0, theta: 0 },
+            target: { x: 26, y: 12.5, width: 2.9, length: 9.0, theta: Math.PI / 2 },
+            obstacles: [
+                { type: 'wall', x: 12, y: -4.5, width: 0.45, length: 36, theta: 0 },
+                { type: 'wall', x: 6,  y: 4.5,  width: 0.45, length: 24, theta: 0 },
+                { type: 'planter', x: 14, y: -3.4, width: 0.8, length: 2.0, theta: 0 },
+                { type: 'wall', x: 30.5, y: 6.5, width: 0.45, length: 22, theta: Math.PI / 2 },
+                { type: 'wall', x: 20.5, y: 11.5, width: 0.45, length: 14, theta: Math.PI / 2 },
+                { type: 'cone', x: 21.0, y: 4.6, width: 0.36, length: 0.36, theta: 0 }
+            ]
+        }
+    },
+    5: {
+        title: 'Loading Dock Logistik',
+        subtitle: 'Dermaga Gudang • Mundur presisi ke pintu bongkar muat',
+        hatchback: standardLoadingDock,
+        mpv: standardLoadingDock,
+        trailer: {
+            playerStart: { x: -5, y: 13.0, theta: 0 },
+            target: { x: 16, y: 2.6, width: 2.9, length: 8.8, theta: -Math.PI / 2 },
+            obstacles: [
+                { type: 'pillar', x: 11.2, y: 0.5, width: 0.75, length: 0.75, theta: 0 },
+                { type: 'pillar', x: 20.8, y: 0.5, width: 0.75, length: 0.75, theta: 0 },
+                { type: 'cone',   x: 13.6, y: 6.8, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'cone',   x: 18.4, y: 6.8, width: 0.36, length: 0.36, theta: 0 },
+                { type: 'stopper', x: 16.0, y: -1.4, width: 0.30, length: 2.5, theta: 0 }
             ]
         }
     }

@@ -1,601 +1,635 @@
 /**
- * game.js
- * Pengontrol Utama Game Simulasi Nyetir 3D (Modular)
- * Mengkoordinasikan sub-modul game: Fisika, Audio, Grafis, Kamera, Input, dan UI.
+ * game.js — NYETIR 3.0
+ * Koordinator Utama Simulasi Mengemudi & Parkir 3D Indonesia (60 FPS, Zero GLB, 100% RHD)
  */
 
 import * as THREE from 'three';
-import { CarPhysics, OBB, Vector2D } from './physics.js';
-import { CarSound } from './sound.js';
-import { LEVELS } from './levels.js';
-import { 
-    createRoadSystem, 
-    createTargetSpot, 
-    createParkedCarMesh, 
-    createConcreteBarrierMesh, 
-    createPlayerCarMesh,
-    createTractorMesh,
-    createTrailerMesh
-} from './assets3d.js';
-import { GameRenderer } from './renderer.js';
-import { CameraManager } from './camera.js';
-import { InputManager } from './input.js';
-import { UIManager } from './ui.js';
+import { CarPhysics, OBB, Vector2D } from './physics.js?v=3';
+import { CarSound } from './sound.js?v=3';
+import { LEVELS } from './levels.js?v=3';
+import { GameRenderer } from './renderer.js?v=3';
+import { CameraManager } from './camera.js?v=3';
+import { InputManager } from './input.js?v=3';
+import { UIManager } from './ui.js?v=3';
+import { getAsphaltTextures, getRukoStorefrontTexture, getTrajectoryRibbonTexture } from './textures.js?v=3';
+import {
+    createPlayerCarVehicle,
+    createTractorVehicle,
+    createTrailerVehicle,
+    createRealisticParkedCar,
+    PAINT_SWATCHES
+} from './vehicles.js?v=3';
+import {
+    buildScenarioEnvironment,
+    createTargetSpot,
+    createTrafficConeMesh,
+    createCurbObstacleMesh,
+    createWheelStopperMesh,
+    createConcreteWallOrPillarMesh,
+    createPlanterObstacleMesh
+} from './environment.js?v=3';
 
-// === STATE GAME ===
-let renderer, cameraManager, inputManager, uiManager;
-let physics, sound;
-let carGroup;
-let frontWheelL, frontWheelR, rearWheelL, rearWheelR;
-let mirrorCameraL, mirrorCameraR;
+let renderer, cameraManager, inputManager, uiManager, sound;
+let physics = null;
+let vehicleRefs = null;
+let trailerRefs = null;
 
-// Tipe Kendaraan Aktif ('sedan' atau 'trailer')
-let selectedVehicleType = 'sedan';
-
-// Status Gandengan Trailer
-let trailerGroup = null;
-let trailerWheels = [];
-let activeBrakeLights = [];
-
+let selectedVehicleType = 'hatchback'; // 'hatchback' | 'mpv' | 'trailer'
+let selectedPaintHex = PAINT_SWATCHES[0].hex;
 let currentLevel = 1;
 let levelCompleted = false;
+let gameStarted = false;
 
 let obstaclesPhysics = [];
 let obstaclesMeshes = [];
-let targetSpot = null;
 let sceneryMeshes = [];
+let dynamicLights = [];
+let streetLampBulbs = [];
+let streetLampHalos = [];
+let rukoMaterials = [];
+let roadMaterial = null;
+let targetSpot = null;
 
 let trajectoryActive = true;
 let trajectoryLine = null;
+let mirrorsEnabled = true;
 
 let lastTime = 0;
+let _fpsFrames = 0;
+let _fpsLastSample = 0;
+let _jackknifeNotified = false;
+const _steerAxisZ = new THREE.Vector3(0, 0, 1);
+const _tempQuat = new THREE.Quaternion();
 
-// Bahan lampu rem statis untuk menghemat memori (GC optimization agar tidak ngelag!)
-const materialBrakeOn = new THREE.MeshStandardMaterial({ 
-    color: 0xff0000, 
-    emissive: 0xff0000, 
-    emissiveIntensity: 3.0 
-});
-
-const materialBrakeOff = new THREE.MeshStandardMaterial({ 
-    color: 0x440000, 
-    emissive: 0x110000, 
-    emissiveIntensity: 0.5 
-});
-
-
-// === DELEGATE / KOORDINATOR UTAMA ===
 window.addEventListener('DOMContentLoaded', () => {
-    // Inisialisasi ikon Lucide statis bawaan awal
-    if (window.lucide) {
-        lucide.createIcons();
-    }
-    
+    if (window.lucide) lucide.createIcons();
+
     sound = new CarSound();
     renderer = new GameRenderer();
     cameraManager = new CameraManager();
     inputManager = new InputManager();
     uiManager = new UIManager();
 
-    // Tombol Mulai (Start Overlay)
-    document.getElementById('btn-start').addEventListener('click', () => {
-        sound.init();
-        document.getElementById('start-overlay').classList.add('hidden');
-        
-        initGameSystem();
-        initGameLevel(currentLevel);
-        
-        requestAnimationFrame(gameLoop);
-    });
-});
-
-function initGameSystem() {
     const canvas = document.getElementById('three-canvas');
     renderer.init(canvas);
 
-    // Hubungkan event handler UIManager
+    renderer.onTimeOfDayChange = (preset) => {
+        applyTimeOfDayToWorld(preset);
+        uiManager.updateTimeUI(preset);
+    };
+
+    initHandlers(canvas);
+    initGameLevel(currentLevel);
+
+    requestAnimationFrame(gameLoop);
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+        sound.init();
+        sound.setVehicleType(selectedVehicleType);
+        gameStarted = true;
+        cameraManager.showcaseActive = false;
+        document.getElementById('start-overlay').classList.add('hidden');
+        uiManager.setHudHidden(false);
+        uiManager.showToast('Lepas rem di gigi D/R untuk jalan merayap (Idle Creep)', 'info', 3400);
+    });
+});
+
+function initHandlers(canvas) {
     uiManager.init();
-    uiManager.onResetLevel = () => resetLevel();
+    uiManager.onResetLevel = () => initGameLevel(currentLevel);
     uiManager.onLevelSelect = (lvl) => {
         currentLevel = lvl;
         initGameLevel(currentLevel);
+        uiManager.showToast(`Skenario ${lvl}: ${LEVELS[lvl].title}`, 'info');
     };
-
-    // Hubungkan pemilihan jenis mobil di garasi visual
-    uiManager.onVehicleSelect = (vehicleType) => {
-        selectedVehicleType = vehicleType;
+    uiManager.onVehicleSelect = (vType) => {
+        selectedVehicleType = vType;
+        sound.setVehicleType(vType);
         initGameLevel(currentLevel);
+        uiManager.closeDrawer();
+    };
+    uiManager.onPaintSelect = (hex) => {
+        selectedPaintHex = hex;
+        if (vehicleRefs && vehicleRefs.bodyPaintMat) {
+            vehicleRefs.bodyPaintMat.color.setHex(hex);
+        }
+    };
+    uiManager.onCameraSelect = (mode) => {
+        if (mode === 'cycle') cameraManager.cycle();
+        else cameraManager.setMode(mode);
+    };
+    uiManager.onTimeCycle = () => {
+        const order = ['day', 'golden', 'night'];
+        const next = order[(order.indexOf(renderer.timeOfDay) + 1) % order.length];
+        renderer.setTimeOfDay(next);
+    };
+    uiManager.onGearSelect = (g) => changeGear(g);
+    uiManager.onToggleTrajectory = () => {
+        trajectoryActive = !trajectoryActive;
+        uiManager.updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted: sound.muted });
+    };
+    uiManager.onToggleMirrors = () => {
+        mirrorsEnabled = !mirrorsEnabled;
+        uiManager.updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted: sound.muted });
+    };
+    uiManager.onToggleSound = () => {
+        sound.init();
+        sound.setMuted(!sound.muted);
+        uiManager.updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted: sound.muted });
+    };
+    uiManager.onToggleHud = () => uiManager.setHudHidden(!uiManager.isHudHidden);
+    uiManager.onSignalLeft = () => physics && physics.toggleLeftSignal();
+    uiManager.onSignalRight = () => physics && physics.toggleRightSignal();
+    uiManager.onHazard = () => physics && physics.toggleHazard();
+    uiManager.onToggleHeadlights = () => {
+        if (!physics) return;
+        physics.headlightsOn = !physics.headlightsOn;
+        uiManager.showToast(physics.headlightsOn ? 'Lampu Utama: ON' : 'Lampu Utama: OFF', 'info', 1400);
     };
 
-    // Hubungkan event handler InputManager
-    inputManager.onGearChange = (gear) => changeGear(gear);
+    cameraManager.onModeChange = (mode) => uiManager.updateCameraUI(mode);
+
+    inputManager.cameraManagerRef = cameraManager;
+    inputManager.onGearChange = (g) => changeGear(g);
     inputManager.onCameraCycle = () => cameraManager.cycle();
-    inputManager.onResetLevel = () => resetLevel();
+    inputManager.onResetLevel = () => initGameLevel(currentLevel);
+    inputManager.onToggleHud = () => uiManager.setHudHidden(!uiManager.isHudHidden);
+    inputManager.onToggleTrajectory = () => uiManager.onToggleTrajectory();
+    inputManager.onToggleMenu = () => uiManager.toggleDrawer();
+    inputManager.onToggleHeadlights = () => uiManager.onToggleHeadlights();
+    inputManager.onSignalLeft = () => physics && physics.toggleLeftSignal();
+    inputManager.onSignalRight = () => physics && physics.toggleRightSignal();
+    inputManager.onHazard = () => physics && physics.toggleHazard();
 
-    const wheelContainer = document.querySelector('.wheel-container');
-    const wheelElement = document.getElementById('steering-wheel-svg');
-    const steerHud = document.getElementById('mouse-steer-hud');
+    inputManager.init(
+        canvas,
+        document.querySelector('.wheel-container'),
+        document.getElementById('steering-wheel-svg'),
+        document.getElementById('mouse-steer-hud')
+    );
 
-    // Inisialisasi input listeners
-    inputManager.init(wheelContainer, wheelElement, steerHud);
-    
-    // Hubungkan tombol kamera di HUD
-    document.getElementById('cam-chase').addEventListener('click', () => cameraManager.setMode('chase'));
-    document.getElementById('cam-top').addEventListener('click', () => cameraManager.setMode('top'));
-    document.getElementById('cam-cockpit').addEventListener('click', () => cameraManager.setMode('cockpit'));
-
-    // Hubungkan tombol zoom kamera di HUD
-    document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        if (cameraManager.mode === 'chase') {
-            cameraManager.chaseDistance = Math.max(4.0, cameraManager.chaseDistance - 1.5);
-        } else if (cameraManager.mode === 'top') {
-            cameraManager.topHeight = Math.max(8.0, cameraManager.topHeight - 3.0);
-        }
-    });
-
-    document.getElementById('btn-zoom-out').addEventListener('click', () => {
-        if (cameraManager.mode === 'chase') {
-            cameraManager.chaseDistance = Math.min(22.0, cameraManager.chaseDistance + 1.5);
-        } else if (cameraManager.mode === 'top') {
-            cameraManager.topHeight = Math.min(42.0, cameraManager.topHeight + 3.0);
-        }
-    });
-
-    // Hubungkan scroll wheel untuk zoom kamera
     window.addEventListener('wheel', (e) => {
+        if (!gameStarted) return;
         if (cameraManager.mode === 'chase') {
-            cameraManager.chaseDistance = Math.max(4.0, Math.min(22.0, cameraManager.chaseDistance + e.deltaY * 0.006));
+            cameraManager.chaseDistance = Math.max(3.8, Math.min(20.0, cameraManager.chaseDistance + e.deltaY * 0.005));
         } else if (cameraManager.mode === 'top') {
-            cameraManager.topHeight = Math.max(8.0, Math.min(42.0, cameraManager.topHeight + e.deltaY * 0.012));
+            cameraManager.topHeight = Math.max(9.0, Math.min(44.0, cameraManager.topHeight + e.deltaY * 0.012));
         }
     }, { passive: true });
+}
 
-    // Hubungkan tombol bantuan trajektori
-    document.getElementById('btn-toggle-trajectory').addEventListener('click', () => {
-        trajectoryActive = !trajectoryActive;
-        const btn = document.getElementById('btn-toggle-trajectory');
-        if (trajectoryActive) {
-            btn.innerHTML = '<i data-lucide="route" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> TRAJEKTORI: AKTIF';
-            btn.style.color = "var(--accent)";
-            btn.classList.add('active');
-        } else {
-            btn.innerHTML = '<i data-lucide="route" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> TRAJEKTORI: MATI';
-            btn.style.color = "var(--panel-muted)";
-            btn.classList.remove('active');
-        }
-        if (window.lucide) lucide.createIcons();
-    });
-
-    // Hubungkan tombol pintas keyboard 'H' dan tombol float pojok kanan atas untuk Toggle HUD
-    let isHudHidden = false;
-    const toggleHud = () => {
-        isHudHidden = !isHudHidden;
-        const dashboard = document.getElementById('ui-dashboard');
-        const steerHud = document.getElementById('mouse-steer-hud');
-        
-        if (isHudHidden) {
-            dashboard.classList.add('hidden-hud');
-            if (steerHud) steerHud.classList.add('hidden-hud');
-            document.getElementById('btn-toggle-hud-float').innerHTML = '<i data-lucide="eye" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> Show HUD (H)';
-        } else {
-            dashboard.classList.remove('hidden-hud');
-            if (steerHud && document.pointerLockElement) steerHud.classList.remove('hidden-hud');
-            document.getElementById('btn-toggle-hud-float').innerHTML = '<i data-lucide="eye-off" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i> Toggle HUD (H)';
-        }
-        if (window.lucide) lucide.createIcons();
-    };
-
-    document.getElementById('btn-toggle-hud-float').addEventListener('click', toggleHud);
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'h' || e.key === 'H') {
-            toggleHud();
-        }
-    });
-
-    // Hubungkan klik tuas transmisi manual
-    const gearButtons = document.querySelectorAll('.btn-gear');
-    gearButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            changeGear(btn.getAttribute('data-gear'));
-        });
-    });
-
-    // Jalankan inisialisasi ikon Lucide setelah elemen game-system terbuat
-    if (window.lucide) {
-        lucide.createIcons();
+function applyTimeOfDayToWorld(preset) {
+    const isNight = preset === 'night';
+    if (roadMaterial) {
+        const tex = getAsphaltTextures(isNight, 13, 9);
+        roadMaterial.map = tex.map;
+        roadMaterial.roughnessMap = tex.roughnessMap;
+        roadMaterial.bumpMap = tex.bumpMap;
+        roadMaterial.bumpScale = isNight ? 0.016 : 0.025;
+        roadMaterial.roughness = isNight ? 0.60 : 0.93;
+        roadMaterial.metalness = isNight ? 0.16 : 0.02;
+        roadMaterial.needsUpdate = true;
     }
+    dynamicLights.forEach((l) => { l.intensity = isNight ? 18 : 0; });
+    streetLampBulbs.forEach((mat) => { mat.emissiveIntensity = isNight ? 3.2 : 0.08; });
+    streetLampHalos.forEach((sp) => { sp.visible = isNight; sp.material.opacity = isNight ? 0.82 : 0.0; });
+    rukoMaterials.forEach((rm) => {
+        rm.mat.map = getRukoStorefrontTexture(rm.shopName, rm.accentColor, isNight);
+        rm.mat.emissive.setHex(0x000000);
+        rm.mat.emissiveIntensity = 0.0;
+        rm.mat.needsUpdate = true;
+    });
 }
 
 function initGameLevel(levelIndex) {
     const scene = renderer.scene;
 
-    // 1. Bersihkan Objek Level Sebelumnya dari visual scene ThreeJS
-    obstaclesPhysics = [];
-    obstaclesMeshes.forEach(mesh => scene.remove(mesh));
+    obstaclesMeshes.forEach(m => scene.remove(m));
     obstaclesMeshes = [];
-    sceneryMeshes.forEach(mesh => scene.remove(mesh));
+    obstaclesPhysics = [];
+    sceneryMeshes.forEach(m => scene.remove(m));
     sceneryMeshes = [];
+    dynamicLights = [];
+    streetLampBulbs = [];
+    streetLampHalos = [];
+    rukoMaterials = [];
+
     if (targetSpot && targetSpot.mesh) scene.remove(targetSpot.mesh);
-    if (carGroup) scene.remove(carGroup);
-    
-    // Bersihkan sasis trailer sebelumnya jika ada
-    if (trailerGroup) scene.remove(trailerGroup);
-    trailerGroup = null;
-    trailerWheels = [];
-
-    // Bersihkan garis trajektori sebelumnya jika ada
+    if (vehicleRefs && vehicleRefs.carGroup) scene.remove(vehicleRefs.carGroup);
+    if (trailerRefs && trailerRefs.trailerGroup) scene.remove(trailerRefs.trailerGroup);
     if (trajectoryLine) scene.remove(trajectoryLine);
-    trajectoryLine = null;
 
+    vehicleRefs = null;
+    trailerRefs = null;
+    trajectoryLine = null;
     levelCompleted = false;
+    _jackknifeNotified = false;
     uiManager.hideModal();
 
     const levelData = LEVELS[levelIndex];
-    uiManager.updateLevelTitle(levelData.title);
-    const config = levelData[selectedVehicleType];
+    const config = levelData[selectedVehicleType] || levelData.hatchback;
+    uiManager.updateLevelInfo(levelData.title, levelData.subtitle, levelIndex);
 
-    // 2. Inisialisasi Ulang Fisika & Audio
     physics = new CarPhysics(config.playerStart.x, config.playerStart.y, config.playerStart.theta);
     physics.configureVehicleType(selectedVehicleType);
     physics.reset(config.playerStart.x, config.playerStart.y, config.playerStart.theta);
-    
-    // Daftarkan referensi aktif fisika ke input manager
     inputManager.physicsRef = physics;
-    
+
+    physics.onConeKnocked = () => {
+        sound.playConeKnock();
+        cameraManager.triggerShake(0.08);
+        uiManager.showToast(`Patok / Cone tersenggol roboh! (Total: ${physics.conesHit})`, 'warn', 2100);
+    };
+    physics.onImpact = ({ category, severity, dmgAdd }) => {
+        if (category === 'curb') {
+            sound.playCurbBump();
+            cameraManager.triggerShake(0.12);
+            uiManager.showToast('Ban menyentuh kanstin trotoar!', 'warn', 1700);
+        } else if (category === 'stopper') {
+            sound.playCurbBump();
+            cameraManager.triggerShake(0.08);
+            uiManager.showToast('Ban tepat di ganjalan ban (Wheel Stopper) ✓', 'info', 2000);
+        } else if (severity === 'crash') {
+            sound.playCollisionSound('crash');
+            cameraManager.triggerShake(0.40);
+            sound.stop();
+            uiManager.showCrashScreen(physics.damage, () => initGameLevel(currentLevel));
+        } else {
+            sound.playCollisionSound('scrape');
+            cameraManager.triggerShake(0.22);
+            uiManager.showToast(`Bodi menyerempet! (-${dmgAdd}% kondisi bodi)`, 'danger', 2100);
+        }
+    };
+    physics.onShiftError = (msg) => uiManager.showToast(msg, 'warn', 1900);
+
     sound.stop();
 
-    // 3. Buat Jalan Raya
-    createRoadSystem(scene, sceneryMeshes);
+    const env = buildScenarioEnvironment(scene, levelIndex, config, renderer.timeOfDay);
+    sceneryMeshes = env.sceneryMeshes;
+    dynamicLights = env.dynamicLights;
+    streetLampBulbs = env.streetLampBulbs;
+    streetLampHalos = env.streetLampHalos;
+    rukoMaterials = env.rukoMaterials;
+    roadMaterial = env.roadMaterial;
 
-    // Buat Garis Bantu Trajektori Proyeksi
     createTrajectoryLineMesh(scene);
-
-    // 4. Buat Area Target Parkir (Garis Putih Marka)
     targetSpot = createTargetSpot(config.target, scene);
 
-    // 5. Buat Rintangan (Walls, Parked Cars, Barricades)
     config.obstacles.forEach((obs) => {
         let mesh;
+        let category = obs.type;
         if (obs.type === 'car') {
-            mesh = createParkedCarMesh(obs.color);
-        } else if (obs.type === 'barrier') {
-            mesh = createConcreteBarrierMesh(obs.width, obs.length, obs.color);
+            mesh = createRealisticParkedCar(obs.color, obs.variant || 'sedan', obs.plate || 'B 1234 XYZ');
+        } else if (obs.type === 'cone') {
+            mesh = createTrafficConeMesh();
+        } else if (obs.type === 'curb') {
+            mesh = createCurbObstacleMesh(obs.width, obs.length);
+        } else if (obs.type === 'stopper') {
+            mesh = createWheelStopperMesh(obs.width, obs.length);
+        } else if (obs.type === 'pillar') {
+            mesh = createConcreteWallOrPillarMesh(obs.width, obs.length, true);
+            category = 'wall';
+        } else if (obs.type === 'planter') {
+            mesh = createPlanterObstacleMesh(obs.width, obs.length);
+            category = 'wall';
+        } else {
+            mesh = createConcreteWallOrPillarMesh(obs.width, obs.length, false);
+            category = 'wall';
         }
-        
-        // Selaraskan axis ThreeJS
+
         mesh.position.set(obs.x, 0, -obs.y);
         mesh.rotation.y = obs.theta + Math.PI / 2;
         scene.add(mesh);
         obstaclesMeshes.push(mesh);
 
-        // Pasangkan OBB ke sistem Fisika
-        const obb = new OBB(new Vector2D(obs.x, obs.y), obs.width, obs.length, obs.theta, obs.length / 2);
-        obstaclesPhysics.push(obb);
+        obstaclesPhysics.push(new OBB(
+            new Vector2D(obs.x, obs.y),
+            obs.width,
+            obs.length,
+            obs.theta,
+            obs.length / 2,
+            { category, meshRef: mesh }
+        ));
     });
 
-    // 6. Buat Visual Mobil Pemain 3D
-    activeBrakeLights = [];
-    if (selectedVehicleType === 'sedan') {
-        const carRefs = createPlayerCarMesh(physics, scene);
-        carGroup = carRefs.carGroup;
-        frontWheelL = carRefs.frontWheelL;
-        frontWheelR = carRefs.frontWheelR;
-        rearWheelL = carRefs.rearWheelL;
-        rearWheelR = carRefs.rearWheelR;
-        mirrorCameraL = carRefs.mirrorCameraL;
-        mirrorCameraR = carRefs.mirrorCameraR;
-        activeBrakeLights = carRefs.brakeLights || [];
+    if (selectedVehicleType === 'trailer') {
+        vehicleRefs = createTractorVehicle(physics, scene, selectedPaintHex);
+        trailerRefs = createTrailerVehicle(physics, scene);
     } else {
-        // Truk semi-cab
-        const carRefs = createTractorMesh(physics, scene);
-        carGroup = carRefs.carGroup;
-        frontWheelL = carRefs.frontWheelL;
-        frontWheelR = carRefs.frontWheelR;
-        rearWheelL = carRefs.rearWheelL;
-        rearWheelR = carRefs.rearWheelR;
-        mirrorCameraL = carRefs.mirrorCameraL;
-        mirrorCameraR = carRefs.mirrorCameraR;
-        activeBrakeLights = carRefs.brakeLights || [];
-
-        // Trailer gandeng kontainer
-        const trailerRefs = createTrailerMesh(physics, scene);
-        trailerGroup = trailerRefs.trailerGroup;
-        trailerWheels = trailerRefs.wheels;
-        if (trailerRefs.brakeLights) {
-            activeBrakeLights = activeBrakeLights.concat(trailerRefs.brakeLights);
-        }
+        vehicleRefs = createPlayerCarVehicle(selectedVehicleType, physics, scene, selectedPaintHex);
     }
 
-    changeGear('D');
+    syncVehicleTransforms(0);
+    renderer.updateSunTarget(physics.x, -physics.y);
+    uiManager.updateGearUI(physics.gear);
+    uiManager.updateTimeUI(renderer.timeOfDay);
+    uiManager.updateCameraUI(cameraManager.mode);
+    uiManager.updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted: sound.muted });
 }
 
 function changeGear(g) {
-    if (!physics || physics.isCrashed) return;
-    
-    // Mencegah kerusakan transmisi saat melaju cepat
-    if (Math.abs(physics.velocity) > 0.6 && ((physics.gear === 'D' && g === 'R') || (physics.gear === 'R' && g === 'D') || g === 'P')) {
-        console.warn("Rem mobil terlebih dahulu sebelum memindahkan gigi!");
-        return;
+    if (!physics || !gameStarted) return;
+    if (physics.setGear(g)) {
+        sound.playGearShift();
+        uiManager.updateGearUI(physics.gear);
     }
-
-    physics.gear = g;
-    uiManager.updateGearUI(g);
 }
 
-function resetLevel() {
-    const levelData = LEVELS[currentLevel];
-    const config = levelData[selectedVehicleType];
-    physics.reset(config.playerStart.x, config.playerStart.y, config.playerStart.theta);
-    sound.stop();
-    uiManager.hideModal();
-    levelCompleted = false;
-    changeGear('D');
-}
-
-// === GAME LOOP UTAMA ===
 function gameLoop(timestamp) {
     requestAnimationFrame(gameLoop);
 
     if (lastTime === 0) {
         lastTime = timestamp;
+        _fpsLastSample = timestamp;
         return;
     }
-
     let dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
-    if (dt > 0.1) dt = 0.1;
+    if (dt > 0.08) dt = 0.08;
 
-    // 1. Proses masukan keyboard ke struktur fisika
-    inputManager.update(physics);
-
-    // 2. Perbarui Fisika Mobil & Trailer
-    physics.update(dt, obstaclesPhysics);
-
-    // 3. Baca Sensor Parkir Radar & Bunyi
-    const sensors = physics.readSensors(obstaclesPhysics);
-    let minSensorDist = 99.0;
-    let minSensorIndex = 0; // Deteksi sensor paling dekat untuk crash localization
-    
-    sensors.forEach((s, i) => {
-        if (s.distance < minSensorDist) {
-            minSensorDist = s.distance;
-            minSensorIndex = i;
-        }
-    });
-
-    // Update Suara Prosedural
-    sound.update(dt, physics.velocity, physics.gear, minSensorDist);
-
-    // Deteksi kecelakaan keras (Crash)
-    if (physics.isCrashed && !levelCompleted) {
-        sound.playCollisionSound();
-        sound.stop();
-        uiManager.showCrashScreen(physics.damage, minSensorIndex, () => resetLevel(), physics.isJackknifed);
+    // Live FPS meter (updated 2× per second)
+    _fpsFrames++;
+    if (timestamp - _fpsLastSample >= 500) {
+        const fps = Math.round((_fpsFrames * 1000) / (timestamp - _fpsLastSample));
+        uiManager.updateFPS(fps);
+        _fpsFrames = 0;
+        _fpsLastSample = timestamp;
     }
 
-    // 4. Singkronkan Posisi Mesh Mobil 3D
-    if (carGroup && physics) {
-        carGroup.position.x = physics.x;
-        carGroup.position.z = -physics.y;
-        carGroup.rotation.y = physics.theta + Math.PI / 2;
+    if (gameStarted && physics) {
+        inputManager.update(physics);
+        physics.update(dt, obstaclesPhysics);
 
-        // Visualisasi Ban Berputar
-        const speed = physics.velocity;
-        const wheelCircumference = 2 * Math.PI * 0.35;
-        const rotationDelta = (speed / wheelCircumference) * dt * Math.PI * 2;
-
-        frontWheelL.children[0].rotation.x += rotationDelta;
-        frontWheelR.children[0].rotation.x += rotationDelta;
-        rearWheelL.rotation.x += rotationDelta;
-        rearWheelR.rotation.x += rotationDelta;
-
-        // Ban Depan Berbelok
-        frontWheelL.rotation.y = physics.steerAngle;
-        frontWheelR.rotation.y = physics.steerAngle;
-    }
-
-    // --- SINKRONISASI VISUAL GANDENGAN TRAILER ---
-    if (physics.hasTrailer && trailerGroup) {
-        trailerGroup.position.x = physics.trailerX;
-        trailerGroup.position.z = -physics.trailerY;
-        trailerGroup.rotation.y = physics.trailerTheta + Math.PI / 2;
-
-        // Gulir putaran ban trailer
-        const speedTrailer = physics.velocity * Math.cos(physics.theta - physics.trailerTheta);
-        const wheelCircumference = 2 * Math.PI * 0.35;
-        const rotationDeltaTrailer = (speedTrailer / wheelCircumference) * dt * Math.PI * 2;
-
-        trailerWheels.forEach(wheel => {
-            wheel.rotation.x += rotationDeltaTrailer;
-        });
-    }
-
-    // Pembaruan Lampu Rem Instan Bebas CPU Overhead
-    const brakeMat = (physics.inputs.brake || physics.handbrake) ? materialBrakeOn : materialBrakeOff;
-    activeBrakeLights.forEach(light => {
-        if (light) light.material = brakeMat;
-    });
-
-    // Pembaruan Proyeksi Garis Bantu Trajektori Real-time
-    if (trajectoryLine) {
-        if (trajectoryActive && (physics.gear === 'D' || physics.gear === 'R')) {
-            const pts = getTrajectoryPoints(physics, 30, 0.08);
-            const posAttr = trajectoryLine.geometry.attributes.position;
-            for (let i = 0; i < 30; i++) {
-                posAttr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
-            }
-            // Isi sisa Buffer agar tidak acak
-            for (let i = 30; i < 40; i++) {
-                posAttr.setXYZ(i, pts[29].x, pts[29].y, pts[29].z);
-            }
-            posAttr.needsUpdate = true;
-            trajectoryLine.visible = true;
-        } else {
-            trajectoryLine.visible = false;
+        if (physics.hasTrailer && physics.isJackknifeWarning && !_jackknifeNotified) {
+            _jackknifeNotified = true;
+            uiManager.showToast('⚠ Sudut gandengan terlalu tajam (Jackknife)! Luruskan setir / maju.', 'danger', 2600);
+        } else if (!physics.isJackknifeWarning) {
+            _jackknifeNotified = false;
         }
     }
 
-    // 5. Update Posisi Kamera Utama
-    cameraManager.update(renderer.camera, physics, carGroup);
+    const sensors = physics ? physics.readSensors(obstaclesPhysics) : [];
+    let minSensorDist = 99;
+    for (let i = 0; i < sensors.length; i++) {
+        if (sensors[i].distance < minSensorDist) minSensorDist = sensors[i].distance;
+    }
 
-    // 6. Deteksi Kemenangan Parkir (Perfect Parked)
-    checkWinCondition();
+    if (gameStarted && physics) sound.update(dt, physics, minSensorDist);
 
-    // 7. Perbarui Dasbor Tampilan HUD
-    uiManager.updateDashboard(physics, sensors);
+    syncVehicleTransforms(dt);
+    updateVehicleLights();
+    updateTrajectoryVisual();
 
-    // 8. Render Dunia 3D (Utama & Dual Mirror Viewports)
-    renderer.render(mirrorCameraL, mirrorCameraR, carGroup);
+    if (physics) renderer.updateSunTarget(physics.x, -physics.y);
+    cameraManager.update(renderer.camera, physics, vehicleRefs, dt);
+
+    const parkStatus = evaluateParkStatus();
+    if (gameStarted && !levelCompleted && parkStatus.completed) {
+        onParkingSuccess(parkStatus);
+    }
+
+    const showMirrors = gameStarted && mirrorsEnabled && cameraManager.mode !== 'top';
+    const showBackupCam = gameStarted && physics && physics.gear === 'R' && !physics.isCrashed;
+
+    if (physics) uiManager.updateDashboard(physics, sensors, parkStatus, { showMirrors, showBackupCam });
+
+    const activeBackupCam = (physics && physics.hasTrailer && trailerRefs)
+        ? trailerRefs.trailerBackupCam
+        : (vehicleRefs ? vehicleRefs.backupCamera : null);
+
+    renderer.render(
+        vehicleRefs ? vehicleRefs.mirrorCameraL : null,
+        vehicleRefs ? vehicleRefs.mirrorCameraR : null,
+        activeBackupCam,
+        { showMirrors, showBackupCam }
+    );
 }
 
-function checkWinCondition() {
-    if (levelCompleted) return;
+function syncVehicleTransforms(dt) {
+    if (!vehicleRefs || !physics) return;
+    const { carGroup, chassisGroup, frontWheelL, frontWheelR, spinningWheels, steeringWheel } = vehicleRefs;
 
-    // Deteksi acuan parkir berdasarkan pusat visual badan kendaraan (Center Aligned)
-    // Sedan: Pusat visual berjarak +1.3m dari poros roda belakang (x, y)
-    // Trailer: Pusat visual kontainer berjarak +1.75m dari poros roda belakang trailer (trailerX, trailerY)
-    const targetRefX = physics.hasTrailer 
-        ? physics.trailerX + 1.75 * Math.cos(physics.trailerTheta) 
-        : physics.x + 1.3 * Math.cos(physics.theta);
-    const targetRefY = physics.hasTrailer 
-        ? physics.trailerY + 1.75 * Math.sin(physics.trailerTheta) 
-        : physics.y + 1.3 * Math.sin(physics.theta);
-    const targetRefTheta = physics.hasTrailer ? physics.trailerTheta : physics.theta;
+    carGroup.position.set(physics.x, 0, -physics.y);
+    carGroup.rotation.y = physics.theta + Math.PI / 2;
 
-    const distToTarget = Math.sqrt(
-        Math.pow(targetRefX - targetSpot.x, 2) + 
-        Math.pow(targetRefY - targetSpot.y, 2)
-    );
-
-    // Selisih sudut radian
-    let angleDiff = Math.abs(targetRefTheta - targetSpot.theta) % Math.PI;
-    if (angleDiff > Math.PI / 2) {
-        angleDiff = Math.PI - angleDiff;
+    if (chassisGroup) {
+        chassisGroup.rotation.x = physics.pitch;
+        chassisGroup.rotation.z = physics.roll;
+        chassisGroup.position.y = Math.max(-0.04, physics.bumpY);
     }
 
-    // Trailer menuntut keakuratan tinggi di dalam slot
-    const maxDistTolerance = physics.hasTrailer ? 0.95 : 0.7; // Toleransi parkir trailer sedikit lebih lebar karena panjang
-    const maxAngleTolerance = physics.hasTrailer ? 0.16 : 0.12;
+    if (frontWheelL) frontWheelL.rotation.y = physics.leftWheelAngle;
+    if (frontWheelR) frontWheelR.rotation.y = physics.rightWheelAngle;
 
-    if (distToTarget < maxDistTolerance && angleDiff < maxAngleTolerance && Math.abs(physics.velocity) < 0.01 && (physics.gear === 'P' || physics.handbrake)) {
-        levelCompleted = true;
-        sound.stop();
-        
-        uiManager.showWinScreen(
-            currentLevel,
-            Object.keys(LEVELS).length,
-            () => {
-                // Next level callback
-                currentLevel++;
-                const lvlButtons = document.querySelectorAll('.btn-level');
-                lvlButtons.forEach(btn => {
-                    btn.classList.remove('active');
-                    if (parseInt(btn.getAttribute('data-level')) === currentLevel) {
-                        btn.classList.add('active');
-                    }
-                });
-                initGameLevel(currentLevel);
-            },
-            () => {
-                // Restart from Level 1 callback
-                currentLevel = 1;
-                const lvlButtons = document.querySelectorAll('.btn-level');
-                lvlButtons.forEach(btn => {
-                    btn.classList.remove('active');
-                    if (parseInt(btn.getAttribute('data-level')) === 1) {
-                        btn.classList.add('active');
-                    }
-                });
-                initGameLevel(1);
+    if (dt > 0 && spinningWheels) {
+        for (let i = 0; i < spinningWheels.length; i++) {
+            const w = spinningWheels[i];
+            w.node.rotation.x += (physics.velocity / (w.radius || 0.32)) * dt * (w.dir || 1);
+        }
+    }
+
+    if (steeringWheel && vehicleRefs.steeringInitQuat) {
+        const steerRatio = physics.steerAngle / physics.maxSteerAngle;
+        // Untuk setir lokal menghadap -Z (pengemudi melihat +Z), belok kiri (+steerRatio) = rotasi +Z!
+        _tempQuat.setFromAxisAngle(_steerAxisZ, steerRatio * Math.PI * 1.45);
+        steeringWheel.quaternion.copy(vehicleRefs.steeringInitQuat).multiply(_tempQuat);
+    }
+
+    if (physics.hasTrailer && trailerRefs) {
+        const tg = trailerRefs.trailerGroup;
+        tg.position.set(physics.trailerX, 0, -physics.trailerY);
+        tg.rotation.y = physics.trailerTheta + Math.PI / 2;
+        if (dt > 0) {
+            const trSpeed = physics.velocity * Math.cos(physics.theta - physics.trailerTheta);
+            const rotDelta = (trSpeed / 0.46) * dt;
+            for (let i = 0; i < trailerRefs.wheels.length; i++) {
+                trailerRefs.wheels[i].rotation.x += rotDelta;
             }
-        );
+        }
     }
+}
+
+function updateVehicleLights() {
+    if (!vehicleRefs || !physics) return;
+    const lm = vehicleRefs.lightMats;
+    const isNight = renderer.timeOfDay === 'night';
+
+    const braking = physics.inputs.brake || physics.handbrake || physics.gear === 'P';
+    const bMat = braking ? lm.brakeOn : lm.brakeOff;
+    vehicleRefs.brakeLights.forEach((m) => { m.material = bMat; });
+    if (trailerRefs) trailerRefs.brakeLights.forEach((m) => { m.material = bMat; });
+
+    const revMat = physics.gear === 'R' ? lm.reverseOn : lm.reverseOff;
+    vehicleRefs.reverseLights.forEach((m) => { m.material = revMat; });
+    if (trailerRefs) trailerRefs.reverseLights.forEach((m) => { m.material = revMat; });
+
+    const blinkL = (physics.leftSignal || physics.hazard) && physics.signalBlinkOn;
+    const blinkR = (physics.rightSignal || physics.hazard) && physics.signalBlinkOn;
+    const sMatL = blinkL ? lm.signalOn : lm.signalOff;
+    const sMatR = blinkR ? lm.signalOn : lm.signalOff;
+    vehicleRefs.leftSignals.forEach((m) => { m.material = sMatL; });
+    vehicleRefs.rightSignals.forEach((m) => { m.material = sMatR; });
+    if (trailerRefs) {
+        trailerRefs.leftSignals.forEach((m) => { m.material = sMatL; });
+        trailerRefs.rightSignals.forEach((m) => { m.material = sMatR; });
+    }
+
+    const hlMat = physics.headlightsOn ? lm.headlightOn : lm.headlightOff;
+    vehicleRefs.headlightMeshes.forEach((m) => { m.material = hlMat; });
+    const spotIntensity = physics.headlightsOn ? (isNight ? 36 : 2.0) : 0;
+    vehicleRefs.spotLights.forEach((sp) => { sp.intensity = spotIntensity; });
+}
+
+function evaluateParkStatus() {
+    if (!physics || !targetSpot) {
+        return { inPosition: false, aligned: false, secured: false, completed: false, dist: 99, angleDiff: 99 };
+    }
+
+    const bodyCenterOffset = physics.length / 2 - physics.rearOverhang;
+    const trailerCenterOffset = physics.trailerLength / 2 - physics.trailerRearOverhang; // 2.75m
+    const refX = physics.hasTrailer
+        ? physics.trailerX + trailerCenterOffset * Math.cos(physics.trailerTheta)
+        : physics.x + bodyCenterOffset * Math.cos(physics.theta);
+    const refY = physics.hasTrailer
+        ? physics.trailerY + trailerCenterOffset * Math.sin(physics.trailerTheta)
+        : physics.y + bodyCenterOffset * Math.sin(physics.theta);
+    const refTheta = physics.hasTrailer ? physics.trailerTheta : physics.theta;
+
+    const dist = Math.hypot(refX - targetSpot.x, refY - targetSpot.y);
+    let angleDiff = Math.abs(refTheta - targetSpot.theta) % Math.PI;
+    if (angleDiff > Math.PI / 2) angleDiff = Math.PI - angleDiff;
+
+    const maxDist = physics.hasTrailer ? 1.1 : 0.80;
+    const maxAng = physics.hasTrailer ? 0.18 : 0.14;
+
+    const inPosition = dist < maxDist;
+    const aligned = angleDiff < maxAng;
+    const stopped = Math.abs(physics.velocity) < 0.08;
+    const secured = stopped && (physics.gear === 'P' || physics.handbrake);
+
+    return { inPosition, aligned, secured, dist, angleDiff, maxDist, maxAng, completed: inPosition && aligned && secured };
+}
+
+function onParkingSuccess(status) {
+    levelCompleted = true;
+    sound.stop();
+
+    const posScore = Math.max(0, 1 - status.dist / status.maxDist);
+    const angScore = Math.max(0, 1 - status.angleDiff / status.maxAng);
+    const alignmentPct = Math.round((posScore * 0.6 + angScore * 0.4) * 100);
+
+    let total = 100;
+    total -= Math.round((100 - alignmentPct) * 0.25);
+    total -= Math.round(physics.damage * 0.6);
+    total -= physics.conesHit * 15;
+    total -= physics.curbTouches * 4;
+    total -= Math.max(0, physics.shuntCount - 3) * 4;
+    if (!physics.usedSignal) total -= 5;
+    total = Math.max(15, Math.min(100, total));
+
+    const stars = total >= 88 && physics.conesHit === 0 && physics.damage === 0 ? 3 : total >= 65 ? 2 : 1;
+    const mins = String(Math.floor(physics.elapsedTime / 60)).padStart(2, '0');
+    const secs = String(Math.floor(physics.elapsedTime % 60)).padStart(2, '0');
+    const comment = stars === 3
+        ? 'Rapi, mulus tanpa lecet, layak lulus ujian SIM A!'
+        : stars === 2 ? 'Bagus! Kurangi koreksi dan hindari menyentuh patok.' : 'Berhasil masuk, tetap jaga jarak & patok.';
+
+    uiManager.showWinScorecard(
+        { total, stars, alignmentPct, damage: physics.damage, conesHit: physics.conesHit, shunts: physics.shuntCount, usedSignal: physics.usedSignal, timeText: `${mins}:${secs}`, comment },
+        currentLevel,
+        Object.keys(LEVELS).length,
+        () => { currentLevel++; initGameLevel(currentLevel); },
+        () => initGameLevel(currentLevel),
+        () => { currentLevel = 1; initGameLevel(1); }
+    );
 }
 
 function createTrajectoryLineMesh(scene) {
-    const maxPoints = 40;
+    const segs = 24;
+    const verts = new Float32Array((segs + 1) * 2 * 3);
+    const uvs = new Float32Array((segs + 1) * 2 * 2);
+    const indices = [];
+    for (let i = 0; i <= segs; i++) {
+        const v = i / segs;
+        uvs[i * 4] = 0; uvs[i * 4 + 1] = v;
+        uvs[i * 4 + 2] = 1; uvs[i * 4 + 3] = v;
+        if (i < segs) {
+            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            indices.push(a, b, c, b, d, c);
+        }
+    }
     const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(maxPoints * 3);
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    
-    // Material neon cyan berpendar premium
-    const material = new THREE.LineBasicMaterial({
-        color: 0x00f2fe,
-        linewidth: 4, // Linewidth diabaikan oleh WebGL bawaan, tetapi berguna jika didukung browser
+    geometry.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+
+    const material = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        map: getTrajectoryRibbonTexture(),
         transparent: true,
-        opacity: 0.65
+        opacity: 0.82,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3
     });
-    
-    trajectoryLine = new THREE.Line(geometry, material);
-    trajectoryLine.frustumCulled = false; // Mencegah terpotong kamera
+    trajectoryLine = new THREE.Mesh(geometry, material);
+    trajectoryLine.frustumCulled = false;
     scene.add(trajectoryLine);
 }
 
-function getTrajectoryPoints(physics, steps = 30, stepDt = 0.08) {
-    const points = [];
-    
-    let vx = physics.x;
-    let vy = physics.y;
-    let vtheta = physics.theta;
-    let vtrailerX = physics.trailerX;
-    let vtrailerY = physics.trailerY;
-    let vtrailerTheta = physics.trailerTheta;
-    
-    // Tentukan arah jalannya trajektori proyeksi berdasarkan gigi transmisi aktif
-    let vel = physics.velocity;
-    if (Math.abs(vel) < 0.1) {
-        vel = physics.gear === 'R' ? -1.5 : 2.0; // Kecepatan bayangan agar garis bantu tetap muncul saat diam
+function updateTrajectoryVisual() {
+    if (!trajectoryLine || !physics) return;
+    if (!gameStarted || !trajectoryActive || (physics.gear !== 'D' && physics.gear !== 'R')) {
+        trajectoryLine.visible = false;
+        return;
     }
 
-    const steer = physics.steerAngle;
-    const wb = physics.wheelbase;
-    const drawbar = physics.trailerDrawbar;
-    const hitch = physics.hitchOffset;
+    const segs = 24;
+    const stepDt = 0.085;
+    let vx = physics.x, vy = physics.y, vtheta = physics.theta;
+    let vtrX = physics.trailerX, vtrY = physics.trailerY, vtrTheta = physics.trailerTheta;
+    const isRev = physics.gear === 'R';
+    const vel = Math.abs(physics.velocity) < 0.35 ? (isRev ? -1.45 : 1.85) : physics.velocity;
+    const halfW = (physics.hasTrailer ? physics.trailerWidth : physics.width) * 0.44;
+    const anchorOffset = isRev
+        ? (physics.hasTrailer ? -physics.trailerRearOverhang - 0.1 : -physics.rearOverhang - 0.1)
+        : (physics.wheelbase + physics.frontOverhang + 0.1);
 
-    for (let i = 0; i < steps; i++) {
-        if (physics.hasTrailer) {
-            // Kalkulasi pergerakan bayangan Truk + Trailer
-            let omega = vel * Math.tan(steer) / wb;
-            let vhx = vel * Math.cos(vtheta) + omega * hitch * Math.sin(vtheta);
-            let vhy = vel * Math.sin(vtheta) - omega * hitch * Math.cos(vtheta);
-            
-            let dThetaTr = (-vhx * Math.sin(vtrailerTheta) + vhy * Math.cos(vtrailerTheta)) / drawbar;
-            vtrailerTheta += dThetaTr * stepDt;
-            
-            const turningRadiusRate = Math.tan(steer) / wb;
-            vtheta += vel * turningRadiusRate * stepDt;
-            
-            vx += vel * Math.cos(vtheta) * stepDt;
-            vy += vel * Math.sin(vtheta) * stepDt;
-            
-            const hx = vx - hitch * Math.cos(vtheta);
-            const hy = vy - hitch * Math.sin(vtheta);
-            vtrailerX = hx - drawbar * Math.cos(vtrailerTheta);
-            vtrailerY = hy - drawbar * Math.sin(vtrailerTheta);
-
-            // Titik acuan adalah pusat visual bodi kontainer trailer (+1.75m dari as roda belakang trailer)
-            points.push(new THREE.Vector3(
-                vtrailerX + 1.75 * Math.cos(vtrailerTheta),
-                0.015,
-                -(vtrailerY + 1.75 * Math.sin(vtrailerTheta))
-            ));
+    const posAttr = trajectoryLine.geometry.attributes.position;
+    for (let i = 0; i <= segs; i++) {
+        let cx, cy, ang;
+        if (physics.hasTrailer && isRev) {
+            cx = vtrX + anchorOffset * Math.cos(vtrTheta);
+            cy = vtrY + anchorOffset * Math.sin(vtrTheta);
+            ang = vtrTheta;
         } else {
-            // Kalkulasi pergerakan bayangan Sedan
-            const turningRadiusRate = Math.tan(steer) / wb;
-            vtheta += vel * turningRadiusRate * stepDt;
-            
+            cx = vx + anchorOffset * Math.cos(vtheta);
+            cy = vy + anchorOffset * Math.sin(vtheta);
+            ang = vtheta;
+        }
+        const perpX = -Math.sin(ang) * halfW;
+        const perpY = Math.cos(ang) * halfW;
+        posAttr.setXYZ(i * 2,     cx + perpX, 0.032, -(cy + perpY));
+        posAttr.setXYZ(i * 2 + 1, cx - perpX, 0.032, -(cy - perpY));
+
+        if (physics.hasTrailer) {
+            const omega = vel * Math.tan(physics.steerAngle) / physics.wheelbase;
+            const vhx = vel * Math.cos(vtheta);
+            const vhy = vel * Math.sin(vtheta);
+            vtrTheta += ((-vhx * Math.sin(vtrTheta) + vhy * Math.cos(vtrTheta)) / physics.trailerDrawbar) * stepDt;
+            vtheta += omega * stepDt;
             vx += vel * Math.cos(vtheta) * stepDt;
             vy += vel * Math.sin(vtheta) * stepDt;
-            
-            // Titik acuan adalah pusat visual bodi sedan (+1.3m dari as roda belakang)
-            points.push(new THREE.Vector3(
-                vx + 1.3 * Math.cos(vtheta),
-                0.015,
-                -(vy + 1.3 * Math.sin(vtheta))
-            ));
+            vtrX = vx - physics.trailerDrawbar * Math.cos(vtrTheta);
+            vtrY = vy - physics.trailerDrawbar * Math.sin(vtrTheta);
+        } else {
+            vtheta += (vel * Math.tan(physics.steerAngle) / physics.wheelbase) * stepDt;
+            vx += vel * Math.cos(vtheta) * stepDt;
+            vy += vel * Math.sin(vtheta) * stepDt;
         }
     }
-    
-    return points;
+    posAttr.needsUpdate = true;
+    trajectoryLine.material.color.setHex(isRev ? 0xf59e0b : 0x10b981);
+    trajectoryLine.visible = true;
 }
-

@@ -1,63 +1,54 @@
-# 🚗 NYETIR - 3D Realistic Car Parking Simulator
+# Nyetir — 3D Indonesian Driving & Parking Simulator
 
-**Nyetir** adalah game simulasi mengemudi dan parkir mobil 3D berbasis web yang dirancang khusus untuk memberikan **sensasi berkendara yang senyata dan senyaman mungkin**. Proyek ini berfokus pada keakuratan geometri kendaraan asli (Ackermann Steering) dan inersia bobot mobil untuk melatih insting mengemudi dan memarkir kendaraan secara presisi.
-
----
-
-## 🌟 Apa yang Membuat Kontrolnya Terasa Sangat Realistis & Nyaman?
-
-Untuk menciptakan kenyamanan berkendara profesional, game ini menghindari gaya pergerakan "arcade" instan dan menggantinya dengan simulasi fisika dinamis kustom:
-
-1.  **Kemudi Geometri Ackermann (Ackermann Steering)**:
-    *   Mobil berputar pada poros as roda belakang. Saat belok dan mundur, bumper depan akan menyapu melebar secara dinamis. Ini meniru kalkulasi sudut kemudi mekanis mobil asli, sangat melatih insting parkir mundur dan paralel.
-2.  **Caster Effect Organik (Self-Centering Dinamis)**:
-    *   Ketika tombol belok dilepas, setir kembali lurus secara otomatis. **Kecepatan kembalinya setir sebanding dengan kecepatan mobil**. Jika mobil diam penuh, ban akan tetap berbelok (tidak kembali tengah otomatis), persis seperti memutar setir di dunia nyata.
-3.  **Inersia Bobot & Hambatan Gulir (Weight Inertia & Coasting)**:
-    *   Mobil memiliki massa. Saat pedal gas dilepas, mobil tidak langsung berhenti, melainkan meluncur bebas (*coasting*) perlahan-lahan akibat hambatan gulir ban (*rolling resistance*) dan rem mesin (*engine brake*).
-4.  **Tuas Transmisi Realistis (P - R - N - D)**:
-    *   Sistem kontrol memisahkan fungsi pedal gas dengan gigi mundur. Gas selalu menggunakan tombol **W / ↑**, dan Rem selalu menggunakan tombol **S / ↓**. Untuk bergerak mundur, Anda harus memindahkan gigi transmisi secara sadar ke **R (Reverse)**.
-    *   Perpindahan gigi ke **P (Park)** akan mengunci roda secara total. Sistem juga memproteksi perpindahan transmisi mendadak (misal dari D langsung ke R saat melaju kencang) demi kenyamanan dan keamanan girboks.
-5.  **Audio Sintetik Instan (Web Audio API)**:
-    *   Suara deru mesin mobil dinaik-turunkan pitch-nya secara dinamis sesuai kecepatan aktual.
-    *   **Sensor Jarak (Proximity Radar)** bumper depan/belakang akan memindai penghalang dan memicu bunyi *beep... beep... beep!* yang temponya semakin rapat dan melengking konstan saat jarak objek sudah di bawah 25 cm.
-6.  **Kamera Lerping Halus (Smooth Chase Cam)**:
-    *   Kamera pengikut mobil menggunakan peredam elastis (*linear interpolation*), memberikan efek momentum guncangan yang dinamis dan mencegah mabuk darat akibat pergerakan kamera yang kaku.
+**Nyetir** adalah simulator mengemudi & parkir 3D berbasis WebGL (Three.js r170) dengan **100% kendaraan 3D prosedural setir kanan Indonesia (tanpa GLB eksternal)**, performa **60 FPS**, antarmuka *Soft Monochrome Minimalism*, fisika transmisi matic *idle creep*, dan 5 skenario lapangan nyata khas Indonesia.
 
 ---
 
-## 🎮 Panduan Kontrol Tombol
+## Fitur Utama
 
-| Fungsi | Tombol Keyboard | Detail Kendali |
-| :--- | :--- | :--- |
-| **Pedal Gas** | `W` / `↑` (Panah Atas) | Menambah tenaga mesin (Maju di gigi **D**, Mundur di gigi **R**) |
-| **Pedal Rem** | `S` / `↓` (Panah Bawah) | Deselerasi aktif/Pengereman roda secara bertahap |
-| **Kemudi Kiri** | `A` / `←` (Panah Kiri) | Memutar setir ke kiri secara progresif |
-| **Kemudi Kanan** | `D` / `→` (Panah Kanan) | Memutar setir ke kanan secara progresif |
-| **Rem Tangan** | `SPASI` (Spacebar) | Mengunci roda belakang secara instan (Handbrake) |
-| **Ubah Gigi** | Tombol `P`, `R`, `N`, `D` | Memindahkan persneling (Park, Reverse, Neutral, Drive) |
-| **Ganti Kamera** | Tombol `C` | Mengganti sudut pandang kamera (Chase Cam, Top-Down 3D, Cabin Cam) |
-| **Reset Level** | Tombol `R` | Menata ulang posisi mobil jika tersangkut atau kecelakaan |
+### 1. Kendaraan 3D Setir Kanan Indonesia (Custom Lofted, Zero GLB)
+- **City Hatchback** (ala Honda Brio / Toyota Yaris, 4.02m) — lincah dengan bodi *multi-station lofted* mulus, lampu LED projector + DRL, *fog lamp*, pelek alloy 5-spoke + kaliper rem stasioner, kaca film 60%, dan kokpit 3D **Setir Kanan (RHD)** dengan meter cluster digital & layar navigasi.
+- **Family MPV / SUV** (ala Innova Zenix / Xpander, 4.58m) — posisi duduk tinggi khas mobil keluarga Indonesia, *roof rail*, dan kabin lega.
+- **Truk Kontainer 40FT** — Tractor *cab-over* setir kanan dengan kopling **recessed fifth-wheel kingpin** realistis, sumbu ganda (*dual rear axle*), dan kontainer 40FT bertekstur penuh (sisi, atap bergelombang, dan pintu belakang pengunci ganda).
+- **6 Pilihan Warna Cat Metalik Clearcoat** yang bisa diganti langsung dari Garasi.
+
+### 2. Dunia Lapangan Nyata Indonesia & Engine 60 FPS
+- **Single-Pass Shadow Map + Direct Hardware MSAA**: Bayangan dirender sekali per frame (tidak diulang di spion & kamera mundur), spion kiri/kanan GPU-flipped *interleaved* bergantian, dan `UnrealBloomPass` selektif hanya aktif saat malam — menjaga framerate mulus di **60 FPS**.
+- **3 Mode Waktu Real-Time**: **Siang Cerah**, **Sore (Golden Hour)**, dan **Malam Pasca Hujan** (aspal basah reflektif + lampu PJU lengkung + sorot lampu utama).
+- **5 Skenario Lapangan Khas Indonesia**:
+  1. **Boulevard Ruko: Parkir Paralel** — deretan ruko/cafe 2-lantai modern, zebra cross, pos satpam, trotoar kanstin 15cm.
+  2. **Parkiran Mall: Mundur Seri 90°** — area kanopi baja carport mall, paviliun pintu masuk, dan *wheel stopper*.
+  3. **Ujian SIM A: Slalom Zig-Zag Cone** — lapangan terbuka Satpas lengkap dengan tenda penguji biru dan 5 cone reflektor fisik.
+  4. **Gang Sempit Perumahan (Tikungan 90°)** — perumahan minimalis 2-lantai beratap genteng limasan, pot warga, dan mobil parkir di pinggir gang.
+  5. **Loading Dock Gudang Logistik** — gudang atap pelana 3-pintu dermaga bongkar muat dan kontainer yard.
+
+### 3. Realitas Mengemudi di Lapangan
+- **Idle Creep Transmisi Matic**: Lepas rem di gigi `D` atau `R` → mobil merayap pelan (~4.5 km/jam), persis teknik parkir mobil matic sungguhan.
+- **Brake-to-Shift Interlock**: Mencegah pindah gigi mendadak antara `P`, `R`, dan `D` saat mobil masih melaju.
+- **True Ackermann + Suspensi Dinamis**: Sudut belok ban dalam lebih tajam daripada ban luar, lengkap dengan efek *nose-dive* saat mengerem, *body roll* saat berbelok, dan guncangan suspensi saat menyentuh kanstin.
+- **Kamera Mundur Live + Spion GPU-Flipped**: Monitor kamera mundur muncul otomatis saat gigi `R` dengan garis panduan melengkung dinamis mengikuti sudut setir, ditambah pita proyeksi AR 3D di atas aspal.
+- **Antarmuka Soft Monochrome Minimalism**: Menggunakan tipografi *Instrument Serif*, *Inter*, dan *IBM Plex Mono* dengan tata letak bersih tanpa efek blur berat.
 
 ---
 
-## ⚡ Cara Menjalankan Game (Sekali Klik)
+## Panduan Kontrol
 
-Karena game ini dibangun menggunakan fitur **ES Modules** bawaan browser modern demi kerapian kode modular, browser memerlukan protokol server (bukan membuka langsung file `index.html` lewat klik ganda biasa).
-
-Untuk pengguna **Windows**, Anda dapat meluncurkannya secara instan dengan **satu langkah mudah**:
-
-1.  Buka folder proyek `e:\Project\Nyetir` di File Explorer Anda.
-2.  Klik ganda berkas **`mulai.bat`**.
-3.  Browser default Anda akan otomatis terbuka menuju alamat **`http://localhost:5000`** dan siap dimainkan!
+| Fungsi | Tombol |
+| :--- | :--- |
+| **Gas / Rem / Setir** | `W` `S` `A` `D` atau Panah `↑` `↓` `←` `→` |
+| **Rem Tangan (Handbrake)** | `Spasi` |
+| **Pindah Gigi P · R · N · D** | `1` (P), `2` (R), `3` (N), `4` (D) atau `Shift` / `Ctrl` |
+| **Lampu Sein & Hazard** | `Q` (Kiri), `E` (Kanan), `Z` (Hazard) |
+| **Lampu Utama** | `L` |
+| **Ganti Kamera (4 Mode)** | `C` (Chase → Kabin RHD → Kap Mesin → Drone) |
+| **Orbit Kamera / Tengok Kabin** | Klik Kanan + Geser Mouse (`V` untuk tengok belakang) |
+| **Menu Garasi & Skenario** | `M` |
+| **Reset Posisi** | `Backspace` |
+| **Garis Panduan AR / Hide HUD** | `T` / `H` |
 
 ---
 
-## 🛠️ Struktur Berkas Proyek (Sangat Modular)
+## Cara Menjalankan
 
-Proyek ini dirancang agar sangat bersih, modular, dan mudah dirawat:
-
-*   [`index.html`](file:///e:/Project/Nyetir/index.html) - Struktur utama antarmuka HUD dashboard kokpit glassmorphic, radar SVG, dan speedometer.
-*   [`style.css`](file:///e:/Project/Nyetir/style.css) - Skema warna obsidian-neon, gaya glassmorphism premium, dan micro-animations.
-*   [`physics.js`](file:///e:/Project/Nyetir/physics.js) - Otak matematika Ackermann, inersia setir, deteksi tabrakan OBB SAT, dan raycasting sensor.
-*   [`sound.js`](file:///e:/Project/Nyetir/sound.js) - Sintesis audio mesin dan alarm sensor mundurnya secara dinamis.
-*   [`game.js`](file:///e:/Project/Nyetir/game.js) - Render grafik 3D Three.js, pencahayaan malam, animasi setir/ban berputar, dan alur game loop utama.
+1. Klik ganda [`mulai.bat`](file:///e:/Project/Nyetir/mulai.bat) di folder `e:\Project\Nyetir` (menjalankan `server.js` bebas-cache di `http://localhost:5000`), **atau**
+2. Jalankan `node server.js 5000` dari terminal di folder proyek.

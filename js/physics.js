@@ -1,7 +1,13 @@
 /**
  * physics.js
- * Modul Fisika Simulasi Mobil Modular
- * Menggunakan Ackermann Kinematic Model & Deteksi Tabrakan OBB SAT.
+ * Modul Fisika Realitas Lapangan:
+ * - True Ackermann Steering Geometry (inner vs outer front wheel angles)
+ * - Automatic Transmission Idle Creep (jalan merayap halus di D & R saat rem dilepas!)
+ * - Brake-to-Shift Interlock (mencegah perpindahan P/R/D mendadak saat melaju)
+ * - Dynamic Suspension (Pitch nose-dive saat rem, Squat saat gas, Body Roll saat belok, Curb bump)
+ * - Graded Obstacles: Cone fisik yang roboh, Kanstin/Wheel Stopper (guncangan halus), & Scrape bertahap
+ * - Articulated Fifth-Wheel Trailer Kinematics + Jackknife Mechanical Lock
+ * - Metrik Penilaian Lapangan (Shunts, Cones Hit, Curb Touches, Alignment, Procedure)
  */
 
 export class Vector2D {
@@ -10,47 +16,34 @@ export class Vector2D {
         this.y = y;
     }
 
-    add(v) {
-        return new Vector2D(this.x + v.x, this.y + v.y);
-    }
-
-    subtract(v) {
-        return new Vector2D(this.x - v.x, this.y - v.y);
-    }
-
-    multiply(scalar) {
-        return new Vector2D(this.x * scalar, this.y * scalar);
-    }
-
-    dot(v) {
-        return this.x * v.x + this.y * v.y;
-    }
-
-    length() {
-        return Math.sqrt(this.x * this.x + this.y * this.y);
-    }
-
+    add(v) { return new Vector2D(this.x + v.x, this.y + v.y); }
+    subtract(v) { return new Vector2D(this.x - v.x, this.y - v.y); }
+    multiply(s) { return new Vector2D(this.x * s, this.y * s); }
+    dot(v) { return this.x * v.x + this.y * v.y; }
+    length() { return Math.sqrt(this.x * this.x + this.y * this.y); }
     normalize() {
         const len = this.length();
         return len === 0 ? new Vector2D() : new Vector2D(this.x / len, this.y / len);
     }
-
-    perp() {
-        // Vektor tegak lurus
-        return new Vector2D(-this.y, this.x);
-    }
+    perp() { return new Vector2D(-this.y, this.x); }
 }
 
-/**
- * Kelas untuk mendefinisikan Oriented Bounding Box (Kotak berputar)
- */
 export class OBB {
-    constructor(center, width, length, angle, rearAxleOffset = 0) {
-        this.center = center; // Vector2D (biasanya pusat sumbu roda belakang)
+    constructor(center, width, length, angle, rearAxleOffset = 0, meta = {}) {
+        this.center = center;
         this.width = width;
         this.length = length;
-        this.angle = angle; // Radian
-        this.rearAxleOffset = rearAxleOffset; // Jarak dari as belakang ke pusat visual mobil
+        this.angle = angle;
+        this.rearAxleOffset = rearAxleOffset;
+
+        // Metadata interaksi dunia nyata: 'car' | 'wall' | 'curb' | 'cone' | 'stopper' | 'planter'
+        this.category = meta.category || 'wall';
+        this.knocked = false;
+        this.knockVelX = 0;
+        this.knockVelY = 0;
+        this.knockTilt = 0;
+        this.knockDir = 0;
+        this.meshRef = meta.meshRef || null;
 
         this.vertices = [];
         this.axes = [];
@@ -61,430 +54,528 @@ export class OBB {
         const cos = Math.cos(this.angle);
         const sin = Math.sin(this.angle);
 
-        // Jika center adalah as roda belakang, kita hitung offset posisi relatif
-        // Bumper belakang berada di -rearAxleOffset
-        // Bumper depan berada di (length - rearAxleOffset)
         const xMin = -this.rearAxleOffset;
         const xMax = this.length - this.rearAxleOffset;
         const yMin = -this.width / 2;
         const yMax = this.width / 2;
 
-        // 4 Titik sudut mobil (lokal ke global)
-        const localVertices = [
-            new Vector2D(xMax, yMax), // Depan-Kiri
-            new Vector2D(xMax, yMin), // Depan-Kanan
-            new Vector2D(xMin, yMin), // Belakang-Kanan
-            new Vector2D(xMin, yMax)  // Belakang-Kiri
+        const local = [
+            new Vector2D(xMax, yMax),
+            new Vector2D(xMax, yMin),
+            new Vector2D(xMin, yMin),
+            new Vector2D(xMin, yMax)
         ];
 
-        this.vertices = localVertices.map(v => {
-            return new Vector2D(
-                this.center.x + v.x * cos - v.y * sin,
-                this.center.y + v.x * sin + v.y * cos
-            );
-        });
+        this.vertices = local.map(v => new Vector2D(
+            this.center.x + v.x * cos - v.y * sin,
+            this.center.y + v.x * sin + v.y * cos
+        ));
 
-        // Hitung sumbu normal sisi untuk SAT
         this.axes = [
-            this.vertices[1].subtract(this.vertices[0]).normalize().perp(), // Sumbu vertikal (lebar)
-            this.vertices[3].subtract(this.vertices[0]).normalize().perp()  // Sumbu horizontal (panjang)
+            this.vertices[1].subtract(this.vertices[0]).normalize().perp(),
+            this.vertices[3].subtract(this.vertices[0]).normalize().perp()
         ];
     }
 }
 
-/**
- * Deteksi Tabrakan menggunakan Separating Axis Theorem (SAT)
- */
 export function checkCollision(obb1, obb2) {
     const axes = [...obb1.axes, ...obb2.axes];
-
     for (let i = 0; i < axes.length; i++) {
         const axis = axes[i];
-
-        // Proyeksikan semua vertikal obb1 ke sumbu
         let min1 = obb1.vertices[0].dot(axis);
         let max1 = min1;
-        for (let j = 1; j < obb1.vertices.length; j++) {
+        for (let j = 1; j < 4; j++) {
             const p = obb1.vertices[j].dot(axis);
             if (p < min1) min1 = p;
             if (p > max1) max1 = p;
         }
-
-        // Proyeksikan semua vertikal obb2 ke sumbu
         let min2 = obb2.vertices[0].dot(axis);
         let max2 = min2;
-        for (let j = 1; j < obb2.vertices.length; j++) {
+        for (let j = 1; j < 4; j++) {
             const p = obb2.vertices[j].dot(axis);
             if (p < min2) min2 = p;
             if (p > max2) max2 = p;
         }
-
-        // Periksa apakah ada celah pemisah
-        if (max1 < min2 || max2 < min1) {
-            return false; // Ada sumbu pemisah, tidak bertabrakan!
-        }
+        if (max1 < min2 || max2 < min1) return false;
     }
-    return true; // Tidak ada sumbu pemisah di semua tes, terjadi tabrakan!
+    return true;
 }
 
-/**
- * Menghitung perpotongan garis raycast dengan segmen garis
- */
-export function getRayIntersection(rayOrigin, rayDir, p1, p2) {
-    const v1 = rayOrigin.subtract(p1);
-    const v2 = p2.subtract(p1);
-    const v3 = new Vector2D(-rayDir.y, rayDir.x);
-
-    const dot = v2.dot(v3);
-    if (Math.abs(dot) < 0.000001) {
-        return null; // Paralel
-    }
-
-    const t1 = (v2.perp().dot(v1)) / dot;
-    const t2 = (v1.dot(v3)) / dot;
-
-    if (t1 >= 0 && t2 >= 0 && t2 <= 1) {
-        return t1; // Mengembalikan jarak ray
-    }
-    return null;
-}
-
-/**
- * Optimasi performa tinggi: Menghitung perpotongan raycast dengan segmen garis menggunakan tipe primitif float
- */
 export function getRayIntersectionScalar(ox, oy, dx, dy, x1, y1, x2, y2) {
-    const v1_x = ox - x1;
-    const v1_y = oy - y1;
-    const v2_x = x2 - x1;
-    const v2_y = y2 - y1;
-
-    const dot = -v2_x * dy + v2_y * dx;
-    if (Math.abs(dot) < 0.000001) {
-        return null; // Paralel
-    }
-
-    const t1 = (-v2_y * v1_x + v2_x * v1_y) / dot;
-    const t2 = (-v1_x * dy + v1_y * dx) / dot;
-
-    if (t1 >= 0 && t2 >= 0 && t2 <= 1) {
-        return t1; // Mengembalikan jarak ray
-    }
+    const v1x = ox - x1;
+    const v1y = oy - y1;
+    const v2x = x2 - x1;
+    const v2y = y2 - y1;
+    const dot = -v2x * dy + v2y * dx;
+    if (Math.abs(dot) < 1e-6) return null;
+    const t1 = (-v2y * v1x + v2x * v1y) / dot;
+    const t2 = (-v1x * dy + v1y * dx) / dot;
+    if (t1 >= 0 && t2 >= 0 && t2 <= 1) return t1;
     return null;
 }
 
-/**
- * Kelas Pengelola Fisika Mobil
- */
 export class CarPhysics {
     constructor(startX = 0, startY = 0, startTheta = 0) {
-        // Status Posisi (Pivot pada as roda belakang)
         this.x = startX;
         this.y = startY;
-        this.theta = startTheta; // Radian (0 = menghadap ke +X)
+        this.theta = startTheta;
 
-        // Dimensi Mobil (meter) - Sedan standar secara default
-        this.wheelbase = 2.6; // Jarak sumbu roda
-        this.width = 1.8;
-        this.length = 4.4;
-        this.rearOverhang = 0.9; // Jarak as roda belakang ke bumper belakang
-        this.frontOverhang = 0.9; // Jarak as roda depan ke bumper depan
+        this.vehicleType = 'hatchback';
 
-        // Status Kecepatan & Kemudi
-        this.velocity = 0; // m/s
-        this.steerAngle = 0; // Radian ban depan
+        // Dimensi (meter) — default City Hatchback Indonesia
+        this.wheelbase = 2.48;
+        this.width = 1.72;
+        this.length = 4.02;
+        this.rearOverhang = 0.76;
+        this.frontOverhang = 0.78;
 
-        // Batasan Fisika
-        this.maxSteerAngle = 0.65; // ~37 derajat
-        this.maxSpeedForward = 4.5; // ~16 km/jam (simulasi parkir lambat)
-        this.maxSpeedReverse = -2.5; // ~9 km/jam
-        this.accelerationRate = 2.5; // m/s^2
-        this.decelerationRate = 4.0; // Pengereman aktif m/s^2
-        this.rollingResistance = 0.5; // Hambatan alami m/s^2
-        this.engineBrake = 0.8; // Rem mesin jika tidak digas m/s^2
-        
-        // Kemudi progresif
-        this.steerSpeed = 2.2; // Radian/detik setir berputar
-        this.steerReturnSpeed = 3.0; // Kecepatan setir kembali ke tengah
+        // Dinamika Gerak
+        this.velocity = 0;
+        this.steerAngle = 0;
+        this.leftWheelAngle = 0;
+        this.rightWheelAngle = 0;
 
-        // Transmisi & Status
-        this.gear = 'D'; // 'P', 'R', 'N', 'D'
+        // Batasan & Creep Matic
+        this.maxSteerAngle = 0.64; // ~36.7°
+        this.maxSpeedForward = 8.5; // ~30 km/h (realistis area parkir/kompleks)
+        this.maxSpeedReverse = -3.4; // ~12 km/h
+        this.creepSpeedForward = 1.25; // ~4.5 km/h (Idle Creep Matic asli!)
+        this.creepSpeedReverse = -0.95; // ~3.4 km/h
+        this.accelerationRate = 3.6;
+        this.decelerationRate = 6.2;
+        this.rollingResistance = 0.45;
+        this.engineBrake = 0.85;
+        this.steerSpeed = 2.05;
+        this.steerReturnSpeed = 2.85;
+
+        // Pedal & RPM smooth values
+        this.throttleAmount = 0;
+        this.brakeAmount = 0;
+        this.rpm = 820;
+        this.idleRpm = 820;
+        this.maxRpm = 6200;
+
+        // Suspensi Dinamis (Spring-Damper untuk visual realistis)
+        this.pitch = 0;
+        this.roll = 0;
+        this.bumpY = 0;
+        this.bumpVel = 0;
+        this._prevVel = 0;
+
+        // Transmisi & Lampu
+        this.gear = 'D';
         this.handbrake = false;
-        this.isCrashed = false;
-        this.damage = 0; // Persentase kerusakan (0 - 100)
+        this.headlightsOn = true;
+        this.leftSignal = false;
+        this.rightSignal = false;
+        this.hazard = false;
+        this.usedSignal = false;
+        this._signalTimer = 0;
+        this.signalBlinkOn = false;
 
-        // --- STATUS TRAILER ENGSEL GANDENG ---
+        // Kerusakan & Insiden Lapangan
+        this.isCrashed = false;
+        this.damage = 0;
+        this.conesHit = 0;
+        this.curbTouches = 0;
+        this.scrapeCount = 0;
+        this.shuntCount = 0; // Jumlah pergantian arah D <-> R
+        this._lastDriveGear = 'D';
+        this.elapsedTime = 0;
+        this.hasMoved = false;
+
+        // Cooldown mencegah spam suara/damage di frame berturut-turut
+        this._hitCooldown = 0;
+        this._curbCooldown = 0;
+
+        // Event callbacks untuk UI & Audio
+        this.onImpact = null;      // ({ category, severity, speed })
+        this.onConeKnocked = null; // (obs)
+        this.onShiftError = null;  // (message)
+
+        // Trailer Fifth-Wheel
         this.hasTrailer = false;
         this.isJackknifed = false;
         this.isJackknifeWarning = false;
         this.trailerX = startX;
         this.trailerY = startY;
         this.trailerTheta = startTheta;
+        this.hitchOffset = 0.0;
+        this.trailerDrawbar = 6.0;
+        this.trailerWidth = 2.4;
+        this.trailerLength = 8.5;
+        this.trailerRearOverhang = 1.5; // Kingpin 1.0m masuk di bawah hidung kontainer (realistis!)
 
-        this.hitchOffset = 0.0;    // Kopel diletakkan tepat di atas poros roda belakang truk (Fifth Wheel)
-        this.trailerDrawbar = 6.0; // Jarak engsel kopel ke poros roda belakang trailer
-        this.trailerWidth = 2.0;
-        this.trailerLength = 8.5;  // Panjang kontainer peti kemas
-
-        // Status Input saat ini
         this.inputs = {
             throttle: false,
             brake: false,
             left: false,
             right: false,
-            dragActive: false // Flag untuk kemudi drag mouse/touch
+            dragActive: false
         };
     }
 
-    /**
-     * Konfigurasi parameter fisik secara dinamis untuk jenis kendaraan tertentu
-     */
     configureVehicleType(type) {
+        this.vehicleType = type;
         if (type === 'trailer') {
             this.hasTrailer = true;
-            this.wheelbase = 3.8;      // Jarak sumbu roda kepala truk diperlebar (realistis)
-            this.width = 2.4;          // Lebar truk kontainer masif
-            this.length = 6.0;         // Panjang kepala truk
+            this.wheelbase = 3.8;
+            this.width = 2.4;
+            this.length = 6.0;
             this.rearOverhang = 1.0;
             this.frontOverhang = 1.2;
-            
-            // Batasan Fisika Truk Trailer Berat
-            this.maxSteerAngle = 0.55;    // Roda depan truk belok lebih sedikit (~31.5 derajat)
-            this.maxSpeedForward = 3.2;   // Manuver lambat terkendali
-            this.maxSpeedReverse = -1.8;
-            this.accelerationRate = 0.8;  // Lambat karena bobot berat
-            this.decelerationRate = 2.2;  // Jarak pengereman lebih panjang
-            this.rollingResistance = 0.6;
-            this.engineBrake = 1.0;
-            this.steerSpeed = 1.0;        // Setir truk berputar lebih lambat (rasio lambat)
+
+            this.maxSteerAngle = 0.54;
+            this.maxSpeedForward = 5.0;
+            this.maxSpeedReverse = -2.2;
+            this.creepSpeedForward = 0.85;
+            this.creepSpeedReverse = -0.70;
+            this.accelerationRate = 1.35;
+            this.decelerationRate = 3.2;
+            this.rollingResistance = 0.55;
+            this.engineBrake = 0.9;
+            this.steerSpeed = 1.15;
             this.steerReturnSpeed = 1.5;
-            
-            this.hitchOffset = 0.0;       // Fifth wheel tepat di atas as roda belakang
-            this.trailerDrawbar = 6.0;    // Jarak kingpin ke poros belakang trailer
-            this.trailerWidth = 2.4;      // Lebar kontainer
-            this.trailerLength = 8.5;     // Panjang kontainer peti kemas
-        } else {
+            this.idleRpm = 620;
+            this.maxRpm = 2400;
+
+            this.hitchOffset = 0.0;
+            this.trailerDrawbar = 6.0;
+            this.trailerWidth = 2.4;
+            this.trailerLength = 8.5;
+            this.trailerRearOverhang = 1.5;
+        } else if (type === 'mpv') {
+            // Family MPV / SUV Indonesia (ala Innova Zenix / Xpander)
             this.hasTrailer = false;
-            this.wheelbase = 2.6;
-            this.width = 1.8;
-            this.length = 4.4;
-            this.rearOverhang = 0.9;
-            this.frontOverhang = 0.9;
-            
-            // Batasan Fisika Sedan Sporty Cepat
-            this.maxSteerAngle = 0.65;
-            this.maxSpeedForward = 4.5;
-            this.maxSpeedReverse = -2.5;
-            this.accelerationRate = 2.5;
-            this.decelerationRate = 4.0;
-            this.rollingResistance = 0.5;
-            this.engineBrake = 0.8;
-            this.steerSpeed = 2.2;
-            this.steerReturnSpeed = 3.0;
+            this.wheelbase = 2.75;
+            this.width = 1.84;
+            this.length = 4.58;
+            this.rearOverhang = 0.90;
+            this.frontOverhang = 0.93;
+
+            this.maxSteerAngle = 0.62;
+            this.maxSpeedForward = 8.2;
+            this.maxSpeedReverse = -3.2;
+            this.creepSpeedForward = 1.22;
+            this.creepSpeedReverse = -0.92;
+            this.accelerationRate = 2.9;
+            this.decelerationRate = 5.6;
+            this.rollingResistance = 0.45;
+            this.engineBrake = 0.85;
+            this.steerSpeed = 2.05;
+            this.steerReturnSpeed = 2.85;
+            this.idleRpm = 760;
+            this.maxRpm = 5600;
+        } else {
+            // 'hatchback' — City Hatchback Indonesia (ala Honda Brio / Yaris)
+            this.hasTrailer = false;
+            this.wheelbase = 2.48;
+            this.width = 1.72;
+            this.length = 4.02;
+            this.rearOverhang = 0.76;
+            this.frontOverhang = 0.78;
+
+            this.maxSteerAngle = 0.67; // Radius putar lincah khas city car!
+            this.maxSpeedForward = 8.5;
+            this.maxSpeedReverse = -3.4;
+            this.creepSpeedForward = 1.25;
+            this.creepSpeedReverse = -0.95;
+            this.accelerationRate = 3.2;
+            this.decelerationRate = 6.2;
+            this.rollingResistance = 0.44;
+            this.engineBrake = 0.85;
+            this.steerSpeed = 2.25;
+            this.steerReturnSpeed = 3.1;
+            this.idleRpm = 800;
+            this.maxRpm = 6000;
         }
     }
 
     /**
-     * Mengembalikan OBB mobil saat ini
+     * Pindah gigi dengan Brake-to-Shift Interlock realistis
      */
+    setGear(newGear) {
+        if (this.isCrashed) return false;
+        if (newGear === this.gear) return true;
+
+        const movingFast = Math.abs(this.velocity) > 0.55;
+        if (movingFast && (newGear === 'P' || (this.gear === 'D' && newGear === 'R') || (this.gear === 'R' && newGear === 'D'))) {
+            if (this.onShiftError) {
+                this.onShiftError('Injak rem hingga berhenti sebelum pindah ke ' + newGear + '!');
+            }
+            return false;
+        }
+
+        // Hitung shunt (jumlah koreksi maju <-> mundur saat parkir)
+        if ((newGear === 'D' || newGear === 'R') && this.hasMoved && newGear !== this._lastDriveGear) {
+            this.shuntCount++;
+            this._lastDriveGear = newGear;
+        }
+
+        this.gear = newGear;
+        if (newGear === 'P') {
+            this.velocity = 0;
+        }
+        return true;
+    }
+
+    toggleLeftSignal() {
+        this.hazard = false;
+        this.leftSignal = !this.leftSignal;
+        if (this.leftSignal) {
+            this.rightSignal = false;
+            this.usedSignal = true;
+            this._signalTimer = 0;
+            this.signalBlinkOn = true;
+        }
+    }
+
+    toggleRightSignal() {
+        this.hazard = false;
+        this.rightSignal = !this.rightSignal;
+        if (this.rightSignal) {
+            this.leftSignal = false;
+            this.usedSignal = true;
+            this._signalTimer = 0;
+            this.signalBlinkOn = true;
+        }
+    }
+
+    toggleHazard() {
+        this.hazard = !this.hazard;
+        if (this.hazard) {
+            this.leftSignal = false;
+            this.rightSignal = false;
+            this.usedSignal = true;
+            this._signalTimer = 0;
+            this.signalBlinkOn = true;
+        }
+    }
+
     getOBB() {
-        return new OBB(
-            new Vector2D(this.x, this.y),
-            this.width,
-            this.length,
-            this.theta,
-            this.rearOverhang
-        );
+        return new OBB(new Vector2D(this.x, this.y), this.width, this.length, this.theta, this.rearOverhang);
     }
 
-    /**
-     * Mengembalikan OBB trailer saat ini
-     */
     getTrailerOBB() {
-        return new OBB(
-            new Vector2D(this.trailerX, this.trailerY),
-            this.trailerWidth,
-            this.trailerLength,
-            this.trailerTheta,
-            2.5 // Bumper belakang trailer berjarak 2.5m di belakang poros roda (Total panjang = 8.5m)
-        );
+        return new OBB(new Vector2D(this.trailerX, this.trailerY), this.trailerWidth, this.trailerLength, this.trailerTheta, this.trailerRearOverhang);
     }
 
-    /**
-     * Memperbarui status fisika mobil dalam satuan waktu dt (detik)
-     */
     update(dt, obstacles = []) {
+        if (this._hitCooldown > 0) this._hitCooldown -= dt;
+        if (this._curbCooldown > 0) this._curbCooldown -= dt;
+
+        // Timer kedip lampu sein (real automotive ~1.35 Hz)
+        if (this.leftSignal || this.rightSignal || this.hazard) {
+            this._signalTimer += dt;
+            if (this._signalTimer >= 0.37) {
+                this._signalTimer = 0;
+                this.signalBlinkOn = !this.signalBlinkOn;
+            }
+        } else {
+            this.signalBlinkOn = false;
+        }
+
+        // Animasi fisika cone yang roboh agar jatuh & bergeser mulus di aspal
+        for (let i = 0; i < obstacles.length; i++) {
+            const obs = obstacles[i];
+            if (obs.category === 'cone' && obs.knocked) {
+                obs.center.x += obs.knockVelX * dt;
+                obs.center.y += obs.knockVelY * dt;
+                obs.knockVelX *= Math.max(0, 1 - 4.5 * dt);
+                obs.knockVelY *= Math.max(0, 1 - 4.5 * dt);
+                obs.knockTilt = Math.min(Math.PI / 2 - 0.08, obs.knockTilt + 5.8 * dt);
+                if (obs.meshRef) {
+                    obs.meshRef.position.set(obs.center.x, 0.14 * Math.sin(obs.knockTilt), -obs.center.y);
+                    obs.meshRef.rotation.set(obs.knockTilt * Math.sin(obs.knockDir), 0, -obs.knockTilt * Math.cos(obs.knockDir));
+                }
+            }
+        }
+
         if (this.isCrashed) {
             this.velocity = 0;
+            this.rpm += (0 - this.rpm) * Math.min(1, dt * 6);
             return;
         }
 
-        // 1. Pemrosesan Setir Progresif (Abaikan progress jika dikemudikan lewat mouse/touch drag)
-        if (this.inputs.dragActive) {
-            // Kontrol drag mouse langsung memperbarui steerAngle, tidak ada modifikasi di sini
-        } else if (this.inputs.left) {
-            this.steerAngle += this.steerSpeed * dt;
-            if (this.steerAngle > this.maxSteerAngle) {
-                this.steerAngle = this.maxSteerAngle;
-            }
-        } else if (this.inputs.right) {
-            this.steerAngle -= this.steerSpeed * dt;
-            if (this.steerAngle < -this.maxSteerAngle) {
-                this.steerAngle = -this.maxSteerAngle;
-            }
-        } else {
-            // Self-Centering (Kembali ke tengah proporsional terhadap kecepatan gerak - Caster Effect asli!)
-            const speedFactor = Math.min(1.0, Math.abs(this.velocity) / 1.5);
-            const currentReturnSpeed = this.steerReturnSpeed * (0.15 + 0.85 * speedFactor);
-            if (this.steerAngle > 0) {
-                this.steerAngle -= currentReturnSpeed * dt;
-                if (this.steerAngle < 0) this.steerAngle = 0;
-            } else if (this.steerAngle < 0) {
-                this.steerAngle += currentReturnSpeed * dt;
-                if (this.steerAngle > 0) this.steerAngle = 0;
-            }
+        // Smooth pedal ramp (terasa lebih halus dari on/off biner)
+        const targetThrottle = this.inputs.throttle ? 1 : 0;
+        const targetBrake = this.inputs.brake ? 1 : 0;
+        this.throttleAmount += (targetThrottle - this.throttleAmount) * Math.min(1, dt * 10);
+        this.brakeAmount += (targetBrake - this.brakeAmount) * Math.min(1, dt * 12);
+
+        if (this.hasMoved) {
+            this.elapsedTime += dt;
         }
 
-        // 2. Pemrosesan Transmisi Gigi & Kecepatan
-        let force = 0;
-
-        if (this.gear === 'P') {
-            this.velocity = 0;
-            this.handbrake = true;
-        } else {
-            if (this.gear !== 'N') {
-                this.handbrake = false;
-            }
-        }
-
-        // Rem Tangan / Handbrake menghentikan instan
-        if (this.handbrake) {
-            if (this.velocity > 0) {
-                this.velocity -= this.decelerationRate * 3 * dt;
-                if (this.velocity < 0) this.velocity = 0;
-            } else if (this.velocity < 0) {
-                this.velocity += this.decelerationRate * 3 * dt;
-                if (this.velocity > 0) this.velocity = 0;
-            }
-        } else {
-            // Logika pedal gas dan rem kaki berdasarkan gigi transmisi
-            if (this.gear === 'D') {
-                if (this.inputs.throttle) {
-                    force += this.accelerationRate;
+        // 1. Setir Progresif & Caster Effect Asli
+        if (!this.inputs.dragActive) {
+            if (this.inputs.left) {
+                this.steerAngle = Math.min(this.maxSteerAngle, this.steerAngle + this.steerSpeed * dt);
+            } else if (this.inputs.right) {
+                this.steerAngle = Math.max(-this.maxSteerAngle, this.steerAngle - this.steerSpeed * dt);
+            } else {
+                // Self-centering hanya bekerja signifikan saat mobil bergerak!
+                const speedFactor = Math.min(1.0, Math.abs(this.velocity) / 1.8);
+                const retSpeed = this.steerReturnSpeed * (0.06 + 0.94 * speedFactor);
+                if (Math.abs(this.steerAngle) < retSpeed * dt) {
+                    this.steerAngle = 0;
+                } else {
+                    this.steerAngle -= Math.sign(this.steerAngle) * retSpeed * dt;
                 }
+            }
+        }
+
+        // True Ackermann Inner vs Outer Front Wheel Angles
+        if (Math.abs(this.steerAngle) > 0.005) {
+            const R = this.wheelbase / Math.tan(Math.abs(this.steerAngle));
+            const halfTrack = (this.width - 0.28) / 2;
+            const inner = Math.atan2(this.wheelbase, Math.max(0.6, R - halfTrack));
+            const outer = Math.atan2(this.wheelbase, R + halfTrack);
+            if (this.steerAngle > 0) {
+                this.leftWheelAngle = inner;
+                this.rightWheelAngle = outer;
+            } else {
+                this.leftWheelAngle = -outer;
+                this.rightWheelAngle = -inner;
+            }
+        } else {
+            this.leftWheelAngle = 0;
+            this.rightWheelAngle = 0;
+        }
+
+        // 2. Transmisi Matic Realistis (P-R-N-D + Idle Creep!)
+        const isLocked = this.gear === 'P' || this.handbrake;
+        if (isLocked) {
+            const decel = this.decelerationRate * 2.8 * dt;
+            if (Math.abs(this.velocity) <= decel) this.velocity = 0;
+            else this.velocity -= Math.sign(this.velocity) * decel;
+        } else {
+            let accel = 0;
+
+            if (this.gear === 'D') {
                 if (this.inputs.brake) {
-                    force -= this.decelerationRate;
+                    // Rem kaki menghentikan mobil dengan halus tanpa mundur di gigi D
+                    if (this.velocity > 0) {
+                        accel -= this.decelerationRate * this.brakeAmount;
+                    } else if (this.velocity < 0) {
+                        accel += this.decelerationRate * this.brakeAmount;
+                    }
+                } else if (this.inputs.throttle) {
+                    accel += this.accelerationRate * this.throttleAmount;
+                } else {
+                    // IDLE CREEP MATIC: tanpa gas & tanpa rem, mobil merayap pelan ke ~4.5 km/jam!
+                    const creepDiff = this.creepSpeedForward - this.velocity;
+                    if (creepDiff > 0) {
+                        accel += Math.min(1.15, creepDiff * 1.4);
+                    } else {
+                        accel -= (this.rollingResistance + this.engineBrake * 0.7);
+                    }
                 }
             } else if (this.gear === 'R') {
-                if (this.inputs.throttle) {
-                    force -= this.accelerationRate; // Gas di gigi R mempercepat mundur
-                }
                 if (this.inputs.brake) {
-                    force += this.decelerationRate; // Rem memperlambat mundur
+                    if (this.velocity < 0) {
+                        accel += this.decelerationRate * this.brakeAmount;
+                    } else if (this.velocity > 0) {
+                        accel -= this.decelerationRate * this.brakeAmount;
+                    }
+                } else if (this.inputs.throttle) {
+                    accel -= this.accelerationRate * 0.72 * this.throttleAmount;
+                } else {
+                    // IDLE CREEP MUNDUR (~3.4 km/jam) — persis parkir mobil matic asli!
+                    const creepDiff = this.creepSpeedReverse - this.velocity;
+                    if (creepDiff < 0) {
+                        accel += Math.max(-0.95, creepDiff * 1.4);
+                    } else {
+                        accel += (this.rollingResistance + this.engineBrake * 0.7);
+                    }
+                }
+            } else if (this.gear === 'N') {
+                if (this.inputs.brake) {
+                    if (Math.abs(this.velocity) > 0.02) {
+                        accel -= Math.sign(this.velocity) * this.decelerationRate * this.brakeAmount;
+                    }
+                } else if (Math.abs(this.velocity) > 0.02) {
+                    accel -= Math.sign(this.velocity) * this.rollingResistance;
                 }
             }
 
-            // Hambatan alami (Rolling resistance & Engine brake)
-            if (!this.inputs.throttle && this.gear !== 'N') {
-                if (this.velocity > 0) {
-                    force -= (this.rollingResistance + this.engineBrake);
-                } else if (this.velocity < 0) {
-                    force += (this.rollingResistance + this.engineBrake);
-                }
-            } else if (this.gear === 'N' || (this.gear === 'D' && !this.inputs.throttle && !this.inputs.brake)) {
-                // Netral hanya mengalami rolling resistance kecil
-                if (this.velocity > 0) {
-                    force -= this.rollingResistance;
-                } else if (this.velocity < 0) {
-                    force += this.rollingResistance;
-                }
-            }
+            const prevV = this.velocity;
+            this.velocity += accel * dt;
 
-            // Update Kecepatan
-            this.velocity += force * dt;
-
-            // Batasi Kecepatan Maksimum
-            if (this.velocity > this.maxSpeedForward) this.velocity = this.maxSpeedForward;
-            if (this.velocity < this.maxSpeedReverse) this.velocity = this.maxSpeedReverse;
-
-            // Amang henti (jika kecepatan sangat kecil dan tidak ada force, nol-kan)
-            if (!this.inputs.throttle && !this.inputs.brake && Math.abs(this.velocity) < 0.05) {
+            // Cegah rem kaki membalik arah gerak di gigi D/R/N
+            if (this.inputs.brake && Math.sign(prevV) !== 0 && Math.sign(this.velocity) !== Math.sign(prevV)) {
                 this.velocity = 0;
             }
+            if (this.gear === 'D' && this.velocity < 0) this.velocity = 0;
+            if (this.gear === 'R' && this.velocity > 0) this.velocity = 0;
+
+            this.velocity = Math.max(this.maxSpeedReverse, Math.min(this.maxSpeedForward, this.velocity));
+            if (this.inputs.brake && Math.abs(this.velocity) < 0.04) this.velocity = 0;
         }
 
-        // 3. Simpan posisi lama untuk pemulihan jika tabrakan (Backup)
-        const prevX = this.x;
-        const prevY = this.y;
-        const prevTheta = this.theta;
+        if (Math.abs(this.velocity) > 0.15) {
+            this.hasMoved = true;
+        }
 
-        const prevTrailerX = this.trailerX;
-        const prevTrailerY = this.trailerY;
-        const prevTrailerTheta = this.trailerTheta;
+        // 3. RPM & Suspensi Dinamis (Pitch, Roll, Spring Bump)
+        const speedNorm = Math.abs(this.velocity) / Math.max(1, this.maxSpeedForward);
+        const revBonus = (this.gear === 'N' || this.gear === 'P')
+            ? this.throttleAmount * 2200
+            : this.throttleAmount * 1450;
+        const targetRpm = this.idleRpm + speedNorm * (this.maxRpm - this.idleRpm) * 0.78 + revBonus;
+        this.rpm += (targetRpm - this.rpm) * Math.min(1, dt * 7);
 
-        // --- 4. TRUK GANDENG (TRAILER) KINEMATIC UPDATE ---
-        let vhx = 0, vhy = 0;
-        let dThetaTrailer = 0;
-        
+        const longAccel = (this.velocity - this._prevVel) / Math.max(0.008, dt);
+        this._prevVel = this.velocity;
+        const latAccel = (this.velocity * this.velocity * Math.tan(this.steerAngle)) / this.wheelbase;
+
+        // Braking -> nose dips forward (+pitch in our +Z-forward car frame), Accel -> nose lifts (-pitch)
+        const targetPitch = Math.max(-0.045, Math.min(0.045, -longAccel * 0.0065));
+        const targetRoll = Math.max(-0.055, Math.min(0.055, latAccel * 0.0095));
+        this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 8);
+        this.roll += (targetRoll - this.roll) * Math.min(1, dt * 8);
+
+        // Damped spring vertical bump (kanstin / wheel stopper)
+        const springForce = -110 * this.bumpY - 12 * this.bumpVel;
+        this.bumpVel += springForce * dt;
+        this.bumpY += this.bumpVel * dt;
+
+        // 4. Integrasi Posisi & Trailer Fifth-Wheel
+        const prevX = this.x, prevY = this.y, prevTheta = this.theta;
+        const prevTrX = this.trailerX, prevTrY = this.trailerY, prevTrTheta = this.trailerTheta;
+
         if (this.hasTrailer) {
-            // Hitung kecepatan sudut belok truk utama (omega)
-            let omega = this.velocity * Math.tan(this.steerAngle) / this.wheelbase;
-            
-            // Hitung vektor kecepatan engsel kopel (hitch point)
-            vhx = this.velocity * Math.cos(this.theta) + omega * this.hitchOffset * Math.sin(this.theta);
-            vhy = this.velocity * Math.sin(this.theta) - omega * this.hitchOffset * Math.cos(this.theta);
-            
-            // Perubahan sudut gandengan berdasarkan constraint non-holonomik
-            dThetaTrailer = (-vhx * Math.sin(this.trailerTheta) + vhy * Math.cos(this.trailerTheta)) / this.trailerDrawbar;
-            
-            // Integrasikan sudut trailer
-            this.trailerTheta += dThetaTrailer * dt;
+            const omega = this.velocity * Math.tan(this.steerAngle) / this.wheelbase;
+            const vhx = this.velocity * Math.cos(this.theta) + omega * this.hitchOffset * Math.sin(this.theta);
+            const vhy = this.velocity * Math.sin(this.theta) - omega * this.hitchOffset * Math.cos(this.theta);
+            const dThetaTr = (-vhx * Math.sin(this.trailerTheta) + vhy * Math.cos(this.trailerTheta)) / this.trailerDrawbar;
+            this.trailerTheta += dThetaTr * dt;
         }
 
-        // 5. Kalkulasi pergerakan nyata kepala truk menggunakan Ackermann Steering
-        const turningRadiusRate = Math.tan(this.steerAngle) / this.wheelbase;
-        this.theta += this.velocity * turningRadiusRate * dt;
-
-        // Update Koordinat Posisi Kepala Truk
+        const turningRate = Math.tan(this.steerAngle) / this.wheelbase;
+        this.theta += this.velocity * turningRate * dt;
         this.x += this.velocity * Math.cos(this.theta) * dt;
         this.y += this.velocity * Math.sin(this.theta) * dt;
 
-        // Sync posisi koordinat fisik trailer berdasarkan hitch point baru kepala truk
         if (this.hasTrailer) {
             const hx = this.x - this.hitchOffset * Math.cos(this.theta);
             const hy = this.y - this.hitchOffset * Math.sin(this.theta);
-            
             this.trailerX = hx - this.trailerDrawbar * Math.cos(this.trailerTheta);
             this.trailerY = hy - this.trailerDrawbar * Math.sin(this.trailerTheta);
-        }
 
-        // 6. Cek Kejadian Jackknifing & Batas Mekanis Pengunci (Bisa Recover)
-        if (this.hasTrailer) {
-            let diffTheta = this.theta - this.trailerTheta;
-            // Normalisasi ke rentang [-PI, PI]
-            while (diffTheta > Math.PI) diffTheta -= 2 * Math.PI;
-            while (diffTheta < -Math.PI) diffTheta += 2 * Math.PI;
-            
-            const absDiff = Math.abs(diffTheta);
-            
-            if (absDiff >= 1.31) { // 75 derajat = Batas kunci mekanis jackknife!
+            let diff = this.theta - this.trailerTheta;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const absDiff = Math.abs(diff);
+
+            if (absDiff >= 1.31) {
                 this.isJackknifed = true;
                 this.isJackknifeWarning = true;
-                
-                // Batasi secara mekanik agar trailer tidak bisa tertekuk lebih dari 75 derajat
-                this.trailerTheta = this.theta - Math.sign(diffTheta) * 1.31;
-                
-                // Sinkronisasi ulang posisi fisik trailer dengan sudut ter-clamp
-                const hx = this.x - this.hitchOffset * Math.cos(this.theta);
-                const hy = this.y - this.hitchOffset * Math.sin(this.theta);
+                this.trailerTheta = this.theta - Math.sign(diff) * 1.31;
                 this.trailerX = hx - this.trailerDrawbar * Math.cos(this.trailerTheta);
                 this.trailerY = hy - this.trailerDrawbar * Math.sin(this.trailerTheta);
-                
-                // Jika sedang melaju mundur (velocity < 0), blokir gerakan mundur (ban slip / mentok)
-                // tetapi JANGAN memicu Game Over (isCrashed) agar pemain bisa menyetir maju (D) untuk recover!
-                if (this.velocity < 0) {
-                    this.velocity = 0;
-                }
-            } else if (absDiff >= 1.05) { // 60 derajat = warning!
+                if (this.velocity < 0) this.velocity = 0;
+            } else if (absDiff >= 1.02) {
                 this.isJackknifed = false;
                 this.isJackknifeWarning = true;
             } else {
@@ -493,148 +584,186 @@ export class CarPhysics {
             }
         }
 
-        // 7. Cek Tabrakan Fisik dengan Rintangan
+        // 5. Deteksi Tabrakan Bertahap (Realistis: Cone Roboh, Kanstin Bump, Lecet Bertahap!)
         const currentOBB = this.getOBB();
         const trailerOBB = this.hasTrailer ? this.getTrailerOBB() : null;
-        let hit = false;
-        
+
+        let hardHitObs = null;
+
         for (let i = 0; i < obstacles.length; i++) {
-            // Cek tabrakan kepala truk
-            if (checkCollision(currentOBB, obstacles[i])) {
-                hit = true;
-                break;
-            }
-            // Cek tabrakan ekor trailer
-            if (this.hasTrailer && checkCollision(trailerOBB, obstacles[i])) {
-                hit = true;
+            const obs = obstacles[i];
+            if (obs.category === 'cone' && obs.knocked) continue;
+
+            const collided = checkCollision(currentOBB, obs) || (trailerOBB && checkCollision(trailerOBB, obs));
+            if (!collided) continue;
+
+            if (obs.category === 'cone') {
+                // Traffic cone roboh secara fisik & meluncur — TIDAK menyetop mobil seperti tembok!
+                obs.knocked = true;
+                const speed = Math.max(1.4, Math.abs(this.velocity));
+                const moveDir = this.velocity >= 0 ? this.theta : this.theta + Math.PI;
+                obs.knockDir = moveDir;
+                obs.knockVelX = Math.cos(moveDir) * speed * 1.35;
+                obs.knockVelY = Math.sin(moveDir) * speed * 1.35;
+                this.conesHit++;
+                this.bumpVel += 0.35;
+                if (this.onConeKnocked) this.onConeKnocked(obs);
+            } else {
+                hardHitObs = obs;
                 break;
             }
         }
 
-        if (hit) {
-            // Kembalikan posisi ke sebelum tabrakan
+        if (hardHitObs) {
+            const impactSpeed = Math.abs(this.velocity);
+            // Kembalikan posisi agar tidak tembus
             this.x = prevX;
             this.y = prevY;
             this.theta = prevTheta;
-            
             if (this.hasTrailer) {
-                this.trailerX = prevTrailerX;
-                this.trailerY = prevTrailerY;
-                this.trailerTheta = prevTrailerTheta;
-                this.isJackknifeWarning = false; // Reset warning jika memantul kembali
+                this.trailerX = prevTrX;
+                this.trailerY = prevTrY;
+                this.trailerTheta = prevTrTheta;
             }
-            
-            // Konsekuensi tabrakan
-            if (Math.abs(this.velocity) > 0.5) {
-                this.isCrashed = true;
-                this.damage = Math.min(100, this.damage + Math.round(Math.abs(this.velocity) * 20));
+
+            if (hardHitObs.category === 'curb' || hardHitObs.category === 'stopper') {
+                // Kanstin 15cm / Wheel Stopper: ban mentok halus + guncangan suspensi!
+                this.velocity = -Math.sign(this.velocity) * Math.min(0.25, impactSpeed * 0.25);
+                this.bumpVel += Math.min(1.6, 0.5 + impactSpeed * 0.5);
+                if (this._curbCooldown <= 0 && impactSpeed > 0.2) {
+                    if (hardHitObs.category === 'curb') this.curbTouches++;
+                    this._curbCooldown = 0.85;
+                    if (this.onImpact) {
+                        this.onImpact({
+                            category: hardHitObs.category,
+                            severity: 'soft',
+                            speed: impactSpeed
+                        });
+                    }
+                }
+            } else {
+                // Mobil / Tembok / Pilar: kerusakan bertahap proporsional kecepatan!
+                this.velocity = -Math.sign(this.velocity) * Math.min(0.4, impactSpeed * 0.22);
+                this.bumpVel += Math.min(2.2, 0.6 + impactSpeed * 0.7);
+
+                if (this._hitCooldown <= 0 && impactSpeed > 0.22) {
+                    const dmgAdd = impactSpeed > 3.6
+                        ? 100
+                        : Math.max(8, Math.round(impactSpeed * 18));
+                    this.damage = Math.min(100, this.damage + dmgAdd);
+                    this.scrapeCount++;
+                    this._hitCooldown = 0.7;
+
+                    if (this.damage >= 100) {
+                        this.isCrashed = true;
+                        this.velocity = 0;
+                    }
+
+                    if (this.onImpact) {
+                        this.onImpact({
+                            category: hardHitObs.category,
+                            severity: this.isCrashed ? 'crash' : 'scrape',
+                            speed: impactSpeed,
+                            dmgAdd
+                        });
+                    }
+                }
             }
-            this.velocity = 0;
         }
     }
 
-    /**
-     * Membaca jarak dari sensor mobil ke objek-objek rintangan
-     * Adaptif: Jika memiliki trailer, sensor belakang diletakkan di ekor trailer!
-     * DIOPTIMALKAN: Menggunakan float primitif untuk mencegah pembuangan memori (GC Free)
-     */
     readSensors(obstacles = []) {
         const cos = Math.cos(this.theta);
         const sin = Math.sin(this.theta);
 
-        // Posisi lokal sensor mobil relatif terhadap as roda belakang (Gunakan float primitif untuk properti pos/dir)
         const sensorsLocal = [
-            // Depan: Tengah, Kiri, Kanan (Selalu di kepala truk)
-            { px: this.wheelbase + this.frontOverhang, py: 0, dx: 1, dy: 0, maxDist: 4, type: 'tractor' },
-            { px: this.wheelbase + this.frontOverhang, py: this.width / 2, dx: 0.866, dy: 0.5, maxDist: 3, type: 'tractor' }, // 30 derajat ke kiri
-            { px: this.wheelbase + this.frontOverhang, py: -this.width / 2, dx: 0.866, dy: -0.5, maxDist: 3, type: 'tractor' }, // 30 derajat ke kanan
-            
-            // Belakang: Tengah, Kiri, Kanan (Pindah ke ekor trailer jika gandengan aktif!)
-            { px: -this.rearOverhang, py: 0, dx: -1, dy: 0, maxDist: 4, type: 'rear' },
-            { px: -this.rearOverhang, py: this.width / 2, dx: -0.866, dy: 0.5, maxDist: 3, type: 'rear' },
-            { px: -this.rearOverhang, py: -this.width / 2, dx: -0.866, dy: -0.5, maxDist: 3, type: 'rear' }
+            { px: this.wheelbase + this.frontOverhang, py: 0, dx: 1, dy: 0, maxDist: 3.5, type: 'tractor' },
+            { px: this.wheelbase + this.frontOverhang, py: this.width / 2, dx: 0.866, dy: 0.5, maxDist: 2.8, type: 'tractor' },
+            { px: this.wheelbase + this.frontOverhang, py: -this.width / 2, dx: 0.866, dy: -0.5, maxDist: 2.8, type: 'tractor' },
+            { px: -this.rearOverhang, py: 0, dx: -1, dy: 0, maxDist: 3.5, type: 'rear' },
+            { px: -this.rearOverhang, py: this.width / 2, dx: -0.866, dy: 0.5, maxDist: 2.8, type: 'rear' },
+            { px: -this.rearOverhang, py: -this.width / 2, dx: -0.866, dy: -0.5, maxDist: 2.8, type: 'rear' }
         ];
 
-        return sensorsLocal.map(s => {
-            let originGlobalX, originGlobalY;
-            let dirGlobalX, dirGlobalY;
-            
+        return sensorsLocal.map((s) => {
+            let ox, oy, dx, dy;
             if (this.hasTrailer && s.type === 'rear') {
-                // SENSOR BELAKANG PINDAH KE EKOR GANDENGAN TRAILER
-                const cosTr = Math.cos(this.trailerTheta);
-                const sinTr = Math.sin(this.trailerTheta);
-                const rearDist = 2.5; // Jarak as belakang trailer ke bumper belakang
-                
-                const localX = -rearDist;
-                const localY = s.py;
-                
-                originGlobalX = this.trailerX + localX * cosTr - localY * sinTr;
-                originGlobalY = this.trailerY + localX * sinTr + localY * cosTr;
-                
-                dirGlobalX = s.dx * cosTr - s.dy * sinTr;
-                dirGlobalY = s.dx * sinTr + s.dy * cosTr;
+                const c = Math.cos(this.trailerTheta);
+                const sn = Math.sin(this.trailerTheta);
+                const lx = -this.trailerRearOverhang;
+                const ly = s.py;
+                ox = this.trailerX + lx * c - ly * sn;
+                oy = this.trailerY + lx * sn + ly * c;
+                dx = s.dx * c - s.dy * sn;
+                dy = s.dx * sn + s.dy * c;
             } else {
-                // Sensor tractor depan atau belakang sedan standar
-                originGlobalX = this.x + s.px * cos - s.py * sin;
-                originGlobalY = this.y + s.px * sin + s.py * cos;
-                
-                dirGlobalX = s.dx * cos - s.dy * sin;
-                dirGlobalY = s.dx * sin + s.dy * cos;
+                ox = this.x + s.px * cos - s.py * sin;
+                oy = this.y + s.px * sin + s.py * cos;
+                dx = s.dx * cos - s.dy * sin;
+                dy = s.dx * sin + s.dy * cos;
             }
 
             let minDist = s.maxDist;
-
-            // Uji perpotongan ray sensor terhadap seluruh segmen garis rintangan (GC Free)
-            obstacles.forEach(obs => {
-                const verts = obs.vertices; // 4 Vertices OBB
+            for (let k = 0; k < obstacles.length; k++) {
+                const obs = obstacles[k];
+                if (obs.category === 'cone' && obs.knocked) continue;
+                if (obs.category === 'stopper') continue; // Ganjalan ban rendah tidak dibunyikan sensor bumper
+                const verts = obs.vertices;
                 for (let i = 0; i < 4; i++) {
                     const p1 = verts[i];
                     const p2 = verts[(i + 1) % 4];
-                    const dist = getRayIntersectionScalar(originGlobalX, originGlobalY, dirGlobalX, dirGlobalY, p1.x, p1.y, p2.x, p2.y);
-                    if (dist !== null && dist < minDist) {
-                        minDist = dist;
-                    }
+                    const d = getRayIntersectionScalar(ox, oy, dx, dy, p1.x, p1.y, p2.x, p2.y);
+                    if (d !== null && d < minDist) minDist = d;
                 }
-            });
+            }
 
-            return {
-                origin: new Vector2D(originGlobalX, originGlobalY),
-                direction: new Vector2D(dirGlobalX, dirGlobalY),
-                distance: minDist,
-                maxDistance: s.maxDist
-            };
+            return { distance: minDist, maxDistance: s.maxDist };
         });
     }
 
-    /**
-     * Memulihkan mobil setelah tabrakan
-     */
     reset(startX, startY, startTheta) {
         this.x = startX;
         this.y = startY;
         this.theta = startTheta;
         this.velocity = 0;
+        this._prevVel = 0;
         this.steerAngle = 0;
+        this.leftWheelAngle = 0;
+        this.rightWheelAngle = 0;
+        this.throttleAmount = 0;
+        this.brakeAmount = 0;
+        this.rpm = this.idleRpm;
+        this.pitch = 0;
+        this.roll = 0;
+        this.bumpY = 0;
+        this.bumpVel = 0;
+
         this.gear = 'D';
+        this._lastDriveGear = 'D';
         this.handbrake = false;
+        this.leftSignal = false;
+        this.rightSignal = false;
+        this.hazard = false;
+        this.usedSignal = false;
         this.isCrashed = false;
         this.damage = 0;
-        this.inputs = {
-            throttle: false,
-            brake: false,
-            left: false,
-            right: false,
-            dragActive: false
-        };
+        this.conesHit = 0;
+        this.curbTouches = 0;
+        this.scrapeCount = 0;
+        this.shuntCount = 0;
+        this.elapsedTime = 0;
+        this.hasMoved = false;
+        this._hitCooldown = 0;
+        this._curbCooldown = 0;
 
-        // Reset trailer state
+        this.inputs = { throttle: false, brake: false, left: false, right: false, dragActive: false };
+
         this.isJackknifed = false;
         this.isJackknifeWarning = false;
         if (this.hasTrailer) {
             this.trailerTheta = startTheta;
-            this.trailerX = startX - this.hitchOffset * Math.cos(startTheta) - this.trailerDrawbar * Math.cos(startTheta);
-            this.trailerY = startY - this.hitchOffset * Math.sin(startTheta) - this.trailerDrawbar * Math.sin(startTheta);
+            this.trailerX = startX - this.trailerDrawbar * Math.cos(startTheta);
+            this.trailerY = startY - this.trailerDrawbar * Math.sin(startTheta);
         }
     }
 }
-

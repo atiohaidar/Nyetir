@@ -1,251 +1,340 @@
 /**
- * ui.js
- * Modul Pengelola Dasbor Antarmuka Pengguna (DOM HUD & Modals)
+ * ui.js — NYETIR 3.0
+ * Pengelola Antarmuka OEM Minimalis + Live FPS + Scorecard Penilaian Lapangan.
  */
+
+import { PAINT_SWATCHES } from './vehicles.js?v=3';
 
 export class UIManager {
     constructor() {
         this.onResetLevel = null;
         this.onLevelSelect = null;
-        this.onModalAction = null;
-        this.onVehicleSelect = null; // Callback perpindahan tipe mobil
-        
-        // Sensor Mapping Names
-        this.sensorNames = [
-            "Depan Tengah",
-            "Depan Kiri (Samping)",
-            "Depan Kanan (Samping)",
-            "Belakang Tengah",
-            "Belakang Kiri (Samping)",
-            "Belakang Kanan (Samping)"
-        ];
+        this.onVehicleSelect = null;
+        this.onPaintSelect = null;
+        this.onCameraSelect = null;
+        this.onTimeCycle = null;
+        this.onGearSelect = null;
+        this.onToggleTrajectory = null;
+        this.onToggleMirrors = null;
+        this.onToggleSound = null;
+        this.onToggleHud = null;
+        this.onSignalLeft = null;
+        this.onSignalRight = null;
+        this.onHazard = null;
+        this.onToggleHeadlights = null;
+
+        this.isHudHidden = true;
+        this._dom = {};
+        this._lastKmh = -1;
+        this._lastRpm = -1;
+        this._lastTimer = '';
+        this._lastHealth = -1;
     }
 
     init() {
-        // Hubungkan tombol reset HUD
-        document.getElementById('btn-reset').addEventListener('click', () => {
-            if (this.onResetLevel) this.onResetLevel();
+        const $ = (id) => document.getElementById(id);
+        this._dom = {
+            drawer: $('garage-drawer'),
+            hud: $('ui-dashboard'),
+            restore: $('btn-restore-hud'),
+            speed: $('speed-number'),
+            rpmText: $('rpm-text'),
+            rpmArc: $('rpm-arc'),
+            timer: $('timer-badge'),
+            fps: $('fps-badge'),
+            dmgFill: $('damage-bar-fill'),
+            dmgText: $('damage-text'),
+            gasFill: $('pedal-gas-fill'),
+            brakeFill: $('pedal-brake-fill'),
+            sigL: $('lamp-sig-l'),
+            sigR: $('lamp-sig-r'),
+            hazard: $('lamp-hazard'),
+            headlight: $('lamp-headlight'),
+            handbrake: $('handbrake-light'),
+            wheelSvg: $('steering-wheel-svg'),
+            wlSvg: $('front-wheel-l-svg'),
+            wrSvg: $('front-wheel-r-svg'),
+            chkPos: $('chk-pos'),
+            chkAng: $('chk-ang'),
+            chkPark: $('chk-park'),
+            distF: $('sensor-dist-front'),
+            distR: $('sensor-dist-rear'),
+            backupCard: $('backup-cam-container'),
+            backupBadge: $('backup-dist-badge'),
+            curveL: $('guide-curve-l'),
+            curveR: $('guide-curve-r'),
+            mirrors: $('side-mirrors-container'),
+            sensors: ['sensor-f-c', 'sensor-f-l', 'sensor-f-r', 'sensor-b-c', 'sensor-b-l', 'sensor-b-r'].map($)
+        };
+        this._dom.wlSvg.style.transformOrigin = '20px 42px';
+        this._dom.wrSvg.style.transformOrigin = '60px 42px';
+
+        $('btn-open-drawer').addEventListener('click', () => this._dom.drawer.classList.toggle('hidden'));
+        $('btn-close-drawer').addEventListener('click', () => this._dom.drawer.classList.add('hidden'));
+
+        // Paint Swatches
+        const swatchWrap = $('paint-swatches');
+        swatchWrap.innerHTML = '';
+        PAINT_SWATCHES.forEach((sw, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch-btn' + (idx === 0 ? ' active' : '');
+            btn.style.backgroundColor = '#' + sw.hex.toString(16).padStart(6, '0');
+            btn.title = sw.name;
+            btn.addEventListener('click', () => {
+                swatchWrap.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                if (this.onPaintSelect) this.onPaintSelect(sw.hex);
+            });
+            swatchWrap.appendChild(btn);
         });
 
-        // Hubungkan tombol pilihan level di sidebar
-        const lvlButtons = document.querySelectorAll('.btn-level');
-        lvlButtons.forEach(btn => {
+        const vehCards = document.querySelectorAll('.choice-card[data-vehicle]');
+        vehCards.forEach(btn => {
             btn.addEventListener('click', () => {
-                lvlButtons.forEach(b => b.classList.remove('active'));
+                vehCards.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                const level = parseInt(btn.getAttribute('data-level'));
-                if (this.onLevelSelect) this.onLevelSelect(level);
+                if (this.onVehicleSelect) this.onVehicleSelect(btn.getAttribute('data-vehicle'));
             });
         });
 
-        // Hubungkan tombol Pilihan Kendaraan di sidebar
-        const vehButtons = document.querySelectorAll('.btn-vehicle');
-        vehButtons.forEach(btn => {
+        const lvlBtns = document.querySelectorAll('.btn-level[data-level]');
+        lvlBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                vehButtons.forEach(b => b.classList.remove('active'));
+                lvlBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                const vehicleType = btn.getAttribute('data-vehicle');
-                if (this.onVehicleSelect) this.onVehicleSelect(vehicleType);
+                this._dom.drawer.classList.add('hidden');
+                if (this.onLevelSelect) this.onLevelSelect(parseInt(btn.getAttribute('data-level'), 10));
             });
         });
 
-        // Hubungkan tombol aksi pada modal pop-up
-        document.getElementById('modal-btn-action').addEventListener('click', () => {
-            if (this.onModalAction) this.onModalAction();
+        document.querySelectorAll('.cam-pill[data-cam]').forEach(btn => {
+            btn.addEventListener('click', () => this.onCameraSelect && this.onCameraSelect(btn.getAttribute('data-cam')));
+        });
+        $('btn-cam-cycle').addEventListener('click', () => this.onCameraSelect && this.onCameraSelect('cycle'));
+        $('btn-time').addEventListener('click', () => this.onTimeCycle && this.onTimeCycle());
+        $('btn-toggle-trajectory').addEventListener('click', () => this.onToggleTrajectory && this.onToggleTrajectory());
+        $('btn-toggle-mirrors').addEventListener('click', () => this.onToggleMirrors && this.onToggleMirrors());
+        $('btn-toggle-sound').addEventListener('click', () => this.onToggleSound && this.onToggleSound());
+        $('btn-reset').addEventListener('click', () => this.onResetLevel && this.onResetLevel());
+        $('btn-toggle-hud').addEventListener('click', () => this.onToggleHud && this.onToggleHud());
+        $('btn-restore-hud').addEventListener('click', () => this.onToggleHud && this.onToggleHud());
+
+        document.querySelectorAll('.btn-gear[data-gear]').forEach(btn => {
+            btn.addEventListener('click', () => this.onGearSelect && this.onGearSelect(btn.getAttribute('data-gear')));
+        });
+
+        $('lamp-sig-l').addEventListener('click', () => this.onSignalLeft && this.onSignalLeft());
+        $('lamp-sig-r').addEventListener('click', () => this.onSignalRight && this.onSignalRight());
+        $('lamp-hazard').addEventListener('click', () => this.onHazard && this.onHazard());
+        $('lamp-headlight').addEventListener('click', () => this.onToggleHeadlights && this.onToggleHeadlights());
+    }
+
+    toggleDrawer() { this._dom.drawer.classList.toggle('hidden'); }
+    closeDrawer() { this._dom.drawer.classList.add('hidden'); }
+
+    setHudHidden(hidden) {
+        this.isHudHidden = hidden;
+        this._dom.hud.classList.toggle('hidden-hud', hidden);
+        this._dom.restore.classList.toggle('hidden', !hidden);
+    }
+
+    updateFPS(fps) {
+        if (!this._dom.fps) return;
+        this._dom.fps.textContent = `${fps} FPS`;
+        this._dom.fps.style.color = fps >= 50 ? '#a1a1aa' : fps >= 35 ? '#f59e0b' : '#ef4444';
+    }
+
+    updateLevelInfo(title, subtitle, levelNum) {
+        document.getElementById('level-title').textContent = title;
+        document.getElementById('level-subtitle').textContent = subtitle || '';
+        document.querySelectorAll('.btn-level[data-level]').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.getAttribute('data-level'), 10) === levelNum);
         });
     }
 
-    updateDashboard(physics, sensors) {
-        if (!physics) return;
-
-        // 1. Digital Speedometer (KM/H)
-        const kmh = Math.round(Math.abs(physics.velocity) * 3.6);
-        document.getElementById('speed-number').textContent = kmh;
-
-        // 2. Lampu Rem Tangan / Parkir
-        const hbLight = document.getElementById('handbrake-light');
-        if (physics.handbrake || physics.gear === 'P') {
-            hbLight.classList.add('active');
-            hbLight.textContent = "PARK / HANDBRAKE ACTIVE";
-        } else {
-            hbLight.classList.remove('active');
-            hbLight.textContent = "HANDBRAKE OFF";
-        }
-
-        // 3. Kemudi Roda Setir visual di dasbor
-        const maxSteerDeg = 380;
-        const steerRatio = physics.steerAngle / physics.maxSteerAngle; // -1 to 1
-        const rotDeg = steerRatio * maxSteerDeg;
-        document.getElementById('steering-wheel-svg').style.transform = `rotate(${-rotDeg}deg)`;
-
-        // 4. Bar & Nilai Kerusakan (Damage Bar)
-        const dmgFill = document.getElementById('damage-bar-fill');
-        const dmgText = document.getElementById('damage-text');
-        dmgFill.style.width = `${physics.damage}%`;
-        dmgText.textContent = `${physics.damage}%`;
-        
-        if (physics.damage < 30) {
-            dmgFill.style.backgroundColor = 'var(--accent-green)';
-        } else if (physics.damage < 70) {
-            dmgFill.style.backgroundColor = 'var(--accent-yellow)';
-        } else {
-            dmgFill.style.backgroundColor = 'var(--accent-red)';
-        }
-
-        // --- HUD PERINGATAN JACKKNIFE GANDENGAN (BARU) ---
-        const jackknifeHud = document.getElementById('jackknife-warning-hud');
-        if (physics.hasTrailer && physics.isJackknifeWarning && !physics.isCrashed) {
-            jackknifeHud.classList.remove('hidden');
-        } else {
-            jackknifeHud.classList.add('hidden');
-        }
-
-        // 5. Radar Sensor Parkir (Visualisasi garis SVG)
-        const sensorIDs = [
-            'sensor-f-c', 'sensor-f-l', 'sensor-f-r',
-            'sensor-b-c', 'sensor-b-l', 'sensor-b-r'
-        ];
-
-        sensors.forEach((s, i) => {
-            const path = document.getElementById(sensorIDs[i]);
-            if (!path) return;
-
-            // Lewati pembaruan jika sensor ini sedang dalam sorotan tabrakan keras (merah kedip)
-            if (path.classList.contains('sensor-crash-highlight')) {
-                return;
-            }
-
-            const d = s.distance;
-            
-            if (d >= s.maxDistance) {
-                path.style.stroke = 'var(--panel-border)';
-                path.style.filter = 'none';
-                path.classList.remove('sensor-warning');
-            } else {
-                path.classList.add('sensor-warning');
-                if (d < 0.35) {
-                    path.style.stroke = 'var(--accent-red)';
-                    path.style.filter = 'drop-shadow(0 0 5px var(--accent-red))';
-                } else if (d < 1.0) {
-                    path.style.stroke = 'var(--accent-yellow)';
-                    path.style.filter = 'drop-shadow(0 0 5px var(--accent-yellow))';
-                } else {
-                    path.style.stroke = 'var(--accent-green)';
-                    path.style.filter = 'drop-shadow(0 0 5px var(--accent-green))';
-                }
-            }
+    updateCameraUI(mode) {
+        const names = { chase: 'Chase', cabin: 'Kabin RHD', hood: 'Kap Mesin', top: 'Drone' };
+        document.getElementById('cam-label').textContent = names[mode] || mode;
+        document.querySelectorAll('.cam-pill[data-cam]').forEach(p => {
+            p.classList.toggle('active', p.getAttribute('data-cam') === mode);
         });
+    }
 
-        // 6. Roda Depan Visual SVG
-        const steerDegWheel = steerRatio * 35; // Maks 35 derajat
-        document.getElementById('front-wheel-l-svg').style.transform = `rotate(${-steerDegWheel}deg)`;
-        document.getElementById('front-wheel-r-svg').style.transform = `rotate(${-steerDegWheel}deg)`;
-        document.getElementById('front-wheel-l-svg').style.transformOrigin = '30px 53px';
-        document.getElementById('front-wheel-r-svg').style.transformOrigin = '71px 53px';
+    updateTimeUI(preset) {
+        const btn = document.getElementById('btn-time');
+        const map = {
+            day: { txt: 'Siang', icon: 'sun' },
+            golden: { txt: 'Sore', icon: 'sunset' },
+            night: { txt: 'Malam', icon: 'moon' }
+        };
+        const cfg = map[preset] || map.day;
+        btn.innerHTML = `<i data-lucide="${cfg.icon}" style="width:14px;height:14px;"></i><span id="time-label">${cfg.txt}</span>`;
+        if (window.lucide) lucide.createIcons();
     }
 
     updateGearUI(gear) {
-        const gearButtons = document.querySelectorAll('.btn-gear');
-        gearButtons.forEach(btn => {
-            if (btn.getAttribute('data-gear') === gear) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
+        document.querySelectorAll('.btn-gear[data-gear]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-gear') === gear);
         });
-
-        const largeIndicator = document.getElementById('gear-indicator-large');
-        largeIndicator.textContent = gear;
     }
 
-    updateLevelTitle(title) {
-        document.getElementById('level-title').textContent = title;
+    updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted }) {
+        document.getElementById('btn-toggle-trajectory').classList.toggle('active', trajectoryActive);
+        document.getElementById('btn-toggle-mirrors').classList.toggle('active', mirrorsEnabled);
+        const sBtn = document.getElementById('btn-toggle-sound');
+        sBtn.classList.toggle('active', !muted);
+        sBtn.innerHTML = `<i data-lucide="${muted ? 'volume-x' : 'volume-2'}" style="width:14px;height:14px;"></i>`;
+        if (window.lucide) lucide.createIcons();
     }
 
-    showWinScreen(currentLevel, maxLevel, onNextLevel, onRestart) {
-        this.clearCrashHighlights();
+    showToast(message, type = 'info', durationMs = 2400) {
+        const stack = document.getElementById('toast-container');
+        if (!stack) return;
+        while (stack.children.length >= 2) stack.removeChild(stack.firstChild);
+        const el = document.createElement('div');
+        el.className = `toast-item ${type}`;
+        el.textContent = message;
+        stack.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 200);
+        }, durationMs);
+    }
+
+    updateDashboard(physics, sensors, parkStatus, options = {}) {
+        if (!physics) return;
+        const d = this._dom;
+
+        const kmh = Math.round(Math.abs(physics.velocity) * 3.6);
+        if (kmh !== this._lastKmh) {
+            d.speed.textContent = kmh;
+            this._lastKmh = kmh;
+        }
+
+        const rpmRound = Math.round(physics.rpm / 25) * 25;
+        if (rpmRound !== this._lastRpm) {
+            d.rpmText.textContent = `${rpmRound} RPM`;
+            const rpmNorm = Math.max(0, Math.min(1, physics.rpm / physics.maxRpm));
+            d.rpmArc.style.strokeDashoffset = (255 - rpmNorm * 255).toFixed(1);
+            d.rpmArc.style.stroke = rpmNorm > 0.82 ? '#ef4444' : rpmNorm > 0.62 ? '#f59e0b' : '#e4e4e7';
+            this._lastRpm = rpmRound;
+        }
+
+        const tStr = `${String(Math.floor(physics.elapsedTime / 60)).padStart(2, '0')}:${String(Math.floor(physics.elapsedTime % 60)).padStart(2, '0')}`;
+        if (tStr !== this._lastTimer) {
+            d.timer.textContent = tStr;
+            this._lastTimer = tStr;
+        }
+
+        const health = Math.max(0, 100 - physics.damage);
+        if (health !== this._lastHealth) {
+            d.dmgFill.style.width = `${health}%`;
+            d.dmgFill.style.backgroundColor = health > 70 ? '#fafaf9' : health > 35 ? '#f59e0b' : '#ef4444';
+            d.dmgText.textContent = `${health}%`;
+            this._lastHealth = health;
+        }
+
+        d.gasFill.style.height = `${Math.round(physics.throttleAmount * 100)}%`;
+        d.brakeFill.style.height = `${Math.round(physics.brakeAmount * 100)}%`;
+
+        const blink = physics.signalBlinkOn;
+        d.sigL.classList.toggle('signal-on', (physics.leftSignal || physics.hazard) && blink);
+        d.sigR.classList.toggle('signal-on', (physics.rightSignal || physics.hazard) && blink);
+        d.hazard.classList.toggle('signal-on', physics.hazard && blink);
+        d.headlight.classList.toggle('active', physics.headlightsOn);
+        d.handbrake.classList.toggle('active', physics.handbrake || physics.gear === 'P');
+
+        const steerRatio = physics.steerAngle / physics.maxSteerAngle;
+        d.wheelSvg.style.transform = `rotate(${(-steerRatio * 450).toFixed(1)}deg)`;
+        const wDeg = (-steerRatio * 34).toFixed(1);
+        d.wlSvg.style.transform = `rotate(${wDeg}deg)`;
+        d.wrSvg.style.transform = `rotate(${wDeg}deg)`;
+
+        if (parkStatus) {
+            d.chkPos.classList.toggle('done', parkStatus.inPosition);
+            d.chkAng.classList.toggle('done', parkStatus.aligned);
+            d.chkPark.classList.toggle('done', parkStatus.secured);
+        }
+
+        for (let i = 0; i < sensors.length; i++) {
+            const path = d.sensors[i];
+            if (!path) continue;
+            const dist = sensors[i].distance;
+            path.style.stroke = dist >= sensors[i].maxDistance
+                ? 'rgba(255,255,255,0.14)'
+                : dist < 0.45 ? '#ef4444' : dist < 1.15 ? '#f59e0b' : '#10b981';
+        }
+
+        const frontDist = Math.min(sensors[0].distance, sensors[1].distance, sensors[2].distance);
+        const rearDist = Math.min(sensors[3].distance, sensors[4].distance, sensors[5].distance);
+        d.distF.textContent = frontDist < sensors[0].maxDistance ? `${frontDist.toFixed(1)}m` : '--';
+        d.distR.textContent = rearDist < sensors[3].maxDistance ? `${rearDist.toFixed(1)}m` : '--';
+        d.distF.setAttribute('fill', frontDist < 0.45 ? '#ef4444' : frontDist < 1.15 ? '#f59e0b' : '#94a3b8');
+        d.distR.setAttribute('fill', rearDist < 0.45 ? '#ef4444' : rearDist < 1.15 ? '#f59e0b' : '#94a3b8');
+
+        const showBackup = Boolean(options.showBackupCam) && !this.isHudHidden;
+        d.backupCard.classList.toggle('hidden', !showBackup);
+        if (showBackup) {
+            d.backupBadge.textContent = rearDist < sensors[3].maxDistance ? `BELAKANG ${rearDist.toFixed(2)}m` : 'CLEAR';
+            d.backupBadge.style.color = rearDist < 0.45 ? '#ef4444' : rearDist < 1.15 ? '#f59e0b' : '#10b981';
+            const shift = -steerRatio * 68;
+            d.curveL.setAttribute('d', `M 52 178 Q ${72 + shift * 0.45} 112 ${96 + shift} 58`);
+            d.curveR.setAttribute('d', `M 268 178 Q ${248 + shift * 0.45} 112 ${224 + shift} 58`);
+        }
+
+        d.mirrors.classList.toggle('hidden', !options.showMirrors || this.isHudHidden);
+    }
+
+    showWinScorecard(scoreData, currentLevel, maxLevel, onNext, onRetry, onRestartAll) {
         const modal = document.getElementById('game-modal');
-        document.getElementById('modal-title').textContent = "Parkir Sempurna!";
-        
-        let msg = "Hebat! Anda berhasil memarkir mobil dengan aman dan presisi.";
+        const starsEl = document.getElementById('modal-stars');
+        starsEl.textContent = '★'.repeat(scoreData.stars) + '☆'.repeat(3 - scoreData.stars);
+        starsEl.style.color = '#facc15';
+        document.getElementById('modal-title').textContent = scoreData.stars === 3
+            ? 'Parkir Presisi Sempurna!'
+            : scoreData.stars === 2 ? 'Parkir Berhasil & Rapi!' : 'Parkir Selesai';
+        document.getElementById('modal-message').textContent = `Skor Lapangan: ${scoreData.total}/100 • ${scoreData.comment}`;
+
+        const gridEl = document.getElementById('score-breakdown');
+        gridEl.innerHTML = `
+            <div class="score-cell"><span>Presisi Posisi &amp; Sudut</span><strong>${scoreData.alignmentPct}%</strong></div>
+            <div class="score-cell"><span>Kondisi Bodi</span><strong>${100 - scoreData.damage}%</strong></div>
+            <div class="score-cell"><span>Patok / Cone Roboh</span><strong>${scoreData.conesHit} buah</strong></div>
+            <div class="score-cell"><span>Koreksi Maju-Mundur</span><strong>${scoreData.shunts}×</strong></div>
+            <div class="score-cell"><span>Waktu Manuver</span><strong>${scoreData.timeText}</strong></div>
+            <div class="score-cell"><span>Prosedur (Sein &amp; P)</span><strong>${scoreData.usedSignal ? 'Lengkap ✓' : 'Tanpa Sein'}</strong></div>
+        `;
+        gridEl.classList.remove('hidden');
+
+        const btnSec = document.getElementById('modal-btn-secondary');
+        btnSec.classList.remove('hidden');
+        btnSec.textContent = 'ULANGI';
+        btnSec.onclick = () => { this.hideModal(); onRetry(); };
+
+        const btnMain = document.getElementById('modal-btn-action');
         if (currentLevel < maxLevel) {
-            msg += " Klik tombol di bawah untuk melanjutkan ke tantangan berikutnya.";
-            document.getElementById('modal-btn-action').textContent = "LANJUT LEVEL BERIKUTNYA";
-            document.getElementById('modal-btn-action').onclick = () => {
-                modal.classList.add('hidden');
-                onNextLevel();
-            };
+            btnMain.textContent = 'LANJUT SKENARIO BERIKUTNYA';
+            btnMain.onclick = () => { this.hideModal(); onNext(); };
         } else {
-            msg = "Selamat! Anda telah menyelesaikan seluruh simulasi parkir dengan sukses. Anda adalah Pengemudi Profesional!";
-            document.getElementById('modal-btn-action').textContent = "MAIN LAGI DARI LEVEL 1";
-            document.getElementById('modal-btn-action').onclick = () => {
-                modal.classList.add('hidden');
-                onRestart();
-            };
+            btnMain.textContent = 'ULANGI DARI SKENARIO 1';
+            btnMain.onclick = () => { this.hideModal(); onRestartAll(); };
         }
-
-        document.getElementById('modal-message').innerHTML = msg;
         modal.classList.remove('hidden');
     }
 
-    showCrashScreen(damage, crashSensorId, onReset, isJackknifed = false) {
+    showCrashScreen(damage, onReset) {
         const modal = document.getElementById('game-modal');
-        document.getElementById('modal-title').textContent = "KECELAKAAN! (CRASH)";
-        
-        let msg = "";
-        if (isJackknifed) {
-            // Teks khusus jika kecelakaan disebabkan jackknife
-            msg = `Truk Anda mengalami <strong style="color:var(--accent-red); text-transform:uppercase;">JACKKNIFE</strong>!<br>Kepala truk dan gandengan melipat terlalu tajam (lebih dari 75°).<br>Silakan luruskan kembali kemudi Anda.`;
-        } else {
-            // Pancing nama bersahabat dari indeks sensor terdekat
-            const crashSideName = this.sensorNames[crashSensorId] || "Badan Mobil";
-            msg = `Mobil Anda membentur rintangan terlalu keras di bagian <strong style="color:var(--accent); text-transform:uppercase;">${crashSideName}</strong>!<br>Tingkat Kerusakan Total: <strong style="color:var(--accent-red);">${damage}%</strong>.`;
-        }
-        
-        document.getElementById('modal-message').innerHTML = msg;
-        
-        document.getElementById('modal-btn-action').textContent = "COBA LAGI (R)";
-        document.getElementById('modal-btn-action').onclick = () => {
-            this.hideModal();
-            onReset();
-        };
-
-        // --- SOROT SENSOR SVG DI RADAR DASBOR (Abaikan jika Jackknifed karena tidak ada sensor spesifik yang menabrak rintangan) ---
-        this.clearCrashHighlights();
-        if (!isJackknifed) {
-            const sensorIDs = [
-                'sensor-f-c', 'sensor-f-l', 'sensor-f-r',
-                'sensor-b-c', 'sensor-b-l', 'sensor-b-r'
-            ];
-            const path = document.getElementById(sensorIDs[crashSensorId]);
-            if (path) {
-                path.classList.add('sensor-crash-highlight');
-                path.style.stroke = 'var(--accent-red)';
-                path.style.filter = 'drop-shadow(0 0 12px var(--accent-red))';
-            }
-        }
-
+        document.getElementById('modal-stars').textContent = '✕';
+        document.getElementById('modal-stars').style.color = '#ef4444';
+        document.getElementById('modal-title').textContent = 'Kerusakan Berat!';
+        document.getElementById('modal-message').textContent = `Akumulasi benturan mencapai ${damage}%. Gunakan rem halus & idle creep saat manuver sempit.`;
+        document.getElementById('score-breakdown').classList.add('hidden');
+        document.getElementById('modal-btn-secondary').classList.add('hidden');
+        const btnMain = document.getElementById('modal-btn-action');
+        btnMain.textContent = 'COBA LAGI (BACKSPACE)';
+        btnMain.onclick = () => { this.hideModal(); onReset(); };
         modal.classList.remove('hidden');
     }
 
-    hideModal() {
-        document.getElementById('game-modal').classList.add('hidden');
-        this.clearCrashHighlights();
-        document.getElementById('jackknife-warning-hud').classList.add('hidden');
-    }
-
-    clearCrashHighlights() {
-        const sensorIDs = [
-            'sensor-f-c', 'sensor-f-l', 'sensor-f-r',
-            'sensor-b-c', 'sensor-b-l', 'sensor-b-r'
-        ];
-        sensorIDs.forEach(id => {
-            const path = document.getElementById(id);
-            if (path) {
-                path.classList.remove('sensor-crash-highlight');
-                path.style.stroke = 'var(--panel-border)';
-                path.style.filter = 'none';
-            }
-        });
-    }
+    hideModal() { document.getElementById('game-modal').classList.add('hidden'); }
 }
