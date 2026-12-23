@@ -1,6 +1,6 @@
 # Nyetir — 3D Indonesian Driving & Parking Simulator
 
-**Nyetir** adalah simulator mengemudi & parkir 3D berbasis WebGL (Three.js r170) dengan **100% kendaraan 3D prosedural setir kanan Indonesia (tanpa GLB eksternal)**, performa **60 FPS**, antarmuka *Soft Monochrome Minimalism*, kontrol simpel fokus di setir (`W` maju, `S` rem & mundur otomatis), dan 5 skenario lapangan nyata khas Indonesia.
+**Nyetir** adalah simulator mengemudi & parkir 3D berbasis WebGL (Three.js r170) dengan **100% kendaraan 3D prosedural setir kanan Indonesia (tanpa GLB eksternal)**, performa **60 FPS**, antarmuka terang dan ringkas, kontrol simpel fokus di setir (`W` maju, `S` rem & mundur otomatis), dan 5 skenario lapangan nyata khas Indonesia.
 
 ---
 
@@ -35,14 +35,14 @@ js/
 ├── world/       # props.js, satpasProps.js, maps/{index,ruko,mall,satpasArena,perumahan,gudang}.js
 ├── textures/    # index.js (procedural PBR asphalt, buildings, SATPAS & Polri liveries)
 ├── data/        # levels.js (7 Indonesian driving & SATPAS scenarios)
-└── ui/          # ui.js (Soft Monochrome Minimalism HUD & Garage Drawer)
+└── ui/          # ui.js (HUD, menu, garasi)
 ```
 
 ### 3. Realitas Mengemudi & Fokus Setir
 - **Kontrol Simpel Fokus Setir (`W` Maju, `S` Rem & Mundur Otomatis)**: Tidak perlu repot pindah gigi `P/R/N/D` — cukup tekan `W` untuk maju, `S` untuk mengerem lalu otomatis mundur (`R`), dan lepas pedal untuk berhenti halus.
 - **True Ackermann + Suspensi Dinamis**: Sudut belok ban dalam lebih tajam daripada ban luar, lengkap dengan efek *nose-dive* saat mengerem, *body roll* saat berbelok, dan guncangan suspensi terukur saat menyentuh kanstin.
 - **Kamera Mundur Live + Spion GPU-Flipped**: Monitor kamera mundur muncul otomatis saat mundur (`R`) dengan garis panduan melengkung dinamis mengikuti sudut setir, ditambah pita proyeksi AR 3D di atas aspal.
-- **Antarmuka Soft Monochrome Minimalism**: Menggunakan tipografi *Instrument Serif*, *Inter*, dan *IBM Plex Mono* dengan tata letak bersih tanpa efek blur berat.
+- **Antarmuka Ringkas**: Tipografi *Nunito*, *Inter*, dan *IBM Plex Mono*. Kamera, waktu, suara, spion, dan daftar tombol ada di menu titik tiga.
 
 ---
 

@@ -97,7 +97,6 @@ window.addEventListener('DOMContentLoaded', () => {
         cameraManager.showcaseActive = false;
         document.getElementById('start-overlay').classList.add('hidden');
         uiManager.setHudHidden(false);
-        uiManager.showToast('W maju • S rem & otomatis mundur • Fokus di setir (A/D)', 'info', 3000);
     });
 });
 
@@ -107,7 +106,6 @@ function initHandlers(canvas) {
     uiManager.onLevelSelect = (lvl) => {
         currentLevel = lvl;
         initGameLevel(currentLevel);
-        uiManager.showToast(`Skenario ${lvl}: ${LEVELS[lvl].title}`, 'info');
     };
     uiManager.onVehicleSelect = (vType) => {
         selectedVehicleType = vType;
@@ -150,7 +148,7 @@ function initHandlers(canvas) {
     uiManager.onToggleHeadlights = () => {
         if (!physics) return;
         physics.headlightsOn = !physics.headlightsOn;
-        uiManager.showToast(physics.headlightsOn ? 'Lampu Utama: ON' : 'Lampu Utama: OFF', 'info', 1400);
+        uiManager.showToast(physics.headlightsOn ? 'Lampu utama nyala' : 'Lampu utama mati', 'info', 1400);
     };
 
     cameraManager.onModeChange = (mode) => uiManager.updateCameraUI(mode);
@@ -250,17 +248,17 @@ function initGameLevel(levelIndex) {
     physics.onConeKnocked = () => {
         sound.playConeKnock();
         cameraManager.triggerShake(0.08);
-        uiManager.showToast(`Patok / Cone tersenggol roboh! (Total: ${physics.conesHit})`, 'warn', 2100);
+        uiManager.showToast(`Patok roboh: ${physics.conesHit}`, 'warn', 2100);
     };
     physics.onImpact = ({ category, severity, dmgAdd }) => {
         if (category === 'curb') {
             sound.playCurbBump();
             cameraManager.triggerShake(0.12);
-            uiManager.showToast('Ban menyentuh kanstin trotoar!', 'warn', 1700);
+            uiManager.showToast('Ban kena trotoar', 'warn', 1700);
         } else if (category === 'stopper') {
             sound.playCurbBump();
             cameraManager.triggerShake(0.08);
-            uiManager.showToast('Ban tepat di ganjalan ban (Wheel Stopper) ✓', 'info', 2000);
+            uiManager.showToast('Ban pas di ganjalan', 'info', 2000);
         } else if (severity === 'crash') {
             sound.playCollisionSound('crash');
             cameraManager.triggerShake(0.40);
@@ -269,7 +267,7 @@ function initGameLevel(levelIndex) {
         } else {
             sound.playCollisionSound('scrape');
             cameraManager.triggerShake(0.22);
-            uiManager.showToast(`Bodi menyerempet! (-${dmgAdd}% kondisi bodi)`, 'danger', 2100);
+            uiManager.showToast(`Bodi terserempet, turun ${dmgAdd}%`, 'danger', 2100);
         }
     };
     physics.onGearAutoSwitch = (g) => {
@@ -371,7 +369,7 @@ function gameLoop(timestamp) {
 
         if (physics.hasTrailer && physics.isJackknifeWarning && !_jackknifeNotified) {
             _jackknifeNotified = true;
-            uiManager.showToast('⚠ Sudut gandengan terlalu tajam (Jackknife)! Luruskan setir / maju.', 'danger', 2600);
+            uiManager.showToast('Gandengan terlalu tajam. Luruskan setir atau maju.', 'danger', 2600);
         } else if (!physics.isJackknifeWarning) {
             _jackknifeNotified = false;
         }
@@ -559,7 +557,7 @@ function onParkingSuccess(status) {
     const secs = String(Math.floor(physics.elapsedTime % 60)).padStart(2, '0');
     const comment = stars === 3
         ? 'Rapi, mulus tanpa lecet, layak lulus ujian SIM A!'
-        : stars === 2 ? 'Bagus! Kurangi koreksi dan hindari menyentuh patok.' : 'Berhasil masuk, tetap jaga jarak & patok.';
+        : stars === 2 ? 'Kurangi koreksi dan jangan sentuh patok.' : 'Jaga jarak dari patok dan mobil lain.';
 
     uiManager.showWinScorecard(
         { total, stars, alignmentPct, damage: physics.damage, conesHit: physics.conesHit, shunts: physics.shuntCount, usedSignal: physics.usedSignal, timeText: `${mins}:${secs}`, comment },

@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nyetir — Simulasi Mengemudi &amp; Parkir 3D Indonesia</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23141416'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23fafaf9' stroke-width='4.5'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23fafaf9'/%3E%3C/svg%3E">
+    <title>Nyetir</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231C1D1B'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23F4F4F0' stroke-width='4.5'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23F4F4F0'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=4">
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -17,188 +17,120 @@
     <!-- START OVERLAY -->
     <div id="start-overlay" class="start-overlay">
         <div class="start-hero">
-            <div class="start-kicker">SIMULASI MENGEMUDI INDONESIA</div>
             <h1 class="start-logo">Nyetir</h1>
-            <p class="start-desc">
-                Latihan mengemudi &amp; parkir mobil setir kanan Indonesia — Hatchback, MPV, hingga Truk Kontainer 40FT — dengan kontrol simpel fokus di setir, kamera mundur otomatis, dan Arena SATPAS SIM A resmi.
-            </p>
-            <button id="btn-start" class="btn-hero">
-                <span>Mulai Mengemudi</span>
-                <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
-            </button>
             <div class="start-hints">
-                <span><kbd>W</kbd>/<kbd>S</kbd> Maju &amp; Mundur</span>
-                <span><kbd>A</kbd>/<kbd>D</kbd> Setir</span>
-                <span><kbd>Spasi</kbd> Rem</span>
-                <span><kbd>Q/E</kbd> Sein</span>
-                <span><kbd>C</kbd> Kamera</span>
+                <span><kbd>W</kbd>Maju</span>
+                <span><kbd>S</kbd>Rem, mundur</span>
+                <span><kbd>A</kbd><kbd>D</kbd>Setir</span>
             </div>
+            <button id="btn-start" class="btn-hero">Mulai</button>
         </div>
     </div>
 
     <!-- RESTORE HUD BUTTON (Cinema Mode H) -->
-    <button id="btn-restore-hud" class="floating-restore hidden" title="Tampilkan HUD (H)">
-        <i data-lucide="eye" style="width:15px;height:15px;"></i> Tampilkan HUD (H)
+    <button id="btn-restore-hud" class="floating-restore hidden" title="Tampilkan panel (H)" aria-label="Tampilkan panel">
+        <i data-lucide="eye" class="ic"></i>
     </button>
 
     <!-- SLIM SIDE MIRRORS (Interleaved GPU-Flipped RenderTarget Viewports) -->
     <div id="side-mirrors-container" class="mirrors-layer hidden">
-        <div id="mirror-left" class="mirror-bezel mirror-left">
-            <span class="mirror-tag">L</span>
-        </div>
-        <div id="mirror-right" class="mirror-bezel mirror-right">
-            <span class="mirror-tag">R</span>
-        </div>
+        <div id="mirror-left" class="mirror-bezel mirror-left"></div>
+        <div id="mirror-right" class="mirror-bezel mirror-right"></div>
     </div>
 
     <!-- CONTEXTUAL BACKUP CAMERA (Otomatis saat Gigi R!) -->
     <div id="backup-cam-container" class="backup-cam-card hidden">
         <div class="backup-cam-header">
-            <span class="rec-dot"></span>
-            <span>REAR CAMERA • PARK ASSIST</span>
+            <span>Belakang</span>
             <span id="backup-dist-badge" class="backup-dist">--</span>
         </div>
         <div class="backup-cam-stage">
             <div id="backup-cam-viewport" class="backup-cam-viewport"></div>
-            <svg class="backup-guide-svg" viewBox="0 0 320 180" preserveAspectRatio="none">
-                <path id="guide-curve-l" d="M 52 178 Q 70 110 92 62" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.88" />
-                <path id="guide-curve-r" d="M 268 178 Q 250 110 228 62" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.88" />
-                <line x1="88" y1="74" x2="232" y2="74" stroke="#10b981" stroke-width="1.5" opacity="0.55" />
-                <line x1="72" y1="118" x2="248" y2="118" stroke="#f59e0b" stroke-width="2" opacity="0.78" />
-                <line x1="56" y1="156" x2="264" y2="156" stroke="#ef4444" stroke-width="2.5" opacity="0.92" />
+            <svg class="backup-guide-svg" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true">
+                <path id="guide-curve-l" d="M 52 178 Q 70 110 92 62" fill="none" stroke="#79A897" stroke-width="2.5" stroke-dasharray="6 4" />
+                <path id="guide-curve-r" d="M 268 178 Q 250 110 228 62" fill="none" stroke="#79A897" stroke-width="2.5" stroke-dasharray="6 4" />
+                <line x1="88" y1="74" x2="232" y2="74" stroke="#79A897" stroke-width="1.5" opacity="0.7" />
+                <line x1="72" y1="118" x2="248" y2="118" stroke="#C9A35A" stroke-width="2" />
+                <line x1="56" y1="156" x2="264" y2="156" stroke="#C98473" stroke-width="2.5" />
             </svg>
         </div>
     </div>
 
-    <div id="toast-container" class="toast-stack"></div>
+    <div id="toast-container" class="toast-stack" role="status"></div>
 
-    <div id="mouse-steer-hud" class="steer-lock-pill hidden">
-        <span class="rec-dot"></span>
-        <span>MOUSE STEERING AKTIF — Geser kiri/kanan • ESC untuk lepas</span>
-    </div>
+    <div id="mouse-steer-hud" class="steer-lock-pill hidden">Setir mouse. Esc untuk lepas</div>
 
-    <!-- MINIMALIST ZERO-BLUR 60-FPS RESPONSIVE OEM HUD -->
+    <!-- RESPONSIVE HUD -->
     <div id="ui-dashboard" class="oem-hud hidden-hud">
         <div class="hud-top-row">
             <div class="hud-pill scenario-pill">
-                <button id="btn-open-drawer" class="icon-btn primary-icon" title="Garasi &amp; Skenario (M)">
-                    <i data-lucide="sliders-horizontal" style="width:15px;height:15px;"></i>
+                <button id="btn-open-drawer" class="scenario-btn" title="Garasi &amp; Skenario (M)">
+                    <i data-lucide="car-front" class="ic"></i>
+                    <span id="level-title" class="scenario-name">Parkir Paralel</span>
                 </button>
-                <div class="scenario-meta">
-                    <div class="scenario-title-row">
-                        <span id="level-title" class="scenario-name">Boulevard Ruko: Parkir Paralel</span>
-                        <span id="timer-badge" class="mono-tag">00:00</span>
-                    </div>
-                    <div id="level-subtitle" class="scenario-sub">Tepi Jalan Ruko • Masuk rapi tanpa menyentuh patok</div>
-                </div>
-                <div class="integrity-pill" title="Kondisi Bodi">
-                    <span class="integrity-label">BODI</span>
-                    <div class="integrity-track"><div id="damage-bar-fill" style="width:100%"></div></div>
-                    <span id="damage-text" class="integrity-val">100%</span>
-                </div>
+                <span id="timer-badge" class="mono-tag">00:00</span>
+                <span class="integrity-pill">Bodi <span id="damage-text" class="integrity-val">100%</span></span>
             </div>
 
             <div class="hud-pill checklist-pill" id="park-checklist">
-                <span class="chk-item" id="chk-pos"><i data-lucide="circle" class="chk-ic"></i> Masuk Slot</span>
-                <span class="chk-item" id="chk-ang"><i data-lucide="circle" class="chk-ic"></i> Lurus</span>
-                <span class="chk-item" id="chk-park"><i data-lucide="circle" class="chk-ic"></i> Berhenti</span>
+                <span class="chk-item" id="chk-pos">Masuk slot</span>
+                <span class="chk-item" id="chk-ang">Lurus</span>
+                <span class="chk-item" id="chk-park">Berhenti</span>
             </div>
 
             <div class="hud-pill toolbar-pill">
-                <span id="fps-badge" class="fps-tag" title="Framerate Real-Time">60 FPS</span>
-                <button id="btn-time" class="tool-chip" title="Ganti Waktu: Siang / Sore / Malam">
-                    <i data-lucide="sun" style="width:14px;height:14px;"></i>
-                    <span id="time-label">Siang</span>
+                <button id="btn-reset" class="icon-btn" title="Ulang posisi (Backspace)" aria-label="Ulang posisi">
+                    <i data-lucide="rotate-ccw" class="ic"></i>
                 </button>
-                <button id="btn-cam-cycle" class="tool-chip" title="Ganti Kamera (C)">
-                    <i data-lucide="video" style="width:14px;height:14px;"></i>
-                    <span id="cam-label">Chase</span>
-                </button>
-                <button id="btn-toggle-trajectory" class="icon-btn active" title="Garis Panduan AR (T)">
-                    <i data-lucide="route" style="width:14px;height:14px;"></i>
-                </button>
-                <button id="btn-toggle-mirrors" class="icon-btn active" title="Spion Kiri/Kanan">
-                    <i data-lucide="flip-horizontal-2" style="width:14px;height:14px;"></i>
-                </button>
-                <button id="btn-toggle-sound" class="icon-btn active" title="Suara Mesin &amp; Sensor">
-                    <i data-lucide="volume-2" style="width:14px;height:14px;"></i>
-                </button>
-                <button id="btn-reset" class="icon-btn warn-icon" title="Reset Posisi (Backspace)">
-                    <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
-                </button>
-                <button id="btn-toggle-hud" class="icon-btn" title="Cinema Mode (H)">
-                    <i data-lucide="eye-off" style="width:14px;height:14px;"></i>
+                <button id="btn-menu" class="icon-btn" aria-label="Menu" aria-haspopup="dialog">
+                    <svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3.2" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.8" r="1.3"/></svg>
                 </button>
             </div>
         </div>
 
         <div class="hud-bottom-row">
             <div class="hud-pill left-assist-pill">
-                <div class="radar-mini-wrap">
-                    <svg viewBox="0 0 80 124" width="58" height="90" id="radar-svg">
-                        <path id="sensor-f-l" d="M 16 28 A 22 22 0 0 1 26 12" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" stroke-linecap="round" />
-                        <path id="sensor-f-c" d="M 31 8 Q 40 2 49 8" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4" stroke-linecap="round" />
-                        <path id="sensor-f-r" d="M 54 12 A 22 22 0 0 1 64 28" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" stroke-linecap="round" />
-                        <rect x="23" y="28" width="34" height="68" rx="8" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
-                        <rect x="18" y="36" width="4" height="13" rx="1.5" fill="#e4e4e7" id="front-wheel-l-svg" />
-                        <rect x="58" y="36" width="4" height="13" rx="1.5" fill="#e4e4e7" id="front-wheel-r-svg" />
-                        <rect x="18" y="75" width="4" height="13" rx="1.5" fill="rgba(255,255,255,0.32)" />
-                        <rect x="58" y="75" width="4" height="13" rx="1.5" fill="rgba(255,255,255,0.32)" />
-                        <path id="sensor-b-l" d="M 16 96 A 22 22 0 0 0 26 112" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" stroke-linecap="round" />
-                        <path id="sensor-b-c" d="M 31 116 Q 40 122 49 116" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4" stroke-linecap="round" />
-                        <path id="sensor-b-r" d="M 54 112 A 22 22 0 0 0 64 96" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" stroke-linecap="round" />
-                        <text id="sensor-dist-front" x="40" y="23" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-family="IBM Plex Mono, monospace">--</text>
-                        <text id="sensor-dist-rear" x="40" y="108" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-family="IBM Plex Mono, monospace">--</text>
+                <svg viewBox="0 0 80 124" id="radar-svg" role="img" aria-label="Jarak depan dan belakang">
+                    <path id="sensor-f-l" d="M 16 28 A 22 22 0 0 1 26 12" fill="none" stroke="#DADAD3" stroke-width="4" stroke-linecap="round" />
+                    <path id="sensor-f-c" d="M 31 8 Q 40 2 49 8" fill="none" stroke="#DADAD3" stroke-width="4" stroke-linecap="round" />
+                    <path id="sensor-f-r" d="M 54 12 A 22 22 0 0 1 64 28" fill="none" stroke="#DADAD3" stroke-width="4" stroke-linecap="round" />
+                    <rect x="23" y="28" width="34" height="68" rx="8" fill="#F4F4F0" stroke="#6B6B64" stroke-width="1.5" />
+                    <rect x="18" y="36" width="4" height="13" rx="1.5" fill="#1C1D1B" id="front-wheel-l-svg" />
+                    <rect x="58" y="36" width="4" height="13" rx="1.5" fill="#1C1D1B" id="front-wheel-r-svg" />
+                    <rect x="18" y="75" width="4" height="13" rx="1.5" fill="#8C8C84" />
+                    <rect x="58" y="75" width="4" height="13" rx="1.5" fill="#8C8C84" />
+                    <path id="sensor-b-l" d="M 16 96 A 22 22 0 0 0 26 112" fill="none" stroke="#DADAD3" stroke-width="4" stroke-linecap="round" />
+                    <path id="sensor-b-c" d="M 31 116 Q 40 122 49 116" fill="none" stroke="#DADAD3" stroke-width="4" stroke-linecap="round" />
+                    <path id="sensor-b-r" d="M 54 112 A 22 22 0 0 0 64 96" fill="none" stroke="#DADAD3" stroke-width="4" stroke-linecap="round" />
+                    <text id="sensor-dist-front" x="40" y="45" text-anchor="middle" fill="#6B6B64" font-size="12" font-weight="600" font-family="IBM Plex Mono, monospace">--</text>
+                    <text id="sensor-dist-rear" x="40" y="88" text-anchor="middle" fill="#6B6B64" font-size="12" font-weight="600" font-family="IBM Plex Mono, monospace">--</text>
+                </svg>
+                <div class="wheel-container" title="Klik untuk setir mouse">
+                    <svg viewBox="0 0 100 100" id="steering-wheel-svg" aria-hidden="true">
+                        <circle cx="50" cy="50" r="42" fill="none" stroke="#1C1D1B" stroke-width="7" />
+                        <line x1="10" y1="50" x2="38" y2="50" stroke="#1C1D1B" stroke-width="6" stroke-linecap="round" />
+                        <line x1="62" y1="50" x2="90" y2="50" stroke="#1C1D1B" stroke-width="6" stroke-linecap="round" />
+                        <line x1="50" y1="54" x2="50" y2="88" stroke="#1C1D1B" stroke-width="6" stroke-linecap="round" />
+                        <circle cx="50" cy="50" r="12" fill="#FCFCFA" stroke="#1C1D1B" stroke-width="3" />
+                        <rect x="47" y="4" width="6" height="10" rx="2" fill="#FCFCFA" />
                     </svg>
-                </div>
-                <div class="wheel-mini-wrap">
-                    <div class="wheel-container" title="Klik untuk Mouse Steering / Sentuh">
-                        <svg viewBox="0 0 100 100" width="66" height="66" id="steering-wheel-svg">
-                            <circle cx="50" cy="50" r="42" fill="none" stroke="#e2e8f0" stroke-width="7" />
-                            <line x1="10" y1="50" x2="38" y2="50" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" />
-                            <line x1="62" y1="50" x2="90" y2="50" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" />
-                            <line x1="50" y1="54" x2="50" y2="88" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" />
-                            <circle cx="50" cy="50" r="12" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5" />
-                            <rect x="47" y="4" width="6" height="10" rx="2" fill="#ef4444" />
-                        </svg>
-                    </div>
-                    <div class="mini-hints">
-                        <div><b>Q/E</b> Sein • <b>Z</b> Hazard</div>
-                        <div><b>Klik Kanan</b> Orbit • <b>V</b> Tengok</div>
-                    </div>
                 </div>
             </div>
 
             <div class="hud-pill oem-cluster">
-                <div class="telltales-col">
-                    <button id="lamp-sig-l" class="telltale" title="Sein Kiri (Q)">◀</button>
-                    <button id="lamp-sig-r" class="telltale" title="Sein Kanan (E)">▶</button>
-                    <button id="lamp-hazard" class="telltale hazard-lamp" title="Hazard (Z)">⚠</button>
-                    <button id="lamp-headlight" class="telltale active" title="Lampu Utama (L)">☀</button>
-                    <div id="handbrake-light" class="telltale brake-lamp" title="Rem Tangan (Spasi)">P</div>
-                </div>
                 <div class="speedo-dial">
-                    <svg viewBox="0 0 140 120" width="114" height="98">
-                        <path d="M 22 98 A 56 56 0 1 1 118 98" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="7" stroke-linecap="round" />
-                        <path id="rpm-arc" d="M 22 98 A 56 56 0 1 1 118 98" fill="none" stroke="#e4e4e7" stroke-width="7" stroke-linecap="round" stroke-dasharray="255" stroke-dashoffset="220" />
+                    <svg viewBox="0 0 140 120" aria-hidden="true">
+                        <path d="M 22 98 A 56 56 0 1 1 118 98" fill="none" stroke="#E9E9E4" stroke-width="7" stroke-linecap="round" />
+                        <path id="speed-arc" d="M 22 98 A 56 56 0 1 1 118 98" fill="none" stroke="#1C1D1B" stroke-width="7" stroke-linecap="round" stroke-dasharray="237 400" stroke-dashoffset="237" style="opacity:0" />
+                        <path id="blink-l" class="blink" d="M 40 84 l -9 7 l 9 7 z" />
+                        <path id="blink-r" class="blink" d="M 100 84 l 9 7 l -9 7 z" />
                     </svg>
                     <div class="speedo-readout">
                         <span id="speed-number">0</span>
-                        <span class="speedo-unit">KM/H</span>
-                        <span id="rpm-text" class="rpm-sub">800 RPM</span>
+                        <span class="speedo-unit">km/h</span>
                     </div>
                 </div>
-                <div class="pedals-col">
-                    <div class="pedal-meter" title="Rem (S)">
-                        <div class="pedal-track"><div id="pedal-brake-fill" class="pedal-fill brake"></div></div>
-                        <span>B</span>
-                    </div>
-                    <div class="pedal-meter" title="Gas (W)">
-                        <div class="pedal-track"><div id="pedal-gas-fill" class="pedal-fill gas"></div></div>
-                        <span>G</span>
-                    </div>
-                </div>
-                <div class="dir-indicator" title="Arah Otomatis (W Maju / S Mundur)">
+                <div class="dir-indicator" title="W maju, S mundur">
                     <span class="gear-ind active" data-gear="D">D</span>
                     <span class="gear-ind" data-gear="R">R</span>
                 </div>
@@ -206,96 +138,87 @@
         </div>
     </div>
 
-    <!-- SLIDE-OUT GARAGE & SCENARIO DRAWER -->
-    <aside id="garage-drawer" class="garage-drawer hidden">
-        <div class="drawer-header">
-            <div>
-                <div class="drawer-kicker">PENGATURAN</div>
-                <h2>Garasi &amp; Skenario</h2>
+    <!-- MENU: popover on wide screens, bottom sheet on phones -->
+    <dialog id="menu-dialog" class="menu" aria-label="Menu">
+        <div class="cam-pills" role="group" aria-label="Kamera">
+            <button class="cam-pill active" data-cam="chase">Luar</button>
+            <button class="cam-pill" data-cam="cabin">Kabin</button>
+            <button class="cam-pill" data-cam="hood">Kap</button>
+            <button class="cam-pill" data-cam="top">Drone</button>
+        </div>
+        <button id="btn-time" class="menu-row">Waktu <span id="time-label" class="menu-val">Siang</span></button>
+        <hr>
+        <button id="btn-toggle-sound" class="menu-row menu-switch" role="switch" aria-checked="true">Suara</button>
+        <button id="btn-toggle-trajectory" class="menu-row menu-switch" role="switch" aria-checked="true">Garis bantu</button>
+        <button id="btn-toggle-mirrors" class="menu-row menu-switch" role="switch" aria-checked="true">Spion</button>
+        <button id="lamp-headlight" class="menu-row menu-switch" role="switch" aria-checked="true">Lampu utama</button>
+        <button id="lamp-hazard" class="menu-row menu-switch" role="switch" aria-checked="false">Hazard</button>
+        <div class="menu-row">Sein
+            <span class="sig-pair">
+                <button id="lamp-sig-l" class="sig-btn" aria-label="Sein kiri" title="Sein kiri (Q)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.500 3.500 5 8l5.500 4.500z" /></svg></button>
+                <button id="lamp-sig-r" class="sig-btn" aria-label="Sein kanan" title="Sein kanan (E)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.500 3.500 11 8l-5.500 4.500z" /></svg></button>
+            </span>
+        </div>
+        <hr>
+        <button id="btn-toggle-hud" class="menu-row">Sembunyikan panel <kbd>H</kbd></button>
+        <details class="menu-more">
+            <summary class="menu-row">Tombol</summary>
+            <div class="shortcut-list">
+                <div><span>Maju</span><kbd>W ↑</kbd></div>
+                <div><span>Rem, mundur</span><kbd>S ↓</kbd></div>
+                <div><span>Setir</span><kbd>A D ← →</kbd></div>
+                <div><span>Rem instan</span><kbd>Spasi</kbd></div>
+                <div><span>Sein, hazard</span><kbd>Q E Z</kbd></div>
+                <div><span>Lampu utama</span><kbd>L</kbd></div>
+                <div><span>Ganti kamera</span><kbd>C</kbd></div>
+                <div><span>Tengok belakang</span><kbd>V</kbd></div>
+                <div><span>Putar kamera</span><kbd>Klik kanan</kbd></div>
+                <div><span>Garis bantu</span><kbd>T</kbd></div>
+                <div><span>Garasi</span><kbd>M</kbd></div>
+                <div><span>Ulang posisi</span><kbd>Backspace</kbd></div>
             </div>
-            <button id="btn-close-drawer" class="icon-btn"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+        </details>
+        <span id="fps-badge" class="fps-tag" title="Framerate">60 FPS</span>
+    </dialog>
+
+    <!-- SLIDE-OUT GARAGE & SCENARIO DRAWER -->
+    <aside id="garage-drawer" class="garage-drawer hidden" aria-label="Garasi &amp; Skenario">
+        <div class="drawer-header">
+            <h2>Garasi &amp; Skenario</h2>
+            <button id="btn-close-drawer" class="icon-btn" aria-label="Tutup"><i data-lucide="x" class="ic"></i></button>
         </div>
         <div class="drawer-body">
-            <section class="drawer-section">
-                <h3>PILIH KENDARAAN INDONESIA (SETIR KANAN)</h3>
-                <div class="drawer-grid">
-                    <button class="choice-card active" data-vehicle="hatchback">
-                        <i data-lucide="car-front" style="width:16px;height:16px;"></i>
-                        <div>
-                            <strong>City Hatchback</strong>
-                            <small>Ala Brio / Yaris • Lincah 4.02m • RHD</small>
-                        </div>
-                    </button>
-                    <button class="choice-card" data-vehicle="mpv">
-                        <i data-lucide="car" style="width:16px;height:16px;"></i>
-                        <div>
-                            <strong>Family MPV / SUV</strong>
-                            <small>Ala Innova / Xpander • 4.58m • RHD</small>
-                        </div>
-                    </button>
-                    <button class="choice-card" data-vehicle="trailer">
-                        <i data-lucide="truck" style="width:16px;height:16px;"></i>
-                        <div>
-                            <strong>Truk Kontainer 40FT</strong>
-                            <small>Fifth-Wheel • Dual Axle • RHD</small>
-                        </div>
-                    </button>
-                </div>
-            </section>
+            <div class="drawer-grid" role="group" aria-label="Kendaraan">
+                <button class="choice-card active" data-vehicle="hatchback"><i data-lucide="car-front"></i>Hatchback</button>
+                <button class="choice-card" data-vehicle="mpv"><i data-lucide="car"></i>MPV / SUV</button>
+                <button class="choice-card" data-vehicle="trailer"><i data-lucide="truck"></i>Truk 40FT</button>
+            </div>
 
-            <section class="drawer-section">
-                <h3>WARNA CAT METALIK (CLEARCOAT)</h3>
-                <div id="paint-swatches" class="swatch-row"></div>
-            </section>
+            <div id="paint-swatches" class="swatch-row" role="group" aria-label="Warna cat"></div>
 
-            <section class="drawer-section">
-                <h3>SKENARIO LAPANGAN INDONESIA</h3>
-                <div class="level-stack">
-                    <button class="btn-level active" data-level="1"><span>01</span> Boulevard Ruko: Parkir Paralel</button>
-                    <button class="btn-level" data-level="2"><span>02</span> Parkiran Mall: Mundur Seri 90°</button>
-                    <button class="btn-level" data-level="3"><span>03</span> SATPAS SIM A: Slalom Zig-Zag (e-Drives)</button>
-                    <button class="btn-level" data-level="4"><span>04</span> Gang Sempit Perumahan (90°)</button>
-                    <button class="btn-level" data-level="5"><span>05</span> Loading Dock Gudang Logistik</button>
-                    <button class="btn-level" data-level="6"><span>06</span> SATPAS: Jalur Sempit &amp; Tanjakan 3D</button>
-                    <button class="btn-level" data-level="7"><span>07</span> Arena SATPAS: Full Sirkuit SIM A</button>
-                </div>
-            </section>
-
-            <section class="drawer-section">
-                <h3>SUDUT KAMERA (C)</h3>
-                <div class="cam-pills">
-                    <button class="cam-pill active" data-cam="chase">Chase</button>
-                    <button class="cam-pill" data-cam="cabin">Kabin RHD</button>
-                    <button class="cam-pill" data-cam="hood">Kap Mesin</button>
-                    <button class="cam-pill" data-cam="top">Drone</button>
-                </div>
-            </section>
-
-            <section class="drawer-section">
-                <h3>PANDUAN KONTROL</h3>
-                <div class="shortcut-list">
-                    <div><span>Maju / Rem &amp; Mundur</span><kbd>W / S atau ↑ / ↓</kbd></div>
-                    <div><span>Putar Setir Kiri / Kanan</span><kbd>A / D atau ← / →</kbd></div>
-                    <div><span>Rem Instan (Handbrake)</span><kbd>Spasi</kbd></div>
-                    <div><span>Sein Kiri / Kanan / Hazard</span><kbd>Q / E / Z</kbd></div>
-                    <div><span>Lampu Utama / Tengok Blkg</span><kbd>L / V</kbd></div>
-                    <div><span>Orbit Kamera / Tengok Kabin</span><kbd>Klik Kanan + Geser</kbd></div>
-                    <div><span>Reset Posisi / Hide HUD</span><kbd>Backspace / H</kbd></div>
-                </div>
-            </section>
+            <div class="level-stack" role="group" aria-label="Skenario">
+                <button class="btn-level active" data-level="1">Parkir Paralel</button>
+                <button class="btn-level" data-level="2">Mundur Seri 90°</button>
+                <button class="btn-level" data-level="3">Slalom Zig-Zag</button>
+                <button class="btn-level" data-level="4">Gang Sempit</button>
+                <button class="btn-level" data-level="5">Loading Dock</button>
+                <button class="btn-level" data-level="6">Tanjakan 3D</button>
+                <button class="btn-level" data-level="7">Full Sirkuit SIM A</button>
+            </div>
         </div>
     </aside>
 
     <!-- POST-PARKING SCORECARD MODAL -->
     <div id="game-modal" class="modal-overlay hidden">
-        <div class="score-modal">
+        <div class="score-modal" role="dialog" aria-labelledby="modal-title">
             <div id="modal-stars" class="modal-stars">★★★</div>
-            <h2 id="modal-title">Parkir Sempurna!</h2>
+            <h2 id="modal-title">Parkir sempurna</h2>
+            <div id="modal-score" class="modal-score"></div>
             <p id="modal-message" class="modal-desc"></p>
             <div id="score-breakdown" class="score-grid hidden"></div>
             <div class="modal-actions">
-                <button id="modal-btn-secondary" class="btn-secondary hidden">ULANGI</button>
-                <button id="modal-btn-action" class="btn-hero small">LANJUT SKENARIO</button>
+                <button id="modal-btn-secondary" class="btn-secondary hidden">Ulangi</button>
+                <button id="modal-btn-action" class="btn-hero">Lanjut</button>
             </div>
         </div>
     </div>

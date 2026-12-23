@@ -26,7 +26,6 @@ export class UIManager {
         this.isHudHidden = true;
         this._dom = {};
         this._lastKmh = -1;
-        this._lastRpm = -1;
         this._lastTimer = '';
         this._lastHealth = -1;
     }
@@ -38,19 +37,17 @@ export class UIManager {
             hud: $('ui-dashboard'),
             restore: $('btn-restore-hud'),
             speed: $('speed-number'),
-            rpmText: $('rpm-text'),
-            rpmArc: $('rpm-arc'),
+            speedArc: $('speed-arc'),
             timer: $('timer-badge'),
             fps: $('fps-badge'),
-            dmgFill: $('damage-bar-fill'),
             dmgText: $('damage-text'),
-            gasFill: $('pedal-gas-fill'),
-            brakeFill: $('pedal-brake-fill'),
+            menu: $('menu-dialog'),
             sigL: $('lamp-sig-l'),
             sigR: $('lamp-sig-r'),
             hazard: $('lamp-hazard'),
             headlight: $('lamp-headlight'),
-            handbrake: $('handbrake-light'),
+            blinkL: $('blink-l'),
+            blinkR: $('blink-r'),
             wheelSvg: $('steering-wheel-svg'),
             wlSvg: $('front-wheel-l-svg'),
             wrSvg: $('front-wheel-r-svg'),
@@ -72,14 +69,28 @@ export class UIManager {
         $('btn-open-drawer').addEventListener('click', () => this._dom.drawer.classList.toggle('hidden'));
         $('btn-close-drawer').addEventListener('click', () => this._dom.drawer.classList.add('hidden'));
 
+        // Menu
+        const menu = this._dom.menu;
+        $('btn-menu').addEventListener('click', () => { if (!menu.open) menu.showModal(); });
+        menu.addEventListener('click', (e) => {
+            // Klik di luar kotak mendarat di elemen dialog itu sendiri
+            if (e.target !== menu) return;
+            const box = menu.getBoundingClientRect();
+            const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+            if (!inside) menu.close();
+        });
+
         // Paint Swatches
         const swatchWrap = $('paint-swatches');
         swatchWrap.innerHTML = '';
         PAINT_SWATCHES.forEach((sw, idx) => {
             const btn = document.createElement('button');
             btn.className = 'swatch-btn' + (idx === 0 ? ' active' : '');
-            btn.style.backgroundColor = '#' + sw.hex.toString(16).padStart(6, '0');
+            const dot = document.createElement('span');
+            dot.style.backgroundColor = '#' + sw.hex.toString(16).padStart(6, '0');
+            btn.appendChild(dot);
             btn.title = sw.name;
+            btn.setAttribute('aria-label', sw.name);
             btn.addEventListener('click', () => {
                 swatchWrap.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
@@ -110,7 +121,6 @@ export class UIManager {
         document.querySelectorAll('.cam-pill[data-cam]').forEach(btn => {
             btn.addEventListener('click', () => this.onCameraSelect && this.onCameraSelect(btn.getAttribute('data-cam')));
         });
-        $('btn-cam-cycle').addEventListener('click', () => this.onCameraSelect && this.onCameraSelect('cycle'));
         $('btn-time').addEventListener('click', () => this.onTimeCycle && this.onTimeCycle());
         $('btn-toggle-trajectory').addEventListener('click', () => this.onToggleTrajectory && this.onToggleTrajectory());
         $('btn-toggle-mirrors').addEventListener('click', () => this.onToggleMirrors && this.onToggleMirrors());
@@ -125,11 +135,16 @@ export class UIManager {
         $('lamp-headlight').addEventListener('click', () => this.onToggleHeadlights && this.onToggleHeadlights());
     }
 
-    toggleDrawer() { this._dom.drawer.classList.toggle('hidden'); }
+    toggleDrawer() {
+        this.closeMenu();
+        this._dom.drawer.classList.toggle('hidden');
+    }
     closeDrawer() { this._dom.drawer.classList.add('hidden'); }
+    closeMenu() { if (this._dom.menu.open) this._dom.menu.close(); }
 
     setHudHidden(hidden) {
         this.isHudHidden = hidden;
+        this.closeMenu();
         this._dom.hud.classList.toggle('hidden-hud', hidden);
         this._dom.restore.classList.toggle('hidden', !hidden);
     }
@@ -137,35 +152,27 @@ export class UIManager {
     updateFPS(fps) {
         if (!this._dom.fps) return;
         this._dom.fps.textContent = `${fps} FPS`;
-        this._dom.fps.style.color = fps >= 50 ? '#a1a1aa' : fps >= 35 ? '#f59e0b' : '#ef4444';
     }
 
     updateLevelInfo(title, subtitle, levelNum) {
-        document.getElementById('level-title').textContent = title;
-        document.getElementById('level-subtitle').textContent = subtitle || '';
+        let name = title;
         document.querySelectorAll('.btn-level[data-level]').forEach(btn => {
-            btn.classList.toggle('active', parseInt(btn.getAttribute('data-level'), 10) === levelNum);
+            const on = parseInt(btn.getAttribute('data-level'), 10) === levelNum;
+            btn.classList.toggle('active', on);
+            if (on) name = btn.textContent;
         });
+        document.getElementById('level-title').textContent = name;
     }
 
     updateCameraUI(mode) {
-        const names = { chase: 'Chase', cabin: 'Kabin RHD', hood: 'Kap Mesin', top: 'Drone' };
-        document.getElementById('cam-label').textContent = names[mode] || mode;
         document.querySelectorAll('.cam-pill[data-cam]').forEach(p => {
             p.classList.toggle('active', p.getAttribute('data-cam') === mode);
         });
     }
 
     updateTimeUI(preset) {
-        const btn = document.getElementById('btn-time');
-        const map = {
-            day: { txt: 'Siang', icon: 'sun' },
-            golden: { txt: 'Sore', icon: 'sunset' },
-            night: { txt: 'Malam', icon: 'moon' }
-        };
-        const cfg = map[preset] || map.day;
-        btn.innerHTML = `<i data-lucide="${cfg.icon}" style="width:14px;height:14px;"></i><span id="time-label">${cfg.txt}</span>`;
-        if (window.lucide) lucide.createIcons();
+        const map = { day: 'Siang', golden: 'Sore', night: 'Malam' };
+        document.getElementById('time-label').textContent = map[preset] || map.day;
     }
 
     updateGearUI(gear) {
@@ -175,12 +182,10 @@ export class UIManager {
     }
 
     updateToggleButtons({ trajectoryActive, mirrorsEnabled, muted }) {
-        document.getElementById('btn-toggle-trajectory').classList.toggle('active', trajectoryActive);
-        document.getElementById('btn-toggle-mirrors').classList.toggle('active', mirrorsEnabled);
-        const sBtn = document.getElementById('btn-toggle-sound');
-        sBtn.classList.toggle('active', !muted);
-        sBtn.innerHTML = `<i data-lucide="${muted ? 'volume-x' : 'volume-2'}" style="width:14px;height:14px;"></i>`;
-        if (window.lucide) lucide.createIcons();
+        const set = (id, on) => document.getElementById(id).setAttribute('aria-checked', String(on));
+        set('btn-toggle-trajectory', trajectoryActive);
+        set('btn-toggle-mirrors', mirrorsEnabled);
+        set('btn-toggle-sound', !muted);
     }
 
     showToast(message, type = 'info', durationMs = 2400) {
@@ -204,16 +209,10 @@ export class UIManager {
         const kmh = Math.round(Math.abs(physics.velocity) * 3.6);
         if (kmh !== this._lastKmh) {
             d.speed.textContent = kmh;
+            const ratio = Math.min(1, kmh / (physics.maxSpeedForward * 3.6));
+            d.speedArc.style.strokeDashoffset = (237 - ratio * 237).toFixed(1);
+            d.speedArc.style.opacity = kmh > 0 ? '1' : '0';
             this._lastKmh = kmh;
-        }
-
-        const rpmRound = Math.round(physics.rpm / 25) * 25;
-        if (rpmRound !== this._lastRpm) {
-            d.rpmText.textContent = `${rpmRound} RPM`;
-            const rpmNorm = Math.max(0, Math.min(1, physics.rpm / physics.maxRpm));
-            d.rpmArc.style.strokeDashoffset = (255 - rpmNorm * 255).toFixed(1);
-            d.rpmArc.style.stroke = rpmNorm > 0.82 ? '#ef4444' : rpmNorm > 0.62 ? '#f59e0b' : '#e4e4e7';
-            this._lastRpm = rpmRound;
         }
 
         const tStr = `${String(Math.floor(physics.elapsedTime / 60)).padStart(2, '0')}:${String(Math.floor(physics.elapsedTime % 60)).padStart(2, '0')}`;
@@ -224,23 +223,20 @@ export class UIManager {
 
         const health = Math.max(0, 100 - physics.damage);
         if (health !== this._lastHealth) {
-            d.dmgFill.style.width = `${health}%`;
-            d.dmgFill.style.backgroundColor = health > 70 ? '#fafaf9' : health > 35 ? '#f59e0b' : '#ef4444';
             d.dmgText.textContent = `${health}%`;
+            d.dmgText.style.color = health > 70 ? '' : health > 35 ? '#6B4F17' : '#7A3527';
             this._lastHealth = health;
         }
 
-        const forwardActive = physics.gear === 'D' && physics.inputs.throttle && !physics.isBraking;
-        const revActive = physics.gear === 'R' && physics.inputs.brake && !physics.isBraking;
-        d.gasFill.style.height = `${Math.round((forwardActive ? physics.throttleAmount : revActive ? physics.brakeAmount : 0) * 100)}%`;
-        d.brakeFill.style.height = `${Math.round((physics.isBraking ? Math.max(physics.brakeAmount, physics.handbrake ? 1 : physics.throttleAmount) : 0) * 100)}%`;
-
         const blink = physics.signalBlinkOn;
-        d.sigL.classList.toggle('signal-on', (physics.leftSignal || physics.hazard) && blink);
-        d.sigR.classList.toggle('signal-on', (physics.rightSignal || physics.hazard) && blink);
-        d.hazard.classList.toggle('signal-on', physics.hazard && blink);
-        d.headlight.classList.toggle('active', physics.headlightsOn);
-        d.handbrake.classList.toggle('active', physics.handbrake);
+        const onL = Boolean((physics.leftSignal || physics.hazard) && blink);
+        const onR = Boolean((physics.rightSignal || physics.hazard) && blink);
+        d.sigL.classList.toggle('signal-on', onL);
+        d.sigR.classList.toggle('signal-on', onR);
+        d.blinkL.classList.toggle('signal-on', onL);
+        d.blinkR.classList.toggle('signal-on', onR);
+        d.hazard.setAttribute('aria-checked', String(Boolean(physics.hazard)));
+        d.headlight.setAttribute('aria-checked', String(Boolean(physics.headlightsOn)));
 
         const steerRatio = physics.steerAngle / physics.maxSteerAngle;
         d.wheelSvg.style.transform = `rotate(${(-steerRatio * 450).toFixed(1)}deg)`;
@@ -259,22 +255,22 @@ export class UIManager {
             if (!path) continue;
             const dist = sensors[i].distance;
             path.style.stroke = dist >= sensors[i].maxDistance
-                ? 'rgba(255,255,255,0.14)'
-                : dist < 0.45 ? '#ef4444' : dist < 1.15 ? '#f59e0b' : '#10b981';
+                ? '#DADAD3'
+                : dist < 0.45 ? '#9E4A3B' : dist < 1.15 ? '#B58938' : '#2E5A4C';
         }
 
         const frontDist = Math.min(sensors[0].distance, sensors[1].distance, sensors[2].distance);
         const rearDist = Math.min(sensors[3].distance, sensors[4].distance, sensors[5].distance);
         d.distF.textContent = frontDist < sensors[0].maxDistance ? `${frontDist.toFixed(1)}m` : '--';
         d.distR.textContent = rearDist < sensors[3].maxDistance ? `${rearDist.toFixed(1)}m` : '--';
-        d.distF.setAttribute('fill', frontDist < 0.45 ? '#ef4444' : frontDist < 1.15 ? '#f59e0b' : '#94a3b8');
-        d.distR.setAttribute('fill', rearDist < 0.45 ? '#ef4444' : rearDist < 1.15 ? '#f59e0b' : '#94a3b8');
+        d.distF.setAttribute('fill', frontDist < 0.45 ? '#7A3527' : frontDist < 1.15 ? '#6B4F17' : '#6B6B64');
+        d.distR.setAttribute('fill', rearDist < 0.45 ? '#7A3527' : rearDist < 1.15 ? '#6B4F17' : '#6B6B64');
 
         const showBackup = Boolean(options.showBackupCam) && !this.isHudHidden;
         d.backupCard.classList.toggle('hidden', !showBackup);
         if (showBackup) {
-            d.backupBadge.textContent = rearDist < sensors[3].maxDistance ? `BELAKANG ${rearDist.toFixed(2)}m` : 'CLEAR';
-            d.backupBadge.style.color = rearDist < 0.45 ? '#ef4444' : rearDist < 1.15 ? '#f59e0b' : '#10b981';
+            d.backupBadge.textContent = rearDist < sensors[3].maxDistance ? `${rearDist.toFixed(2)} m` : 'Kosong';
+            d.backupBadge.style.color = rearDist < 0.45 ? '#7A3527' : rearDist < 1.15 ? '#6B4F17' : '#244A3E';
             const shift = -steerRatio * 68;
             d.curveL.setAttribute('d', `M 52 178 Q ${72 + shift * 0.45} 112 ${96 + shift} 58`);
             d.curveR.setAttribute('d', `M 268 178 Q ${248 + shift * 0.45} 112 ${224 + shift} 58`);
@@ -284,52 +280,55 @@ export class UIManager {
     }
 
     showWinScorecard(scoreData, currentLevel, maxLevel, onNext, onRetry, onRestartAll) {
+        this.closeMenu();
         const modal = document.getElementById('game-modal');
         const starsEl = document.getElementById('modal-stars');
         starsEl.textContent = '★'.repeat(scoreData.stars) + '☆'.repeat(3 - scoreData.stars);
-        starsEl.style.color = '#facc15';
+        starsEl.classList.remove('hidden');
         document.getElementById('modal-title').textContent = scoreData.stars === 3
-            ? 'Parkir Presisi Sempurna!'
-            : scoreData.stars === 2 ? 'Parkir Berhasil & Rapi!' : 'Parkir Selesai';
-        document.getElementById('modal-message').textContent = `Skor Lapangan: ${scoreData.total}/100 • ${scoreData.comment}`;
+            ? 'Parkir sempurna'
+            : scoreData.stars === 2 ? 'Parkir rapi' : 'Parkir selesai';
+        document.getElementById('modal-score').textContent = `${scoreData.total}/100`;
+        document.getElementById('modal-message').textContent = scoreData.stars === 3 ? '' : scoreData.comment;
 
         const gridEl = document.getElementById('score-breakdown');
         gridEl.innerHTML = `
-            <div class="score-cell"><span>Presisi Posisi &amp; Sudut</span><strong>${scoreData.alignmentPct}%</strong></div>
-            <div class="score-cell"><span>Kondisi Bodi</span><strong>${100 - scoreData.damage}%</strong></div>
-            <div class="score-cell"><span>Patok / Cone Roboh</span><strong>${scoreData.conesHit} buah</strong></div>
-            <div class="score-cell"><span>Koreksi Maju-Mundur</span><strong>${scoreData.shunts}×</strong></div>
-            <div class="score-cell"><span>Waktu Manuver</span><strong>${scoreData.timeText}</strong></div>
-            <div class="score-cell"><span>Prosedur (Sein &amp; P)</span><strong>${scoreData.usedSignal ? 'Lengkap ✓' : 'Tanpa Sein'}</strong></div>
+            <div class="score-cell"><span>Presisi</span><strong>${scoreData.alignmentPct}%</strong></div>
+            <div class="score-cell"><span>Bodi</span><strong>${100 - scoreData.damage}%</strong></div>
+            <div class="score-cell"><span>Patok roboh</span><strong>${scoreData.conesHit}</strong></div>
+            <div class="score-cell"><span>Koreksi</span><strong>${scoreData.shunts}×</strong></div>
+            <div class="score-cell"><span>Waktu</span><strong>${scoreData.timeText}</strong></div>
+            <div class="score-cell"><span>Sein</span><strong>${scoreData.usedSignal ? 'Ya' : 'Tidak'}</strong></div>
         `;
         gridEl.classList.remove('hidden');
 
         const btnSec = document.getElementById('modal-btn-secondary');
         btnSec.classList.remove('hidden');
-        btnSec.textContent = 'ULANGI';
+        btnSec.textContent = 'Ulangi';
         btnSec.onclick = () => { this.hideModal(); onRetry(); };
 
         const btnMain = document.getElementById('modal-btn-action');
         if (currentLevel < maxLevel) {
-            btnMain.textContent = 'LANJUT SKENARIO BERIKUTNYA';
+            btnMain.textContent = 'Lanjut';
             btnMain.onclick = () => { this.hideModal(); onNext(); };
         } else {
-            btnMain.textContent = 'ULANGI DARI SKENARIO 1';
+            btnMain.textContent = 'Dari awal';
             btnMain.onclick = () => { this.hideModal(); onRestartAll(); };
         }
         modal.classList.remove('hidden');
     }
 
     showCrashScreen(damage, onReset) {
+        this.closeMenu();
         const modal = document.getElementById('game-modal');
-        document.getElementById('modal-stars').textContent = '✕';
-        document.getElementById('modal-stars').style.color = '#ef4444';
-        document.getElementById('modal-title').textContent = 'Kerusakan Berat!';
-        document.getElementById('modal-message').textContent = `Akumulasi benturan mencapai ${damage}%. Kurangi kecepatan dan atur sudut setir perlahan saat manuver sempit.`;
+        document.getElementById('modal-stars').classList.add('hidden');
+        document.getElementById('modal-score').textContent = '';
+        document.getElementById('modal-title').textContent = 'Rusak berat';
+        document.getElementById('modal-message').textContent = `Kerusakan ${damage}%. Lebih pelan saat manuver sempit.`;
         document.getElementById('score-breakdown').classList.add('hidden');
         document.getElementById('modal-btn-secondary').classList.add('hidden');
         const btnMain = document.getElementById('modal-btn-action');
-        btnMain.textContent = 'COBA LAGI (BACKSPACE)';
+        btnMain.textContent = 'Coba lagi';
         btnMain.onclick = () => { this.hideModal(); onReset(); };
         modal.classList.remove('hidden');
     }
