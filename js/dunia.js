@@ -8,6 +8,7 @@ import { mekarkan } from '../maps/tult/jaring.js';
 import { UKURAN as U, BADAN } from './gerak.js';
 import { muatTabrakan } from './tabrak.js';
 const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
+const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(await fetch(alamat))).buffer, '');
 
 export async function buatDunia({ kanvas, hp, tahap }) {
@@ -82,23 +83,40 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     K.kerucut.forEach((k, i) => { const g = kerucut[i]; if (!g || !k.jatuh) return; const q = k.rebah * Math.PI / 2 * .93; g.position.set(k.x, K.tinggi(k.x, k.y) + Math.sin(q) * .13, -k.y); g.quaternion.setFromAxisAngle(new T.Vector3(-k.ay, 0, -k.ax).normalize(), -q); });
   }
 
-  // ---------- kamera: samping (tempat latihan tetap di layar), belakang, atas. Geser layar untuk melihat sekeliling
-  const tuju = new T.Vector3(), lihat = new T.Vector3(), geser = { a: 0, b: 0, z: 1 }; let arah = 0, mulai = true, guncang = 0;
-  function kamera(jenis, m, s, L, dt, samping) {
-    const c = Math.cos(s.t), n = Math.sin(s.t), tx = s.x + c * 1.4, ty = s.y + n * 1.4; let d, tinggi, pusat, a;
-    if (jenis === 'samping' && L.rangka) { const q = L.tatap || [0, 2.5], [bx, by] = L.rangka.ke(...q); pusat = [(tx + bx) / 2, (ty + by) / 2]; const f = L.sudutKamera; a = L.rangka.t0 + f.a; d = f.d + Math.min(6, Math.hypot(tx - bx, ty - by) * .35); tinggi = f.t; }
-    else if (jenis === 'atas') { pusat = [tx, ty]; a = L.rangka ? L.rangka.t0 + (L.sudutKamera?.a ?? 0) : s.t; d = .01; tinggi = 1.5; }
-    else { pusat = [s.x + c * 3, s.y + n * 3]; a = s.t; d = 9.2; tinggi = .36; }
-    if (mulai) arah = a; arah += Math.atan2(Math.sin(a - arah), Math.cos(a - arah)) * (1 - Math.exp(-dt * 3.2));
-    const aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), A = arah + geser.a, B = Math.max(.12, Math.min(1.54, (jenis === 'atas' ? 1.5 : tinggi) + geser.b)), D = (jenis === 'atas' ? 21 : d) * aspek * geser.z, h = K.tinggi(...pusat);
-    lihat.set(pusat[0], h + .7, -pusat[1]); tuju.set(pusat[0] - Math.cos(A) * Math.cos(B) * D, h + .7 + Math.sin(B) * D, -(pusat[1] - Math.sin(A) * Math.cos(B) * D));
-    const k = mulai ? 1 : 1 - Math.exp(-dt * 6); kamera.p ||= new T.Vector3(); kamera.l ||= new T.Vector3(); kamera.p.lerp(tuju, k); kamera.l.lerp(lihat, k); mulai = false;
+  // ---------- kamera. belakang = kamera kejar seperti GTA dan Need For Speed, depan = dari kap mesin, samping = tempat latihan tetap di layar, atas
+  const tuju = new T.Vector3(), lihat = new T.Vector3(), geser = { a: 0, b: 0, z: 1, t: 0 }, halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
+  const Q = { arah: 0, tunduk: .3, jauh: 7, maju: 0, tinggi: 0, mundur: 0, fov: 50, tMundur: 0 }; let mulai = true, guncang = 0, jenisTadi = '';
+  function kamera(jenis, m, s, L, dt, belakang = false) {
+    const c = Math.cos(s.t), n = Math.sin(s.t), laju = Math.abs(m.v), aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), sudutLebar = Math.min(1, laju / 25);
+    if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
+    // sesudah digeser, pandangan kembali sendiri begitu mobil jalan lagi
+    geser.t += dt; if (!jari.size && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
+    let fov = 50, tepat = false;
+    if (jenis === 'depan') {
+      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [1.75, 0, 1.36], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = mobil.position.y; fov = 58 + 10 * sudutLebar; tepat = true;
+      tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + (m.angguk || 0) * 5, -(Y + Math.sin(a) * 10));
+    } else if (jenis === 'belakang') {
+      // mundur: naik dan menjauh supaya tanah di belakang mobil kelihatan. Kiri tetap kiri, jadi setirnya tidak perlu dibalik di kepala
+      Q.tMundur = m.v < -.12 ? Math.min(.6, Q.tMundur + dt) : m.v > .12 ? Math.max(0, Q.tMundur - dt * 2) : Q.tMundur; const r = Q.tMundur > .2 ? 1 : 0, cepat = Math.min(1, laju / 9), arahLaju = m.v > 3 ? Math.atan2(m.vl + m.w * 1.4, m.v) * .55 : 0;
+      const pel = mulai ? 1e3 : 1; Q.mundur = halus(Q.mundur, r, 2.6 * pel, dt || .1); const k = Q.mundur * Q.mundur * (3 - 2 * Q.mundur);
+      Q.arah = putarKe(Q.arah, s.t + arahLaju, (3.4 + 2.2 * cepat) * pel, dt || .1); Q.tunduk = halus(Q.tunduk, (L.petak ? .38 : .28) - .08 * cepat + .3 * k, 3 * pel, dt || .1);
+      Q.jauh = halus(Q.jauh, 6.6 + .5 * cepat + 2 * k + jepit(m.a * .16, -.7, .8), 3 * pel, dt || .1); Q.maju = halus(Q.maju, 1.5 - 2.4 * k, 3 * pel, dt || .1); Q.tinggi = halus(Q.tinggi, mobil.position.y, 8 * pel, dt || .1);
+      const lihatBelakang = belakang ? Math.PI : 0, A = Q.arah + lihatBelakang + geser.a, B = jepit((belakang ? .3 : Q.tunduk) + geser.b, .06, 1.5), D = Q.jauh * aspek * geser.z, X = s.x + c * Q.maju, Y = s.y + n * Q.maju, h = Q.tinggi + 1.05;
+      lihat.set(X, h, -Y); tuju.set(X - Math.cos(A) * Math.cos(B) * D, h + Math.sin(B) * D, -(Y - Math.sin(A) * Math.cos(B) * D)); const lantai = K.tinggi(tuju.x, -tuju.z) + .5; if (tuju.y < lantai) tuju.y = lantai; fov = 50 + 12 * sudutLebar; tepat = true;
+    } else {
+      const tx = s.x + c * 1.4, ty = s.y + n * 1.4; let d, tinggi, pusat, a;
+      if (jenis === 'samping' && L.rangka) { const q = L.tatap || [0, 2.5], [bx, by] = L.rangka.ke(...q), f = L.sudutKamera; pusat = [(tx + bx) / 2, (ty + by) / 2]; a = L.rangka.t0 + f.a; d = f.d + Math.min(6, Math.hypot(tx - bx, ty - by) * .35); tinggi = f.t; }
+      else { pusat = [tx, ty]; a = L.rangka ? L.rangka.t0 + (L.sudutKamera?.a ?? 0) : s.t; d = 21; tinggi = 1.5; }
+      Q.arah = mulai ? a : putarKe(Q.arah, a, 3.2, dt); const A = Q.arah + geser.a, B = jepit(tinggi + geser.b, .12, 1.54), D = d * aspek * geser.z, h = K.tinggi(...pusat);
+      lihat.set(pusat[0], h + .7, -pusat[1]); tuju.set(pusat[0] - Math.cos(A) * Math.cos(B) * D, h + .7 + Math.sin(B) * D, -(pusat[1] - Math.sin(A) * Math.cos(B) * D));
+    }
+    kamera.p ||= new T.Vector3(); kamera.l ||= new T.Vector3(); const k = mulai || tepat ? 1 : 1 - Math.exp(-dt * 6); kamera.p.lerp(tuju, k); kamera.l.lerp(lihat, k); Q.fov = mulai ? fov : halus(Q.fov, fov, 2.5, dt); mulai = false;
+    if (Math.abs(kam.fov - Q.fov) > .02) { kam.fov = Q.fov; kam.updateProjectionMatrix(); }
     kam.position.copy(kamera.p); if (guncang > .001) { const g = guncang; guncang *= Math.exp(-dt * 7); kam.position.x += Math.sin(performance.now() * .061) * g; kam.position.y += Math.sin(performance.now() * .083) * g; } kam.up.set(0, 1, 0); kam.lookAt(kamera.l);
-    // di HP, tengah pandangan digeser naik karena bagian bawah dipakai kendali
   }
   let jari = new Map(), jepitan = 0;
   kanvas.addEventListener('pointerdown', e => { kanvas.setPointerCapture(e.pointerId); jari.set(e.pointerId, [e.clientX, e.clientY]); jepitan = 0; });
-  kanvas.addEventListener('pointermove', e => { const j = jari.get(e.pointerId); if (!j) return; if (jari.size === 1) { geser.a -= (e.clientX - j[0]) * .006; geser.b += (e.clientY - j[1]) * .005; geser.b = Math.max(-1.2, Math.min(1.2, geser.b)); } j[0] = e.clientX; j[1] = e.clientY; if (jari.size === 2) { const [p, q] = [...jari.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (jepitan) geser.z = Math.max(.6, Math.min(1.8, geser.z * jepitan / d)); jepitan = d; } });
+  kanvas.addEventListener('pointermove', e => { const j = jari.get(e.pointerId); if (!j) return; geser.t = 0; if (jari.size === 1) { geser.a -= (e.clientX - j[0]) * .006; geser.b += (e.clientY - j[1]) * .005; geser.b = Math.max(-1.2, Math.min(1.2, geser.b)); } j[0] = e.clientX; j[1] = e.clientY; if (jari.size === 2) { const [p, q] = [...jari.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (jepitan) geser.z = Math.max(.6, Math.min(1.8, geser.z * jepitan / d)); jepitan = d; } });
   for (const t of ['pointerup', 'pointercancel']) kanvas.addEventListener(t, e => { jari.delete(e.pointerId); jepitan = 0; });
   kanvas.addEventListener('wheel', e => { e.preventDefault(); geser.z = Math.max(.6, Math.min(1.8, geser.z * Math.exp(e.deltaY * .001))); }, { passive: false });
 

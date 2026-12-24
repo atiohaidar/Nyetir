@@ -6,7 +6,7 @@ const { PARKED } = await import('../alat/rumah.mjs').then(() => import('../maps/
 const PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
 let gagal = 0; const lapor = (nama, ok, isi) => { console.log(ok ? 'lulus' : 'GAGAL', nama, isi); if (!ok) gagal++; };
 function main(id, sopir, papan = false, batas = 240) {
-  const L = LATIHAN.find(l => l.id === id).buat(), K = new Tabrakan(D, B); K.pasang([...PARKIR, ...(L.mobil || [])], L.kerucut); const m = new Mobil(...L.mulai, L.gigi); let t = 0, n = 0, kanstin = 0, h = null;
+  const L = LATIHAN.find(l => l.id === id).buat(), K = new Tabrakan(D, B); K.pasang([...PARKIR, ...(L.mobil || [])], L.kerucut); const m = new Mobil(...L.mulai, L.gigi); m.batas = L.batas || 0; let t = 0, n = 0, kanstin = 0, h = null;
   const awal = K.cek(m); if (awal) return { ok: false, isi: 'mulai sudah kena ' + awal };
   while (t < batas) { const i = sopir(m, L, t, h) || {}; for (let k = 0; k < 2; k++) { m.auto = papan; m.satu(LANGKAH, papan ? otomatis(m, i, LANGKAH) : i, K); const c = K.tumbuk(m, LANGKAH); if (c) return { ok: false, isi: `kena ${c.jenis} di ${m.tempat().map(v => v.toFixed(2))} t=${t.toFixed(1)}: ${h?.teks}` }; for (const _ of K.senggol(m)) L.senggol?.(); K.gerakkan(LANGKAH); if (m.naik) kanstin++; t += LANGKAH; }
     h = L.perbarui(m, t); if (h.selesai) return { ok: h.selesai.lulus, isi: h.selesai.judul + ' | ' + h.selesai.baris.map(b => b.join(' ')).join(', ') + (kanstin ? ' | kanstin ' + kanstin : '') + ' | ' + h.selesai.saran }; }
@@ -33,7 +33,7 @@ const P = {
   keliling: main('keliling', (m, L) => { const e = L.rute.at(-1), s = Math.hypot(e[0] - m.x, e[1] - m.y) - U.L - U.depan, k = kejar(m, L.rute, 4, 5); return s < 1 + m.v * m.v / 5 ? { ...tuju(m, k.setir), rem: m.v > .05 } : { ...tuju(m, k.setir), gas: m.v < (s < 12 ? 1.5 : 4) }; }, true),
 };
 for (const k in P) lapor(k + ' (keyboard)', P[k].ok, P[k].isi);
-{ const m = new Mobil(0, 0, 0, 'P'); const jalan = (i, d) => { for (let t = 0; t < d; t += LANGKAH) m.satu(LANGKAH, otomatis(m, i, LANGKAH)); return m.v; }; const a = jalan({ gas: 1 }, 1.5); jalan({ rem: 1 }, .3); const b = m.v; jalan({ rem: 1 }, 3); const c = m.v, g = m.gigi; jalan({}, 3); lapor('W maju, S rem lalu mundur, lepas berhenti', a > 2 && b > 0 && b < a && c < -1 && c > -1.6 && g === 'R' && m.v === 0 && m.gigi === 'P', [a, b, c, m.v].map(v => (v * 3.6).toFixed(1)).join(' > ') + ' km/jam'); }
+{ const m = new Mobil(0, 0, 0, 'P'); const jalan = (i, d) => { for (let t = 0; t < d; t += LANGKAH) m.satu(LANGKAH, otomatis(m, i, LANGKAH)); return m.v; }; const a = jalan({ gas: 1 }, 1.5); jalan({ rem: 1 }, .3); const b = m.v; jalan({ rem: 1 }, 3); const c = m.v, g = m.gigi; jalan({}, 3); lapor('W maju, S rem lalu mundur, lepas berhenti', a > 2 && b > 0 && b < a && c < -1 && c > -2 && g === 'R' && m.v === 0 && m.gigi === 'P', [a, b, c, m.v].map(v => (v * 3.6).toFixed(1)).join(' > ') + ' km/jam'); }
 for (const k in R) lapor(k, R[k].ok, R[k].isi);
 // rumus dasar
 { const m = new Mobil(0, 0, 0, 'D'); m.s = A.putaran; let a = 0; const x = []; while (m.t < 2 * Math.PI && a++ < 1e5) { m.satu(LANGKAH, { setir: A.putaran }); x.push(m.titik(U.L, -U.jejakDepan / 2)); } const c = [0, RB], r = Math.max(...x.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))); lapor('radius putar roda luar', Math.abs(r - 5.2) < .01, r.toFixed(3) + ' m, patokan 5,200'); }

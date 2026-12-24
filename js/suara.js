@@ -45,6 +45,7 @@ export class CarSound {
 
             this._setupEngine();
             this._setupSensor();
+            this._setupJalan();
             this.isInitialized = true;
         } catch (e) {
             console.warn('Web Audio API unavailable:', e);
@@ -103,6 +104,23 @@ export class CarSound {
         this.sensorGain.connect(this.masterGain);
         this.sensorOsc.start(0);
     }
+
+    // desis ban di jalan, decit ban yang meluncur, dan klakson dua nada
+    _setupJalan() {
+        const c = this.ctx, n = c.sampleRate * 2, B = c.createBuffer(1, n, c.sampleRate), d = B.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const sumber = c.createBufferSource(); sumber.buffer = B; sumber.loop = true;
+        const jalur = (jenis, f, q) => { const s = c.createBiquadFilter(), g = c.createGain(); s.type = jenis; s.frequency.value = f; s.Q.value = q; g.gain.value = 0; sumber.connect(s); s.connect(g); g.connect(this.masterGain); return { s, g }; };
+        this.desis = jalur('lowpass', 500, .5); this.decit = jalur('bandpass', 950, 9); this.decit2 = jalur('bandpass', 1430, 12); sumber.start(0);
+        this.klakson = c.createGain(); this.klakson.gain.value = 0; const saring = c.createBiquadFilter(); saring.type = 'lowpass'; saring.frequency.value = 2400; this.klakson.connect(saring); saring.connect(this.masterGain);
+        for (const f of [415, 523]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(this.klakson); o.start(0); }
+    }
+    jalan(laju, selip) {
+        if (!this.isInitialized) return; const now = this.ctx.currentTime, d = Math.min(1, Math.max(0, selip - .6) / 3);
+        this.desis.g.gain.setTargetAtTime(Math.min(.16, laju * .007), now, .1); this.desis.s.frequency.setTargetAtTime(260 + laju * 45, now, .1);
+        this.decit.g.gain.setTargetAtTime(d * .5, now, .05); this.decit2.g.gain.setTargetAtTime(d * .3, now, .05); this.decit.s.frequency.setTargetAtTime(820 + d * 260, now, .08);
+    }
+    klaksonkan(nyala) { if (this.isInitialized) this.klakson.gain.setTargetAtTime(nyala ? .13 : 0, this.ctx.currentTime, .012); }
 
     setVehicleType(type) {
         this.vehicleType = type;
@@ -292,5 +310,6 @@ export class CarSound {
         const now = this.ctx.currentTime;
         this.sensorGain.gain.setValueAtTime(0, now);
         this.isContinuousBeep = false;
+        this.jalan(0, 0); this.klaksonkan(false);
     }
 }

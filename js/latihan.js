@@ -33,7 +33,7 @@ const T3 = Math.atan2(.113, .994), petakTULT = no => rangka(-23.91 + .994 * 2.48
 export const MULAI_MUNDUR = [3.35, 4.05];
 function mundur() {
   const R = petakTULT(4); let f = 0, sekali = 0, arah = '';
-  return { mulai: [...R.ke(-6.5, 7), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: -90 * RAD + .28, d: 11, t: .7 }, tatap: [0, 3], rangka: R, total: 4,
+  return { batas: 2.8, mulai: [...R.ke(-6.5, 7), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: -90 * RAD + .28, d: 11, t: .7 }, tatap: [0, 3], rangka: R, total: 4,
     petak: kotak(R, -1.16, .3, 1.16, 4.9), zona: kotak(R, MULAI_MUNDUR[0], 5.05, MULAI_MUNDUR[1], 8.9),
     mobil: [mobilParkir(R, 'suv', 'putih', -2.48, 2.65, 90 * RAD), mobilParkir(R, 'mpv', 'abu', 2.48, 2.6, 90 * RAD), mobilParkir(R, 'hatch', 'marun', 4.96, 2.5, -90 * RAD), mobilParkir(R, 'sedan', 'hitam', 1.3, 12.95, 90 * RAD), mobilParkir(R, 'mpv', 'perak', -3.66, 12.95, -90 * RAD)],
     perbarui(m, t) {
@@ -63,7 +63,7 @@ function mundur() {
 export const CELAH = 6.6;
 function paralel() {
   const R = rangka(-58, -10.7, 0), Y = -1.1; let f = 0, sekali = 0, arah = '';
-  return { mulai: [...R.ke(-6, -3.45), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: .32, d: 9.5, t: .62 }, tatap: [3.3, -1], rangka: R, total: 4, petak: kotak(R, .1, -2.3, CELAH - .1, -.12), zona: kotak(R, 6.2, -4.6, 6.95, -2.3),
+  return { batas: 2.8, mulai: [...R.ke(-6, -3.45), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: .32, d: 9.5, t: .62 }, tatap: [3.3, -1], rangka: R, total: 4, petak: kotak(R, .1, -2.3, CELAH - .1, -.12), zona: kotak(R, 6.2, -4.6, 6.95, -2.3),
     mobil: [mobilParkir(R, 'hatch', 'putih', -1.95, Y, 0), mobilParkir(R, 'mpv', 'hitam', CELAH + 2.15, Y, 0), mobilParkir(R, 'suv', 'abu', CELAH + 7.6, Y, 0)],
     perbarui(m, t) {
       const q = setempat(R, m); if (m.gigi !== arah && /[RD]/.test(m.gigi)) { if (m.gigi === 'R') sekali++; arah = m.gigi; }
@@ -86,7 +86,7 @@ function paralel() {
 export const KERUCUT = [3.5, 11.5, 19.5];
 function zigzag() {
   const R = petakTULT(0), Y = 7.8, SISI = [-1, 1, -1]; let n = 0, salah = 0, jatuh = 0, cepat = 0;
-  return { mulai: [...R.ke(-5, Y), R.t0], gigi: 'P', kamera: 'belakang', rangka: R, total: 4, kerucut: KERUCUT.map(x => R.ke(x, Y)), garis: [[R.ke(26, Y - 2.6), R.ke(26, Y + 2.6)]],
+  return { batas: 4.2, mulai: [...R.ke(-5, Y), R.t0], gigi: 'P', kamera: 'belakang', rangka: R, total: 4, kerucut: KERUCUT.map(x => R.ke(x, Y)), garis: [[R.ke(26, Y - 2.6), R.ke(26, Y + 2.6)]],
     panah: KERUCUT.map((x, i) => [...R.ke(x, Y + SISI[i] * 1.75), R.t0]),
     senggol() { jatuh++; },
     perbarui(m, t) {
@@ -111,8 +111,15 @@ function keliling() {
     } };
 }
 
+// ---------- jalan bebas: tidak ada nilai, tabrakan tidak menghentikan permainan
+function bebas() {
+  let jauh = 0, x = null, y = 0;
+  return { mulai: [...RUTE[1], Math.atan2(RUTE[2][1] - RUTE[1][1], RUTE[2][0] - RUTE[1][0])], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
+}
+
 // petunjuk untuk keyboard, dicari dari perintah aslinya
 const PAPAN = [
+  [/^Jalan bebas/, null, '[W] maju, [S] mundur, [A] [D] setir'],
   [/^Injak rem, lalu pindah ke D/, 'Maju pelan', 'Tahan [W]'], [/^Lepas rem, mobil/, 'Maju pelan', 'Tahan [W]'], [/^Injak gas/, null, 'Tahan [W]'], [/^Rem, ber|^Berhenti di/, null, 'Tahan [S]'],
   [/^Maju, ban/, null, '[W] maju, lepas untuk berhenti'], [/^Kelewatan/, null, 'Tahan [S]'], [/^Berhenti, balas/, 'Balas setir penuh ke kanan', 'Ganti ke [D], tetap tahan [S]'], [/penuh ke kanan$/, null, 'Tahan [D]'], [/penuh ke kiri$/, null, 'Tahan [A]'],
   [/^Mundur pelan, rem/, 'Mundur, setir tetap penuh ke kanan', 'Tahan [D] dan [S]'], [/^Mundur pelan, buntut/, null, 'Tahan [A] dan [S]'], [/^Luruskan setir sekarang/, null, 'Lepas [D], tetap tahan [S]'],
@@ -127,5 +134,6 @@ export const LATIHAN = [
   { id: 'paralel', nama: 'Parkir paralel', tempat: 'Tepi jalan asrama', pin: [-46, -13], buat: paralel },
   { id: 'zigzag', nama: 'Zigzag', tempat: 'Lajur kosong parkiran', pin: [-16, 15.5], buat: zigzag },
   { id: 'keliling', nama: 'Keliling TULT', tempat: 'Jalan lingkar', pin: [70, 42], buat: keliling },
+  { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [53, 29], buat: bebas },
 ];
 export const GAGAL = { mobil: ['Kena mobil lain', 'Berhenti dulu waktu ragu. Setir boleh diputar sambil diam.'], benda: ['Kena benda di pinggir', 'Lihat denahnya, dan beri jarak lebih dari pinggir.'] };
