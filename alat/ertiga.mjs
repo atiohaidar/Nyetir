@@ -34,21 +34,12 @@ function tulis(daftar, keluar) {
 function bayang(D) {
   const S = .028, peta = new Map(), P = [], n = [], I = [], KABIN = new Set([14, 15, 16, 17, 18]);  // urutan palet: dark, cabin_beige, cabin_dark, seat_taupe, seat_charcoal
   for (const nama of ['paint', 'trim', 'glass_tint']) { const m = D.find(m => m.nama === nama), titik = v => { const p = m.P.subarray(v * 3, v * 3 + 3), k = [...p].map(q => Math.round(q / S)).join(); let i = peta.get(k); if (i == null) { peta.set(k, i = n.length); P.push(0, 0, 0); n.push(0); } n[i]++; for (let c = 0; c < 3; c++) P[i * 3 + c] += p[c]; return i; };
-    for (let t = 0; t < m.I.length; t += 3) { if (nama === 'trim' && KABIN.has(m.U[m.I[t] * 2] * 32 | 0)) continue; const q = [titik(m.I[t]), titik(m.I[t + 1]), titik(m.I[t + 2])]; if (q[0] !== q[1] && q[1] !== q[2] && q[0] !== q[2]) I.push(q); } }
+    for (let t = 0; t < m.I.length; t += 3) { if (nama === 'trim' && KABIN.has(m.U[m.I[t] * 2] * 64 | 0)) continue; const q = [titik(m.I[t]), titik(m.I[t + 1]), titik(m.I[t + 2])]; if (q[0] !== q[1] && q[1] !== q[2] && q[0] !== q[2]) I.push(q); } }
   const ada = new Set(), F = I.filter(q => { const k = [...q].sort((a, b) => a - b).join(); return !ada.has(k) && ada.add(k); }); return { nama: 'bayang', P: Float64Array.from(P, (v, i) => v / n[i / 3 | 0]), I: F.flat() };
 }
-// jarum di panel depan sopir digerakkan oleh game, jadi yang diam dibuang
-const tanpaJarum = D => { const m = D.find(m => m.nama === 'lamp_tail'), I = []; for (let t = 0; t < m.I.length; t += 3) if (m.P[m.I[t] * 3] < .7 || m.P[m.I[t] * 3] > .77) I.push(m.I[t], m.I[t + 1], m.I[t + 2]); m.I = I; return D; };
 // sel reflektor di sekitar bohlam rem ikut lampu rem, jadi cahayanya memudar halus dan tidak berhenti di tepi sel
 const rem = D => { const a = D.find(m => m.nama === 'lamp_tail'), b = D.find(m => m.nama === 'lamp_brake'), I = [], J = [...b.I], n = b.P.length / 3; for (let t = 0; t < a.I.length; t += 3) { const q = [a.I[t], a.I[t + 1], a.I[t + 2]], ya = q.every(v => a.P[v * 3] > -2.01 && a.P[v * 3] < -1.86 && a.P[v * 3 + 1] > 1.012); (ya ? J : I).push(...q.map(v => ya ? v + n : v)); }
   const pakai = new Map(), dari = []; b.I = J.map(v => { if (!pakai.has(v)) { pakai.set(v, dari.length); dari.push(v); } return pakai.get(v); }); for (const k of ['P', 'N', 'C']) b[k] = Float64Array.from(dari.flatMap(v => { const m = v < n ? b : a, i = (v < n ? v : v - n) * 3; return [...m[k].subarray(i, i + 3)]; })); a.I = I; return D; };
-// kabin: celah di bawah tiang tengah ditutup, dan tepi kiri pelindung matahari diberi arah permukaan yang sama dengan bawahnya (tadinya muncul garis putus-putus)
-function kabin(D) {
-  const m = D.find(m => m.nama === 'trim'), KREM = 15.5 / 32, P = [], N = [], C = [], U = [], I = [], n = m.P.length / 3;
-  for (let v = 0; v < n; v++) { const [x, y, z] = m.P.subarray(v * 3, v * 3 + 3); if (z > .166 && z < .1685 && x > .345 && x < .515 && y > 1.43 && y < 1.5 && m.N[v * 3 + 2] / Math.hypot(...m.N.subarray(v * 3, v * 3 + 3)) < -.99) m.N.set([-.27, -.963, 0], v * 3); }
-  for (const s of [1, -1]) { const o = n + P.length / 3; for (const [x, y] of [[-.19, .33], [-.02, .33], [-.02, 1.02], [-.19, 1.02]]) { P.push(x, y, s * .765); N.push(0, 0, -s); C.push(...Array(3).fill(.45)); U.push(KREM, .5); } I.push(...(s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map(i => o + i)); }
-  const maks = m.C.reduce((a, v) => Math.max(a, v), 0), sambung = (A, B) => Float64Array.from([...A, ...B]); m.P = sambung(m.P, P); m.N = sambung(m.N, N); m.C = sambung(m.C, C.map(v => Math.round(v * maks))); m.U = sambung(m.U, U); m.I = sambung(m.I, I); return D;
-}
 // lumpuran belakang menembus ban sampai 16 mm: digeser mundur sampai 7 mm di luar tapaknya
 const lumpuran = D => { for (const m of D) if (m.nama === 'paint' || m.nama === 'trim') for (let i = 0; i < m.P.length; i += 3) { const x = m.P[i] + 1.4075, y = m.P[i + 1] - .311; if (x < -.28 && x > -.34 && y < .1 && y > -.16 && Math.abs(m.P[i + 2]) > .77 && Math.hypot(x, y) < .318) m.P[i] = -1.4075 - Math.sqrt(.318 ** 2 - y * y); } return D; };
-const siapkan = f => kabin(lumpuran(rem(tanpaJarum(bacaGlb(f))))), R = siapkan(ringan); tulis([...R, bayang(R)], 'ertiga-ringan.bin'); tulis(siapkan(utuh), 'ertiga-lengkap.bin');
+const siapkan = f => lumpuran(rem(bacaGlb(f))), R = siapkan(ringan); tulis([...R, bayang(R)], 'ertiga-ringan.bin'); tulis(siapkan(utuh), 'ertiga-lengkap.bin');

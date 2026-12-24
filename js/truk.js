@@ -250,7 +250,7 @@ export function otomatisTruk(m, i, h) {
     // makin lama ditahan makin dalam setirnya, jadi ketukan pendek hanya menggeser bengkoknya sedikit
     m.lamaSetir = mau ? (m.lamaSetir || 0) + h : 0; const bantu = m.bantu !== false, dasar = bantu ? setirTahan(m) : 0;
     const geser = mau * A.putaran * (stik ? 1 : KETUK.awal + (1 - KETUK.awal) * jepit((m.lamaSetir - KETUK.tunggu) / KETUK.lama, 0, 1)); o.setir = jepit(bantu && mau && m.tujuan != null ? setirJari(m, geser) : dasar + geser, -A.putaran, A.putaran); o.laju = bantu ? 2.4 : 1.5;
-  } else { m.lamaSetir = 0; const tuntun = Math.abs(m.v) > .03 || i.gas ? m.tuntun?.(m, mau) : null; if (tuntun != null) { o.setir = tuntun; o.laju = 1.35; } else if (mau) { o.setir = mau * setirMaksTruk(m.v); o.laju = mau * m.s < 0 ? 1.6 : 1.35; } else { o.setir = Math.abs(m.v) < .03 && !i.gas ? m.s : 0; o.laju = 2; } }
+  } else { m.lamaSetir = 0; const tuntun = Math.abs(m.v) > .03 || i.gas ? m.tuntun?.(m, mau) : null; if (tuntun != null) { o.setir = tuntun; o.laju = 1.35; } else if (mau) { o.setir = mau * setirMaksTruk(m.v); o.laju = mau * m.s < 0 ? 1.6 : 1.35; } else { o.setir = Math.abs(m.v) < .03 && !i.gas ? m.s : 0; o.laju = 3.2; } }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (Math.abs(m.v) < .01) m.jeda = (m.jeda || 0) + h;
   if (i.rem) { if (m.v > .05) o.rem = (m.v > 1.4 ? 1 : .45) * pijak; else { m.gigi = 'R'; const s = sisaMundur(m); o.gas = jepit(.12 + s * 1.6, 0, .9) * pijak; if (s < -.12) o.tahan = .5; } }
   else if (i.gas) { if (m.v < -.05) o.rem = .5; else { m.gigi = 'D'; o.gas = pijak * gasMaju(m); if (m.batas && m.v > m.batas + .3) o.tahan = .6; } }

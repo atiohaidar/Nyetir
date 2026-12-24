@@ -49,7 +49,7 @@ async function mulai() {
   if (memuat) return; memuat = true; try { await siapkan(); } finally { memuat = false; }
 }
 async function siapkan() {
-  L = daftar()[pilih].buat(); m = buatMobil(...L.mulai, L.gigi, L.bengkok); suara.setVehicleType(truk() ? 'trailer' : 'mpv'); m.batas = L.batas || 0; m.tunggu = L.tunggu || 0; m.sisi = L.sisi; jejak = []; macet = 0; kamera = HP ? L.kamera : pilihanKamera().includes(S.kamera) ? S.kamera : 'belakang'; persneling = 0; waktu = sisa = 0; lalu = kini = potret(m); hentiDi = lajuTadi = naik0 = 0; nabrak = null; bunyi = -1;
+  L = daftar()[pilih].buat(); m = buatMobil(...L.mulai, L.gigi, L.bengkok); suara.setVehicleType(truk() ? 'trailer' : 'mpv'); m.batas = L.batas || 0; m.parkiran = !!L.parkiran; m.tunggu = L.tunggu || 0; m.sisi = L.sisi; jejak = []; macet = 0; kamera = HP ? L.kamera : pilihanKamera().includes(S.kamera) ? S.kamera : 'belakang'; waktu = sisa = 0; lalu = kini = potret(m); hentiDi = lajuTadi = naik0 = 0; nabrak = null; bunyi = -1;
   el('tahap').textContent = 'Memuat sekitar tempat latihan…'; el('muat').hidden = false; el('awal').hidden = true; tutup(); await new Promise(f => setTimeout(f, 30));
   dunia.fokus(0); await dunia.kendaraan(S.kendaraan); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 6000))]);
   if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; }
@@ -64,20 +64,17 @@ function pindahGigi(g) {
 const kendali = buatKendali({ mobil: () => m, pindahGigi, saatMenu: () => menu(), saatKamera: gantiKamera, saatUlang: ulangi, saatKlakson: v => aman(() => suara.klaksonkan(v)) });
 // ulangi. Di jalan bebas: mobil ditaruh lagi di jalan yang baru saja dilewati, bukan ke awal
 function ulangi() {
-  if (memuat) return; if (main && L.bebas) { while (jejak.length) { const [x, y, t] = jejak.pop(); if (Math.hypot(x - m.x, y - m.y) < (truk() ? 9 : 4)) continue; const g = buatMobil(x, y, t); if (dunia.K.cek(g)) continue; g.batas = m.batas; m = g; lalu = kini = potret(m); lajuTadi = naik0 = macet = 0; dunia.segar(); return pesan('Kembali ke jalan'); } }
+  if (memuat) return; if (main && L.bebas) { while (jejak.length) { const [x, y, t] = jejak.pop(); if (Math.hypot(x - m.x, y - m.y) < (truk() ? 9 : 4)) continue; const g = buatMobil(x, y, t); if (dunia.K.cek(g)) continue; g.batas = m.batas; g.parkiran = m.parkiran; m = g; lalu = kini = potret(m); lajuTadi = naik0 = macet = 0; dunia.segar(); return pesan('Kembali ke jalan'); } }
   if (main) berhenti(); mulai();
 }
 function gantiKamera() { const k = pilihanKamera(); kamera = k[(k.indexOf(kamera) + 1) % k.length]; S.kamera = kamera; simpan.tulis(S); dunia.segar(); pesan('Kamera ' + namaKamera(kamera).toLowerCase()); }
-// putaran mesin untuk suara: matic 4 percepatan, pindah gigi menurut laju dan gas
-const TOP = [48, 88, 135, 185]; let persneling = 0, putaranMesin = 800;
-function rpm(u, dt) { if (m.gigi === 'P' || m.gigi === 'N') persneling = 0; else if (persneling < 3 && u > TOP[persneling] * (.42 + .5 * m.gas)) persneling++; else if (persneling && u < TOP[persneling - 1] * (.28 + .3 * m.gas)) persneling--; const t = Math.max(800 + m.gas * 1300 * Math.max(0, 1 - u / 30), u / TOP[persneling] * 5600); return putaranMesin += (t - putaranMesin) * Math.min(1, dt * 9); }
 
 function putaran(kiniMs) {
   if (!main) return; kendali.baca(); if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += dt; let h = null;
   while (sisa >= LANGKAH && main) {
     const g0 = m.gigi, K = dunia.K; m.auto = kendali.i.auto;
     // sesudah tabrakan kaki langsung ke rem, dan hukum fisika yang menyelesaikan sisanya
-    m.satu(LANGKAH, nabrak ? { rem: waktu - nabrak.t > .25, setir: m.s } : truk() ? kendaliTruk(m, kendali.i, LANGKAH) : m.auto ? otomatis(m, kendali.i, LANGKAH) : kendali.i, K); if (m.auto && g0 !== m.gigi) aman(() => suara.playGearShift());
+    m.satu(LANGKAH, nabrak ? { rem: waktu - nabrak.t > .25, setir: m.s } : truk() ? kendaliTruk(m, kendali.i, LANGKAH) : m.auto ? otomatis(m, kendali.i, LANGKAH) : kendali.i, K); if (m.auto && g0 !== m.gigi && g0 !== 'P' && (kendali.i.gas || kendali.i.rem)) aman(() => suara.playGearShift());
     const kena = K.tumbuk(m, LANGKAH); K.gerakkan(LANGKAH);
     if (kena && (kena.laju > .25 || !nabrak && !L.bebas)) { if (waktu - bunyi > .15) { bunyi = waktu; aman(() => suara.playCollisionSound(kena.laju > 1.5 ? 'crash' : 'scrape')); dunia.guncangkan(kena.laju * .025); } if (!nabrak && !L.bebas) { nabrak = { t: waktu, jenis: kena.jenis, laju: Math.abs(lajuTadi), mundur: lajuTadi < 0, bagian: kena.bagian, benda: kena.benda }; pesan(gagal(kena.jenis)[0]); } }
     if (kena && kena.bagian) m.sentuhan = { bagian: kena.bagian, t: waktu };
@@ -90,7 +87,7 @@ function putaran(kiniMs) {
   }
   const a = sisa / LANGKAH, s = { x: lalu.x + (kini.x - lalu.x) * a, y: lalu.y + (kini.y - lalu.y) * a, t: lalu.t + (kini.t - lalu.t) * a, ...(truk() && { te: lalu.te + (kini.te - lalu.te) * a }) };
   h = nabrak ? { fase: 0, teks: gagal(nabrak.jenis)[0], tombol: '' } : L.perbarui(m, waktu, dunia.K); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu) dunia.gambarJalur(m); dunia.hemat(dt); dunia.kamera(kamera === 'dalam' && m.gigi === 'R' && G.mutuKini().dipakai === 'ringan' ? 'belakang' : kamera, m, s, L, dt, kendali.i.belakang); dunia.gambar(dt);
-  const u = Math.abs(m.v) * 3.6; if (truk()) aman(() => suara.angin(m.desis)); aman(() => suara.update(dt, { ...(truk() ? { rpm: m.rpm, idleRpm: 650, maxRpm: 2300 } : { rpm: rpm(u, dt), idleRpm: 800, maxRpm: 5600 }), throttleAmount: m.gas, isCrashed: false, gear: m.gigi }, m.gigi === 'R' && !truk() ? dunia.K.belakang(m) : Infinity)); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0)));
+  if (truk()) aman(() => suara.angin(m.desis)); aman(() => suara.update(dt, { ...(truk() ? { rpm: m.rpm, idleRpm: 650, maxRpm: 2300 } : { rpm: m.rpm, idleRpm: 780, maxRpm: 6000 }), throttleAmount: m.gas, isCrashed: false, gear: m.gigi }, m.gigi === 'R' && !truk() ? dunia.K.belakang(m) : Infinity)); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0)));
   if (nabrak && (waktu - nabrak.t > 1.3 && m.v === 0 && !dunia.K.mobil.some(k => k.bangun) || waktu - nabrak.t > 3.5)) { const b = nabrak.benda, d = b ? Math.hypot(b.x - b.x0, b.y - b.y0) : 0, [judul, umum] = gagal(nabrak.jenis), saran = truk() ? saranTruk(nabrak) : umum; return tunjukkan({ lulus: false, judul, baris: [[nabrak.jenis === 'terguling' ? 'Kecepatan waktu terguling' : 'Kecepatan waktu kena', (nabrak.laju * 3.6).toFixed(0) + ' km/jam'], ...(d > .01 ? [['Mobil itu terdorong', Math.round(d * 100) + ' cm']] : [])], saran }); }
   if (h.selesai) return tunjukkan(h.selesai); tampil(h); lanjut();
 }

@@ -3,11 +3,12 @@
 import * as T from 'three';
 import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';
+import { pegasArah, pegasKritis } from './kejar.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
 const sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), LANGIT = new T.Color(.62, .74, .9);
 
 export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih, hijau, geser, disentuh, guncangan, tenang }) {
-  const M = siapkanTruk(await ambil(hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin'), { hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
+  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
   akar.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /kaca|lampu|spion|selang/.test(o.name + o.material.name) || o.material.transparent; } });
   map.bayangan.sentuh(kepala, { gelap: .7 }); map.bayangan.sentuh(ekor, { gelap: .55 });
   const bahan = Object.values(M.bahan).filter(b => !b.transparent && !/^lampu/.test(b.name));
@@ -39,7 +40,7 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
   const pandu = titik => { const g = new T.Group(); for (let i = 0; i < titik.length - 1; i++) { const [a, b] = [titik[i], titik[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d * .14, ny = (b[0] - a[0]) / d * .14, q = .72, B = [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q], h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute([[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [B[0] - nx, B[1] - ny], [B[0] + nx, B[1] + ny]].flatMap(([x, y]) => [x, K.tinggi(x, y) + .032, -y]), 3)); h.setIndex([0, 1, 2, 0, 2, 3]); const o = new T.Mesh(h, hijau); o.renderOrder = 4; g.add(o); } return g; };
 
   // ---------- kamera
-  const tuju = new T.Vector3(), lihat = new T.Vector3(), pos = new T.Vector3(), arahPos = new T.Vector3(), Q = { arah: 0, tunduk: .3, jauh: 16, maju: 0, tinggi: 0, mundur: 0, tMundur: 0, fov: 50, samping: 0 }; let mulai = true, jenisTadi = '', kabin = false;
+  const tuju = new T.Vector3(), lihat = new T.Vector3(), pos = new T.Vector3(), arahPos = new T.Vector3(), Q = { arah: 0, tunduk: .3, jauh: 16, maju: 0, tinggi: 0, mundur: 0, tMundur: 0, fov: 50, samping: 0, vArah: 0, lirik: 0, vLirik: 0 }; let mulai = true, jenisTadi = '', kabin = false;
   function kamera(jenis, m, s, L, dt, belakang = false) {
     const { x, y, t, te, z } = P, c = Math.cos(t), n = Math.sin(t), ce = Math.cos(te), ne = Math.sin(te), laju = Math.abs(m.v), aspek = jepit(1.5 / kam.aspect, 1, 1.25), cepat = Math.min(1, laju / 9), px = x + U.pin * c, py = y + U.pin * n, tx = (x + (U.L + U.depan) * c + px - m.E.belakang * ce) / 2, ty = (y + (U.L + U.depan) * n + py - m.E.belakang * ne) / 2, bengkok = sudut(t - te);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
@@ -50,9 +51,10 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
       M.mata.getWorldPosition(tuju); Q.samping = mulai ? +belakang : halus(Q.samping, +belakang, 9, h); const a = t + geser.a + .1 - Q.samping * 1.4; fov = 68; tuju.y += .02; lihat.set(tuju.x + Math.cos(a) * 10, tuju.y - 2.2 - Q.samping * .6 - geser.b * 6, tuju.z - Math.sin(a) * 10);
     } else if (jenis === 'belakang') {
       // seluruh rangkaian di layar. Mundur: lebih tinggi, supaya jalur ekor dan pinggirannya kelihatan
-      Q.arah = putarKe(Q.arah, t - bengkok * (.5 + .3 * k), (2.6 + 1.6 * cepat) * pel, h); Q.tunduk = halus(Q.tunduk, L.tunduk ?? .5 - .12 * cepat + .22 * k, 2.6 * pel, h); Q.jauh = halus(Q.jauh, L.jauh ?? 19 + 1.5 * cepat + .5 * k, 2.6 * pel, h); Q.maju = halus(Q.maju, 3.2 - 5.4 * k, 2.6 * pel, h); Q.tinggi = halus(Q.tinggi, z, 6 * pel, h);
+      if (mulai) { Q.arah = t - bengkok * (.5 + .3 * k); Q.vArah = Q.lirik = Q.vLirik = 0; } else { [Q.arah, Q.vArah] = pegasArah(Q.arah, Q.vArah, t - bengkok * (.5 + .3 * k), 4.4, h); [Q.lirik, Q.vLirik] = pegasKritis(Q.lirik, Q.vLirik, belakang ? 0 : jepit(m.w * .17, -.06, .06) * jepit((m.v - 1) / 3, 0, 1), 3.5, h); }  // pegas dan lirikan yang sama dengan kamera mobil
+      Q.tunduk = halus(Q.tunduk, L.tunduk ?? .5 - .12 * cepat + .22 * k, 2.6 * pel, h); Q.jauh = halus(Q.jauh, L.jauh ?? 19 + 1.5 * cepat + .5 * k, 2.6 * pel, h); Q.maju = halus(Q.maju, 3.2 - 5.4 * k, 2.6 * pel, h); Q.tinggi = halus(Q.tinggi, z, 6 * pel, h);
       const A = Q.arah + geser.a + (belakang ? Math.PI : 0), B = jepit((belakang ? .3 : Q.tunduk) + geser.b, .06, 1.5), D = Q.jauh * aspek * geser.z, X = tx + c * Q.maju * (Q.maju > 0) + ce * Math.min(0, Q.maju), Y = ty + n * Q.maju * (Q.maju > 0) + ne * Math.min(0, Q.maju), H = Q.tinggi + 2.2 - .9 * k;
-      lihat.set(X, H, -Y); tuju.set(X - Math.cos(A) * Math.cos(B) * D, H + Math.sin(B) * D, -(Y - Math.sin(A) * Math.cos(B) * D)); tuju.y = Math.max(tuju.y, K.tinggi(tuju.x, -tuju.z) + .6); fov = 50 + 6 * cepat * !tenang;
+      lihat.set(X, H, -Y); tuju.set(X - Math.cos(A) * Math.cos(B) * D, H + Math.sin(B) * D, -(Y - Math.sin(A) * Math.cos(B) * D)); tuju.y = Math.max(tuju.y, K.tinggi(tuju.x, -tuju.z) + .6); { const a = X - tuju.x, b = Y + tuju.z, lc = Math.cos(Q.lirik), ls = Math.sin(Q.lirik); lihat.x = tuju.x + a * lc - b * ls; lihat.z = tuju.z - (a * ls + b * lc); } fov = 50 + 6 * cepat * !tenang;
     } else { tepat = false; let d, tinggi, pusat, a;
       if (jenis === 'samping' && L.rangka) { const [bx, by] = L.rangka.ke(...(L.tatap || [0, 0])), f = L.sudutKamera; pusat = [(tx + bx) / 2, (ty + by) / 2]; a = L.rangka.t0 + f.a; d = f.d + jepit(Math.hypot(tx - bx, ty - by) * .5, 0, 11); tinggi = f.t; }
       else { pusat = [tx, ty]; a = L.rangka ? L.rangka.t0 + (L.sudutKamera?.a ?? 0) : t - bengkok / 2; d = 30; tinggi = 1.5; }
