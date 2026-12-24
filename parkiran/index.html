@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Pratinjau parkiran TULT | Nyetir</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;background:#59626f;color:#fff;font:500 16px/1.4 Overpass,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:fixed;inset:0 0 auto;padding:18px 20px 40px;background:linear-gradient(#1d2430cc,#1d243000);pointer-events:none;display:flex;justify-content:space-between;gap:16px}
+h1{font-size:24px;line-height:1.1;font-weight:800;margin:0 0 4px}p{margin:0;font-size:15px}
+#fps{font-weight:800;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+nav{flex-wrap:wrap;position:fixed;inset:auto 0 0;padding:32px 16px 16px;display:flex;gap:8px;justify-content:center;background:linear-gradient(#1d243000,#1d2430cc)}
+button{font:inherit;min-height:44px;padding:4px 16px;border:0;border-radius:6px;background:#fff;color:#1d2430;cursor:pointer}
+button:focus-visible{outline:3px solid #f5c518;outline-offset:2px}
+#msg{position:fixed;inset:45% 20px auto;text-align:center;font-weight:800}
+small{position:fixed;right:10px;bottom:76px;font-size:13px;opacity:.85}
+@media(max-width:640px){nav{padding:32px 8px 34px;gap:6px}button{padding:4px 9px;font-size:14px}small{left:0;right:0;bottom:10px;text-align:center;font-size:11px;z-index:1}h1{font-size:20px}p{font-size:14px}}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.js"}}</script></head><body>
+<header><div><h1>Pratinjau parkiran TULT</h1><p>Belum jadi, dan mobilnya masih versi lama. Geser untuk memutar, cubit untuk mendekat.</p></div><div id="fps"></div></header>
+<div id="msg">Memuat mobil…</div>
+<small>Denah parkiran: rekaman drone sendiri · Langit: Poly Haven, CC0</small>
+<nav><button id="depan">Depan</button><button id="samping">Samping</button><button id="belakang">Belakang</button><button id="atas">Atas</button><button id="parkiran">Parkiran</button></nav>
+<script type="module">
+const msg=document.getElementById('msg'),fps=document.getElementById('fps');
+try{
+const T=await import('three');
+const {GLTFLoader}=await import('./lib/GLTFLoader.js');
+const {OrbitControls}=await import('./lib/OrbitControls.js');
+const load=n=>import('./tult/'+n+'.js').then(m=>m[n]);
+const [ground,detail,buildings,plants,cars,cahaya]=await Promise.all(['ground','detail','buildings','plants','cars','cahaya'].map(load));
+const hp=matchMedia('(pointer:coarse)').matches,aniso=hp?4:8,max=hp?512:1024;
+const r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+let pr=Math.min(devicePixelRatio,hp?1.5:2);r.setPixelRatio(pr);
+document.body.prepend(r.domElement);
+const s=new T.Scene();
+const L=await cahaya(T,{scene:s,renderer:r,hp}),cam=new T.PerspectiveCamera(38,1,.25,L.jauh);
+// titik nol = petak tempat Ertiga asli parkir di rekaman
+const PX=11.85,PZ=4.6,W=new T.Group();W.position.set(-PX,0,-PZ);s.add(W);
+const tick=async t=>{msg.textContent=t;await new Promise(f=>setTimeout(f,30))},pasang=(n,g)=>{g.name=n;W.add(g)};
+await tick('Menyusun parkiran…');pasang('tanah',ground(T,{aniso,max,selatan:true}));pasang('detail',detail(T,{aniso,selatan:true}));
+await tick('Menyusun gedung…');pasang('gedung',buildings(T,{aniso,max:hp?512:720,selatan:true}));
+await tick('Menanam pohon…');pasang('tanaman',plants(T,{aniso,hemat:hp}));
+await tick('Memarkir mobil lain…');const gl=new GLTFLoader();pasang('mobil',cars(T,{aniso,gltf:await gl.loadAsync('./tult/cars.glb')}));
+await tick('Memuat mobil…');
+const g=(await gl.loadAsync('./mpv.glb',e=>{msg.textContent='Memuat mobil… '+(e.loaded/1e6).toFixed(1)+' MB'})).scene;
+await tick('Mengatur cahaya…');r.toneMappingExposure*=1.18;
+// bayangan lembut di tanah dipanggang sekali dari semua benda diam
+const P=await(await import('./panggang/pakai.js')).pakai(T,{scene:s,hp,renderer:r,dunia:W,mobil:null,dasar:'./panggang/',pantulDi:'',kuat:1});
+// pantulan di bodi mobil = parkiran ini sendiri, bukan foto tempat lain
+const pm=new T.PMREMGenerator(r),cc=new T.WebGLCubeRenderTarget(hp?256:512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),cube=new T.CubeCamera(.3,1800,cc);cube.position.set(0,1.1,0);
+s.background=L.env;s.backgroundIntensity=s.environmentIntensity;cube.update(r,s);s.background=L.sky;s.backgroundIntensity=1;
+const refl=pm.fromCubemap(cc.texture).texture;cc.dispose();pm.dispose();
+// peta kasar dan relief bodi cukup setengah ukuran; di telepon semua peta diperkecil supaya hemat memori
+const kecil=new Map(),susut=t=>{const i=t.image;if(!i||i.width<=512)return;if(!kecil.has(i)){const c=document.createElement('canvas');c.width=i.width>>1;c.height=i.height>>1;c.getContext('2d').drawImage(i,0,0,c.width,c.height);kecil.set(i,new T.Source(c))}t.source=kecil.get(i);t.needsUpdate=true};
+{const sudah=new Set();g.traverse(m=>{if(m.isMesh)for(const k of['map','emissiveMap','roughnessMap','metalnessMap','normalMap','clearcoatMap','clearcoatRoughnessMap','clearcoatNormalMap']){const t=m.material[k];if(!t||sudah.has(t)||!hp&&/^(map|emissiveMap)$/.test(k))continue;sudah.add(t);susut(t)}})}
+g.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.name!=='clear';m.material.envMap=refl;m.material.envMapIntensity=1;for(const k of['map','roughnessMap','normalMap'])if(m.material[k])m.material[k].anisotropy=8});
+g.rotation.y=-1.458;s.add(g);{const M=await import('./nyata.js');M.nyata(T,{scene:s,root:W,hp});M.debuMobil(T,g,{amount:1,hp})}L.bayangMobil(g);r.shadowMap.needsUpdate=true;
+const o=new OrbitControls(cam,r.domElement);o.target.set(0,.75,0);o.enableDamping=true;o.enablePan=false;o.minDistance=3.2;o.maxDistance=75;o.maxPolarAngle=1.53;
+o.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;o.autoRotateSpeed=.5;o.addEventListener('start',()=>{o.autoRotate=false});
+const fit=()=>{const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?66:42;cam.updateProjectionMatrix()};fit();addEventListener('resize',fit);
+const go=(x,y,z,tx=0,ty=.75,tz=0)=>{const R=v=>v.applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y);o.target.copy(R(new T.Vector3(tx,ty,tz)));cam.position.copy(R(new T.Vector3(x,y,z).multiplyScalar(innerWidth<innerHeight?1.12:1)));o.update()};
+const V={depan:[5.4,1.6,-3.2],samping:[0,1.4,7.2],belakang:[-5.6,1.8,3],atas:[1,8.5,1.5],parkiran:[26,24,-14,-14,0,-6]};
+for(const k in V)document.getElementById(k).onclick=()=>{o.autoRotate=false;go(...V[k])};
+go(...V.depan);msg.remove();
+let n=0,t=performance.now(),q0=t,pelan=0;
+r.setAnimationLoop(q=>{const dt=Math.min(.1,Math.max(0,q-q0)/1000);q0=q;o.update();L.ikut(cam,dt,.55);r.render(s,cam);n++;q=performance.now();
+if(q-t>1000){const f=n*1000/(q-t);fps.textContent=Math.round(f)+' FPS';n=0;t=q;
+// perangkat berat: turunkan ketajaman sedikit demi sedikit sampai lancar
+pelan=f<34&&!document.hidden?pelan+1:0;if(pelan>2&&pr>1){pr=Math.max(1,pr-.25);r.setPixelRatio(pr);fit();pelan=0}}});
+// dipakai untuk membandingkan dengan rekaman dari sudut yang sama
+window.view=(p,d,u,F,car=true)=>{r.setAnimationLoop(null);g.visible=car;const k=new T.PerspectiveCamera(2*Math.atan(540/F)*180/Math.PI,innerWidth/innerHeight,.15,L.jauh);k.position.set(p[0]-PX,p[1],p[2]-PZ);k.up.set(...u);k.lookAt(p[0]-PX+d[0],p[1]+d[1],p[2]-PZ+d[2]);k.updateMatrixWorld();L.ikut(k);r.render(s,k);r.info.autoReset=false;r.info.reset();r.render(s,k);r.info.autoReset=true;return[r.info.render.calls,r.info.render.triangles]};
+window.tult={T,s,r,W,L,g,cam};
+window.info=r.info;
+}catch(e){msg.textContent='Mobilnya gagal dimuat di perangkat ini: '+e.message}
+</script></body></html>
