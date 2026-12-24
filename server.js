@@ -1,5 +1,5 @@
 /**
- * server.js — Zero-Cache Local Static Server untuk NYETIR 3.0
+ * server.js — Zero-Cache Local Static Server untuk Nyetir
  * Selalu mengirim Cache-Control: no-store agar browser selalu menampilkan versi terbaru.
  */
 const http = require('http');
@@ -19,6 +19,9 @@ const MIME = {
     '.jpg':  'image/jpeg',
     '.svg':  'image/svg+xml',
     '.ico':  'image/x-icon',
+    '.webp': 'image/webp',
+    '.woff2': 'font/woff2',
+    '.bin':  'application/octet-stream',
     '.wasm': 'application/wasm'
 };
 
@@ -45,5 +48,5 @@ http.createServer((req, res) => {
         fs.createReadStream(filePath).pipe(res);
     });
 }).listen(PORT, () => {
-    console.log(`NYETIR 3.0 Zero-Cache Server running at http://localhost:${PORT}`);
+    console.log(`Nyetir Zero-Cache Server running at http://localhost:${PORT}`);
 });
