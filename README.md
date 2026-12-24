@@ -56,6 +56,7 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rumus dasarnya dicek
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
+node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya
 node uji/truk.mjs          # rumus gerak truk
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
