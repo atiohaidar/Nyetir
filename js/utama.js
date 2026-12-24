@@ -108,7 +108,7 @@ function tampil(h) {
 let nyala = [];
 function sorot({ teks: t, tombol = '' }) {
   let B = []; const g = t.match(/pindah ke ([PRD])/i)?.[1];
-  if (kendali.i.auto) { const u = tombol.replace(/[Ll]epas \[[^\]]+\]/g, '').replace(/\[\w+\] (maju|mundur|kiri|kanan|gas|rem|setir)[^,]*/g, ''); B = [[/\[(W|RT)\]/, 'gas'], [/\[(S|LT)\]/, 'rem'], [/\[(A|Stik kiri)\]/, 'kiri'], [/\[(D|Stik kanan)\]/, 'kanan']].filter(([r]) => r.test(u)).map(([, n]) => el(n)); }
+  if (kendali.i.auto) { const u = tombol.replace(/[Ll]epas \[[^\]]+\]/g, '').replace(/(\[[\w ]+\] )+(maju|mundur|kiri|kanan|gas|rem|setir)[^,]*/g, ''); B = [[/\[(W|RT)\]/, 'gas'], [/\[(S|LT)\]/, 'rem'], [/\[(A|Stik kiri)\]/, 'kiri'], [/\[(D|Stik kanan)\]/, 'kanan']].filter(([r]) => r.test(u)).map(([, n]) => el(n)); }
   else B = [g ? (kendali.i.rem ? document.querySelector(`[data-g=${g}]`) : el('rem')) : /setir|putar ke|[Bb]elok k|^Ambil|^Ke k/i.test(t) && !/^Pas|^Lurus lagi/.test(t) ? el('setir') : (truk() ? /^Injak gas|^Maju|injak gas|, maju dulu|^Mundur|^Pas/ : /^Injak gas|^Maju/).test(t) ? el('gas') : (truk() ? /^Rem|^Berhenti|cepat, rem/ : /^Rem|^Berhenti|^Mundur|cepat, rem/).test(t) ? el('rem') : null].filter(Boolean);
   if (B.length === nyala.length && B.every((b, i) => b === nyala[i])) return; nyala.forEach(b => b.classList.remove('sorot')); B.forEach(b => b.classList.add('sorot')); nyala = B;
 }
