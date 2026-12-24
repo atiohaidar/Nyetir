@@ -19,11 +19,13 @@ export const RODA = [[U.L, U.jejakDepan / 2], [U.L, -U.jejakDepan / 2], [0, U.je
 const BEBAN = RODA.map(([f]) => A.massa * A.g * (f ? B.b : U.L - B.b) / U.L / 2);
 
 // Keyboard dan stik, seperti GTA dan Need For Speed: W maju, S mengerem lalu mundur, giginya pindah sendiri, Spasi rem tangan.
-// A dan D: ketukan pendek = koreksi kecil, ditahan = belok penuh dalam 0,4 detik, dilepas = lurus lagi. Makin kencang makin halus (paling tajam 0,5 g).
+// A dan D: ketukan pendek = koreksi kecil, ditahan = belok penuh dalam 0,7 detik waktu diam, dilepas = lurus lagi. Makin kencang makin halus (paling tajam 0,5 g).
 // i.arah = -1 sampai 1 dan i.pijak = 0 sampai 1 kalau dari stik. Disetel dengan uji/pemain.mjs
 export const MUNDUR = { latihan: 1, pelan: 3, cepat: 6 };  // m/s: di latihan parkir, waktu setir berbelok, dan waktu mundur lurus agak lama
 const keSetir = sudut => A.putaran * Math.tan(sudut) / Math.tan(MENTOK);
 export const setirMaks = v => A.putaran * Math.min(1, Math.max(.05, .5 * A.g * U.L / (v * v * Math.tan(MENTOK) + 1e-9)));
+// putaran setir per detik: diam atau merayap sebatas tangan orang (2,6), makin kencang makin bebas supaya koreksinya tetap sigap
+export const lajuTanganMaks = v => 2.6 + Math.max(0, Math.abs(v) - 1.5) * 2.4;
 export function otomatis(m, i, h) {
   const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), maks = setirMaks(m.v), o = { auto: true, tangan: !!i.diam };
   if (i.setir != null) { o.setir = i.setir; o.laju = 1.6; }
@@ -32,14 +34,14 @@ export function otomatis(m, i, h) {
     // buntut meluncur: ban depan ikut arah luncurnya, jadi tinggal dibalas sedikit
     const luncur = m.v > 3 && Math.abs(m.vl) > .5 ? keSetir(jepit(Math.atan2(m.vl + m.w * U.L, m.v), -.6, .6)) * .8 : 0;
     o.setir = jepit(luncur + mau * maks, -A.putaran, A.putaran);
-    const balik = !mau || m.s * mau < 0; o.laju = Math.max(luncur ? 5 : 0, Math.max(maks, Math.abs(m.s)) * (i.arah != null ? 6 : balik ? 5 : 1 + 2.6 * Math.min(1, m.tSetir / .3)));
+    const balik = !mau || m.s * mau < 0; o.laju = Math.max(luncur ? 5 : 0, Math.max(maks, Math.abs(m.s)) * (i.arah != null ? 6 : balik ? 5 : 1 + 2.6 * Math.min(1, m.tSetir / .3))); if (!luncur) o.laju = Math.min(o.laju, lajuTanganMaks(m.v));
   }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (m.v === 0) m.jeda = (m.jeda || 0) + h;
   if (!i.rem) m.tMundur = m.tDiam = 0;
   if (i.rem) {
     if (m.v > .05) { o.rem = true; m.tDiam = m.tunggu || .3; if (m.v > 1.5) m.tRem = Math.max(m.tRem, .45); if (i.pijak != null) { o.rem = false; o.tahan = i.pijak * A.rem; } }
     else if ((m.tDiam -= h) > 0) o.tahan = 3;  // baru saja mengerem: berhenti dulu sebentar, baru mundur
-    else { m.gigi = 'R'; m.tMundur = Math.abs(m.s) > .4 ? 0 : m.tMundur + h; const maksR = m.batas ? MUNDUR.latihan : MUNDUR.pelan + (MUNDUR.cepat - MUNDUR.pelan) * jepit((m.tMundur - 1.5) / 2, 0, 1), kurang = maksR + m.v; if (kurang > 0) o.gas = Math.min(1, .25 + kurang * .9) * (i.pijak ?? 1); else o.tahan = Math.min(1.2, .1 - kurang); }
+    else { m.gigi = 'R'; m.tMundur = Math.abs(m.s) > .4 ? 0 : m.tMundur + h; const maksR = m.batas ? m.mundurMaks || MUNDUR.latihan : MUNDUR.pelan + (MUNDUR.cepat - MUNDUR.pelan) * jepit((m.tMundur - 1.5) / 2, 0, 1), kurang = maksR + m.v; if (kurang > 0) o.gas = Math.min(1, .25 + kurang * .9) * (i.pijak ?? 1); else o.tahan = Math.min(1.2, .1 - kurang); }
   } else if (i.gas) { if (m.v < -.05) o.rem = true; else { m.gigi = 'D'; o.gas = (i.pijak ?? 1) * (m.batas ? jepit((m.batas - m.v) * 1.2, 0, .45 + m.v) : 1); } }
   else { o.tahan = m.v > 2 ? Math.max(.5, 2.4 - (m.v - 2) * .6) : 2.4; if (m.jeda > 1.2) m.gigi = 'P'; }  // pelan: langsung berhenti, kencang: meluncur
   return o;

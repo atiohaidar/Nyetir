@@ -89,7 +89,7 @@ body.auto .hp,body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.au
 .dialog small{font-size:14px;color:var(--redup)}.dialog h2{font-size:30px;margin:2px 0 14px}
 .hasil{display:flex;gap:22px;align-items:center}.hasil svg{flex:none;max-width:42%;height:auto}.hasil dl{flex:1;font-size:16px}
 .hasil dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--garis)}.hasil dd{margin:0;font-family:Mono,monospace;white-space:nowrap}
-.dialog>p{margin:16px 0 18px;font-size:16px}.baris{display:flex;gap:10px}.baris .tombol{flex:1}
+.dialog>p{margin:16px 0 18px;font-size:16px}.baris{display:flex;gap:10px}.kembali{display:block;margin:10px auto -8px;padding:8px 14px;border:0;background:none;color:var(--isi);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}.baris .tombol{flex:1}
 .menu{display:grid;gap:8px}.menu .tombol{display:flex;justify-content:space-between;align-items:center}.menu .tombol span{font:500 15px Inter,sans-serif;color:var(--redup)}.menu .utama span{color:#B8B8AE}
 .tuts{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:18px;padding-top:16px;border-top:1px solid var(--garis);font-size:15px}.tuts div{display:flex;align-items:center;gap:10px}.tuts dt{display:flex;gap:4px;min-width:62px}.tuts dd{margin:0;color:var(--isi);line-height:1.35}
 .perintah{transition:opacity .4s}.perintah.sepi{opacity:0}

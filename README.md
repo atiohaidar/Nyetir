@@ -57,6 +57,7 @@ node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rum
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node uji/truk.mjs          # rumus gerak truk
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
+node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```

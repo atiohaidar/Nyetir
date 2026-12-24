@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { UKURAN as U } from './gerak.js';
+import { mutuKini } from './gambar.js';
 const GANDAR = 1.4075, POROS = [1.3325, -1.4075], JEJAK = [.740, .745], MATA = [-.05, 1.345, .355], SETIR = [.540, .985, .355];
 
 // ---------- berkas: lihat alat/ertiga.mjs
@@ -71,6 +72,7 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
   const lampu = (n, ya) => { B[n].emissiveIntensity = ya ? LAMPU[n][3] : 0; };
   // tiap gambar: setir, lampu rem, dan lampu mundur menurut keadaan mobil. lamp_low, lamp_tail, lamp_turn, dan lamp_fog siap dipakai lewat lampu()
   function langkah(m) {
+    toleh += (+(m.gigi === 'R' && (m.sisi === 1 || !m.sisi && m.s > .5)) - toleh) * .1; mundur = m.gigi === 'R';
     if (!menyusul) { menyusul = true; setTimeout(lengkapi, 300); }
     setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? .38 : 0; lampu('lamp_reverse', m.gigi === 'R');
     // tiap roda berputar menurut jaraknya sendiri: waktu belok penuh roda depan luar menempuh jauh lebih panjang dari roda belakang dalam
@@ -80,10 +82,10 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
   }
 
   // ---------- mata sopir (setir kanan): duduk di badan mobil, tapi kaki langit tetap datar
-  const v = new T.Vector3();
+  const v = new T.Vector3(); let toleh = 0, mundur = false;  // mundur ke kiri: kepala menoleh supaya spion kiri kelihatan
   function mata(tuju, lihat, geser) {
     bodi.updateWorldMatrix(true, false); tuju.set(MATA[0] + GANDAR, MATA[1], MATA[2]).applyMatrix4(bodi.matrixWorld);
-    const a = geser.a, b = -.105 - geser.b; v.set(Math.cos(a), 0, -Math.sin(a)).transformDirection(mobil.matrixWorld).multiplyScalar(Math.cos(b)); lihat.set(tuju.x + v.x * 10, tuju.y + Math.sin(b) * 10, tuju.z + v.z * 10);
+    const a = geser.a + toleh * .6, b = -.105 - geser.b - toleh * .06; v.set(Math.cos(a), 0, -Math.sin(a)).transformDirection(mobil.matrixWorld).multiplyScalar(Math.cos(b)); lihat.set(tuju.x + v.x * 10, tuju.y + Math.sin(b) * 10, tuju.z + v.z * 10);
   }
   // ---------- kaca spion: gambar kecil dari arah belakang, cuma di pandangan sopir dan bukan di mutu ringan. Bergantian, satu cermin tiap tiga gambar
   const cermin = []; let giliran = 0;
@@ -96,14 +98,18 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
     satu(R, 288, 240, [.56, 1.11, .90], [-1, -.09, .15], 26);
     const n = new T.Vector3(-.60, -.10, .22).normalize(), X = new T.Vector3(0, 1, 0).cross(n).normalize(), Y = n.clone().cross(X), D = [[-.088, .026], [.088, .029], [.097, .021], [.099, -.015], [.091, -.022], [-.088, -.025], [-.097, -.018], [-.095, .018]].map(([a, b]) => v.set(.5, 1.404, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(n, .0062).toArray());
     satu(D, 448, 128, [.45, 1.40, 0], [-1, -.07, 0], 9.5);
+    satu(R.map(([x, y, z]) => [x, y, -z]), 288, 240, [.56, 1.11, -.90], [-1, -.09, -.15], 26);
   }
   // program bahan untuk gambar cermin disusun waktu layar muat masih menutup, supaya pindah ke pandangan sopir tidak tersendat
   function panaskan() { if (mutu === 'ringan') return; if (!cermin.length) buatCermin(); const lama = r.getRenderTarget(); r.setRenderTarget(cermin[0].rt); r.compile(mobil, cermin[0].k, scene); r.setRenderTarget(lama); }
   function spion(ada, map) {
     ada &&= mobil.visible; for (const { k } of jarum) k.visible = ada;
-    if (mutu === 'ringan') return; if (ada && !cermin.length) buatCermin(); if (!ada) { giliran = 0; cermin.forEach(c => { c.q.visible = false; }); return; }
-    const n = giliran++, i = n < 2 ? n : n % 3 ? 2 : n / 3 % 2; if (i > 1) return; const { q, k, rt } = cermin[i], lama = r.getRenderTarget(), dalam = i === 1; cermin.forEach(c => { c.q.visible = false; }); mobil.visible = !dalam;
-    k.updateWorldMatrix(true, false); k.matrixWorldInverse.copy(k.matrixWorld).invert(); map.susun(k); r.setRenderTarget(rt); r.render(scene, k); r.setRenderTarget(lama); mobil.visible = true; cermin.forEach((c, j) => { c.q.visible = n > 0 || j === 0; });
+    // mutu yang dipakai sekarang, bukan waktu dimuat: memilih Ringan di tengah jalan langsung meringankan
+    if ((mutuKini().dipakai || mutu) === 'ringan') ada = false; if (ada && !cermin.length) buatCermin(); if (!ada) { giliran = 0; cermin.forEach(c => { c.q.visible = false; }); return; }
+    // dua gambar pertama dilewati: peta bayangannya belum jadi. Mundur: spion pintu lebih sering, karena itu yang dilihat sopir. Spion kiri cuma kalau kepala menoleh
+    const n = giliran++ - 2, pintu = toleh > .5 ? 2 : 0, daftar = mundur ? [pintu, pintu, 1, pintu] : [pintu, 1], selang = mundur ? 2 : 3; if (n < 0) return; const i = n < 3 ? [1, 2, 0][n] : n % selang ? -1 : daftar[n / selang % daftar.length]; if (i < 0) return;
+    const { q, k, rt } = cermin[i], lama = r.getRenderTarget(), tadi = cermin.map(c => c.q.visible), dalam = i === 1; cermin.forEach(c => { c.q.visible = false; }); mobil.visible = !dalam;
+    k.updateWorldMatrix(true, false); k.matrixWorldInverse.copy(k.matrixWorld).invert(); map.susun(k); r.setRenderTarget(rt); r.render(scene, k); r.setRenderTarget(lama); mobil.visible = true; cermin.forEach((c, j) => { c.q.visible = tadi[j] || j === i; });
   }
   scene.add(mobil); return { mobil, bodi, roda, bahan: new Set(Object.values(B)), langkah, lampu, mata, spion, panaskan };
 }
