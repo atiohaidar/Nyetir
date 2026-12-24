@@ -117,3 +117,10 @@ body.auto .hp,body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.au
 @media (pointer:fine) and (max-width:900px){.denah{width:150px;height:126px}.kemudi .arah,.setir{display:none}}
 /* HP: kartu hasil muat tanpa digulir */
 @media (pointer:coarse){.dialog{padding:12px 24px 14px}.dialog h2{font-size:22px;margin:0 0 4px}.hasil dl{font-size:15px}.hasil dl div{padding:4px 0}.dialog>p{margin:9px 0 11px;font-size:15px}}
+
+/* ---------- layar pilihan gambar (susunannya di maps/tult/grafis/layar.js), keterangan di layar awal, dan pemberitahuan waktu gambarnya turun */
+.tanya{--t-latar:var(--latar);--t-teks:var(--teks);--t-isi:var(--isi);--t-kartu:var(--kartu);--t-garis:var(--garis);--t-pilih:var(--teks);--t-fokus:var(--sage);--t-tombol:var(--arang);--t-tombol-teks:var(--latar);--t-cocok:#244A3E;--t-cocok-latar:#DFE8E3;--t-sudut:12px;--t-huruf:Inter,system-ui,sans-serif;--t-judul:Nunito,system-ui,sans-serif;--t-angka:Mono,monospace}
+.tautan{min-height:44px;padding:0 2px;font:600 15px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.pilih .mutu{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:-10px 0 8px;font-size:15px;color:var(--isi)}.mutu b{color:var(--teks);font-weight:600}
+#kabar{grid-area:2/1/3/4;align-self:start;justify-self:center;display:flex;align-items:center;gap:14px;max-width:min(560px,100%);padding:8px 8px 8px 18px;font-size:15px;line-height:1.35;z-index:1}#kabar .tombol{min-height:44px;padding:6px 14px;font-size:15px;white-space:nowrap}
+@media (max-height:520px){.pilih .mutu{display:flex;margin:-6px 0 0}.tautan{min-height:36px}}

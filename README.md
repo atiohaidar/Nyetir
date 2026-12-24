@@ -56,13 +56,34 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rumus dasarnya dicek
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node uji/truk.mjs          # rumus gerak truk
+node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau map berubah, hitung ulang peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/mobil.mjs tult`. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
+Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
+
+## Mutu gambar
+
+Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada tiga mutu: Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
+
+Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat **Ubah gambar** di layar awal atau Menu.
+
+Kalau tersendat, ketajaman diturunkan dulu, lalu mutunya. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
+
+| Berkas | Isi |
+| --- | --- |
+| `maps/tult/grafis/periksa.js` | Pengukur dan aturan saran. Batasnya masih perkiraan, belum disetel di banyak perangkat |
+| `maps/tult/grafis/layar.js`, `pilihan.js` | Layar pilihan dan ingatannya, dipakai juga oleh Maps Tel-U |
+| `aset/mutu/` | Gambar contoh dan besar unduhan. Buat ulang dengan `node alat/pratinjau.mjs` tiap warna atau isi map berubah (butuh `playwright`) |
+
+Hanya ada satu pengolah gambar, `maps/tult/grafis/pasca.js`: naungan celah, pendar, sinar matahari, dan warna. Kabur gerak dan latar lembut di `maps/tult/grafis/lensa.js` cuma menyala kalau diminta lewat `map.gambar(adegan, kamera, opsi)`. Foto tanah, daun, dan langit yang besar baru diunduh sesudah gambar pertama tampil, dan tidak diunduh di mutu `ringan`.
+
+Warnanya mengikuti rekaman di kampus aslinya pada hari kemarau yang berkabut tipis: langit krem pucat, jalan abu hangat sampai ke tempat teduh, hijau zaitun, dan kejauhan yang larut di udara. Terang matahari dan langit diatur di `SKALA` (`maps/tult/cahaya.js`), warna udara di `gfHambur` dan lengkung nadanya di `gfNada` (`maps/tult/grafis/inti.js`). Tidak ada lapisan warna tambahan di atas gambar.
+
+Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin` dan `mobil.json`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 
 ## Kredit
 

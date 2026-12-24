@@ -100,7 +100,7 @@ if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
  vec3 w=mix(vec3(.205,.187,.152),vec3(.222,.186,.146),k.x);w=mix(w,vec3(.228,.176,.142),step(.955,k.y));
  vec3 f=nb(t);f=mix(vec3(dot(f,vec3(.33))),f,.75);C=w*1.06*(1.+v*mix(.35,1.,dkt)*(1.-.5*lp))*mix(f,sqrt(max(f,vec3(.02))),lp*.55);
  float cl=1.-smoothstep(.26,.50,t.a);C=mix(C,vec3(.205,.165,.115)*(.5+.6*d.a),cl*lp*.45*dkt);                     // pasir mengisi celah di jalan yang ramai
- C*=mix(1.,.62+.76*e.a,.30+.35*lp);C=mix(C,vec3(dot(C,vec3(.33)))*vec3(1.03,1.,.965),.30*lp);rg=mix(r.b,.80,lp*.35);ao=mix(1.,r.a,dkt);
+ C=mix(vec3(dot(C,vec3(.33))),C,.66)*vec3(1.035,.995,.97);C*=mix(1.,.62+.76*e.a,.30+.35*lp);C=mix(C,vec3(dot(C,vec3(.33)))*vec3(1.03,1.,.965),.30*lp);rg=mix(r.b,.80,lp*.35);ao=mix(1.,r.a,dkt);
  if(K>=11){vec4 q=ft(13.,P/2.1,dX/2.1,dY/2.1);float w2=K==11?.80:sd>.5?.38:.5,cv=smoothstep(.30,.60,w2*.62+(e.a-.5)*1.3+(t.a-.55)*.55-smoothstep(1.2,2.4,nb(q).r)*.45*dkt-hs(o+3.)*.12*dkt)*grs(abs(E.x),E.y,px);vec3 ct=K==11?vec3(.62,.605,.56):vec3(.46,.335,.10);C=mix(C,ct*(.45+.55*f),cv*(K==11?.93:sd>.5?.50:.66));rg=mix(rg,.62,cv);}
 }else if(K==2){ // grass-block
  vec2 id;keping(P,dX,dY,sd,id,t,r);vec2 h=hs2(id+sd*vec2(37.,91.)),k=hs2(id.yx+sd*13.+5.);nr=lr(r)*1.15+(k-.5)*.035*dkt;
@@ -109,7 +109,7 @@ if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
  float ms=smoothstep(.46,.70,d.a+.22*(k.y-.5));vec3 so=mix(vec3(.128,.086,.056),vec3(.074,.088,.030),ms*.85)*f*1.45;C=mix(C,so,hl*mix(.7,1.,dkt));C=mix(C,C*vec3(.74,.78,.60),ms*.45*(1.-hl));
  C=mix(C,vec3(.110,.082,.054)*(.5+.6*f),fm*.42);rg=mix(r.b,.97,hl);ao=mix(1.,r.a,dkt);
  float bt=E.x-.215;if(bt<0.){vec4 q=ft(11.,P/1.9,dX/1.9,dY/1.9);float b=smoothstep(.004+px*.5,-.004-px*.5,bt);C=mix(C,vec3(.175,.140,.105)*nb(q)*(.5+e.a),b);nr=mix(nr,lr(d)*.3,b);}
- C*=1.-.55*grs(E.y,.004,px);C*=mix(vec3(.90,.85,.78),vec3(1.03,1.,.96),jh);
+ C*=1.-.55*grs(E.y,.004,px);C=mix(vec3(dot(C,vec3(.33))),C,.80)*mix(vec3(.90,.85,.78),vec3(1.03,.99,.95),jh);
 }else if(K==3){ // bata merah berdiri melintang
  float i=floor(P.y/.1055),fy=(P.y/.1055-i),b=min(min(fy,1.-fy)*.1055,.1075-abs(P.x));vec2 h=hs2(vec2(i,sd*9.+3.));t=ft(11.,P/.9+h,dX/.9,dY/.9);r=ft(12.,P/.9+h,dX/.9,dY/.9);vec4 u=ub(P/1.1+h,dX/1.1,dY/1.1);
  float j=grs(b+(u.a-.5)*.005,.0021,px),bv=smoothstep(.009,.002,b+(u.a-.5)*.006);nr=lr(r)*1.2+lr(u)*.22;if(min(fy,1.-fy)*.1055<.1075-abs(P.x))nr.y+=(fy<.5?1.:-1.)*bv*.40*dkt;else nr.x-=sign(P.x)*bv*.40*dkt;nr+=(h-.5)*.05*dkt;
@@ -117,15 +117,17 @@ if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
 }else if(K==4||K==5){ // tanah berserasah jerami, atau rumput
  float z=K==4?1.7:2.5,gm,n;acakf(K==4?5.:7.,P/z,dX/z,dY/z,k8,t,r);gm=(d.a-.5)*1.1+(e.a-.5)*1.5;vec3 f=nb(t)*mix(vec3(1.),nb(ft(K==4?5.:7.,P.yx/(z*5.3)+.2,dX.yx/(z*5.3),dY.yx/(z*5.3))),.75)*(1.+gm*.60*(1.-.3*jh));nr=lr(r)*(K==4?.75:.9);n=(mc.a*2.-1.)*.95+(d.a*2.-1.+gm*.5)*.75*(1.-jh);
  if(K==4){float w=clamp(fm*1.2-.10+n*.40,0.,1.),gl=smoothstep(2.,5.,sd),tp=smoothstep(.62-.40*w,.30-.30*w,t.a+.30*(e.a-.5));vec3 js=mix(mix(mix(vec3(.275,.160,.082),vec3(.335,.228,.125),gl),vec3(.42,.292,.165),smoothstep(0.,.5,w)),vec3(.54,.405,.250),smoothstep(.5,1.,w)),so=mix(mix(vec3(.118,.062,.034),vec3(.175,.112,.062),gl),vec3(.34,.232,.142),w);
-  C=mix(js,so,tp*.8)*f*max(.34,.86-.36*smoothstep(3.,9.,sd)-.035*max(0.,sd-9.))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd));float hj=smoothstep(.10,.55,n*.9*min(1.,sd/8.)+sd/32.-.35);if(hj>.01){vec4 q=ft(7.,P/2.1,dX/2.1,dY/2.1);C=mix(C,vec3(.120,.128,.046)*nb(q),hj*.75);}C=mix(C,vec3(dot(C,vec3(.34)))*vec3(1.14,1.,.82),.25*jh);C=mix(C,vec3(.090,.066,.042)*f,smoothstep(.56,.74,e.a*.55+d.a*.45)*.65);C*=vec3(.96,.955,.91);}
- else{C=mix(vec3(.098,.112,.040),vec3(.185,.178,.078),smoothstep(-.3,.5,n))*f;C=mix(C,vec3(.215,.182,.112)*f,smoothstep(.10,.75,n+sd/16.-.45)*.80);C*=1.+.28*smoothstep(8.,14.,sd);C*=vec3(.84,.95,.70);
-  if(sd>14.){vec2 q=vW+vec2(9.,4.);float a1=bh(q/7.3)*.6+bh(q/2.7+3.)*.27+bh(q/.9)*.13,tn=smoothstep(.47,.60,a1-.13*smoothstep(-34.,-29.,vW.x)+.05+.12*(e.a-.5));vec4 u=ft(5.,P/2.3,dX/2.3,dY/2.3);vec3 tt=mix(vec3(.140,.112,.076),vec3(.205,.172,.122),bh(q/1.7+9.))*mix(vec3(1.),nb(u),.8);C=mix(C*mix(vec3(.58,.72,.50),vec3(1.0,1.02,.70),bh(q/3.9+20.)),tt,tn*.80)*mix(vec3(1.),vec3(.66,.68,.50),smoothstep(-34.,-29.,vW.x));} // halaman asrama: rumput tipis dan tanah cokelat berselang-seling
+  C=mix(js,so,tp*.8)*f*max(.34,.86-.36*smoothstep(3.,9.,sd)-.035*max(0.,sd-9.))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd));float hj=smoothstep(.10,.55,n*.9*min(1.,sd/8.)+sd/32.-.35);if(hj>.01){vec4 q=ft(7.,P/2.1,dX/2.1,dY/2.1);C=mix(C,vec3(.120,.128,.046)*nb(q),hj*.75);}C=mix(C,vec3(dot(C,vec3(.34)))*vec3(1.14,1.,.82),.25*jh);C=mix(C,vec3(.090,.066,.042)*f,smoothstep(.56,.74,e.a*.55+d.a*.45)*.65);C=mix(vec3(dot(C,vec3(.34))),C,.90)*vec3(.80,.765,.73);}
+ else{C=mix(vec3(.098,.112,.040),vec3(.185,.178,.078),smoothstep(-.3,.5,n))*f;
+  if(sd==13.){vec2 q=(vW-vec2(-80.,60.))/vec2(30.,15.);float gs=exp(-dot(q,q))*.95+bh(mat2(.8,.6,-.6,.8)*vW/11.)*.34+bh(vW/3.7+7.)*.26+bh(vW/1.3)*.14+gm*.22-.52;C=mix(C*vec3(1.10,1.16,.92),vec3(.270,.225,.112)*f,smoothstep(.02,.80,gs)*.80);C*=.86+.30*bh(vW/19.+3.);}
+  else C=mix(C,vec3(.215,.182,.112)*f,smoothstep(.22,.95,n+sd/16.-.45)*.62);C*=1.+.28*smoothstep(8.,14.,sd);C*=vec3(.70,.76,.54);
+  if(sd>14.){vec2 q=vW+vec2(9.,4.);float a1=bh(q/7.3)*.6+bh(q/2.7+3.)*.27+bh(q/.9)*.13,lh=step(21.,vW.y)*step(vW.x,-43.),tn=smoothstep(.47-.05*lh,.60+.10*lh,a1-.13*smoothstep(-34.,-29.,vW.x)+.05-.13*lh+gm*.10*lh+.12*(e.a-.5));vec4 u=ft(5.,P/2.3,dX/2.3,dY/2.3);vec3 tt=mix(vec3(.140,.112,.076),vec3(.205,.172,.122),bh(q/1.7+9.))*mix(vec3(1.),nb(u),.8);C=mix(C*mix(vec3(.58,.72,.50),vec3(1.0,1.02,.70),bh(q/3.9+20.)),tt,tn*.80)*mix(vec3(1.),vec3(.66,.68,.50),smoothstep(-34.,-29.,vW.x));} // halaman asrama: rumput tipis dan tanah cokelat berselang-seling
  }
- if(K==5)C=mix(C,dot(C,vec3(.3,.6,.1))*vec3(1.04,1.04,.64),.45); // cokelatnya diredam supaya tidak jingga di sinar sore
+ if(K==5)C=mix(C,dot(C,vec3(.3,.6,.1))*vec3(1.04,1.04,.64),.45)*.88; // cokelatnya diredam supaya tidak jingga di sinar sore
  rg=r.b*1.05;ao=mix(1.,r.a,dkt);
 }else{
- if(K==6){acakf(9.,P/1.9,dX/1.9,dY/1.9,k8*1.3,t,r);vec3 f=nb(t);f=mix(vec3(dot(f,vec3(.33))),f,.45);C=vec3(.108,.101,.094)*(1.+.45*sd)*f*(.66+.68*d.a)*(.80+.40*e.a);nr=lr(r)*1.5;rg=r.b*.98;ao=mix(1.,r.a,dkt);}
- else if(K==10){t=ft(13.,P/3.1+.13*sin(P.yx*.9),dX/3.1,dY/3.1);r=ft(14.,P/3.1+.13*sin(P.yx*.9),dX/3.1,dY/3.1);vec3 f=nb(t);float ch=smoothstep(1.5,3.2,f.r)*smoothstep(.54,.68,d.a+.30*(e.a-.5));f=mix(f,vec3(dot(f,vec3(.3,.6,.1))),.35);C=mix(vec3(.082,.150,.080),vec3(.122,.186,.106),e.a)*mix(clamp(f,.3,1.7),vec3(1.),.35)*(.72+.56*d.a);C=mix(C,vec3(.30,.285,.24)*(.5+.5*min(f.g,1.6)),ch*.75);nr=lr(r)*1.3+lr(e)*.12;rg=mix(.66,.92,ch);}
+ if(K==6){acakf(9.,P/1.9,dX/1.9,dY/1.9,k8*1.3,t,r);vec3 f=nb(t);f=mix(vec3(dot(f,vec3(.33))),f,.45);C=vec3(.112,.101,.086)*(1.+.45*sd)*f*(.66+.68*d.a)*(.80+.40*e.a);nr=lr(r)*1.5;rg=r.b*.98;ao=mix(1.,r.a,dkt);}
+ else if(K==10){t=ft(13.,P/3.1+.13*sin(P.yx*.9),dX/3.1,dY/3.1);r=ft(14.,P/3.1+.13*sin(P.yx*.9),dX/3.1,dY/3.1);vec3 f=nb(t);float ch=smoothstep(1.5,3.2,f.r)*smoothstep(.54,.68,d.a+.30*(e.a-.5));f=mix(f,vec3(dot(f,vec3(.3,.6,.1))),.35);C=mix(vec3(.142,.200,.106),vec3(.188,.246,.134),e.a)*mix(clamp(f,.3,1.7),vec3(1.),.35)*(.72+.56*d.a);C=mix(C,vec3(.30,.285,.24)*(.5+.5*min(f.g,1.6)),ch*.75);nr=lr(r)*1.3+lr(e)*.12;rg=mix(.66,.92,ch);}
  else if(K==9){ // plaza: petak 2,96 x 3,125 m berselang-seling tulang ikan dan grass-block, pita beton sikat kemerahan
   vec2 q=vec2(-P.x/2.96,P.y/3.125),id=floor(q),f=(q-id)*vec2(2.96,3.125),w=min(f,vec2(2.96,3.125)-f);float pt=P.x>0.?-1.:min(w.x,w.y)-.125,bs=smoothstep(px*.6+.003,-px*.6-.003,pt);
   vec3 cp=vec3(0.);vec2 np=vec2(0.),o;float rp=.9;if(bs<1.){if(mod(id.x+id.y,2.)<.5){tulang(P,dX,dY,o,t,r);vec2 h=hs2(o+7.);np=lr(r);cp=mix(vec3(.192,.182,.152),vec3(.205,.182,.150),h.y)*(1.+(h.x-.5)*.18*mix(.4,1.,dkt))*nb(t);}
@@ -144,16 +146,12 @@ if(K==6){ // tambalan dan retak
  float gr=abs(bh(vW*.55+7.)*.62+bh(vW*1.9)*.27+bh(vW*7.)*.11-.5),zn=smoothstep(.56,.70,bh(vW/6.3+30.));float rt=(1.-smoothstep(.0025,.0065+px*.5,gr))*zn*(1.-tb)*min(1.,.012/px);C*=1.-.78*rt;}
 #endif
 if(K<=2||K==6||K==7||K==8){float lb=bh(vW/11.)*.6+bh(vW/3.1+9.)*.4;C*=.86+.28*lb;rg+=(.5-lb)*.14;}
-if(K!=4&&K!=5&&K!=13){{float r2=K<=1||K==6?rl*mix(1.,rl,.8):rl;C*=r2;if(K<=2||K==6)rg-=.20*smoothstep(.97,.62,rl);}float kt=smoothstep(.34,.10,dk);C=mix(C,vec3(.115,.082,.052)*.7,kt*.42);ao*=mix(1.,.66,smoothstep(.30,.06,dk));}
+if(K!=4&&K!=5&&K!=13){{float r2=K<=1||K==6?mix(1.,rl,.55):rl;C*=r2;if(K<=2||K==6)rg=max(rg-.12*smoothstep(.97,.62,rl),.78);}float kt=smoothstep(.34,.10,dk);C=mix(C,vec3(.115,.082,.052)*.7,kt*.42);ao*=mix(1.,.66,smoothstep(.30,.06,dk));}
 else if(K!=13)ao*=mix(1.,.80,smoothstep(.26,.05,dk));
 {float ld=K==2?(sd>4.5?.12:sd<2.5?.26:.52):K==3?.34:K==1?.045:K==0||K==6?.012:K==4?.36:K==8?.06:0.;
  if(ld>0.){float jl=1.-smoothstep(.010,.030,px);if(K!=4&&K!=5)ld=ld*(.35+1.3*mc.a)+1.25*smoothstep(.34,.08,dk)*(K==0||K==6?.35:1.);if(jl>0.&&ld>.004){vec2 n2=nr;vec4 q=daun(vW,.118,ld,px,n2);C=C*(1.-q.a*jl)+q.rgb*jl;q=daun(mat2(.82,-.57,.57,.82)*vW+3.3,.165,ld*.9,px,n2);C=C*(1.-q.a*jl)+q.rgb*jl;nr=mix(nr,n2,jl);}
  C=mix(C,vec3(.36,.25,.13),min(.12,ld*.10)*(1.-jl));}}
-// (dimatikan sejak ada matahari sungguhan) kamera drone: jalan tampak jauh lebih gelap dilihat rendah ke arah langit barat, lebih terang dari atas ke arah timur (diukur dari f2, c67, a121, h129)
-#if 0
-{vec3 vd=normalize(vFogArah);float br=dot(normalize(vd.xz+vec2(1e-4)),vec2(.316,-.949)),rd=1.-smoothstep(.05,.36,-vd.y),gl=(K<=1||K==6||K==8||K>=11)?.50:K==2||K==3||K==7?.80:1.;
-C*=mix(mix(K==4||K==7?1.42:K==2?1.32:1.24,K==4?.84:.93,smoothstep(-.5,.6,br)),mix(K==2?.86:1.,gl,smoothstep(-.1,.8,br)),rd);}
-#endif
+C*=1.12;
 }diffuseColor.rgb=C;`;
 // ---------- kanstin dan beton cor: cat, gompal di tepi, sambungan, dan tanah di kaki dihitung di shader
 const KV_DEK=`#include <common>
@@ -256,8 +254,8 @@ const H=.10,sa=DR[3].a,pj=(a,o=[0,0])=>({a,o,m:1}),barat=iris(left,-99,5.0),sela
 // batas batako dan aspal di mulut jalan selatan; aspal hanya di jalan selatan dan jalan barat
 const AS=selatan?[[15.6,26.7],[13.97,26.48],[11.16,26.14],[8.15,25.65],[6.1,25.55]]:[[19.6,27.6],[6.6,27.6]],jauhS=iris(right,selatan?26.8:27.8,102.3),S2=selatan?[[-4.4,102.3],[-1.6,89.3],[-.2,81.4],[2.1,70.5],[4.2,57],[5.95,47.7],[6.9,42.5],[7,38.9],[6.7,32]]:[[19.6,102.3],[15.4,75],[10.8,45],[8.1,34],[7.3,30.4]],zg=selatan?14.9:15.75,zs=selatan?20.9:22.7;
 datar(0,5,[[-19.5,-97],[46,-97],[75,-40],[75,-21.4],[62,-19.5],[54,-19.4],[44,-21.5],[37,-25.5],[32,-25.5],[28.5,-22],[26,-14],[24,-4],[22,9],...(selatan?[[19.4,17],[18.2,23]]:[[20.6,17]]),...AS,...(selatan?[[5.6,22],[4.5,20.9],[-19.2,20.8]]:[[6.5,25],[5,22.5],[-19.7,22.6]])],0,pj(sa));
-datar(6,6,[...AS,...[...S2].reverse(),...[...jauhS].reverse()],0,{sd:1});datar(6,6,selatan?[[-78,14.55],[-41.4,14.72],[-33.6,14.88],[-27.88,14.88],[-27.85,zg+2],[-28.05,zs-2.4],[-28.1,zs],[-41,zs+.2],[-78,zs+.1]]:[[-78,zg+1.2],[-41,zg+.3],[-27.88,zg],[-27.85,zg+2],[-28.05,zs-2.4],[-28.1,zs],[-41,zs+.2],[-78,zs+.9]]);if(selatan){datar(6,6,[[-205,14.55],[-78,14.55],[-78,15],[-205,15]]);datar(7,6,[[-30,-97],[30,-97],[30,30],[-30,30]],-.03)} // alas: menutup sela kecil di antara lapisan
-datar(7,4,[[-28,zg-.1],[-19.3,zg-.35],[-19.3,zs],[-28.2,zs+.05],[-28.05,zs-2.4],[-27.85,zg+2]],0,{e:()=>[3,3.6]});
+datar(6,6,[...AS,...[...S2].reverse(),...[...jauhS].reverse()],0,{sd:1});datar(6,6,selatan?[[-78,14.55],[-41.4,14.72],[-33.6,14.88],[-27.88,14.88],[-27.85,zg+2],[-28.05,zs-2.4],[-28.1,zs],[-41,zs+.2],[-78,zs+.9]]:[[-78,zg+1.2],[-41,zg+.3],[-27.88,zg],[-27.85,zg+2],[-28.05,zs-2.4],[-28.1,zs],[-41,zs+.2],[-78,zs+.9]]);if(selatan){datar(6,6,[[-205,14.55],[-78,14.55],[-78,15],[-205,15]]);datar(7,6,[[-30,-97],[30,-97],[30,30],[-30,30]],-.16)} // alas: menutup sela kecil di antara lapisan
+datar(7,4,[[-28,zg-.1],[-19.1,zg-.35],[-19.1,zs],[-28.2,zs+.05],[-28.05,zs-2.4],[-27.85,zg+2]],0,{e:()=>[3,3.6]});
 {const g=iris;for(const[k,d]of[[gt,.24],[g2,-.24]])garis(7,3,geser(k.filter(p=>p[0]<-28),d),.26,0,{sd:1})}
 {const L=(p,i)=>datar(1,4,p,0,pj(DR[i].a,DR[i].A));L([...a(298,200),DR[4].A,DR[4].B,...a(1270,112,1297,288),DR[1].B,DR[1].A,...a(315,372)],1);L([...a(282,738),DR[0].A,DR[0].B,...a(1206,640,1235,862),DR[3].B,DR[3].A,...a(305,915)],3);L([...b(238,1180),DR[6].A,DR[6].B,...b(1055,1045,1165,1310),DR[5].B,DR[5].A,...b(245,1330)],5)}
 datar(7,3,b(538,1148,1000,1118,1022,1250,556,1303),0,pj(DR[6].a));
@@ -273,22 +271,22 @@ datar(4,1,med,H,{sd:12});datar(8,0,potong(med,[20.75,-51.62],[17.45,-49.05],1.05
 kanstin(left,false,{sisi:-1});kanstin(right,false,{sisi:1});kanstin(gt,false,{sisi:1});kanstin(g2,false,{sisi:-1});kanstin(tk,false,{sisi:1});
 // sisi kanan, penampang dari rekaman: setapak 1,36 m, pelat pucat ,56, selokan terbuka ,25, bibir pucat ,4, lalu tanah sampai pagar hitam
 const sk=q=>selatan?1:1-.12*Math.min(1,Math.max(0,(q[1]+17)/9)),zu=selatan?21.6:30.6,rU=iris(right,-99,zu),rS=iris(right,zu,103),sisi=d=>[...geser(rU,q=>-d*sk(q)),...(selatan?geser(UK.talang,2.045-d):[])],dekat=p=>p.filter(q=>q[0]<38),TE=selatan?smooth(UK.tepi,false):geser(rS,-2.7),PG=[...SL.pagar].reverse().map(p=>[p[0]+.3,p[1]]);
-datar(8,0,[...geser(rU,-.08),...sisi(1.38).reverse()],.12,{sd:1});datar(8,0,pita(right.filter(p=>p[0]>37),-1.3,-2.1),.12,{sd:1});datar(7,0,[...geser(rS,-.08),...[...TE].reverse()],.12,{e:()=>[2.4,1.2]});
+datar(8,0,[...geser(rU,-.08),...sisi(1.38).reverse()],.12,{sd:1});datar(8,0,pita(right.filter(p=>p[0]>37),-1.3,-2.25),.12,{sd:1});datar(7,0,[...geser(rS,-.08),...[...TE].reverse()],.12,{e:()=>[2.4,1.2]});
 datar(7,0,[...dekat(sisi(1.36)),...dekat(sisi(1.92)).reverse()],.128,{sd:2});garis(13,0,dekat(sisi(2.045)),.30,.05);kanstin(sisi(2.37),false,{jenis:1,h:.17,w:.40,bl:1.2,sisi:1});
 datar(4,0,[...iris(sisi(2.5),-13.4,99),...TE.slice(selatan?6:0),...PG.filter(p=>p[1]>-14.5)],.11,{sd:6});datar(5,0,[...sisi(2.5).filter(p=>p[1]<-12.4||p[0]>38),[27.9,-12.7],[36.9,-14.4],[59.5,-19.2],[63,-19.9]],.11,{sd:4});
 if(selatan){garis(7,0,[[17.72,21.6],[18.95,21.95]],.12,.127,{sd:2});const k=[[15.46,30.5],[16.55,30.2],[17.3,30.35],[17.35,31.7],[16.45,32.3],[15.35,31.85]];kanstin(k,true,{jenis:1,h:.20,w:.32,bl:1.2});datar(13,0,k,.135)}
 // kebun pos jaga di selatan: setapak batako, bidang tanam berbingkai beton pucat, pelat beton di mulut gerbang, tembok putih rendah
 {const o=selatan?[[-19.35,22.12],[2.9,22],[4.1,22.5],[4.8,23.5],[4.95,25.5],[5.2,26.8],[5.5,30.1]]:[...a(60,1540,820,1530,890,1560,905,1700,910,1790)],zb=selatan?30.1:31.1,zl=zs+4.2,k=g2.filter(p=>p[1]<(selatan?39:38)),ujung=k[k.length-1];
- datar(8,0,[[-19.45,di(k,-19.45)],...k.filter(p=>p[0]>-19.45),...(selatan?[[6.5,38.8],[6.3,31.2]]:[[8.3,37.9],[7.75,34],[6.9,32]]),...[...o].reverse()],.11,{sd:2});datar(7,0,[[-29.5,di(k,-29.5)],[-19.45,di(k,-19.45)],[-19.42,zl],[-29.5,zl+.3]],.11,{e:()=>[.8,9]});datar(8,0,[[-78,di(k,-77.9)],[-29.5,di(k,-29.5)],[-29.5,di(k,-29.5)+1.3],[-78,di(k,-77.9)+1.3]],.11,{sd:2});
+ datar(8,0,[[-19.45,di(k,-19.45)],...k.filter(p=>p[0]>-19.45),...(selatan?[[6.5,38.8],[6.3,31.2]]:[[8.3,37.9],[7.75,34],[6.9,32]]),...[...o].reverse()],.11,{sd:2});datar(7,0,[[-29.5,di(k,-29.5)],[-19.38,di(k,-19.38)],[-19.38,zl],[-29.5,zl+.3]],.11,{e:()=>[.8,9]});datar(8,0,[[-78,di(k,-77.9)],[-29.5,di(k,-29.5)],[-29.5,di(k,-29.5)+1.3],[-78,di(k,-77.9)+1.3]],.11,{sd:2});
  datar(4,0,[...o,[o[0][0],zb]],.12,{sd:6});kanstin([...o,[o[0][0],zb]],true,{jenis:1,h:.15,w:.11,bl:1.2});kanstin(selatan?[[6.25,30.95],[-6,30.2]]:[[7.6,32.2],[-5.9,31.25]],false,{jenis:1,h:.55,w:.22,bl:2.4,sisi:1})}
 datar(4,0,[...tk,[56,-33],[52,-42],[40,-52],[26,-58]],H,{sd:11});garis(13,0,geser(tk.filter(p=>p[0]>39.5&&p[0]<50),-1.05),.42,.11);for(const o of[-.78,-1.32])kanstin(geser(tk.filter(p=>p[0]>39.5&&p[0]<50),o),false,{jenis:1,h:.17,w:.12,bl:1.2,sisi:1});garis(7,2,[[39.95,-31.5],[37.95,-27.3]],.24,0);
 // sisi asrama: pelat, selokan hitam, tanaman, tembok rendah, setapak, talang, halaman
 datar(7,0,pita(barat,.08,.28),.13,{sd:1});garis(13,0,geser(barat,.50),.46,.05);datar(4,0,pita(barat,.72,1.55),H,{sd:27});kanstin(geser(barat,1.68),false,{jenis:1,h:.42,w:.32,bl:2.4,sisi:-1});datar(4,0,pita(barat,1.84,2.6),H,{sd:29});
 kanstin(geser(barat,2.62),false,{jenis:1,h:.15,w:.11,bl:1.2,sisi:-1});datar(8,0,pita(barat,2.66,4.40),.06,{sd:3});kanstin(geser(barat,4.44),false,{jenis:1,h:.15,w:.11,bl:1.2,sisi:-1});datar(4,0,pita(barat,4.48,5.24),.05,{sd:26});kanstin(geser(barat,5.30),false,{jenis:1,h:.18,w:.14,bl:1.2,sisi:-1});
-datar(7,0,pita(selat,.08,4.5),.13,{e:()=>[2.4,2.4]});datar(5,1,[...geser(barat,5.3),[-24.6,11.2],[-120,11.6],[-120,-97],[-22.6,-97]],.04,{sd:16});
+datar(7,0,pita(selat,.08,4.5),.13,{e:()=>[2.4,2.4]});datar(5,1,[...geser(barat,5.3),[-23.4,5],[-23.4,12],[-120,11.6],[-120,-97],[-22.6,-97]],.04,{sd:16});
 // lantai hijau di tepi jalan barat dan gang antar asrama
-datar(10,0,[[-57.1,10.4],[-24.6,11.1],[-24.2,zg-.05],...[...gt].filter(p=>p[0]<-24.2&&p[0]>-57).reverse(),[-57.1,zg+.3]],.10);datar(10,0,[[-71,10.2],[-60,10.4],[-60,zg+.4],[-71,zg+.75]],.10);datar(8,0,[[-59.9,zg+.45],[-57.2,zg+.35],[-57.1,10.4],[-60,10.4]],.10,{sd:4});
-datar(7,0,[[-24.25,13.6],[left[left.length-1][0]-.02,13.6],[-19.42,zg-.6],[-19.62,zg-.32],[-24.25,zg-.06]],.13,{e:()=>[2.4,2.4]});
+datar(10,0,[[-57.1,10.4],[-24.6,11.1],[-24.2,zg-.05],...[...gt].filter(p=>p[0]<-24.2&&p[0]>-57).reverse(),[-57.1,zg+.3]],.10);datar(10,0,[[-71,10.2],[-60,10.4],[-60,zg+.4],[-71,zg+.75]],.10);datar(8,0,[[-60,zg+.45],[-57.2,zg+.35],[-57.1,10.4],[-60,10.4]],.10,{sd:4});
+datar(7,0,[[-24.25,13.6],[left[left.length-1][0]-.02,13.6],[-19.42,zg-.6],[-19.5,zg-.3],[-24.25,zg-.06]],.13,{e:()=>[2.4,2.4]});
 // halaman upacara dan parkiran kecil di baratnya: lihat plaza.js
 // garis putih dan panah kuning yang sudah aus; batako di bawahnya tetap terlihat
 [a(298,200,315,372),a(282,738,305,915),a(487,1278,506,1486),a(1270,112,1297,288),a(1206,640,1235,862),b(1310,1090,1445,1372),b(890,692,1075,680)].forEach(l=>garis(11,0,l,.11,0,{pola:pj(sa),sd:1}));

@@ -11,13 +11,13 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
   const tex = buat(0, [90, 100, 55, 255]), rinci = buat(1, [128, 128, 120, 255]);
   let diminta = hemat || !awal; const susul = async () => { diminta = true; await new Promise(f => setTimeout(f, 2500)); try { const b = await pasangan('4k'); [tex, rinci].forEach((t, i) => { t.dispose(); t.image = b[i]; t.needsUpdate = true; }); } catch (e) { console.warn('gambar daun tajam gagal dimuat, memakai yang kecil:', e); } };
 
-  const u = { jam: { value: 0 }, rinci: { value: rinci }, pKam: { value: new T.Vector3() }, pMobil: { value: new T.Vector3(0, -1e4, 0) }, rumputJauh: { value: hemat ? 9 : 15 } };
-  const mat = new T.MeshStandardMaterial({ map: tex, vertexColors: true, alphaTest: .42, alphaToCoverage: true, side: T.DoubleSide, roughness: .62, metalness: 0 }); mat.name = 'daun';
+  const u = { jam: { value: 0 }, rinci: { value: rinci }, pKam: { value: new T.Vector3() }, pMobil: { value: new T.Vector3(0, -1e4, 0) } };
+  const mat = new T.MeshStandardMaterial({ map: tex, vertexColors: true, alphaTest: .42, alphaToCoverage: true, side: T.DoubleSide, roughness: .62, metalness: 0 }); mat.name = 'daun'; mat.defines = { ...mat.defines, GF_DAUN: '' }; // tajuk menerima matahari lebih dalam (grafis/inti.js)
   const angin = !(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    // aux: x = 0 batang atau jerami, 1 daun, 2 rumput dekat kamera; y = goyang
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aux; varying float vDaun; varying float vPudar; uniform float jam; uniform vec3 pKam; uniform vec3 pMobil; uniform float rumputJauh;')
+    // aux: x = 0 batang atau jerami, 1 daun; y = goyang
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aux; varying float vDaun; varying float vPudar; uniform float jam; uniform vec3 pKam; uniform vec3 pMobil;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vDaun = min(aux.x, 1.);
         #ifdef USE_INSTANCING
@@ -26,15 +26,12 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
           vec2 letak = position.xz;
         #endif
         float fase = letak.x * .7 + letak.y * .9, embus = .55 + .45 * sin(jam * .37 + letak.x * .05 + letak.y * .04) + .5 * max(0., sin(jam * .83 - letak.x * .11));
-        transformed += aux.y * embus * vec3(sin(jam * 1.3 + fase + position.y * .8 + position.x * .9) + .4 * sin(jam * 4.1 + position.y * 5. + fase), .5 * sin(jam * 2.1 + position.x * 2.3 + position.z * 1.9), cos(jam * 1.1 + fase + position.z * 1.1) + .4 * cos(jam * 3.7 + position.x * 5.));
-        #ifdef USE_INSTANCING
-          if (aux.x > 1.5) transformed *= smoothstep(rumputJauh, rumputJauh * .6, distance(cameraPosition.xz, (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz));
-        #endif`)
+        transformed += aux.y * embus * vec3(sin(jam * 1.3 + fase + position.y * .8 + position.x * .9) + .4 * sin(jam * 4.1 + position.y * 5. + fase), .5 * sin(jam * 2.1 + position.x * 2.3 + position.z * 1.9), cos(jam * 1.1 + fase + position.z * 1.1) + .4 * cos(jam * 3.7 + position.x * 5.));`)
       // daun di antara kamera dan mobil pemain memudar: sejauh mana titik ini dari garis kamera ke mobil
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         { vec3 w = cameraPosition + (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz, ab = pMobil - pKam; float q = dot(w - pKam, ab) / max(dot(ab, ab), .01), t = clamp(q, 0., 1.), r = mix(.7, 2., t);
-          vPudar = aux.x > .5 && aux.x < 1.5 || aux.y > 0. ? max(smoothstep(r * .7, r * 1.15, distance(w, pKam + ab * t)), smoothstep(.92, 1.12, q)) : 1.; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#define DAUN_BAYANG .35\n#include <common>\nvarying float vDaun; varying float vPudar; uniform sampler2D rinci; float gTembus = 0., gTingkat = 0.;')
+          vPudar = aux.x > .5 || aux.y > 0. ? max(smoothstep(r * .7, r * 1.15, distance(w, pKam + ab * t)), smoothstep(.92, 1.12, q)) : 1.; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDaun; varying float vPudar; uniform sampler2D rinci; float gTembus = 0., gTingkat = 0.;')
       .replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       // normal tiap helai dari gambar, dicampur ke normal tajuk yang lembut; makin jauh makin ke tajuk
       .replace('#include <normal_fragment_maps>', `{
@@ -46,11 +43,11 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
         }`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
         void RE_Direct_Daun(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 E, const in vec3 Nc, const in PhysicalMaterial m, inout ReflectedLight r) {
-          float d = dot(N, L.direction), depan = mix(saturate(d), saturate((d + .22) / 1.22), vDaun), searah = saturate(-dot(E, L.direction)); searah *= searah;
+          float d = dot(N, L.direction), depan = mix(saturate(d), saturate((d + .3) / 1.3), vDaun), searah = saturate(-dot(E, L.direction)); searah *= searah;
           // cahaya yang menembus helai: hijau kekuningan, paling terang kalau melihat ke arah matahari
-          float balik = saturate(.30 - .85 * d) * gTembus * (.65 + 1.5 * searah);
-          r.directDiffuse += RECIPROCAL_PI * L.color * (m.diffuseColor * depan + balik * (m.diffuseColor * vec3(1.5, 1.6, .5)));
-          if (d > 0.) r.directSpecular += d * L.color * BRDF_GGX(L.direction, E, N, m) * mix(.35, .55, vDaun);
+          float balik = saturate((.35 - d) / 1.35) * gTembus * (.85 + 1.3 * searah);
+          r.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseColor * (depan * mix(1., .24 + .44 * depan, vDaun) + balik * vec3(.50, .55, .23));
+          if (d > 0.) r.directSpecular += d * L.color * BRDF_GGX(L.direction, E, N, m) * mix(.35, .30, vDaun);
         }
         #undef RE_Direct
         #define RE_Direct RE_Direct_Daun`)
@@ -59,6 +56,11 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
           iblIrradiance += getIBLIrradiance( geometryNormal );
         #endif`)
+      // sisi atas daun jauh lebih terang daripada sisi bawah yang terlihat dari tanah
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float atasnya = dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
+        diffuseColor.rgb *= mix(vec3(1.), mix(mix(vec3(.88, .88, .82), vec3(1.28, 1.27, 1.1), smoothstep(-.18, .1, atasnya)), vec3(1.12, 1.12, .98), smoothstep(.08, .6, atasnya)) * 1.38, vDaun);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .70) * vec3(1.05, .96, .92), vDaun); // zaitun berdebu, dicocokkan dengan warna tajuk di rekaman`)
       // makin jauh, alfa rata-rata sebuah titik turun; dinaikkan lagi supaya tajuk tidak menipis
       .replace('#include <map_fragment>', `{ vec2 k = vMapUv * vec2(textureSize(map, 0)), x = dFdx(k), y = dFdy(k); gTingkat = max(0., .5 * log2(max(dot(x, x), dot(y, y)))); }
         #include <map_fragment>
@@ -79,7 +81,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
           #endif
         }`);
   };
-  mat.customProgramCacheKey = () => 'tult-daunfoto1';
+  mat.customProgramCacheKey = () => 'tult-daunfoto2';
   // alfa hanya dipakai untuk cakupan MSAA, jangan sampai tertulis ke kanvas halaman
   const sebelum = r => { u.jam.value = angin * (performance.now() / 1000 % 4000); if (!diminta) susul(); r.getContext().colorMask(true, true, true, false); }, sesudah = r => r.getContext().colorMask(true, true, true, true);
   return { mat, tex, uniform: u, sebelum, sesudah };

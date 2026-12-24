@@ -1,0 +1,18 @@
+// Pilihan gambar di game: ingatannya, layar pilihannya, dan pemberitahuan waktu gambarnya diturunkan. Tanpa three.js.
+import { ingatan, kabarTurun } from '../maps/tult/grafis/pilihan.js';
+import { tanya, perlu } from '../maps/tult/grafis/layar.js';
+import { MUTU, baku } from '../maps/tult/grafis/mutu.js';
+export const I = ingatan('nyetir-mutu');
+const el = id => document.getElementById(id), hp = matchMedia('(pointer:coarse)').matches, opsi = { judul: 'Nyetir', ingat: I, contoh: './aset/mutu/' };
+export const namaMutu = () => MUTU[I.mutu || baku(hp)].nama;
+// kunjungan pertama; daftar latihan baru dimuat di lanjut()
+export const mulaiDulu = async lanjut => perlu(I) ? tanya({ ...opsi, lanjut }) : lanjut();
+export const ubah = () => tanya({ ...opsi, judul: 'Ubah gambar', ubah: true });
+export const muatUlang = () => { const u = I.ulang(); u === location.href ? location.reload() : location.replace(u); };
+
+// ---------- pemberitahuan; tombolnya mengembalikan mutu dan menguncinya
+let jam = 0; const tutup = () => { clearTimeout(jam); el('kabar').hidden = true; };
+export function kabari(pakai, lama, tetap) {
+  const [teks, tombol] = kabarTurun(pakai, lama), k = el('kabar'), p = document.createElement('p'), b = document.createElement('button'); p.textContent = teks; b.textContent = tombol; b.className = 'tombol';
+  b.onclick = () => { tutup(); I.pilih(lama); I.tetapkan(); tetap(lama); }; k.replaceChildren(p, b); k.hidden = false; clearTimeout(jam); jam = setTimeout(tutup, 14000);
+}

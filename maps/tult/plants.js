@@ -5,7 +5,6 @@ import { pohonAsrama, diKompleks as diAsrama } from './asrama.js';
 import { diKampus } from './kampus.js';
 const diKompleks = (x, z) => diAsrama(x, z) || diKampus(x, z);
 import { bahanDaun, siapkan } from './daunfoto.js';
-import { rumput } from './rumput.js';
 import { SEMAK_LINGKAR, POHON_LINGKAR } from './lingkar.js';
 export function plants(T, { aniso = 8, hemat = false } = {}) {
   let seed = -1538871920; // menyambung dari versi yang masih menggambar atlasnya sendiri, supaya letak semua pohon (dan peta tabrakan) tidak bergeser
@@ -121,6 +120,9 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
     return geo(teduh(o, sel, pekat, dasar));
   };
 
+  // pohon peneduh kampus: tajuk lebar bergumpal dari banyak ranting kecil. Undiannya terpisah, supaya letak tanaman lain tidak bergeser
+  const peneduhHalus = () => { const s0 = seed; seed = 20261; const o = gumpal({ H: 9.2, Rm: 5.5, kaki: 2.7, reg: 'lebar', n: hemat ? 260 : 660, besar: hemat ? 1.7 : 1.18, lobus: 19, pipih: .68, rb: .2, kulit: 'kulit2', sel: .62, pekat: .36, dasar: .24, sebar: .68, rl: [.30, .46], isian: [.55, 1.05] }); seed = s0; return o; };
+
   // ---------- tanaman lain yang hanya beberapa batang, disatukan ke satu jaring
   const tempel = (o, r, x, y, z, s = 1, putar = 0, w = [1, 1, 1]) => { const [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s], c = cos(putar), e = sin(putar), b = o.p.length / 3; for (let i = 0; i < r.p.length; i += 3) { const X = r.p[i] * sx, Z = r.p[i + 2] * sz, nx = r.n[i], nz = r.n[i + 2]; o.p.push(x + X * c + Z * e, y + r.p[i + 1] * sy, z - X * e + Z * c); o.n.push(nx * c + nz * e, r.n[i + 1], -nx * e + nz * c); o.c.push(r.c[i] * w[0], r.c[i + 1] * w[1], r.c[i + 2] * w[2]); } for (const v of r.u) o.u.push(v); for (const v of r.a) o.a.push(v); for (const v of r.i) o.i.push(v + b); };
   // glodokan tiang: kolom ramping, daun menggantung
@@ -141,11 +143,9 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
   const G = new T.Group(); G.name = 'tanaman';
   const M = new T.Matrix4(), Qt = new T.Quaternion(), C = new T.Color(), SOIL = .1;
   const pasang = (m, bayang) => { m.castShadow = bayang; m.receiveShadow = true; m.onBeforeRender = sebelum; m.onAfterRender = sesudah; G.add(m); return m; };
-  // angka warna per pohon ditala untuk hari mendung; di bawah matahari yang rimbun gelap diangkat
-  const terangkan = n => /^pohon/.test(n) ? 2.1 : /^(peneduh|jarang)/.test(n) ? 1.5 : 1;
   const tanam = (nama, geom, list) => { // [x, z, skala | [sx,sy,sz], putar, warna, y]
     const m = new T.InstancedMesh(geom, mat, list.length); m.name = nama;
-    list.forEach(([x, z, s = 1, r, col, y = SOIL], i) => { const S = Array.isArray(s) ? V(...s) : V(s, s, s); M.compose(V(x, y, z), Qt.setFromAxisAngle(UP, r ?? R(0, 6.28)), S); m.setMatrixAt(i, M); const k = col || [R(.92, 1.08), R(.95, 1.05), R(.9, 1.06)]; const t = terangkan(nama); m.setColorAt(i, C.setRGB(k[0] * t, k[1] * t, k[2] * t)); });
+    list.forEach(([x, z, s = 1, r, col, y = SOIL], i) => { const S = Array.isArray(s) ? V(...s) : V(s, s, s); M.compose(V(x, y, z), Qt.setFromAxisAngle(UP, r ?? R(0, 6.28)), S); m.setMatrixAt(i, M); const k = col || [R(.92, 1.08), R(.95, 1.05), R(.9, 1.06)]; m.setColorAt(i, C.setRGB(k[0], k[1], k[2])); });
     m.computeBoundingSphere(); return pasang(m, true);
   };
   const jaring = (nama, o, bayang) => { const m = new T.Mesh(geo(o), mat); m.name = nama; return pasang(m, bayang); };
@@ -228,7 +228,7 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
   const rindang = [[11.5, 8.8, 1.9, 1], [7.7, 8.2, 1.7, .8], [2.85, 8.8, 1.9, .7], [-2.6, 9.3, 1.9, .6], [-12.6, 10.8, 2.6, .8], [13.05, 8.85, .9, .7], [14.6, 2.9, 1.1, .7], [9.7, -9.1, 1.6, .7], [14.85, -9.7, 1.5, .6], [.4, -8.1, 1.6, .7], [-9, -7.7, 1.7, .6], [16.9, -6.2, .8, .6]];
   const warna = (x, z, d) => {
     const a = derau(x * .5 + 3, z * .5), b = derau(x * 1.9, z * 1.9 + 7), h = jepit((derau(x * .8 + 40, z * .8) - .45) * 2.2) * jepit((-4 - x) / 9); let m = .55 * jepit((a - .3) * 2.2); for (const [X, Z, r, w] of rindang) m = Math.max(m, w * (.75 + .5 * b) * Math.exp(-((x - X) ** 2 + (z - Z) ** 2) / (r * r)));
-    m = jepit(m) * jepit(.35 + d); const k = 2.06 * (.82 + .36 * b); return [k * (1 - .42 * m) * (1.03 - .16 * h), k * (1 - .49 * m) * (1.05 + .02 * h), k * (1 - .54 * m) * (1.1 - .24 * h)]; };
+    m = jepit(m) * jepit(.35 + d); const k = 2.06 * (.82 + .36 * b); return [k * (1 - .42 * m) * (.86 - .13 * h), k * (1 - .49 * m) * (.90 + .02 * h), k * (1 - .54 * m) * (1.0 - .20 * h)]; };
   let nh = 0;
   for (const p of PULAU) {
     const xs = p.map(q => q[0]), zs = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
@@ -259,15 +259,16 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
   { const I = helaian.i, n = I.length / 6, U = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[U[i], U[j]] = [U[j], U[i]]; } helaian.i = U.flatMap(q => I.slice(q * 6, q * 6 + 6)); const m = jaring('helaian', helaian, false), P = V(0, 0, 0); m.onBeforeRender = (r, s, cam) => { sebelum(r); P.set(MX, 0, MZ).applyMatrix4(m.matrixWorld); const d = cam.position.distanceTo(P); m.geometry.setDrawRange(0, (n * jepit(1.7 - d / 24, .12) | 0) * 6); }; }
   G.userData.trunks = [[7.7, 8.1], [2.85, 8.75], [-2.6, 9.3], [-8.85, 10.3], [-12.9, 10.8], [-9, -7.7], [.4, -8.1], [9.7, -9.1], [14.9, -10], [14.63, 2.83], [13.05, 8.85], [16.9, -6.2]];
   // tepi jalan lingkar menara: bentuk pohon dan semak yang sama, ditanam terakhir supaya acakan di atas tidak bergeser
+  { const h = peneduhHalus(); for (const n of ['peneduh', 'peneduhjauh']) { const m = G.getObjectByName(n); m.geometry.dispose(); m.geometry = h.clone(); m.computeBoundingSphere(); } }
   const bentuk = n => G.getObjectByName(n).geometry.clone();
   tanam('perdulingkar', bentuk('perdu'), SEMAK_LINGKAR.map(([x, z, w, h]) => [x, z, [w / .82, h, w / .82], , [.95, 1, .9], .03]));
   tanam('pohonlingkar', bentuk('pohonhalaman'), POHON_LINGKAR.map(([x, z, s]) => [x, z, s, , [.42, .4, .4], .02]));
   // untuk daerah lain: bentuk yang sudah ada, ditanam di kelompoknya sendiri. daftar: [x, z, skala, putar, warna, y]
-  G.userData.tanam = (nama, jenis, daftar) => { const m = tanam(nama, bentuk(jenis), daftar); G.remove(m); return m; };
-  // rumput tegak di dekat kamera, dan daun yang memudar di antara kamera dan mobil. kamera dan mobil: letak di dunia
-  const R3 = rumput(T, { G, mat, REG, AW, AH, hemat, sebelum, sesudah, acak: derau }), titik = V(0, 0, 0);
-  G.userData.lahan = R3.lahan; // grup berisi lantai; mengembalikan fungsi pelepas
-  G.userData.ikut = (kamera, mobil) => { uniform.pKam.value.copy(kamera.position); if (mobil && mobil !== kamera.position) uniform.pMobil.value.copy(mobil).setY(mobil.y + .9); else uniform.pMobil.value.set(0, -1e4, 0); R3.ikut(G.worldToLocal(titik.copy(kamera.position))); };
+  // hutan kampus di rekaman tidak seragam: ada yang hijau muda, kekuningan, dan gelap, tingginya juga berbeda
+  const ragam = m => { const A = m.instanceMatrix.array, W = [[1, 1, 1], [1, 1, 1], [1.28, 1.16, .95], [.8, .86, .95], [1.5, 1.28, .92], [1.2, 1.0, .85], [.92, 1.04, 1.04]]; for (let i = 0; i < m.count; i++) { const a = acak(A[i * 16 + 12] * 7 | 0, A[i * 16 + 14] * 7 | 0), b = acak(A[i * 16 + 14] * 11 | 0, A[i * 16 + 12] * 5 | 0), w = W[a * W.length | 0], h = .84 + .34 * b; m.getColorAt(i, C); m.setColorAt(i, C.setRGB(C.r * w[0], C.g * w[1], C.b * w[2])); for (const k of [4, 5, 6]) A[i * 16 + k] *= h; } };
+  G.userData.tanam = (nama, jenis, daftar) => { const m = tanam(nama, bentuk(jenis), daftar); if (jenis === 'peneduhjauh') ragam(m); G.remove(m); return m; };
+  // daun yang memudar di antara kamera dan kendaraan. kamera dan kendaraan: letak di dunia
+  G.userData.ikut = (kamera, kendaraan) => { uniform.pKam.value.copy(kamera.position); if (kendaraan) uniform.pMobil.value.copy(kendaraan).setY(kendaraan.y + .9); else uniform.pMobil.value.set(0, -1e4, 0); };
   return G;
 }
 plants.siapkan = siapkan; // memuat gambar daun; tunggu sebelum plants() dipanggil
