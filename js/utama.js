@@ -26,7 +26,7 @@ el('mulai').addEventListener('click', async () => {
   if (HP) { aman(() => document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {})); }
   if (!dunia) {
     el('muat').hidden = false; await new Promise(f => setTimeout(f, 60));
-    try { const { buatDunia } = await import('./dunia.js'); dunia = await buatDunia({ kanvas: el('kanvas'), hp: HP, tahap: t => { el('tahap').textContent = t; } }); }
+    try { const { buatDunia } = await import('./dunia.js'); G = await import('./gambar.js'); dunia = await buatDunia({ kanvas: el('kanvas'), hp: HP, tahap: t => { el('tahap').textContent = t; } }); }
     catch (e) { console.error(e); el('muat').querySelector('h2').textContent = 'Map tidak bisa dibuka'; el('tahap').textContent = 'Muat ulang halaman ini. Kalau tetap gagal, coba lewat Chrome atau Safari terbaru.'; return; }
   }
   await mulai();
@@ -34,6 +34,7 @@ el('mulai').addEventListener('click', async () => {
 
 // ---------- satu latihan
 const KAMERA = { belakang: 'Belakang', depan: 'Kap mesin', samping: 'Samping', atas: 'Atas' };
+const NAMA_MUTU = { otomatis: 'Otomatis', ringan: 'Ringan', sedang: 'Sedang', tinggi: 'Tinggi' }; let perluMuat = false, G = null;
 const pilihanKamera = () => Object.keys(KAMERA).filter(k => k !== 'samping' || L.rangka && L.sudutKamera);
 async function mulai() {
   if (memuat) return; memuat = true; try { await siapkan(); } finally { memuat = false; }
@@ -124,14 +125,14 @@ function tunjukkan(h) {
 function menu() {
   if (el('main').hidden) return; if (!el('tirai').hidden) return lanjutkan(); berhenti(); el('tirai').className = 'tengah'; isiMenu(); el('tirai').hidden = false; el('dialog').querySelector('.utama').focus({ preventScroll: true }); bacaStik();
 }
-function isiMenu() { el('dialog').innerHTML = `<h2>${LATIHAN[pilih].nama}</h2><div class="menu"><button class="tombol utama" data-a="terus">Lanjutkan</button><button class="tombol" data-a="ulang">${L.bebas ? 'Taruh lagi di jalan' : 'Ulangi dari awal'}</button><button class="tombol" data-a="kamera">Kamera <span>${KAMERA[kamera]}</span></button><button class="tombol" data-a="bantu">Garis bantu <span>${S.bantu ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="suara">Suara <span>${S.suara ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="awal">Pilih latihan</button></div>${HP ? '' : `<dl class="tuts">${[['W S', 'Maju, rem dan mundur'], ['A D', 'Setir'], ['Spasi', 'Rem tangan'], ['V', 'Ganti kamera'], ['C', 'Lihat belakang'], ['E', 'Klakson'], ['R', 'Ulangi']].map(([a, b]) => `<div><dt>${a.split(' ').map(k => `<kbd>${k}</kbd>`).join('')}</dt><dd>${b}</dd></div>`).join('')}</dl>`}`; }
+function isiMenu() { el('dialog').innerHTML = `<h2>${LATIHAN[pilih].nama}</h2><div class="menu"><button class="tombol utama" data-a="terus">Lanjutkan</button><button class="tombol" data-a="ulang">${L.bebas ? 'Taruh lagi di jalan' : 'Ulangi dari awal'}</button><button class="tombol" data-a="kamera">Kamera <span>${KAMERA[kamera]}</span></button><button class="tombol" data-a="bantu">Garis bantu <span>${S.bantu ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="mutu">Gambar <span>${NAMA_MUTU[G.mutuKini().pilihan]}</span></button><button class="tombol" data-a="suara">Suara <span>${S.suara ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="awal">Pilih latihan</button></div>${perluMuat ? '<p>Muat ulang halaman supaya pilihan gambarnya lengkap.</p>' : ''}${HP ? '' : `<dl class="tuts">${[['W S', 'Maju, rem dan mundur'], ['A D', 'Setir'], ['Spasi', 'Rem tangan'], ['V', 'Ganti kamera'], ['C', 'Lihat belakang'], ['E', 'Klakson'], ['R', 'Ulangi']].map(([a, b]) => `<div><dt>${a.split(' ').map(k => `<kbd>${k}</kbd>`).join('')}</dt><dd>${b}</dd></div>`).join('')}</dl>`}`; }
 function lanjutkan() { tutup(); kendali.nyala(true); main = true; akhir = performance.now(); lanjut(); }
 el('menu').addEventListener('click', menu);
 addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !main && !el('tirai').hidden && el('awal').hidden) { e.stopImmediatePropagation(); mulai(); } if (e.code === 'Escape' && !e.repeat && !main && !el('tirai').hidden && !el('main').hidden) { e.stopImmediatePropagation(); lanjutkan(); } }, true);
 el('dialog').addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
   if (a === 'terus') lanjutkan(); else if (a === 'ulang') { if (L.bebas && !el('main').hidden) { lanjutkan(); ulangi(); } else mulai(); } else if (a === 'lanjut') { pilih++; mulai(); }
   else if (a === 'awal') { tutup(); el('main').hidden = true; el('awal').hidden = false; document.body.classList.remove('main'); awal(); }
-  else { if (a === 'kamera') gantiKamera(); else { S[a] = !S[a]; simpan.tulis(S); if (a === 'suara') suara.setMuted(!S.suara); } isiMenu(); el('dialog').querySelector(`[data-a=${a}]`).focus(); } });
+  else { if (a === 'kamera') gantiKamera(); else if (a === 'mutu') { const k = Object.keys(NAMA_MUTU), v = k[(k.indexOf(G.mutuKini().pilihan) + 1) % k.length]; perluMuat = G.setMutu(v); dunia.segar(); } else { S[a] = !S[a]; simpan.tulis(S); if (a === 'suara') suara.setMuted(!S.suara); } isiMenu(); el('dialog').querySelector(`[data-a=${a}]`).focus(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && main) menu(); });
 awal();
 if (new URLSearchParams(location.search).has('uji')) window.UJI = { get m() { return m; }, get L() { return L; }, kendali, get dunia() { return dunia; }, pindahGigi, get main() { return main; } };

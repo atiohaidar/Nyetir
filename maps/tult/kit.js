@@ -16,9 +16,9 @@ export function kit(T, { aniso = 8, hp = false } = {}) {
   // tembok cat: hampir polos, sedikit noda turun
   const tTembok = kanvas(256, 256, (g, w, h) => { g.fillStyle = '#f0f0ee'; g.fillRect(0, 0, w, h); bintik(g, w, h, 160, .035, 8, 44); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(86,82,74,${R(.015, .06)})`; g.fillRect(rnd() * w, rnd() * h, R(1, 4), R(20, 110)); } });
   // genteng: 1 ubin = 2,4 x 2,4 m, delapan baris
-  const tGenteng = kanvas(256, 256, (g, w, h) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 10; i++) { const v = 214 + R(-26, 26) | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 8})`; g.fillRect(i * 25.6, j * 32, 26, 32); g.fillStyle = 'rgba(30,24,20,.34)'; g.fillRect(i * 25.6, j * 32, 4, 32); } for (let j = 0; j < 8; j++) { g.fillStyle = 'rgba(24,18,16,.5)'; g.fillRect(0, j * 32 + 27, w, 5); g.fillStyle = 'rgba(255,250,240,.16)'; g.fillRect(0, j * 32, w, 3); } bintik(g, w, h, 90, .10, 4, 30); });
+  const tGenteng = kanvas(256, 256, (g, w, h) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 10; i++) { const v = 214 + R(-26, 26) | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 8})`; g.fillRect(i * 25.6, j * 32, 26, 32); }  bintik(g, w, h, 90, .10, 4, 30); });
   // seng gelombang: 1 ubin = 2 x 2 m
-  const tSeng = kanvas(128, 128, (g, w, h) => { g.fillStyle = '#dededc'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(40,40,42,.30)'; g.fillRect(i * 8, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(i * 8 + 4, 0, 2, h); } bintik(g, w, h, 60, .13, 3, 22); });
+  const tSeng = kanvas(128, 128, (g, w, h) => { g.fillStyle = '#dededc'; g.fillRect(0, 0, w, h);  bintik(g, w, h, 60, .13, 3, 22); });
   // granit abu: 1 ubin tekstur = 1,2 x 1,2 m, empat pelat 60 cm
   const tGranit = kanvas(256, 256, (g, w, h) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const v = 226 + R(-9, 9) | 0; g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(i * 128, j * 128, 128, 128); } bintik(g, w, h, 90, .06, 6, 34); for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() < .5 ? 'rgba(60,60,62,.10)' : 'rgba(255,255,255,.14)'; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); } g.fillStyle = 'rgba(66,64,60,.55)'; for (const q of [0, 128]) { g.fillRect(q, 0, 1.6, h); g.fillRect(0, q, w, 1.6); } });
   // rumput kering dan hijau (warna datang dari titik), bilah mendatar, kain tenda

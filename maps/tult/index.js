@@ -24,7 +24,7 @@ import { jarak, rapatkan, MOBIL } from './jarak.js';
 export { jelajah, padat } from './jelajah.js';
 
 export const nama = 'TULT dan asrama';
-export const kredit = 'Denah: rekaman drone sendiri dan © kontributor OpenStreetMap · Langit: Sunflowers (Pure Sky), Sergej Majboroda dan Jarod Guest, Poly Haven, CC0';
+export const kredit = 'Denah: rekaman drone sendiri dan © kontributor OpenStreetMap · Langit: Sunflowers (Pure Sky), Sergej Majboroda dan Jarod Guest, Poly Haven, CC0 · Foto daun dan kulit pohon: Poly Haven dan ambientCG, CC0';
 
 // letak petak kosong itu di koordinat denah (koordinat yang dipakai semua modul di folder ini)
 const NOL = [11.85, 4.6];
@@ -57,7 +57,7 @@ export async function muat({ scene, renderer, hp = false, mutu = hp ? 'ringan' :
   await langkah('Menyusun gedung…');
   pasang('gedung', buildings(T, { aniso, max: hp ? 512 : 720, selatan: true }));
   await langkah('Menanam pohon…');
-  pasang('tanaman', plants(T, { aniso, hemat: hp }));
+  await plants.siapkan(); pasang('tanaman', plants(T, { aniso, hemat: hp }));
   await langkah('Memarkir mobil…');
   // bentuk ringan dulu supaya map cepat terbuka; bentuk lengkap (cars.bin = cars.glb yang dimampatkan) menyusul
   const alamat = f => new URL(f, import.meta.url).href;
@@ -70,6 +70,7 @@ export async function muat({ scene, renderer, hp = false, mutu = hp ? 'ringan' :
   const kotor = nyata(T, { scene: akar, root: akar, hp });
   // bayangan mencatat bentuk lengkap, sebelum dipecah menurut jarak
   B?.tambah(akar); L?.sesuaikan(akar);
+  if (!rinci) for (const g of [benda.tanah, benda.gedung]) benda.tanaman.userData.lahan(g);
   const D = rinci ? null : jarak(T, { akar, hp });
 
   // daerah lain: siluetnya langsung ada, isinya dimuat waktu kamera mendekat
@@ -77,7 +78,7 @@ export async function muat({ scene, renderer, hp = false, mutu = hp ? 'ringan' :
   const W = await buatDaerah({
     T, akar, hp, rinci, siluet,
     bekal: { K: kit(T, { aniso, hp }), lantai: benda.tanah.userData.lantai, tanam: benda.tanaman.userData.tanam, papan: benda.gedung.userData.papan, catat: g => panggang.tambah(g) },
-    pasang: g => { panggang.tambah(g); kotor.tambah(g); const lepasB = B?.tambah(g); L?.sesuaikan(g); const lepas = D?.pasang(g); return () => { lepas?.(); lepasB?.(); }; },
+    pasang: g => { panggang.tambah(g); kotor.tambah(g); const lepasB = B?.tambah(g); L?.sesuaikan(g); const lepas = D?.pasang(g), lepasR = rinci ? null : benda.tanaman.userData.lahan(g); return () => { lepas?.(); lepasR?.(); lepasB?.(); }; },
   });
   benda.daerah = W.grup; B?.tambah(W.grup); L?.sesuaikan(W.grup);
   // diambil sesudah gambar pertama tampil
@@ -94,7 +95,7 @@ export async function muat({ scene, renderer, hp = false, mutu = hp ? 'ringan' :
     // fokus: titik yang diikuti bayangan tajam (mobil pemain); tanpa itu dipakai letak kamera
     ikut: (kamera, dt = 0, kuat = 1, fokus = null) => {
       const f = fokus || kamera.position; if (renderer.shadowMap.needsUpdate) { renderer.shadowMap.needsUpdate = false; B?.kotor(); } // penanda dari pemakai: ada benda diam yang berubah
-      L?.ikut(kamera, dt, kuat, panggang.terang(f.x - akar.position.x, f.z - akar.position.z), B?.teduh(f.x, 1.2, f.z)); D?.ikut(kamera); B?.ikut(f.x, 0, f.z);
+      L?.ikut(kamera, dt, kuat, panggang.terang(f.x - akar.position.x, f.z - akar.position.z), B?.teduh(f.x, 1.2, f.z)); D?.ikut(kamera); benda.tanaman.userData.ikut(kamera, fokus); B?.ikut(f.x, 0, f.z);
       if (!menyusul) { menyusul = true; setTimeout(susulkan, 300); if (L) setTimeout(L.susulkan, 1500); }
       W.ikut(kamera.position.x - akar.position.x, kamera.position.z - akar.position.z);
     },
