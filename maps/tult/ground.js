@@ -152,8 +152,8 @@ else if(K!=13)ao*=mix(1.,.80,smoothstep(.26,.05,dk));
 {float ld=K==2?(sd>4.5?.12:sd<2.5?.26:.52):K==3?.34:K==1?.045:K==0||K==6?.012:K==4?.36:K==8?.06:0.;
  if(ld>0.){float jl=1.-smoothstep(.010,.030,px);if(K!=4&&K!=5)ld=ld*(.35+1.3*mc.a)+1.25*smoothstep(.34,.08,dk)*(K==0||K==6?.35:1.);if(jl>0.&&ld>.004){vec2 n2=nr;vec4 q=daun(vW,.118,ld,px,n2);C=C*(1.-q.a*jl)+q.rgb*jl;q=daun(mat2(.82,-.57,.57,.82)*vW+3.3,.165,ld*.9,px,n2);C=C*(1.-q.a*jl)+q.rgb*jl;nr=mix(nr,n2,jl);}
  C=mix(C,vec3(.36,.25,.13),min(.12,ld*.10)*(1.-jl));}}
-// kamera drone: jalan tampak jauh lebih gelap dilihat rendah ke arah langit barat, lebih terang dari atas ke arah timur (diukur dari f2, c67, a121, h129)
-#ifdef USE_FOG
+// (dimatikan sejak ada matahari sungguhan) kamera drone: jalan tampak jauh lebih gelap dilihat rendah ke arah langit barat, lebih terang dari atas ke arah timur (diukur dari f2, c67, a121, h129)
+#if 0
 {vec3 vd=normalize(vFogArah);float br=dot(normalize(vd.xz+vec2(1e-4)),vec2(.316,-.949)),rd=1.-smoothstep(.05,.36,-vd.y),gl=(K<=1||K==6||K==8||K>=11)?.50:K==2||K==3||K==7?.80:1.;
 C*=mix(mix(K==4||K==7?1.42:K==2?1.32:1.24,K==4?.84:.93,smoothstep(-.5,.6,br)),mix(K==2?.86:1.,gl,smoothstep(-.1,.8,br)),rd);}
 #endif

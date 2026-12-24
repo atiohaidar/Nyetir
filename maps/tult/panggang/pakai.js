@@ -16,9 +16,9 @@ vec3 pgTanah(vec2 q){vec2 l=(q-pgKL.xy)*pgKL.zw,a=(q-pgKT.xy)*pgKT.zw,b=(q-pgKP.
  return c*(d/max(y,.03));}
 void pgPasang(vec3 c,float matahari,inout ReflectedLight r,const in PhysicalMaterial m,float dnv){
  c=pow(max(c,vec3(.001)),vec3(pgKuat));float y=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.),so=computeSpecularOcclusion(dnv,y,m.roughness);
- matahari*=smoothstep(.03,.38,y);r.indirectDiffuse*=c;r.indirectSpecular*=so;r.directDiffuse*=matahari;r.directSpecular*=matahari;
+ r.indirectDiffuse*=c;r.indirectSpecular*=so;
 #ifdef USE_CLEARCOAT
- clearcoatSpecularIndirect*=computeSpecularOcclusion(dnv,y,m.clearcoatRoughness);clearcoatSpecularDirect*=matahari;
+ clearcoatSpecularIndirect*=computeSpecularOcclusion(dnv,y,m.clearcoatRoughness);
 #endif
 }
 `;

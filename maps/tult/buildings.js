@@ -517,10 +517,10 @@ export function buildings(T, { aniso = 8, max = 1024, selatan = false } = {}) {
   const teduhS = (m, nama) => beri(m, nama, s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTd = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTd;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
 	{ float tD = ( 1.0 - smoothstep( 34.9, 35.2, distance( vTd.xz, vec2( ${O[0]}, ${O[1]} ) ) ) ) * step( vTd.y, 4.76 ) * step( 27.0, distance( vTd.xz, vec2( ${O[0]}, ${O[1]} ) ) ); float tK = mix( 1.0, mix( .66, .40, smoothstep( .3, 4.6, vTd.y ) ), tD );
-	reflectedLight.indirectDiffuse *= tK; reflectedLight.directDiffuse *= tK; reflectedLight.indirectSpecular *= tK; reflectedLight.directSpecular *= tK; }`); });
+	reflectedLight.indirectDiffuse *= tK; reflectedLight.indirectSpecular *= tK; }`); });
   // atap asrama dilihat rendah ke arah barat (membelakangi cahaya) merah tua, dari atas pucat
   const atapS = m => beri(m, 'tultgenteng', s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-	#ifdef USE_FOG
+	#if 0
 	{ vec3 vd = normalize( vFogArah ); float r = ( 1.0 - smoothstep( .22, .55, - vd.y ) ) * smoothstep( .3, .95, dot( normalize( vd.xz + vec2( 1e-4 ) ), vec2( .316, -.949 ) ) ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( .44, .27, .26 ), r ); }
 	#endif`); });
   const lahanS = m => beri(m, 'tultlahan3', s => { s.uniforms.tRinci = { value: tRinci }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLh = position.xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLh;\nuniform sampler2D tRinci;').replace('#include <map_fragment>', `#include <map_fragment>

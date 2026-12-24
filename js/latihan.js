@@ -118,7 +118,7 @@ function keliling() {
 // ---------- jalan bebas: tidak ada nilai, tabrakan tidak menghentikan permainan
 function bebas() {
   let jauh = 0, x = null, y = 0;
-  return { mulai: [...RUTE[1], Math.atan2(RUTE[2][1] - RUTE[1][1], RUTE[2][0] - RUTE[1][0])], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; if (m.gigi === 'P' && jauh < 1) return { fase: 0, teks: 'Injak rem, lalu pindah ke D', tombol: '' }; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
+  return { mulai: [-28.2, 2, 90 * RAD], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; if (m.gigi === 'P' && jauh < 1) return { fase: 0, teks: 'Injak rem, lalu pindah ke D', tombol: '' }; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
 }
 
 // petunjuk untuk keyboard, dicari dari perintah aslinya
@@ -139,6 +139,6 @@ export const LATIHAN = [
   { id: 'paralel', nama: 'Parkir paralel', tempat: 'Tepi jalan asrama', pin: [-46, -13], buat: paralel },
   { id: 'zigzag', nama: 'Zigzag', tempat: 'Lajur kosong parkiran', pin: [-16, 15.5], buat: zigzag },
   { id: 'keliling', nama: 'Keliling TULT', tempat: 'Jalan lingkar', pin: [70, 42], buat: keliling },
-  { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [53, 29], buat: bebas },
+  { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
 ];
 export const GAGAL = { mobil: ['Kena mobil lain', 'Berhenti dulu waktu ragu. Setir boleh diputar sambil diam.'], benda: ['Kena benda di pinggir', 'Lihat denahnya, dan beri jarak lebih dari pinggir.'] };

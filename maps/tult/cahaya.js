@@ -1,152 +1,109 @@
-// Langit, cahaya, kabut dan bayangan lembut untuk parkiran TULT (sore berawan terang, matahari di balik awan di barat).
-// Arah dunia: -Z barat (sisi terang), +Z timur, +X utara, -X selatan, Y ke atas.
-// Gambar langit: tult/langit.jpg, motif awan dari Poly Haven "Kloofendal Overcast (Pure Sky)" (CC0).
-// Pakai:
-//   const L = await cahaya(T, { scene, renderer, hp });      // sebelum modul lain digambar pertama kali
-//   ... scene.add(parkiran) ...
-//   L.update({ kecuali: [benda] });                          // sekali, setelah semua benda diam terpasang
-//   L.bayangBenda(benda);                                    // bayangan sentuh yang ikut benda bergerak (1 draw)
-//   L.ikut(camera, dt);                                      // tiap bingkai: pajanan otomatis seperti kamera asli
-// ikut(): kamera drone menggelapkan lahan bila langit terang masuk bingkai (rekaman f2: aspal 71, c67: 143). Hanya mengubah satu angka.
-// update() memanggang "seberapa banyak langit terlihat" ke satu tekstur (satu kali, tidak tiap bingkai) lalu memakainya
-// di tanah, dan menggambar ulang peta bayangan. Panggil lagi hanya kalau benda diam berubah.
+// Matahari, langit, udara, dan lengkung nada untuk map TULT: sore tropis yang cerah, matahari 33 derajat di barat daya.
+// Arah dunia: -Z barat, +Z timur, +X utara, -X selatan, Y ke atas.
+// Langit: "Sunflowers (Pure Sky)" oleh Sergej Majboroda dan Jarod Guest, Poly Haven, CC0 (https://polyhaven.com/a/sunflowers_puresky),
+// disiapkan alat/langit/langit.py. Warna dan kuat matahari, langit, dan udara diukur dari foto yang sama, jadi semuanya satu satuan (radians linear).
+//   const L = await cahaya(T, { scene, renderer, mutu });      // sebelum modul lain digambar pertama kali
+//   L.bayangan.tambah(grup) ...                                // lihat bayangan.js
+//   L.ikut(camera, dt);                                        // tiap bingkai: pajanan seperti kamera asli
+//   L.bayangBenda(benda);                                      // gelap sentuh di bawah benda bergerak (1 draw)
+import { bayangan } from './bayangan.js';
 
-const SKALA = 1.42;                       // penguat seluruh cahaya; ubah satu angka ini untuk lebih terang / gelap
-const BARAT = [.316, 0, -.949];           // arah matahari (mendatar) dari cakram matahari di rekaman
-const PUSAT = [.306, .259, -.916];        // pusat terang di balik awan, 15 derajat di atas cakrawala
-const KUNCI = [.262, .743, -.616];        // arah lampu utama (dinaikkan supaya bayangan pendek seperti hari berawan)
-const PETA = { x: -180, z: -136, w: 288, d: 208, px: 1536, py: 1110 }; // daerah bayangan panggang, meter
+const RAD = Math.PI / 180, TINGGI = 33 * RAD, DATAR = [-.5, -.866];
+// dipakai juga oleh modul lain (arah menuju matahari; warna = terang tegak lurus; langit = terang mendatar dari langit)
+export const MATAHARI = {
+  arah: [DATAR[0] * Math.cos(TINGGI), Math.sin(TINGGI), DATAR[1] * Math.cos(TINGGI)],
+  warna: [5.3, 4.4, 3.2], langit: [1.07, 1.19, 1.22], tanah: [.225, .188, .134], tinggi: TINGGI, datar: DATAR,
+  udara: { jauh: [.355, .415, .435], dekat: [.98, .90, .70], rapat: .00042, lapis: 160 },
+};
+const vek = a => `vec3( ${a.map(v => v.toFixed(5)).join(', ')} )`;
+// warna udara menurut arah pandang (GLSL), sama untuk kabut dan kaki langit
+const UDARA = `
+vec3 warnaUdara( vec3 a ) { float d = max( dot( a, ${vek(MATAHARI.arah)} ), 0.0 ), b = dot( normalize( a.xz + vec2( 1e-4 ) ), vec2( ${DATAR.map(v => v.toFixed(5))} ) ) * .5 + .5;
+	return mix( ${vek(MATAHARI.udara.jauh)}, ${vek(MATAHARI.udara.dekat)}, .62 * pow( b, 5.0 ) + .38 * d * d * d * d ); }`;
 
-const halus = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// terang langit (linear) per arah; bagian bawah = pantulan tanah
-export function langit(x, y, z, o = [0, 0, 0]) {
-  const h = Math.max(1e-4, Math.hypot(x, z)), k = ((x * BARAT[0] + z * BARAT[2]) / h + 1) / 2, a = Math.acos(Math.max(-1, Math.min(1, x * PUSAT[0] + y * PUSAT[1] + z * PUSAT[2]))) * 57.2958;
-  const up = Math.max(0, y), t = halus(0, .75, up), s = halus(.1, .95, k), g1 = 2.5 * Math.exp(-((a / 24) ** 2)), g2 = .95 * Math.exp(-((a / 62) ** 2));
-  const T0 = [.66, .71, .775], B0 = [.98, .95, .91], Z0 = [1.0, 1.02, 1.05];
-  for (let i = 0; i < 3; i++) { const c = T0[i] + (B0[i] - T0[i]) * s; o[i] = c + (Z0[i] - c) * t + g1 * [1, .93, .82][i] + g2 * [1, .965, .9][i]; }
-  if (y < 0) { const r = [.262, .236, .206], j = halus(0, .12, -y); for (let i = 0; i < 3; i++) o[i] = (o[i] * .62) * (1 - j) + r[i] * (.86 + .28 * s) * j; }
-  return o;
-}
-
-// ---------- kabut yang warnanya ikut arah pandang: putih hangat ke barat, abu kebiruan ke timur
-function kabut(T) {
+// ---------- udara: dihitung di cahaya linear sebelum lengkung nada (bawaan three.js mencampur sesudahnya, jadi keabu-abuan)
+function udara(T) {
   const S = T.ShaderChunk; if (S.__tult) return; S.__tult = true;
   S.fog_pars_vertex = S.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogArah;');
   S.fog_vertex = S.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogArah = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;');
-  S.fog_pars_fragment = S.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogArah;');
-  S.fog_fragment = S.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `
-	float fogBarat = dot( normalize( vFogArah.xz + vec2( 1e-4 ) ), vec2( ${BARAT[0]}, ${BARAT[2]} ) );
-	vec3 fogWarna = fogColor * mix( mix( vec3( .955, .985, 1.02 ), vec3( 1.0 ), smoothstep( -1.0, .2, fogBarat ) ), vec3( 1.13, 1.125, 1.115 ), smoothstep( .62, .99, fogBarat ) );
-	fogFactor = 1.0 - exp( - vFogDepth * fogDensity * ( 1.0 + vFogDepth * .0011 ) ); // udara sore berdebu: di atas 1 km hampir putih
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogWarna, fogFactor );`);
+  S.fog_pars_fragment = S.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogArah;' + UDARA);
+  S.fog_fragment = '';
+  S.tonemapping_fragment = `#ifdef USE_FOG
+	{ float uD = length( vFogArah ), uY = vFogArah.y / ${MATAHARI.udara.lapis.toFixed(1)}, uT = abs( uY ) < .001 ? 1.0 : ( 1.0 - exp( - max( uY, -4.0 ) ) ) / uY;
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, warnaUdara( vFogArah / max( uD, .001 ) ), ( 1.0 - exp( - uD * fogDensity * clamp( uT, 0.0, 2.0 ) ) ) * .97 ); }
+#endif
+` + S.tonemapping_fragment;
 }
 
-// ---------- lengkung nada seperti kamera: titik tengah .18 tetap, gelap sedikit lebih dalam, terang melandai.
-// Pengganti NeutralToneMapping, yang mengurangi angka sama dari ketiga kanal sehingga hijau dan cokelat jadi terlalu pekat (kesan kartun).
+// ---------- lengkung nada: AgX (Troy Sobotka) dengan sedikit kontras dan kejenuhan, supaya terang melandai seperti film dan hijau tidak neon
 function nada(T, r) {
   const S = T.ShaderChunk; S.tonemapping_pars_fragment = S.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
-	vec3 y = max( color * toneMappingExposure, vec3( 0.0 ) ); float t = dot( y, vec3( .2126, .7152, .0722 ) ); // kontras naik saat pajanan turun, rona tetap
-	vec3 x = pow( y * pow( clamp( t / .305, .06, 2.0 ), .62 * clamp( 1.0 - toneMappingExposure, 0.0, .6 ) ), vec3( 1.25 ) );
-	return clamp( x / ( pow( x, vec3( .98 ) ) * 1.0121 + .5275 ) + .016 * max( 0.0, 1.0 - toneMappingExposure ), 0.0, 1.0 ); }`);
+	const mat3 K1 = mat3( 0.6274, 0.0691, 0.0164, 0.3293, 0.9195, 0.0880, 0.0433, 0.0113, 0.8956 ), K2 = mat3( 1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187 );
+	const mat3 A = mat3( 0.856627153315983, 0.137318972929847, 0.11189821299995, 0.0951212405381588, 0.761241990602591, 0.0767994186031903, 0.0482516061458583, 0.101439036467562, 0.811302368396859 );
+	const mat3 B = mat3( 1.1271005818144368, -0.1413297634984383, -0.14132976349843826, -0.11060664309660323, 1.157823702216272, -0.11060664309660294, -0.016493938717834573, -0.016493938717834257, 1.2519364065950405 );
+	vec3 x = A * ( K1 * ( color * toneMappingExposure ) ); x = clamp( ( log2( max( x, 1e-10 ) ) + 12.47393 ) / 16.5, 0.0, 1.0 );
+	vec3 x2 = x * x, x4 = x2 * x2; x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + .4298 * x2 + .1191 * x - .00232;
+	x = pow( max( x, 0.0 ), vec3( 1.34 ) ); float l = dot( x, vec3( .2126, .7152, .0722 ) ); x = l + ( x - l ) * 1.28; x *= vec3( 1.012, 1.0, .985 );
+	return clamp( K2 * pow( max( B * x, 0.0 ), vec3( 2.2 ) ), 0.0, 1.0 ); }`);
   r.toneMapping = T.CustomToneMapping; r.toneMappingExposure = 1;
 }
 
-// ---------- bayangan panggang: dipasang ke bahan lewat onBeforeCompile
-const U = { tGelap: { value: null }, gelapKotak: { value: null }, gelapKuat: { value: 1 } };
-export function pasangGelap(m, { tinggi = 1 } = {}) { // m: MeshStandardMaterial; aman dipanggil berulang
-  if (!m || m.userData.gelap || !m.isMeshStandardMaterial) return; m.userData.gelap = true;
-  const lama = m.onBeforeCompile, kunci = m.customProgramCacheKey?.bind(m);
-  m.onBeforeCompile = (s, r) => { lama?.call(m, s, r); Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDuniaG;').replace('#include <project_vertex>', `#include <project_vertex>
-	{ vec4 pG = vec4( transformed, 1.0 );
-	#ifdef USE_INSTANCING
-		pG = instanceMatrix * pG;
-	#endif
-	vDuniaG = ( modelMatrix * pG ).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDuniaG;\nuniform sampler2D tGelap;\nuniform vec4 gelapKotak;\nuniform float gelapKuat;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
-	{ vec2 uG = ( vDuniaG.xz - gelapKotak.xy ) * gelapKotak.zw; vec2 tG = min( uG, 1.0 - uG );
-	float gG = mix( 1.0, texture2D( tGelap, uG ).r, gelapKuat * smoothstep( 0.0, .02, min( tG.x, tG.y ) ) * ( 1.0 - smoothstep( .5, ${(2.6 * tinggi).toFixed(2)}, vDuniaG.y ) ) );
-	reflectedLight.indirectDiffuse *= gG; reflectedLight.directDiffuse *= gG; reflectedLight.indirectSpecular *= gG; reflectedLight.directSpecular *= gG; }`); };
-  m.customProgramCacheKey = () => (kunci ? kunci() : '') + '|gelap' + tinggi; m.needsUpdate = true;
-}
+const bongkar = async a => new Uint8Array(await new Response((await fetch(a)).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 
-export async function cahaya(T, { scene, renderer: r, hp = false } = {}) {
-  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
-  nada(T, r); kabut(T);
-  // langit yang terlihat
-  const sky = await new T.TextureLoader().loadAsync(new URL('./langit.jpg', import.meta.url).href);
-  sky.colorSpace = T.SRGBColorSpace; sky.mapping = T.EquirectangularReflectionMapping; sky.generateMipmaps = false; sky.minFilter = T.LinearFilter; scene.background = sky;
-  scene.fog = new T.FogExp2(0xd2cecb, .00062);
-  // cahaya langit: rentang terang penuh, dihitung dari rumus
-  const W = 256, H = 128, d = new Uint16Array(W * H * 4), hf = T.DataUtils.toHalfFloat, o = [0, 0, 0];
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = ((i + .5) / W - .5) * 2 * Math.PI, e = ((j + .5) / H - .5) * Math.PI, c = Math.cos(e); langit(c * Math.cos(a), Math.sin(e), c * Math.sin(a), o); const q = (j * W + i) * 4; d[q] = hf(o[0]); d[q + 1] = hf(o[1]); d[q + 2] = hf(o[2]); d[q + 3] = hf(1); }
+export async function cahaya(T, { scene, renderer: r, hp = false, mutu = hp ? 'ringan' : 'sedang' } = {}) {
+  r.shadowMap.enabled = false; nada(T, r); udara(T);
+  const B = bayangan(T, { renderer: r, mutu, arah: MATAHARI.arah }), alamat = f => new URL('./langit/' + f, import.meta.url).href;
+  scene.fog = new T.FogExp2(0xffffff, MATAHARI.udara.rapat);
+  // ---------- langit yang terlihat: gambar kecil dulu, yang tajam menyusul sesudah layar pertama
+  const muatLangit = async f => { const t = await new T.TextureLoader().loadAsync(alamat(f)); t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; return t; };
+  const [gbr, bin] = await Promise.all([muatLangit('langit-2k.webp'), bongkar(alamat('langit.bin'))]);
+  const bl = new T.ShaderMaterial({ depthWrite: false, depthFunc: T.LessEqualDepth, side: T.DoubleSide, uniforms: { t: { value: gbr } },
+    vertexShader: 'varying vec3 a; void main(){ a = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); gl_Position = p.xyww; }',
+    fragmentShader: `uniform sampler2D t; varying vec3 a; ${UDARA}
+	void main(){ vec3 d = normalize( a ); float e = asin( clamp( d.y, -1.0, 1.0 ) ); vec3 y = texture2D( t, vec2( atan( d.z, d.x ) * .15915494 + .5, clamp( ( e * 57.29578 + 4.0 ) / 94.0, .001, .999 ) ) ).rgb; vec3 c = y / ( 1.0 - y * .985 );
+	float s = acos( clamp( dot( d, ${vek(MATAHARI.arah)} ), -1.0, 1.0 ) ) * 57.29578; c += ${vek(MATAHARI.warna.map(v => v * .26))} * exp( - s / 3.2 ); // sebaran di lensa dan udara
+	c = mix( warnaUdara( d ), c, smoothstep( -.004, .085, d.y ) );
+	c = mix( c, vec3( .20, .175, .14 ), smoothstep( .0, -.05, d.y ) ); // di bawah kaki langit = tanah, supaya celah kecil di lantai map tidak menyala putih
+	gl_FragColor = vec4( c, 1.0 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+	}` });
+  const kubah = new T.Mesh(new T.BoxGeometry(2, 2, 2), bl); kubah.name = 'langit'; kubah.frustumCulled = false; kubah.renderOrder = 900; kubah.castShadow = false; kubah.raycast = () => {}; kubah.userData.tanpaGelap = true; scene.add(kubah);
+  let tajam = mutu === 'ringan'; const susulkan = async () => { if (tajam) return; tajam = true; try { const t = await muatLangit('langit-6k.webp'); bl.uniforms.t.value = t; gbr.dispose(); } catch { /* tetap memakai yang kecil */ } };
+  // ---------- cahaya langit untuk semua bahan: belahan atas dari foto (tanpa cakram matahari), bawah = pantulan lantai
+  const W = 256, H = 128, d = new Uint16Array(W * H * 4), hf = T.DataUtils.toHalfFloat;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = (j * W + i) * 4, at = j >= H / 2, p = ((at ? H - 1 - j : 0) * W + i) * 4; for (let c = 0; c < 3; c++) { let v; if (at) v = bin[p + c] / 255 * 2 ** (bin[p + 3] - 128); else { const k = Math.min(1, (H / 2 - j) / 7), u = bin[((H / 2 - 1) * W + i) * 4 + c] / 255 * 2 ** (bin[((H / 2 - 1) * W + i) * 4 + 3] - 128); v = u * .55 * (1 - k) + MATAHARI.tanah[c] * k; } d[q + c] = hf(v); } d[q + 3] = hf(1); }
   const dt = new T.DataTexture(d, W, H, T.RGBAFormat, T.HalfFloatType); dt.mapping = T.EquirectangularReflectionMapping; dt.minFilter = dt.magFilter = T.LinearFilter; dt.wrapS = T.RepeatWrapping; dt.needsUpdate = true;
-  const pm = new T.PMREMGenerator(r); const env = pm.fromEquirectangular(dt).texture; pm.dispose(); dt.dispose();
-  scene.environment = env; scene.environmentIntensity = SKALA;
-  // lampu utama: sisi barat yang lebih terang, bayangan sekali gambar
-  const sun = new T.DirectionalLight(0xfff4e6, 1.05 * SKALA), P = [-8, 0, -22], n = hp ? 1024 : 2048;
-  sun.target.position.set(...P); sun.position.set(P[0] + KUNCI[0] * 80, KUNCI[1] * 80, P[2] + KUNCI[2] * 80); sun.castShadow = true; sun.shadow.mapSize.set(n, n);
-  Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 190 }); sun.shadow.normalBias = .06; sun.shadow.bias = -.0005; sun.shadow.radius = 2.2; sun.shadow.intensity = .85;
-  scene.add(sun, sun.target); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+  const pm = new T.PMREMGenerator(r), env = pm.fromEquirectangular(dt).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = 1.25; // pantulan antar benda (tembok dan lantai yang kena matahari) tidak dihitung sendiri
+  const sun = new T.DirectionalLight(new T.Color().setRGB(...MATAHARI.warna), 1); sun.position.set(...MATAHARI.arah).multiplyScalar(100); scene.add(sun, sun.target);
 
-  // ---------- pemanggangan
-  const rt = new T.WebGLRenderTarget(PETA.px, PETA.py, { format: T.RGBAFormat, type: T.UnsignedByteType, stencilBuffer: true, depthBuffer: true, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
-  const jadi = new T.WebGLRenderTarget(PETA.px, PETA.py, { format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: hp ? 2 : 8 });
-  U.tGelap.value = jadi.texture;
-  const arah = n => { // n arah berbobot terang langit x cos, disebar merata
-    const A = [], M = 48, N = 192, w = []; let s = 0; for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const y = Math.sqrt((j + .5) / M) * .985 + .012, a = (i + .5) / N * 2 * Math.PI, c = Math.sqrt(1 - y * y); langit(c * Math.cos(a), y, c * Math.sin(a), o); s += o[1]; w.push([s, c * Math.cos(a), y, c * Math.sin(a)]); }
-    // kunci matahari ikut dihitung sebagai sumber lebar
-    let q = 0; for (let i = 0; i < n; i++) { const t = (i + .5) / n * s; while (w[q][0] < t) q++; A.push(w[q].slice(1)); }
-    return A; };
-  const VS = `uniform vec2 geser; uniform vec4 kotak; varying vec2 vU; varying float vY;
-	void main(){ vec4 p = vec4( position, 1.0 ); vU = uv;
-	#ifdef USE_INSTANCING
-		p = instanceMatrix * p;
-	#endif
-	p = modelMatrix * p; vY = p.y; vec2 q = p.xz - geser * p.y; q = ( q - kotak.xy ) * kotak.zw; gl_Position = vec4( q * 2.0 - 1.0, 0.0, 1.0 ); }`;
-  const FS = `uniform float bobot; uniform float potong; uniform sampler2D peta; varying vec2 vU; varying float vY; void main(){ if( vY < .22 ) discard; if( potong > 0.0 && textureLod( peta, vU, 1.5 ).a < potong ) discard; gl_FragColor = vec4( bobot, bobot, bobot, 1.0 ); }`;
-  function panggang(akar, kecuali, n) {
-    const L = []; const diKecuali = m => { for (let p = m; p; p = p.parent) if (kecuali.includes(p)) return true; return false; };
-    akar.updateMatrixWorld(true); akar.traverse(m => { if (m.isMesh && m.castShadow && m.visible && !m.userData.tanpaGelap && !diKecuali(m)) L.push(m); });
-    const S2 = new T.Scene(), cam = new T.Camera(), bahan = new Map(), kotak = new T.Vector4(PETA.x, PETA.z, 1 / PETA.w, 1 / PETA.d), geser = { value: new T.Vector2() }, bobot = { value: 1 / n };
-    U.gelapKotak.value = new T.Vector4(PETA.x, PETA.z, 1 / PETA.w, 1 / PETA.d);
-    const buat = a => { const k = a.alphaTest > 0 && a.map ? a.map : null; if (bahan.has(k)) return bahan.get(k); const b = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { geser, kotak: { value: kotak }, bobot, potong: { value: k ? a.alphaTest : 0 }, peta: { value: k } }, side: T.DoubleSide, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: false, toneMapped: false, stencilWrite: true, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp, stencilFail: T.KeepStencilOp }); bahan.set(k, b); return b; };
-    for (const m of L) { const a = Array.isArray(m.material) ? m.material[0] : m.material, b = buat(a); let c; if (m.isInstancedMesh) { c = new T.InstancedMesh(m.geometry, b, 1); c.instanceMatrix = m.instanceMatrix; c.count = m.count; } else c = new T.Mesh(m.geometry, b); c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); c.matrixWorld.copy(m.matrixWorld); c.matrixWorldAutoUpdate = false; c.frustumCulled = false; S2.add(c); }
-    const st = { t: r.getRenderTarget(), ac: r.autoClear, cc: r.getClearColor(new T.Color()), ca: r.getClearAlpha(), au: r.shadowMap.autoUpdate, nu: r.shadowMap.needsUpdate }; r.shadowMap.needsUpdate = false; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(true, true, true); r.autoClear = false;
-    arah(n).forEach(([x, y, z], i) => { geser.value.set(x / y, z / y); for (const b of bahan.values()) b.stencilRef = i + 1; r.render(S2, cam); });
-    // haluskan sedikit dan simpan sebagai terang (1 = langit terbuka); naungan daun meneruskan sebagian cahaya
-    const Q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { a: { value: rt.texture }, px: { value: new T.Vector2(1 / PETA.px, 1 / PETA.py) } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', fragmentShader: `uniform sampler2D a; uniform vec2 px; varying vec2 v; void main(){ float s = 0.0, w = 0.0; for( int i = -3; i <= 3; i ++ ) for( int j = -3; j <= 3; j ++ ){ float g = exp( - float( i * i + j * j ) / 7.0 ); s += g * texture2D( a, v + px * vec2( float( i ), float( j ) ) ).r; w += g; } float t = 1.0 - s / w; gl_FragColor = vec4( vec3( .13 + .87 * t ), 1.0 ); }`, depthTest: false, depthWrite: false, toneMapped: false }));
-    Q.frustumCulled = false; const S3 = new T.Scene(); S3.add(Q); r.setRenderTarget(jadi); r.render(S3, cam);
-    r.setRenderTarget(st.t); r.setClearColor(st.cc, st.ca); r.autoClear = st.ac; r.shadowMap.autoUpdate = st.au; r.shadowMap.needsUpdate = st.nu; Q.geometry.dispose(); Q.material.dispose(); for (const b of bahan.values()) b.dispose(); rt.dispose(); return L.length;
-  }
-  // tanah = benda yang memakai bayangan panggang (dan tidak perlu lagi membaca peta bayangan)
-  function update({ akar = scene, tanah = null, kecuali = [], arah: n = hp ? 24 : 40 } = {}) {
-    const T0 = tanah || akar.getObjectByName('tanah'); const G = T0 ? [T0] : [];
-    if (!T0) akar.traverse(m => { if (m.isMesh && ['asphalt', 'herring', 'block', 'curb', 'lahan', 'kanstin'].includes(m.name) && !G.includes(m.parent)) G.push(m.parent); });
-    for (const g of G) g.traverse(m => { if (m.isMesh) { pasangGelap(m.material); if (!m.castShadow) m.receiveShadow = false; } });
-    akar.traverse(m => { if (!m.isMesh) return; if (m.userData.gelap) { pasangGelap(m.material); m.receiveShadow = false; } else if (m.material?.name === 'daun') pasangGelap(m.material); for (const b of [].concat(m.material || [])) if (b.userData?.pantul) b.envMapIntensity = SKALA; });
-    let b = 0; try { b = panggang(akar, kecuali, n); } catch (e) { U.gelapKuat.value = 0; console.warn('bayangan panggang dilewati:', e.message); }
-    r.shadowMap.needsUpdate = true; return b;
-  }
-  // pajanan otomatis: makin banyak langit (dan makin ke barat) makin gelap lahannya; langit sendiri tetap putih
+  // ---------- bahan yang ditala untuk hari mendung disesuaikan; dipanggil untuk tiap grup baru
+  let kaca = null;
+  function pantulKaca(lama) { // panorama kaca menara: langit dari foto, bawahnya lingkungan yang sudah ada
+    const w = mutu === 'ringan' ? 512 : 1024, rt = new T.WebGLRenderTarget(w, w / 2, { type: T.HalfFloatType, depthBuffer: false, wrapS: T.RepeatWrapping }), S = new T.Scene(), k = new T.Camera();
+    const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { t: { value: bl.uniforms.t.value }, b: { value: lama } }, depthTest: false, toneMapped: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      fragmentShader: `uniform sampler2D t, b; varying vec2 v; void main(){ float e = ( v.y - .5 ) * 180.0; vec3 y = texture2D( t, vec2( v.x, clamp( ( e + 4.0 ) / 94.0, .001, .999 ) ) ).rgb; vec3 a = min( y / ( 1.0 - y * .985 ), vec3( 9.0 ) ); gl_FragColor = vec4( mix( texture2D( b, v ).rgb * vec3( 1.02, .90, .72 ), a, smoothstep( -.4, .8, e ) ), 1.0 ); }` }));
+    m.frustumCulled = false; S.add(m); const l = r.getRenderTarget(); r.setRenderTarget(rt); r.render(S, k); r.setRenderTarget(l); m.geometry.dispose(); m.material.dispose(); rt.texture.mapping = T.EquirectangularReflectionMapping; return rt.texture; }
+  function sesuaikan(g) { g.traverse(m => { if (!m.isMesh) return; for (const b of [].concat(m.material)) { if (b.userData.sore) continue; b.userData.sore = true; if (b.userData.pantul && b.envMap) { kaca ||= pantulKaca(b.envMap); b.envMap = kaca; b.envMapIntensity = 1; b.needsUpdate = true; } if (m.name === 'cakrawala') b.color.setRGB(.42, .40, .34); } if (m.material.isMeshStandardMaterial) m.receiveShadow = true; }); }
+
+  // ---------- pajanan: turun sedikit ke arah matahari, naik sedikit di tempat teduh, berubah pelan seperti mata
   const vd = new T.Vector3(); let pj = 1, awal = true;
-  function ikut(cam, dt = 0, kuat = 1) {
-    cam.getWorldDirection(vd); const h = Math.max(1e-4, Math.hypot(vd.x, vd.z)), brt = halus(.1, .95, (vd.x * BARAT[0] + vd.z * BARAT[2]) / h), lgt = halus(-.62, -.05, vd.y);
-    const tuju = 1 - kuat * lgt * (.30 + .20 * brt); pj = awal || !dt ? tuju : pj + (tuju - pj) * (1 - Math.exp(-dt * 2.2)); awal = false; r.toneMappingExposure = pj; return pj;
+  function ikut(cam, dt = 0, kuat = 1, terang = 1, teduh = 0) {
+    cam.getWorldDirection(vd); const h = Math.max(1e-4, Math.hypot(vd.x, vd.z)), k = Math.max(0, (vd.x * DATAR[0] + vd.z * DATAR[1]) / h), silau = k * k * Math.min(1, Math.max(0, 1 + vd.y * 1.6));
+    const tuju = 1.95 * (1 - .20 * silau * kuat) * (1 + .30 * teduh) * (1 + .15 * (1 - Math.min(1, terang))); pj = awal || !dt ? tuju : pj + (tuju - pj) * (1 - Math.exp(-dt * 1.8)); awal = false; r.toneMappingExposure = pj; return pj;
   }
-  // bayangan sentuh di bawah benda bergerak: kotak lembut, inti hampir hitam di bawah lantai mobil
-  function bayangBenda(obj, { gelap = .86, tinggi = .018 } = {}) {
+  // gelap sentuh di bawah benda bergerak: hanya celah yang tidak terlihat langit, bukan pengganti bayangan matahari
+  function bayangBenda(obj, { gelap = .80, tinggi = .018 } = {}) {
     obj.updateMatrixWorld(true); const inv = obj.matrixWorld.clone().invert(), b = new T.Box3(), q = new T.Box3(), mm = new T.Matrix4();
     obj.traverse(m => { if (!m.isMesh || !m.visible) return; m.geometry.boundingBox || m.geometry.computeBoundingBox(); b.union(q.copy(m.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, m.matrixWorld))); });
-    const u = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), L = .7, g = new T.PlaneGeometry(u.x + 2 * L, u.z + 2 * L).rotateX(-Math.PI / 2), panjangX = u.x > u.z;
+    const u = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), L = .6, g = new T.PlaneGeometry(u.x + 2 * L, u.z + 2 * L).rotateX(-Math.PI / 2), panjangX = u.x > u.z;
     const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false, uniforms: { s: { value: new T.Vector2(u.x / 2, u.z / 2) }, k: { value: gelap } },
       vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
       fragmentShader: `uniform vec2 s; uniform float k; varying vec2 v;
 	float kotakS( vec2 p, vec2 h, float r ){ vec2 q = abs( p ) - h + r; return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - r; }
-	void main(){ float d = kotakS( v, s * ${panjangX ? 'vec2( .97, .90 )' : 'vec2( .90, .97 )'}, .35 ); float a = 1.0 - smoothstep( -.42, .10, d ), b = 1.0 - smoothstep( -.15, .62, d );
-	vec2 w = abs( v ) - s * ${panjangX ? 'vec2( .60, .80 )' : 'vec2( .80, .60 )'}; float t = exp( - dot( w * w, ${panjangX ? 'vec2( 9.0, 22.0 )' : 'vec2( 22.0, 9.0 )'} ) );
-	gl_FragColor = vec4( 0.01, 0.009, 0.008, k * max( max( a, b * .42 ), t * .9 ) ); }` }));
+	void main(){ float d = kotakS( v, s * ${panjangX ? 'vec2( .97, .90 )' : 'vec2( .90, .97 )'}, .35 ); float a = 1.0 - smoothstep( -.55, .06, d ), b = 1.0 - smoothstep( -.2, .5, d );
+	gl_FragColor = vec4( 0.004, 0.004, 0.005, k * max( a, b * .22 ) ); }` }));
     m.position.set(c.x, b.min.y + tinggi, c.z); m.renderOrder = 2; m.name = 'bayangsentuh'; m.castShadow = m.receiveShadow = false; m.raycast = () => {}; obj.add(m); return m;
   }
-  return { sun, update, ikut, bayangBenda, sky, env, gelap: jadi, kuat: U.gelapKuat, jauh: 3200 };
+  return { sun, matahari: MATAHARI, arahMatahari: { x: MATAHARI.arah[0], y: MATAHARI.arah[1], z: MATAHARI.arah[2] }, bayangan: B, sesuaikan, susulkan, ikut, bayangBenda, langit: kubah, env, jauh: 3200 };
 }

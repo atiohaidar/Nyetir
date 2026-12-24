@@ -10,7 +10,7 @@
 //              Pohon yang kartunya sedikit dan besar (gugus.w >= 2) berkurang lebih lambat.
 //   kendaraan  titik-titik yang berdekatan disatukan (selisihnya di bawah dua piksel di jarak gantinya).
 //   gedung     dipecah per petak supaya yang di luar pandangan tidak digambar; dari jauh, bagian yang sangat kecil dilewati.
-// Penggambaran pertama selalu lengkap karena peta bayangan dibuat dari situ.
+// Peta bayangan (bayangan.js) punya salinan bentuk lengkapnya sendiri, jadi tidak terpengaruh.
 const acak = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
 // titik yang jatuh di sel yang sama (dan menghadap arah serupa) disatukan
@@ -94,9 +94,9 @@ export function jarak(T, { akar, hp = false }) {
   const Fr = new T.Frustum(), M4 = new T.Matrix4(), arah = new T.Vector3(); let proyeksi = 0;
   const tepi = lihat.map(([m, d]) => { m.computeBoundingSphere(); return [m, d, m.boundingSphere.center.clone().applyMatrix4(m.matrixWorld), m.boundingSphere.radius]; });
   const kirim = (t, n) => { t.m.count = n; t.m.visible = n > 0; if (n) for (const a of t.isi) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
-  function lengkap() { p0.setScalar(1e9); for (const { n, L, dari } of dorong) { L[0].isi.forEach((a, e) => a?.array.set(dari[e])); L.forEach((t, j) => kirim(t, j ? 0 : n)); } for (const { g, batas } of potong) g.setDrawRange(0, batas[0][1]); }
+  function lengkap() { // semua buah dan semua rinci, tanpa memandang kamera
+    p0.setScalar(1e9); for (const { n, L, dari } of dorong) { L[0].isi.forEach((a, e) => a?.array.set(dari[e])); L.forEach((t, j) => kirim(t, j ? 0 : n)); } for (const { g, batas } of potong) g.setDrawRange(0, batas[0][1]); }
   function ikut(k, r) {
-    if (r?.shadowMap.needsUpdate) { lengkap(); return; } // peta bayangan digambar dari bentuk lengkap
     k.updateMatrixWorld(); k.getWorldDirection(arah); const pr = k.projectionMatrix.elements[0] + k.projectionMatrix.elements[5];
     if (k.position.distanceToSquared(p0) < 1 && arah.dot(a0) > .9945 && Math.abs(pr - proyeksi) < .01) return; p0.copy(k.position); a0.copy(arah); proyeksi = pr; // geser 1 m atau menoleh 6 derajat
     Fr.setFromProjectionMatrix(M4.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)); const B = Fr.planes, { x, y, z } = k.position;
@@ -113,5 +113,5 @@ export function jarak(T, { akar, hp = false }) {
   const ganti = (m, bentuk) => { const q = dariNama.get(m); if (!q) return; const baru = bentuk[0].attributes; q.sb.forEach(([nm], i) => { if (baru[nm]) q.dari[i + 2] = baru[nm].array.slice(); }); q.L.forEach((t, j) => { const g = bentuk[j], lama = t.m.geometry; for (const [nm] of q.sb) g.setAttribute(nm, lama.attributes[nm]); t.m.geometry = g; }); p0.setScalar(1e9); };
   // satu benda berulang dipindah (mobil parkir yang terdorong)
   const v1 = new T.Vector3(); const geser = (m, i, letak) => { const q = dariNama.get(m); if (!q) return false; letak.toArray(q.dari[0], i * 16); v1.setFromMatrixPosition(letak).applyMatrix4(m.matrixWorld).toArray(q.pusat, i * 5); q.pusat[i * 5 + 1] += .7; q.pusat[i * 5 + 3] = 3; p0.setScalar(1e9); return true; };
-  return { ikut, pasang, ganti, geser, info: () => ({ berulang: dorong.length, potongan: potong.length }) };
+  return { ikut, lengkap, pasang, ganti, geser, info: () => ({ berulang: dorong.length, potongan: potong.length }) };
 }

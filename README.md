@@ -49,5 +49,5 @@ Kalau map berubah, hitung ulang peta tabrakannya: `npm i --no-save @napi-rs/canv
 ## Kredit
 
 - Map: [Maps Tel-U](https://github.com/Masjid-Syamsul-Ulum/maps-telyu), denah dari rekaman drone Tio Haidar. Letak kompleks asrama dan Jl. Sukapura © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
-- Langit: "Kloofendal Overcast (Pure Sky)", Poly Haven, CC0.
+- Langit dan cahayanya: ["Sunflowers (Pure Sky)"](https://polyhaven.com/a/sunflowers_puresky), Sergej Majboroda dan Jarod Guest, Poly Haven, [CC0](https://polyhaven.com/license). Disiapkan dengan `alat/langit/langit.py`.
 - Three.js r170, MIT (`lib/LICENSE-three.txt`).

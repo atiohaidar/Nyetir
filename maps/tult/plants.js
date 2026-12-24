@@ -107,7 +107,6 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
   const mat = new T.MeshStandardMaterial({ map: tex, vertexColors: true, alphaTest: .42, alphaToCoverage: true, side: T.DoubleSide, roughness: .85, metalness: 0 }), jam = { value: 0 }; mat.name = 'daun';
   const angin = !(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0;
   mat.onBeforeCompile = (s, r) => {
-    const netral = r && r.toneMapping === T.NeutralToneMapping;
     s.uniforms.jam = jam;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aux; varying float vDaun; uniform float jam;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -118,12 +117,12 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
           float fase = position.x * .7 + position.z * .9;
         #endif
         transformed += aux.y * vec3(sin(jam * 1.3 + fase + position.y * .8 + position.x * .9), .5 * sin(jam * 2.1 + position.x * 2.3 + position.z * 1.9), cos(jam * 1.1 + fase + position.z * 1.1));`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDaun;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#define DAUN_BAYANG .7\n#include <common>\nvarying float vDaun;')
       .replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
         void RE_Direct_Daun(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 E, const in vec3 Nc, const in PhysicalMaterial m, inout ReflectedLight r) {
           float d = dot(N, L.direction), depan = saturate((d + .3) / 1.3), belakang = saturate((.35 - d) / 1.35) * vDaun;
-          r.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseColor * (depan * depan + belakang * vec3(.62, .6, .22));
+          r.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseColor * (depan * depan + belakang * vec3(.46, .50, .17));
           float h = saturate(dot(N, normalize(L.direction + E))); h *= h; h *= h; h *= h;
           r.directSpecular += L.color * h * h * .012 * depan * vDaun;
         }
@@ -133,13 +132,6 @@ export function plants(T, { aniso = 8, hemat = false } = {}) {
       .replace('#include <lights_fragment_maps>', `
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
           iblIrradiance += getIBLIrradiance( geometryNormal );
-        #endif`)
-      // NeutralToneMapping membuat warna gelap jadi jenuh; kakinya dibatalkan di sini supaya daun tetap keabu-abuan (tone mapping lain tidak diubah)
-      .replace('#include <tonemapping_fragment>', `
-        #if defined( TONE_MAPPING )
-          ${netral ? `float kaki = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b));
-          gl_FragColor.rgb += (kaki < .04 ? sqrt(max(kaki, 0.) * .16) - kaki : .04) / max(toneMappingExposure, .01);` : ''}
-          gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
         #endif`)
       // sisi atas daun jauh lebih terang daripada sisi bawah yang terlihat dari tanah
       .replace('#include <color_fragment>', `#include <color_fragment>
