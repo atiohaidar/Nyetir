@@ -102,6 +102,7 @@ body.auto .hp,body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.au
  .pedal{margin:0;height:auto;grid-template-columns:76px 60px;gap:6px}.pedal button{gap:6px}.pedal .pc{font-size:14px;line-height:1.15}
  .kemudi{width:auto;gap:8px}.gigi{height:var(--bawah);width:44px;flex:none;padding:6px;flex-direction:row}.gigi button{font-size:24px}.gigi button[aria-checked=false]{display:none}
  .laju{width:92px;height:var(--bawah);order:3}.laju b{font-size:34px}.laju span{font-size:13px;margin-top:2px}
+ #pesan{grid-area:1/1/4/4;margin-bottom:96px}
  .setir{padding:3px}.kartu{border-color:#DADAD3B0}
 }
 @media (pointer:coarse){.bawah{display:contents}}

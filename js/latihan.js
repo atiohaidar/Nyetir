@@ -18,11 +18,13 @@ const keluar = (P, x0, y0, x1, y1) => { let o = null, m = .005; P.forEach(([x, y
 
 // ---------- 1. jalan dan berhenti: lajur barat parkiran, lurus ke arah barat
 function jalan() {
-  const R = rangka(-28.2, -6, 90 * RAD), GARIS = 46; let f = 0, cepat = 0;
-  return { mulai: [...R.ke(0, 0), R.t0], gigi: 'P', garis: [[R.ke(GARIS, -1.9), R.ke(GARIS, 1.9)]], kamera: 'belakang', total: 4,
+  const R = rangka(-28.2, -6, 90 * RAD), GARIS = 46; let f = 0, cepat = 0, cukup = false;
+  return { tunggu: 1.5, mulai: [...R.ke(0, 0), R.t0], gigi: 'P', garis: [[R.ke(GARIS, -1.9), R.ke(GARIS, 1.9)]], kamera: 'belakang', total: 4,
     perbarui(m, t) {
       const q = setempat(R, m), hidung = q.x + U.L + U.depan; cepat = Math.max(cepat, m.v);
-      if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && q.x > 4) f = 2; if (f === 2 && (m.v > 4.1 || hidung > GARIS - 14)) f = 3;
+      if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && q.x > 4) f = 2; if (f === 2 && hidung > GARIS - 10) f = 3;
+      if (m.v > 4.1) cukup = true; else if (m.v < 2.5) cukup = false;
+      if (f === 2 && cukup) return { fase: 3, teks: 'Cukup, lepas gas', tombol: 'Lepas [W], biarkan mobil meluncur' }; if (f === 3 && diam(m) && hidung < GARIS - 1.5) return { fase: 4, teks: 'Maju sedikit lagi', tombol: 'Tekan [W] pelan' };
       if (f && diam(m) && (hidung > GARIS || f === 3 && hidung > GARIS - 1.5)) { const s = GARIS - hidung, ok = s >= 0; return { fase: 4, selesai: { lulus: ok, judul: ok ? 'Berhenti pas di garis' : 'Kelewatan garis', baris: [[ok ? 'Sisa ke garis' : 'Lewat dari garis', cm(s)], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: !ok ? 'Mulai mengerem lebih awal. Dari 15 km/jam, mobil butuh sekitar 3 meter untuk berhenti.' : s > .6 ? 'Sudah aman. Coba berhenti lebih dekat ke garisnya.' : 'Jaraknya sudah pas.' } }; }
       return [{ fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' }, { fase: 2, teks: 'Lepas rem, mobil jalan sendiri', tombol: 'Lepas [S]. Mobil matic merayap tanpa gas' }, { fase: 3, teks: 'Injak gas sampai 15 km/jam', tombol: 'Tahan [W]' }, { fase: 4, teks: 'Rem, berhenti sebelum garis kuning', tombol: 'Tahan [S]' }][f];
     } };
@@ -32,8 +34,8 @@ function jalan() {
 const T3 = Math.atan2(.113, .994), petakTULT = no => rangka(-23.91 + .994 * 2.48 * (no + .5), -5.06 - -.113 * 2.48 * (no + .5), T3);
 export const MULAI_MUNDUR = [3.35, 4.05];
 function mundur() {
-  const R = petakTULT(4); let f = 0, sekali = 0, arah = '';
-  return { batas: 2.8, mulai: [...R.ke(-6.5, 7), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: -90 * RAD + .28, d: 11, t: .7 }, tatap: [0, 3], rangka: R, total: 4,
+  const R = petakTULT(4); let f = 0, sekali = 0, arah = '', koreksi = null;
+  return { batas: 2, mulai: [...R.ke(-6.5, 7), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: -90 * RAD + .28, d: 11, t: .7 }, tatap: [0, 3], rangka: R, total: 4,
     petak: kotak(R, -1.16, .3, 1.16, 4.9), zona: kotak(R, MULAI_MUNDUR[0], 5.05, MULAI_MUNDUR[1], 8.9),
     mobil: [mobilParkir(R, 'suv', 'putih', -2.48, 2.65, 90 * RAD), mobilParkir(R, 'mpv', 'abu', 2.48, 2.6, 90 * RAD), mobilParkir(R, 'hatch', 'marun', 4.96, 2.5, -90 * RAD), mobilParkir(R, 'sedan', 'hitam', 1.3, 12.95, 90 * RAD), mobilParkir(R, 'mpv', 'perak', -3.66, 12.95, -90 * RAD)],
     perbarui(m, t) {
@@ -46,7 +48,7 @@ function mundur() {
       if (f === 5 && diam(m) && dalam < .8) f = 6;
       const P = pojokDi(R, m), luar = keluar(P, -1.24, 0, 1.24, 4.95);
       if (m.gigi === 'P' && diam(m) && q.y < 4 && t > 2) {
-        if (luar && !(m.auto && f < 5)) return { fase: 4, teks: `Pojok ${luar.nama} masih keluar ${cm(luar.d)}`, tombol: 'Maju sedikit, lalu rapikan' };
+        if (luar && !(m.auto && f < 5)) return koreksi = { fase: 4, teks: `Pojok ${luar.nama} masih keluar ${cm(luar.d)}`, tombol: 'Maju sedikit, lalu rapikan' };
         if (!luar) {
         const hadap = sisa > -.3 && sisa < .3; if (!hadap) return { fase: 4, teks: 'Mobilnya terbalik, hidungnya harus ke gang', tombol: '' };
         const kiri = Math.min(...P.map(p => p[0])) + 1.24, kanan = 1.24 - Math.max(...P.map(p => p[0])), geser = (kanan - kiri) / 2, satu = sekali === 1;
@@ -54,6 +56,7 @@ function mundur() {
         return { fase: 4, selesai: { lulus: true, judul: satu ? 'Masuk, sekali mundur' : `Masuk, ${sekali} kali mundur`, baris: [['Sisa kiri', cm(kiri)], ['Sisa kanan', cm(kanan)], ['Ke kanstin', cm(Math.min(...P.map(p => p[1])))], ['Miring', derajat(sisa)], ['Waktu', detik(t)]], saran, denah: { p: [-1.24, 0, 1.24, 4.95], buka: 'atas', m: [q.x, q.y, q.t] } } };
         }
       }
+      if (koreksi) { if (!luar && Math.abs(sisa) < 7 * RAD) koreksi = null; else return koreksi; }
       if (f === 5 && diam(m) && (Math.abs(sisa) > 7 * RAD || luar && Math.abs(q.x) > .35) && q.y < 4.5) return { fase: 4, teks: 'Belum lurus. Maju sedikit ke D, lalu rapikan', tombol: 'Tahan [S], lalu tekan [E]' };
       return [{ fase: 1, teks: q.x > MULAI_MUNDUR[1] ? 'Kelewatan. Mundur sedikit' : m.gigi === 'P' ? 'Injak rem, lalu pindah ke D' : 'Maju, ban belakang berhenti di hijau', tombol: m.gigi === 'P' ? 'Tahan [S], lalu tekan [E]' : 'Lepas [S] untuk jalan, tahan [S] untuk berhenti' }, { fase: 2, ...TAHAN }, { fase: 2, teks: 'Putar setir penuh ke kanan', tombol: 'Tahan [S] dan [D] bareng' }, { fase: 3, teks: 'Mundur pelan, rem dilepas sedikit-sedikit', tombol: 'Tahan [D], ketuk [S] kalau kecepatan' }, { fase: 3, teks: 'Luruskan setir sekarang', tombol: 'Tahan [S], lalu tahan [A]' }, { fase: 4, teks: 'Mundur lurus, berhenti sebelum kanstin', tombol: 'Ketuk [S] supaya pelan' }, { fase: 4, teks: 'Pindah ke P', tombol: 'Tahan [S], lalu tekan [P]' }][f];
     } };
@@ -62,22 +65,23 @@ function mundur() {
 // ---------- 3. parkir paralel di kiri jalan asrama. y = 0 di kanstin, jalannya di y negatif
 export const CELAH = 6.6;
 function paralel() {
-  const R = rangka(-58, -10.7, 0), Y = -1.1; let f = 0, sekali = 0, arah = '';
-  return { batas: 2.8, mulai: [...R.ke(-6, -3.45), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: .32, d: 9.5, t: .62 }, tatap: [3.3, -1], rangka: R, total: 4, petak: kotak(R, .1, -2.3, CELAH - .1, -.12), zona: kotak(R, 6.2, -4.6, 6.95, -2.3),
+  const R = rangka(-58, -10.7, 0), Y = -1.1; let f = 0, sekali = 0, arah = '', koreksi = null;
+  return { batas: 2, mulai: [...R.ke(-6, -3.45), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: .32, d: 9.5, t: .62 }, tatap: [3.3, -1], rangka: R, total: 4, petak: kotak(R, .1, -2.3, CELAH - .1, -.12), zona: kotak(R, 6.2, -4.6, 6.95, -2.3),
     mobil: [mobilParkir(R, 'hatch', 'putih', -1.95, Y, 0), mobilParkir(R, 'mpv', 'hitam', CELAH + 2.15, Y, 0), mobilParkir(R, 'suv', 'abu', CELAH + 7.6, Y, 0)],
     perbarui(m, t) {
       const q = setempat(R, m); if (m.gigi !== arah && /[RD]/.test(m.gigi)) { if (m.gigi === 'R') sekali++; arah = m.gigi; }
       const pas = q.x > 6.18 && q.x < 6.97;
       if (f === 0 && diam(m) && pas) f = 1; if (f === 1 && (m.gigi === 'R' || m.auto)) f = 2; if (f === 2 && m.s >= A.putaran - .06) f = 3;
-      if (f === 3 && Y - q.y <= 3.68 * (1 - Math.cos(q.t)) + .1 + Math.abs(m.v) * (m.auto ? .3 : .35)) f = 4; if (f === 4 && m.s <= -A.putaran + .1) f = 5; if (f === 5 && Math.abs(q.t) < 4 * RAD) f = 6;
+      if (f === 3 && Y - q.y <= 3.68 * (1 - Math.cos(q.t)) + .1 + Math.abs(m.v) * (m.auto ? .55 : .35)) f = 4; if (f === 4 && m.s <= -A.putaran + .1) f = 5; if (f === 5 && Math.abs(q.t) < 4 * RAD) f = 6;
       const P = pojokDi(R, m), luar = keluar(P, 0, -2.4, CELAH, 0);
       if (m.gigi === 'P' && diam(m) && q.x < CELAH && q.x > 0 && q.y > -3) {
-        if (luar && !(m.auto && f < 6)) return { fase: 4, teks: `Pojok ${luar.nama} masih keluar ${cm(luar.d)}`, tombol: 'Maju mundur sedikit, lalu rapikan' };
+        if (luar && !(m.auto && f < 6)) return koreksi = { fase: 4, teks: `Pojok ${luar.nama} masih keluar ${cm(luar.d)}`, tombol: 'Maju mundur sedikit, lalu rapikan' };
         if (!luar) {
         const tepi = -Math.max(...P.map(p => p[1])), dp = CELAH - Math.max(...P.map(p => p[0])), bl = Math.min(...P.map(p => p[0]));
         return { fase: 4, selesai: { lulus: true, judul: sekali === 1 ? 'Masuk, sekali mundur' : `Masuk, ${sekali} kali mundur`, baris: [['Ke mobil depan', cm(dp)], ['Ke mobil belakang', cm(bl)], ['Ke kanstin', cm(tepi)], ['Miring', derajat(q.t)], ['Waktu', detik(t)]], saran: Math.abs(q.t) > 3 * RAD ? 'Masih miring. Rapikan sampai sejajar kanstin.' : tepi > .35 ? 'Masih agak jauh dari kanstin. Balas setirnya sedikit lebih lambat.' : 'Jaraknya sudah pas.', denah: { p: [0, -2.4, CELAH, 0], buka: 'bawah', m: [q.x, q.y, q.t] } } };
         }
       }
+      if (koreksi) { if (!luar && Math.abs(q.t) < 7 * RAD) koreksi = null; else return koreksi; }
       return [{ fase: 1, teks: q.x > 6.97 ? 'Kelewatan. Mundur sedikit' : m.gigi === 'P' ? 'Injak rem, lalu pindah ke D' : 'Maju, ban belakang berhenti di hijau', tombol: m.gigi === 'P' ? 'Tahan [S], lalu tekan [E]' : 'Lepas [S] untuk jalan, tahan [S] untuk berhenti' }, { fase: 2, ...TAHAN }, { fase: 2, teks: 'Putar setir penuh ke kiri', tombol: 'Tahan [S] dan [A] bareng' }, { fase: 3, teks: 'Mundur pelan, buntut masuk ke celah', tombol: 'Tahan [A], ketuk [S] kalau kecepatan' }, { fase: 3, teks: 'Berhenti, balas setir penuh ke kanan', tombol: 'Tahan [S] dan [D] bareng' }, { fase: 4, teks: 'Mundur pelan sampai sejajar kanstin', tombol: 'Tahan [D], ketuk [S] kalau kecepatan' }, { fase: 4, teks: 'Luruskan setir, lalu pindah ke P', tombol: 'Tahan [S], lalu tekan [P]' }][f];
     } };
 }
@@ -114,11 +118,12 @@ function keliling() {
 // ---------- jalan bebas: tidak ada nilai, tabrakan tidak menghentikan permainan
 function bebas() {
   let jauh = 0, x = null, y = 0;
-  return { mulai: [...RUTE[1], Math.atan2(RUTE[2][1] - RUTE[1][1], RUTE[2][0] - RUTE[1][0])], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
+  return { mulai: [...RUTE[1], Math.atan2(RUTE[2][1] - RUTE[1][1], RUTE[2][0] - RUTE[1][0])], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; if (m.gigi === 'P' && jauh < 1) return { fase: 0, teks: 'Injak rem, lalu pindah ke D', tombol: '' }; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
 }
 
 // petunjuk untuk keyboard, dicari dari perintah aslinya
 const PAPAN = [
+  [/terbalik/, null, '[W] keluar dulu, lalu masuk mundur'], [/^Cukup/, null, 'Lepas [W], biarkan mobil meluncur'],
   [/^Jalan bebas/, null, '[W] maju, [S] mundur, [A] [D] setir'],
   [/^Injak rem, lalu pindah ke D/, 'Maju pelan', 'Tahan [W]'], [/^Lepas rem, mobil/, 'Maju pelan', 'Tahan [W]'], [/^Injak gas/, null, 'Tahan [W]'], [/^Rem, ber|^Berhenti di/, null, 'Tahan [S]'],
   [/^Maju, ban/, null, '[W] maju, lepas untuk berhenti'], [/^Kelewatan/, null, 'Tahan [S]'], [/^Berhenti, balas/, 'Balas setir penuh ke kanan', 'Ganti ke [D], tetap tahan [S]'], [/penuh ke kanan$/, null, 'Tahan [D]'], [/penuh ke kiri$/, null, 'Tahan [A]'],

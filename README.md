@@ -24,7 +24,7 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 | Ganti kamera | `V` | Menu |
 | Lihat belakang | Tahan `C` | |
 | Klakson | `E` | |
-| Ulangi | `R` | Menu |
+| Ulangi, atau taruh lagi di jalan (Jalan bebas) | `R` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
 Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, pindah gigi harus sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.

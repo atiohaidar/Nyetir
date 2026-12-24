@@ -21,7 +21,7 @@ const BEBAN = RODA.map(([f]) => A.massa * A.g * (f ? B.b : U.L - B.b) / U.L / 2)
 // Keyboard dan stik, seperti GTA dan Need For Speed: W maju, S mengerem lalu mundur, giginya pindah sendiri, Spasi rem tangan.
 // A dan D: ketukan pendek = koreksi kecil, ditahan = belok penuh dalam 0,4 detik, dilepas = lurus lagi. Makin kencang makin halus (paling tajam 0,5 g).
 // i.arah = -1 sampai 1 dan i.pijak = 0 sampai 1 kalau dari stik. Disetel dengan uji/pemain.mjs
-export const MUNDUR = { pelan: 1.5, cepat: 4 };  // m/s: waktu setir berbelok, dan waktu mundur lurus agak lama
+export const MUNDUR = { latihan: 1, pelan: 3, cepat: 6 };  // m/s: di latihan parkir, waktu setir berbelok, dan waktu mundur lurus agak lama
 const keSetir = sudut => A.putaran * Math.tan(sudut) / Math.tan(MENTOK);
 export const setirMaks = v => A.putaran * Math.min(1, Math.max(.05, .5 * A.g * U.L / (v * v * Math.tan(MENTOK) + 1e-9)));
 export function otomatis(m, i, h) {
@@ -37,16 +37,16 @@ export function otomatis(m, i, h) {
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (m.v === 0) m.jeda = (m.jeda || 0) + h;
   if (!i.rem) m.tMundur = m.tDiam = 0;
   if (i.rem) {
-    if (m.v > .05) { o.rem = true; m.tDiam = .3; if (m.v > 5) m.tRem = Math.max(m.tRem, .45); }
+    if (m.v > .05) { o.rem = true; m.tDiam = m.tunggu || .3; if (m.v > 1.5) m.tRem = Math.max(m.tRem, .45); if (i.pijak != null) { o.rem = false; o.tahan = i.pijak * A.rem; } }
     else if ((m.tDiam -= h) > 0) o.tahan = 3;  // baru saja mengerem: berhenti dulu sebentar, baru mundur
-    else { m.gigi = 'R'; m.tMundur = Math.abs(m.s) > .4 ? 0 : m.tMundur + h; const maksR = MUNDUR.pelan + (MUNDUR.cepat - MUNDUR.pelan) * jepit((m.tMundur - 2.2) / 2, 0, 1), kurang = maksR + m.v; if (kurang > 0) o.gas = Math.min(1, .25 + kurang * .9) * (i.pijak ?? 1); else o.tahan = Math.min(1.2, .1 - kurang); }
-  } else if (i.gas) { if (m.v < -.05) o.rem = true; else { m.gigi = 'D'; o.gas = (i.pijak ?? 1) * (m.batas ? jepit((m.batas - m.v) * 1.2, 0, 1) : 1); } }
+    else { m.gigi = 'R'; m.tMundur = Math.abs(m.s) > .4 ? 0 : m.tMundur + h; const maksR = m.batas ? MUNDUR.latihan : MUNDUR.pelan + (MUNDUR.cepat - MUNDUR.pelan) * jepit((m.tMundur - 1.5) / 2, 0, 1), kurang = maksR + m.v; if (kurang > 0) o.gas = Math.min(1, .25 + kurang * .9) * (i.pijak ?? 1); else o.tahan = Math.min(1.2, .1 - kurang); }
+  } else if (i.gas) { if (m.v < -.05) o.rem = true; else { m.gigi = 'D'; o.gas = (i.pijak ?? 1) * (m.batas ? jepit((m.batas - m.v) * 1.2, 0, .45 + m.v) : 1); } }
   else { o.tahan = m.v > 2 ? Math.max(.5, 2.4 - (m.v - 2) * .6) : 2.4; if (m.jeda > 1.2) m.gigi = 'P'; }  // pelan: langsung berhenti, kencang: meluncur
   return o;
 }
 
 export class Mobil {
-  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vs: 0, gas: 0, rem: 0, tRem: 0, a: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, tSetir: 0, arahSetir: 0, tMundur: 0, tDiam: 0, jeda: 0, batas: 0 }); }  // batas = laju waktu W ditahan di latihan parkir
+  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vs: 0, gas: 0, rem: 0, tRem: 0, a: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, tSetir: 0, arahSetir: 0, tMundur: 0, tDiam: 0, jeda: 0, batas: 0, tunggu: 0 }); }  // batas = laju waktu W ditahan di latihan parkir, tunggu = jeda dari mengerem ke mundur
   get delta() { return Math.atan(Math.tan(MENTOK) * this.s / A.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
   // i: { gas, rem, kiri, kanan, setir } ; setir = putaran yang dituju tangan. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
   satu(h, i, K) {
@@ -60,11 +60,12 @@ export class Mobil {
     if (i.rem) { this.tRem += h; this.rem = Math.min(1, this.tRem / A.remNaik) * A.remPelan + jepit((this.tRem - A.remPenuhSetelah) / .4, 0, 1) * (A.rem - A.remPelan); } else { this.tRem = 0; this.rem = i.tahan || 0; }
 
     // gaya dorong permukaan dari pegas dan bentuk tanah: kanstin, gundukan, dan jalan miring
-    const F = K ? this.pegas(h, K) : [0, 0, 0], N = this.beban, Nd = N[0] + N[1], Nb = N[2] + N[3];
+    const F = K ? this.pegas(h, K) : [0, 0, 0], N = this.beban; if (this.gas > .3 && Math.abs(this.v) < 1.2 && F[0] * (this.gigi === 'R' ? -1 : 1) < 0) { F[0] *= .45; F[1] *= .45; F[2] *= .45; }  // ban yang digas ikut menarik dirinya naik ke kanstin
+    const Nd = N[0] + N[1], Nb = N[2] + N[3];
 
     const arah = this.gigi === 'R' ? -1 : this.gigi === 'D' ? 1 : 0, u = this.v * arah; let a = 0;
     if (arah) {
-      const mesin = this.gas * Math.min(A.tarikan * (arah < 0 ? .6 : 1), A.daya / (A.massa * Math.max(.1, Math.abs(this.v))));
+      const mesin = this.gas * Math.min(A.tarikan * (arah < 0 && !i.auto ? .6 : 1), A.daya / (A.massa * Math.max(.1, Math.abs(this.v))));
       a = arah * Math.min(A.cengkeram * Nd / A.massa, Math.max(mesin, i.rem || i.tahan ? 0 : Math.max(0, A.tarikRayap * (1 - u / A.merayap))));  // penggerak roda depan
       if (this.gas < .02 && u > A.merayap) a -= arah * .35;  // rem mesin
     }
@@ -85,6 +86,7 @@ export class Mobil {
     if (Math.abs(Jb) > rb || Math.abs(Jd) > rd) { for (let n = 0; n < 6; n++) { Jb = jepit((-vb - k3 * Jd) / k1, -rb, rb); Jd = jepit((-vd - k3 * Jb) / k2, -rd, rd); } }
     X -= sd * Jd * M; Y += (Jb + cd * Jd) * M; w += (-b * Jb + e * cd * Jd) * I;
     this.selip = Math.max(Math.abs(Y - w * b), Math.abs(-sd * X + cd * (Y + w * e))); if (Math.abs(X) < 1e-5 && this.v === 0) X = 0;
+    if (i.auto && !i.tangan && Math.abs(X) > 3 && Math.abs(Y - w * b) > .5) w *= 1 - 2 * h;  // mobil yang meluncur dibantu berhenti berputar, seperti ESP
     this.v = X; this.vl = Y - w * b; this.w = w; if (Math.abs(this.vl) < 1e-7) this.vl = 0; if (Math.abs(this.w) < 1e-7) this.w = 0;
     this.a = (this.v - v0) / h; this.aSamping = (Jb + cd * Jd) * M / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
 

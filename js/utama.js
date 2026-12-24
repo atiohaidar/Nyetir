@@ -5,7 +5,8 @@ import { buatKendali, HP } from './kendali.js';
 import { CarSound } from './suara.js';
 const el = id => document.getElementById(id), aman = f => { try { return f(); } catch { return null; } };
 const simpan = { baca: () => aman(() => JSON.parse(localStorage.getItem('nyetir') || '{}')) || {}, tulis: d => aman(() => localStorage.setItem('nyetir', JSON.stringify(d))) }, S = { selesai: {}, suara: true, bantu: true, ...simpan.baca() };
-let pilih = Math.max(0, LATIHAN.findIndex(l => !S.selesai[l.id])), dunia = null, m = new Mobil(), L = null, kamera = 'belakang', main = false, waktu = 0, sisa = 0, lalu = null, kini = null, akhir = 0, hentiDi = 0, nabrak = null, bunyi = -1, naik0 = 0, lajuTadi = 0;
+let pilih = Math.max(0, LATIHAN.findIndex(l => !S.selesai[l.id])), dunia = null, m = new Mobil(), L = null, kamera = 'belakang', main = false, waktu = 0, sisa = 0, lalu = null, kini = null, akhir = 0, hentiDi = 0, nabrak = null, bunyi = -1, naik0 = 0, lajuTadi = 0, jejak = [], macet = 0, memuat = false, bingkai = 0;
+const lanjut = () => { cancelAnimationFrame(bingkai); bingkai = requestAnimationFrame(putaran); };
 const suara = new CarSound(); suara.setVehicleType('mpv');
 
 // ---------- layar awal
@@ -20,6 +21,7 @@ function letakPeta() { const P = el('peta'), w = P.clientWidth, h = P.clientHeig
 addEventListener('resize', letakPeta);
 el('awal').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { pilih = +b.dataset.l; tandai(); } });
 el('mulai').addEventListener('click', async () => {
+  if (memuat || !el('muat').hidden) return;
   suara.init(); suara.setMuted(!S.suara);
   if (HP) { aman(() => document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {})); }
   if (!dunia) {
@@ -34,11 +36,14 @@ el('mulai').addEventListener('click', async () => {
 const KAMERA = { belakang: 'Belakang', depan: 'Kap mesin', samping: 'Samping', atas: 'Atas' };
 const pilihanKamera = () => Object.keys(KAMERA).filter(k => k !== 'samping' || L.rangka && L.sudutKamera);
 async function mulai() {
-  L = LATIHAN[pilih].buat(); m = new Mobil(...L.mulai, L.gigi); m.batas = L.batas || 0; kamera = pilihanKamera().includes(S.kamera) ? S.kamera : HP ? L.kamera : 'belakang'; persneling = 0; waktu = sisa = 0; lalu = kini = { x: m.x, y: m.y, t: m.t }; hentiDi = lajuTadi = naik0 = 0; nabrak = null; bunyi = -1;
+  if (memuat) return; memuat = true; try { await siapkan(); } finally { memuat = false; }
+}
+async function siapkan() {
+  L = LATIHAN[pilih].buat(); m = new Mobil(...L.mulai, L.gigi); m.batas = L.batas || 0; m.tunggu = L.tunggu || 0; jejak = []; macet = 0; kamera = HP ? L.kamera : pilihanKamera().includes(S.kamera) ? S.kamera : 'belakang'; persneling = 0; waktu = sisa = 0; lalu = kini = { x: m.x, y: m.y, t: m.t }; hentiDi = lajuTadi = naik0 = 0; nabrak = null; bunyi = -1;
   el('tahap').textContent = 'Memuat sekitar tempat latihan…'; el('muat').hidden = false; el('awal').hidden = true; tutup(); await new Promise(f => setTimeout(f, 30));
   dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 6000))]);
   if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; }
-  el('muat').hidden = true; el('main').hidden = false; document.body.classList.add('main'); el('menu').hidden = false; terakhir = ''; kendali.nyala(true); suara.isCrashed = false; main = true; akhir = performance.now(); tampil(L.perbarui(m, 0)); requestAnimationFrame(putaran);
+  el('muat').hidden = true; el('main').hidden = false; document.body.classList.add('main'); el('menu').hidden = false; terakhir = ''; kendali.nyala(true); suara.isCrashed = false; main = true; akhir = performance.now(); tampil(L.perbarui(m, 0)); lanjut();
 }
 function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
 let jamPesan = 0; const pesan = t => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), 1800); };
@@ -46,7 +51,12 @@ function pindahGigi(g) {
   if (!main || g === m.gigi) return; if (Math.abs(m.v) > .15 && g !== 'N') return pesan('Berhenti dulu, baru pindah gigi'); if (!kendali.i.rem && g !== 'N') return pesan('Injak rem dulu');
   if (Math.abs(m.v) <= .15 && g !== 'N') m.v = 0; m.gigi = g; aman(() => suara.playGearShift());
 }
-const kendali = buatKendali({ mobil: () => m, pindahGigi, saatMenu: () => menu(), saatKamera: gantiKamera, saatUlang: () => { if (main) { berhenti(); mulai(); } }, saatKlakson: v => aman(() => suara.klaksonkan(v)) });
+const kendali = buatKendali({ mobil: () => m, pindahGigi, saatMenu: () => menu(), saatKamera: gantiKamera, saatUlang: ulangi, saatKlakson: v => aman(() => suara.klaksonkan(v)) });
+// ulangi. Di jalan bebas: mobil ditaruh lagi di jalan yang baru saja dilewati, bukan ke awal
+function ulangi() {
+  if (memuat) return; if (main && L.bebas) { while (jejak.length) { const [x, y, t] = jejak.pop(); if (Math.hypot(x - m.x, y - m.y) < 4) continue; const g = new Mobil(x, y, t); if (dunia.K.cek(g)) continue; g.batas = m.batas; m = g; lalu = kini = { x, y, t }; lajuTadi = naik0 = macet = 0; dunia.segar(); return pesan('Kembali ke jalan'); } }
+  if (main) berhenti(); mulai();
+}
 function gantiKamera() { const k = pilihanKamera(); kamera = k[(k.indexOf(kamera) + 1) % k.length]; S.kamera = kamera; simpan.tulis(S); dunia.segar(); pesan('Kamera ' + KAMERA[kamera].toLowerCase()); }
 // putaran mesin untuk suara: matic 4 percepatan, pindah gigi menurut laju dan gas
 const TOP = [48, 88, 135, 185]; let persneling = 0, putaranMesin = 800;
@@ -59,17 +69,18 @@ function putaran(kiniMs) {
     // sesudah tabrakan kaki langsung ke rem, dan hukum fisika yang menyelesaikan sisanya
     m.satu(LANGKAH, nabrak ? { rem: waktu - nabrak.t > .25, setir: m.s } : m.auto ? otomatis(m, kendali.i, LANGKAH) : kendali.i, K); if (m.auto && g0 !== m.gigi) aman(() => suara.playGearShift());
     const kena = K.tumbuk(m, LANGKAH); K.gerakkan(LANGKAH);
-    if (kena && (kena.laju > .25 || !nabrak)) { if (waktu - bunyi > .15) { bunyi = waktu; aman(() => suara.playCollisionSound(kena.laju > 1.5 ? 'crash' : 'scrape')); dunia.guncangkan(kena.laju * .025); } if (!nabrak && !L.bebas) { nabrak = { t: waktu, jenis: kena.jenis, laju: Math.abs(lajuTadi), benda: kena.benda }; pesan(GAGAL[kena.jenis][0]); } }
+    if (kena && (kena.laju > .25 || !nabrak && !L.bebas)) { if (waktu - bunyi > .15) { bunyi = waktu; aman(() => suara.playCollisionSound(kena.laju > 1.5 ? 'crash' : 'scrape')); dunia.guncangkan(kena.laju * .025); } if (!nabrak && !L.bebas) { nabrak = { t: waktu, jenis: kena.jenis, laju: Math.abs(lajuTadi), benda: kena.benda }; pesan(GAGAL[kena.jenis][0]); } }
     if (m.naik !== naik0) { if (m.naik > naik0) { pesan('Ban naik kanstin'); aman(() => suara.playCurbBump()); dunia.guncangkan(Math.abs(m.v) * .02); } naik0 = m.naik; } else if (!m.naik && Math.abs(m.v) < .3 && Math.abs(lajuTadi) > .5 && Math.max(...m.ban) - Math.min(...m.ban) > .015 && waktu - hentiDi > 1.5) { pesan('Ban kena kanstin'); aman(() => suara.playCurbBump()); hentiDi = waktu; }
     lajuTadi += (m.v - lajuTadi) * Math.min(1, LANGKAH * 12);
     for (const _ of K.senggol(m)) { L.senggol?.(); aman(() => suara.playConeKnock()); pesan('Kerucut tersenggol'); }
+    if (L.bebas) { const u = jejak.at(-1), i = kendali.i; if (Math.abs(m.v) > 1 && !m.naik && !kena && (!u || Math.hypot(u[0] - m.x, u[1] - m.y) > 3)) { jejak.push([m.x, m.y, m.t]); if (jejak.length > 60) jejak.shift(); } macet = (i.gas || i.rem) && Math.abs(m.v) < .15 ? macet + LANGKAH : 0; if (macet > 2.5) { macet = -4; pesan(HP ? 'Nyangkut? Buka menu, lalu Ulangi' : 'Nyangkut? Tekan R'); } }
     lalu = kini; kini = { x: m.x, y: m.y, t: m.t }; waktu += LANGKAH; sisa -= LANGKAH;
   }
   const a = sisa / LANGKAH, s = { x: lalu.x + (kini.x - lalu.x) * a, y: lalu.y + (kini.y - lalu.y) * a, t: lalu.t + (kini.t - lalu.t) * a };
   h = nabrak ? { fase: 0, teks: GAGAL[nabrak.jenis][0], tombol: '' } : L.perbarui(m, waktu); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu) dunia.gambarJalur(m); dunia.hemat(dt); dunia.kamera(kamera, m, s, L, dt, kendali.i.belakang); dunia.gambar(dt);
   const u = Math.abs(m.v) * 3.6; aman(() => suara.update(dt, { rpm: rpm(u, dt), idleRpm: 800, maxRpm: 5600, throttleAmount: m.gas, isCrashed: false, gear: m.gigi }, m.gigi === 'R' ? dunia.K.belakang(m) : Infinity)); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0)));
   if (nabrak && (waktu - nabrak.t > 1.3 && m.v === 0 && !dunia.K.mobil.some(k => k.bangun) || waktu - nabrak.t > 3.5)) { const b = nabrak.benda, d = b ? Math.hypot(b.x - b.x0, b.y - b.y0) : 0, [judul, saran] = GAGAL[nabrak.jenis]; return tunjukkan({ lulus: false, judul, baris: [['Kecepatan waktu kena', (nabrak.laju * 3.6).toFixed(0) + ' km/jam'], ...(d > .01 ? [['Mobil itu terdorong', Math.round(d * 100) + ' cm']] : [])], saran }); }
-  if (h.selesai) return tunjukkan(h.selesai); tampil(h); requestAnimationFrame(putaran);
+  if (h.selesai) return tunjukkan(h.selesai); tampil(h); lanjut();
 }
 
 // ---------- panel
@@ -97,23 +108,28 @@ function denah() {
 }
 
 // ---------- hasil dan menu
+// kartu hasil muncul waktu tombol masih ditahan: Spasi atau Enter lama tidak boleh ikut menekan tombolnya
+let kunciTombol = 0; const tungguLepas = () => { kunciTombol = performance.now() + 450; setTimeout(() => { if (!el('tirai').hidden) el('dialog').querySelector('.utama')?.focus({ preventScroll: true }); }, 450); };
+for (const t of ['keydown', 'keyup']) addEventListener(t, e => { if (!main && !el('tirai').hidden && /^(Space|Enter)$/.test(e.code)) { if (t === 'keydown') e.repeat || performance.now() < kunciTombol ? e.preventDefault() : segarTombol = true; else { if (!segarTombol) e.preventDefault(); segarTombol = false; } } }, true); let segarTombol = false;
+// stik game di menu dan kartu hasil
+function bacaStik() { if (main || el('tirai').hidden) return; const k = kendali.baca(), B = [...el('dialog').querySelectorAll('button')], n = B.indexOf(document.activeElement); if (k === 'pilih' && performance.now() > kunciTombol) document.activeElement?.closest?.('#dialog') && document.activeElement.click(); else if (k === 'bawah') B[(n + 1) % B.length]?.focus(); else if (k === 'atas') B[(n - 1 + B.length) % B.length]?.focus(); else if (k === 'ulang') ulangi(); else if (k === 'batal' && !el('main').hidden) lanjutkan(); requestAnimationFrame(bacaStik); }
 const tutup = () => { el('tirai').hidden = true; };
 function gambarHasil(d) { if (!d) return ''; const [x0, y0, x1, y1] = d.p, lebar = x1 - x0, tinggi = y1 - y0, tegak = tinggi > lebar, k = tegak ? 40 : 26, p = 12, W = lebar * k + 2 * p, H = tinggi * k + 2 * p, X = x => p + (x - x0) * k, Y = y => H - p - (y - y0) * k, b = d.buka === 'atas' ? [[x0, y1], [x0, y0], [x1, y0], [x1, y1]] : [[x0, y0], [x0, y1], [x1, y1], [x1, y0]];
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Posisi mobil di petak"><path d="M${b.map(v => X(v[0]) + ' ' + Y(v[1])).join('L')}" fill="#DFE8E3" stroke="#2E5A4C" stroke-width="3"/><g transform="translate(${X(d.m[0])} ${Y(d.m[1])}) rotate(${-d.m[2] * 180 / Math.PI})"><rect x="${-U.belakang * k}" y="${-U.W / 2 * k}" width="${U.P * k}" height="${U.W * k}" rx="${.32 * k}" fill="#292925"/><rect x="${2.15 * k}" y="${-.64 * k}" width="${.7 * k}" height="${1.28 * k}" rx="3" fill="#9A988F"/></g></svg>`; }
 function tunjukkan(h) {
   berhenti(); el('menu').hidden = true; if (h.lulus && !L.bebas) { S.selesai[LATIHAN[pilih].id] = 1; simpan.tulis(S); } const ada = pilih + 1 < LATIHAN.length;
   el('tirai').className = ''; el('dialog').innerHTML = `<small>${LATIHAN[pilih].nama}</small><h2>${h.judul}</h2><div class="hasil">${gambarHasil(h.denah)}<dl>${h.baris.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div><p>${h.saran}</p><div class="baris"><button class="tombol ${h.lulus && ada ? '' : 'utama'}" data-a="ulang">Ulangi</button><button class="tombol ${h.lulus && ada ? 'utama' : ''}" data-a="${h.lulus && ada ? 'lanjut' : 'awal'}">${h.lulus && ada ? 'Latihan berikutnya' : 'Pilih latihan'}</button></div>`;
-  el('tirai').hidden = false; el('main').hidden = true; el('dialog').querySelector('.utama').focus({ preventScroll: true });
+  el('tirai').hidden = false; el('main').hidden = true; tungguLepas(); bacaStik();
 }
 function menu() {
-  if (el('main').hidden) return; if (!el('tirai').hidden) return lanjutkan(); berhenti(); el('tirai').className = 'tengah'; isiMenu(); el('tirai').hidden = false; el('dialog').querySelector('.utama').focus({ preventScroll: true });
+  if (el('main').hidden) return; if (!el('tirai').hidden) return lanjutkan(); berhenti(); el('tirai').className = 'tengah'; isiMenu(); el('tirai').hidden = false; el('dialog').querySelector('.utama').focus({ preventScroll: true }); bacaStik();
 }
-function isiMenu() { el('dialog').innerHTML = `<h2>${LATIHAN[pilih].nama}</h2><div class="menu"><button class="tombol utama" data-a="terus">Lanjutkan</button><button class="tombol" data-a="ulang">Ulangi dari awal</button><button class="tombol" data-a="kamera">Kamera <span>${KAMERA[kamera]}</span></button><button class="tombol" data-a="bantu">Garis bantu <span>${S.bantu ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="suara">Suara <span>${S.suara ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="awal">Pilih latihan</button></div>${HP ? '' : `<dl class="tuts">${[['W S', 'Maju, rem dan mundur'], ['A D', 'Setir'], ['Spasi', 'Rem tangan'], ['V', 'Ganti kamera'], ['C', 'Lihat belakang'], ['E', 'Klakson'], ['R', 'Ulangi']].map(([a, b]) => `<div><dt>${a.split(' ').map(k => `<kbd>${k}</kbd>`).join('')}</dt><dd>${b}</dd></div>`).join('')}</dl>`}`; }
-function lanjutkan() { tutup(); kendali.nyala(true); main = true; akhir = performance.now(); requestAnimationFrame(putaran); }
+function isiMenu() { el('dialog').innerHTML = `<h2>${LATIHAN[pilih].nama}</h2><div class="menu"><button class="tombol utama" data-a="terus">Lanjutkan</button><button class="tombol" data-a="ulang">${L.bebas ? 'Taruh lagi di jalan' : 'Ulangi dari awal'}</button><button class="tombol" data-a="kamera">Kamera <span>${KAMERA[kamera]}</span></button><button class="tombol" data-a="bantu">Garis bantu <span>${S.bantu ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="suara">Suara <span>${S.suara ? 'Nyala' : 'Mati'}</span></button><button class="tombol" data-a="awal">Pilih latihan</button></div>${HP ? '' : `<dl class="tuts">${[['W S', 'Maju, rem dan mundur'], ['A D', 'Setir'], ['Spasi', 'Rem tangan'], ['V', 'Ganti kamera'], ['C', 'Lihat belakang'], ['E', 'Klakson'], ['R', 'Ulangi']].map(([a, b]) => `<div><dt>${a.split(' ').map(k => `<kbd>${k}</kbd>`).join('')}</dt><dd>${b}</dd></div>`).join('')}</dl>`}`; }
+function lanjutkan() { tutup(); kendali.nyala(true); main = true; akhir = performance.now(); lanjut(); }
 el('menu').addEventListener('click', menu);
-addEventListener('keydown', e => { if (e.code === 'Escape' && !main && !el('tirai').hidden && !el('main').hidden) { e.stopImmediatePropagation(); lanjutkan(); } }, true);
+addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !main && !el('tirai').hidden && el('awal').hidden) { e.stopImmediatePropagation(); mulai(); } if (e.code === 'Escape' && !e.repeat && !main && !el('tirai').hidden && !el('main').hidden) { e.stopImmediatePropagation(); lanjutkan(); } }, true);
 el('dialog').addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
-  if (a === 'terus') lanjutkan(); else if (a === 'ulang') mulai(); else if (a === 'lanjut') { pilih++; mulai(); }
+  if (a === 'terus') lanjutkan(); else if (a === 'ulang') { if (L.bebas && !el('main').hidden) { lanjutkan(); ulangi(); } else mulai(); } else if (a === 'lanjut') { pilih++; mulai(); }
   else if (a === 'awal') { tutup(); el('main').hidden = true; el('awal').hidden = false; document.body.classList.remove('main'); awal(); }
   else { if (a === 'kamera') gantiKamera(); else { S[a] = !S[a]; simpan.tulis(S); if (a === 'suara') suara.setMuted(!S.suara); } isiMenu(); el('dialog').querySelector(`[data-a=${a}]`).focus(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && main) menu(); });

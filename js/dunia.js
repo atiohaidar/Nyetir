@@ -85,15 +85,15 @@ export async function buatDunia({ kanvas, hp, tahap }) {
 
   // ---------- kamera. belakang = kamera kejar seperti GTA dan Need For Speed, depan = dari kap mesin, samping = tempat latihan tetap di layar, atas
   const tuju = new T.Vector3(), lihat = new T.Vector3(), geser = { a: 0, b: 0, z: 1, t: 0 }, halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
-  const Q = { arah: 0, tunduk: .3, jauh: 7, maju: 0, tinggi: 0, mundur: 0, fov: 50, tMundur: 0 }; let mulai = true, guncang = 0, jenisTadi = '';
+  const Q = { arah: 0, tunduk: .3, jauh: 7, maju: 0, tinggi: 0, mundur: 0, fov: 50, tMundur: 0 }; const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches; let mulai = true, guncang = 0, jenisTadi = '';
   function kamera(jenis, m, s, L, dt, belakang = false) {
     const c = Math.cos(s.t), n = Math.sin(s.t), laju = Math.abs(m.v), aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), sudutLebar = Math.min(1, laju / 25);
-    if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
+    if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; } if (mulai) { Q.tMundur = Q.mundur = m.v < -.12 ? 1 : 0; }
     // sesudah digeser, pandangan kembali sendiri begitu mobil jalan lagi
     geser.t += dt; if (!jari.size && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
     let fov = 50, tepat = false;
     if (jenis === 'depan') {
-      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [1.75, 0, 1.36], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = mobil.position.y; fov = 58 + 10 * sudutLebar; tepat = true;
+      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [1.75, 0, 1.36], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = mobil.position.y; fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
       tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + (m.angguk || 0) * 5, -(Y + Math.sin(a) * 10));
     } else if (jenis === 'belakang') {
       // mundur: naik dan menjauh supaya tanah di belakang mobil kelihatan. Kiri tetap kiri, jadi setirnya tidak perlu dibalik di kepala
@@ -102,7 +102,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
       Q.arah = putarKe(Q.arah, s.t + arahLaju, (3.4 + 2.2 * cepat) * pel, dt || .1); Q.tunduk = halus(Q.tunduk, (L.petak ? .38 : .28) - .08 * cepat + .3 * k, 3 * pel, dt || .1);
       Q.jauh = halus(Q.jauh, 6.6 + .5 * cepat + 2 * k + jepit(m.a * .16, -.7, .8), 3 * pel, dt || .1); Q.maju = halus(Q.maju, 1.5 - 2.4 * k, 3 * pel, dt || .1); Q.tinggi = halus(Q.tinggi, mobil.position.y, 8 * pel, dt || .1);
       const lihatBelakang = belakang ? Math.PI : 0, A = Q.arah + lihatBelakang + geser.a, B = jepit((belakang ? .3 : Q.tunduk) + geser.b, .06, 1.5), D = Q.jauh * aspek * geser.z, X = s.x + c * Q.maju, Y = s.y + n * Q.maju, h = Q.tinggi + 1.05;
-      lihat.set(X, h, -Y); tuju.set(X - Math.cos(A) * Math.cos(B) * D, h + Math.sin(B) * D, -(Y - Math.sin(A) * Math.cos(B) * D)); const lantai = K.tinggi(tuju.x, -tuju.z) + .5; if (tuju.y < lantai) tuju.y = lantai; fov = 50 + 12 * sudutLebar; tepat = true;
+      lihat.set(X, h, -Y); tuju.set(X - Math.cos(A) * Math.cos(B) * D, h + Math.sin(B) * D, -(Y - Math.sin(A) * Math.cos(B) * D)); const lantai = K.tinggi(tuju.x, -tuju.z) + .5; if (tuju.y < lantai) tuju.y = lantai; fov = 50 + 12 * sudutLebar * !tenang; tepat = true;
     } else {
       const tx = s.x + c * 1.4, ty = s.y + n * 1.4; let d, tinggi, pusat, a;
       if (jenis === 'samping' && L.rangka) { const q = L.tatap || [0, 2.5], [bx, by] = L.rangka.ke(...q), f = L.sudutKamera; pusat = [(tx + bx) / 2, (ty + by) / 2]; a = L.rangka.t0 + f.a; d = f.d + Math.min(6, Math.hypot(tx - bx, ty - by) * .35); tinggi = f.t; }
@@ -124,7 +124,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const ukur = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(rasio); r.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); }; addEventListener('resize', ukur); ukur();
   let lambat = 0, cepat = 0;
   return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan, gambarMobil, gambarJalur, kamera, bantu: v => { garisJalur.visible = v; },
-    guncangkan(v) { guncang = Math.max(guncang, Math.min(.16, v)); },
+    guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
     segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; },
     // kalau berat, ketajaman diturunkan sedikit demi sedikit
     hemat(dt) { if (dt > .034) lambat++; else lambat = Math.max(0, lambat - .5); if (lambat > 45 && rasio > .7) { rasio = Math.max(.7, rasio * .82); lambat = 0; ukur(); } },
