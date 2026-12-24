@@ -38,17 +38,17 @@ vec3 gfBukaLangit( vec3 c ) { vec3 b = .03 - .59 * c, a = 2.51 - 2.43 * min( c, 
 float gfSinar( vec3 d ) { return max( dot( d, gfPusat ), 0.0 ); }
 // cahaya yang dihamburkan debu dan uap kemarau: krem pucat di cakrawala, abu netral ke atas, memutih ke arah matahari
 vec3 gfHambur( vec3 d ) { float s = gfSinar( d ), m = .5 + .5 * dot( normalize( d.xz + 1e-5 ), normalize( gfPusat.xz ) );
-	return mix( vec3( .97, .895, .815 ), vec3( .86, .85, .83 ), smoothstep( .02, .55, d.y ) ) * ( .90 + .26 * m * m ) + vec3( 1.0, .95, .86 ) * ( .30 * pow( s, 5.0 ) + .55 * pow( s, 22.0 ) ); }
+	return mix( vec3( .98, .895, .765 ), vec3( .895, .85, .775 ), smoothstep( .02, .55, d.y ) ) * ( .83 + .28 * m * m ) + vec3( 1.0, .95, .86 ) * ( .30 * pow( s, 5.0 ) + .55 * pow( s, 22.0 ) ); }
 // langit terlihat menembus lapisan itu: makin dekat cakrawala makin tertutup, awannya tinggal samar
-vec3 gfLangitKemarau( vec3 d, vec3 c ) { float l = dot( c, vec3( .2126, .7152, .0722 ) ); c = mix( vec3( l ) * vec3( 1.02, 1.0, .97 ), c, mix( .14, .46, smoothstep( .15, .75, d.y ) ) ) * ( .98 / max( .55 + .45 * l, .5 ) );
+vec3 gfLangitKemarau( vec3 d, vec3 c ) { float l = dot( c, vec3( .2126, .7152, .0722 ) ); c = mix( vec3( l ) * vec3( 1.02, 1.0, .97 ), c, mix( .12, .30, smoothstep( .15, .75, d.y ) ) ) * ( .98 / max( .55 + .45 * l, .5 ) );
 	float t = .66 * ( 1.0 - exp( - max( d.y, 0.0 ) * 3.2 ) ); return mix( gfHambur( d ), c, t ); }
 vec3 gfAmbilLangit( vec3 d, float halus ) { return gfLangitKemarau( d, gfBukaLangit( textureLod( gfLangit, vec2( atan( d.z, d.x ) * .15915494 + .5, asin( clamp( d.y, -1.0, 1.0 ) ) * .31830989 + .5 ), halus ).rgb ) ); }
 // warna udara di satu arah = langit tepat di cakrawala arah itu, sedikit lebih redup karena sebagian udaranya teduh
-vec3 gfWarnaUdara( vec3 d ) { return gfHambur( normalize( vec3( d.x, max( d.y, .015 ), d.z ) ) ) * vec3( .76, .785, .82 ); }
+vec3 gfWarnaUdara( vec3 d ) { return gfHambur( normalize( vec3( d.x, max( d.y, .015 ), d.z ) ) ) * vec3( .755, .785, .865 ); }
 // bagian cahaya yang hilang di udara antara kamera dan titik sejauh j; d.y = kemiringan pandangan
 float gfPudar( vec3 d, float j, float y0 ) { float k = gfUdara.z, t = d.y * k * j, r = exp( - clamp( ( y0 - gfUdara.w ) * k, -1.0, 40.0 ) ) * ( abs( t ) > 1e-3 ? ( 1.0 - exp( - clamp( t, -40.0, 40.0 ) ) ) / t : 1.0 );
 	j *= j / ( j + 45.0 ); // udara di dekat kamera tetap bening
-	return 1.0 - exp( - j * ( gfUdara.x * ( 1.0 + j * .00062 ) + gfUdara.y * min( r, 3.0 ) ) ); }`;
+	return 1.0 - exp( - j * ( gfUdara.x * ( 1.0 + j * .00062 ) + gfUdara.y * min( r, 3.0 ) * j / ( j + 60.0 ) ) ); }`; // kabut rendah mulai pelan: puluhan meter pertama tetap jernih, teduh di bawah pohon tidak memutih
 
 const KABUT_V = [
   ['fog_pars_vertex', 'varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogArah;'],
@@ -66,8 +66,8 @@ if ( ! ( gl_FragColor.r + gl_FragColor.g + gl_FragColor.b >= 0.0 ) ) gl_FragColo
 // ---------- bayangan bertingkat: beberapa peta dengan luas berbeda, dipilih yang paling tajam yang memuat titiknya.
 // Tiap ambilan sudah disaring 2 x 2 oleh kartu grafis (sampler2DShadow), jadi 9 ambilan memberi tepi yang lembut.
 const BAYANG_PARS = `
-#ifdef GF_DAUN // tajuk menerima matahari sampai semeter ke dalam, jadi terangnya rata mengikuti bentuk gumpalnya
-	#define GF_MUNDUR .00135
+#ifdef GF_DAUN // tajuk menerima matahari sampai sekitar 45 cm ke dalam: gumpalnya tetap terbaca, sela rantingnya gelap
+	#define GF_MUNDUR .00065
 #else
 	#define GF_MUNDUR 0.0
 #endif

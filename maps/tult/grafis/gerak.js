@@ -36,7 +36,7 @@ export function gerak(T, { renderer: r, arah, dalam, ukuran = 1024 }) {
       vertexShader: 'varying vec2 v; void main() { v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
       fragmentShader: `uniform vec2 s; uniform float k; varying vec2 v;
 	float kotakS( vec2 p, vec2 h, float r ) { vec2 q = abs( p ) - h + r; return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - r; }
-	void main() { float d = kotakS( v, s * ${u.x > u.z ? 'vec2( .97, .90 )' : 'vec2( .90, .97 )'}, .35 ); gl_FragColor = vec4( .004, .004, .005, k * max( 1.0 - smoothstep( -.55, .06, d ), ( 1.0 - smoothstep( -.2, .5, d ) ) * .22 ) ); }` }));
+	void main() { float d = kotakS( v, s * ${u.x > u.z ? 'vec2( .97, .90 )' : 'vec2( .90, .97 )'}, .35 ); gl_FragColor = vec4( .004, .004, .005, k * max( 1.0 - smoothstep( -.55, .06, d ), ( 1.0 - smoothstep( -.25, .5, d ) ) * .42 ) ); }` }));
     m.position.set(c.x, b.min.y + tinggi, c.z); m.renderOrder = 2; m.name = 'gelapsentuh'; m.castShadow = m.receiveShadow = false; m.raycast = () => {}; o.add(m); return m;
   }
   return { bergerak, ikut, sentuh, biaya: () => ({ ...st }), buang() { M[15] = 0; rt.dispose(); } };

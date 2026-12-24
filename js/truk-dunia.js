@@ -11,7 +11,7 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
   const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
   akar.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /kaca|lampu|spion|selang/.test(o.name + o.material.name) || o.material.transparent; } });
   map.bayangan.sentuh(kepala, { gelap: .7 }); map.bayangan.sentuh(ekor, { gelap: .55 });
-  const bahan = Object.values(M.bahan).filter(b => !b.transparent && !/^lampu/.test(b.name));
+  const bahan = Object.values(M.bahan).filter(b => !b.transparent && !/^lampu/.test(b.name)); M.bahan.trailer?.color.setRGB(.82, 1.28, 1.24); // cat peti yang lama dijemur: merah bata kusam
 
   // ---------- letak badan, roda, lampu
   const putar = [0, 0, 0, 0]; let pakai = false, tadi = null; const P = { x: 0, y: 0, t: 0, te: 0, z: 0, dx: 0, dy: 0 };

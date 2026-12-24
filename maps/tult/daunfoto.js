@@ -30,7 +30,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
       // daun di antara kamera dan mobil pemain memudar: sejauh mana titik ini dari garis kamera ke mobil
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         { vec3 w = cameraPosition + (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz, ab = pMobil - pKam; float q = dot(w - pKam, ab) / max(dot(ab, ab), .01), t = clamp(q, 0., 1.), r = mix(.7, 2., t);
-          vPudar = aux.x > .5 || aux.y > 0. ? max(smoothstep(r * .7, r * 1.15, distance(w, pKam + ab * t)), smoothstep(.92, 1.12, q)) : 1.; }`);
+          vPudar = aux.x > .5 || aux.y > 0. || position.y > 2.6 ? max(smoothstep(r * .85, r * 1.1, distance(w, pKam + ab * t)), smoothstep(.92, 1.12, q)) : 1.; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDaun; varying float vPudar; uniform sampler2D rinci; float gTembus = 0., gTingkat = 0.;')
       .replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       // normal tiap helai dari gambar, dicampur ke normal tajuk yang lembut; makin jauh makin ke tajuk
@@ -46,8 +46,8 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
           float d = dot(N, L.direction), depan = mix(saturate(d), saturate((d + .3) / 1.3), vDaun), searah = saturate(-dot(E, L.direction)); searah *= searah;
           // cahaya yang menembus helai: hijau kekuningan, paling terang kalau melihat ke arah matahari
           float balik = saturate((.35 - d) / 1.35) * gTembus * (.85 + 1.3 * searah);
-          r.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseColor * (depan * mix(1., .24 + .44 * depan, vDaun) + balik * vec3(.50, .55, .23));
-          if (d > 0.) r.directSpecular += d * L.color * BRDF_GGX(L.direction, E, N, m) * mix(.35, .30, vDaun);
+          r.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseColor * (depan * mix(1., .24 + .44 * depan, vDaun) + balik * vec3(.42, .46, .19));
+          if (d > 0.) r.directSpecular += d * L.color * BRDF_GGX(L.direction, E, N, m) * mix(.35, .30 * smoothstep(.02, .45, dot(N, E)), vDaun); // helai yang dilihat hampir dari samping tidak memutih
         }
         #undef RE_Direct
         #define RE_Direct RE_Direct_Daun`)
@@ -59,13 +59,15 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
       // sisi atas daun jauh lebih terang daripada sisi bawah yang terlihat dari tanah
       .replace('#include <color_fragment>', `#include <color_fragment>
         float atasnya = dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
-        diffuseColor.rgb *= mix(vec3(1.), mix(mix(vec3(.88, .88, .82), vec3(1.28, 1.27, 1.1), smoothstep(-.18, .1, atasnya)), vec3(1.12, 1.12, .98), smoothstep(.08, .6, atasnya)) * 1.38, vDaun);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .70) * vec3(1.05, .96, .92), vDaun); // zaitun berdebu, dicocokkan dengan warna tajuk di rekaman`)
+        diffuseColor.rgb *= mix(vec3(1.), mix(mix(vec3(.88, .88, .82), vec3(1.28, 1.27, 1.1), smoothstep(-.18, .1, atasnya)), vec3(1.12, 1.12, .98), smoothstep(.08, .6, atasnya)) * 1.24, vDaun);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .72) * vec3(1.06, .96, .92), vDaun); // zaitun berdebu, dicocokkan dengan warna tajuk di rekaman`)
       // makin jauh, alfa rata-rata sebuah titik turun; dinaikkan lagi supaya tajuk tidak menipis
       .replace('#include <map_fragment>', `{ vec2 k = vMapUv * vec2(textureSize(map, 0)), x = dFdx(k), y = dFdy(k); gTingkat = max(0., .5 * log2(max(dot(x, x), dot(y, y)))); }
-        #include <map_fragment>
-        diffuseColor.a *= 1. + .22 * gTingkat;
-        if (vDaun > .5) { vec3 F = cross(dFdx(vViewPosition), dFdy(vViewPosition)); diffuseColor.a *= smoothstep(.04, .26, abs(dot(normalize(F), normalize(vViewPosition)))); } // kartu yang terlihat dari sisi tipisnya dihilangkan`)
+        ${T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', hemat ? 'texture2D( map, vMapUv )' : 'texture2D( map, vMapUv, -.5 )')}
+        diffuseColor.a *= 1. + .11 * gTingkat;
+        ${hemat ? '' : `if (vDaun > .5) { // helai terpisah dari tetangganya: beda terang di dalam satu ranting dikuatkan, tepi helai yang jauh digelapkan
+          float rt = dot(textureLod(map, vMapUv, gTingkat + 3.).rgb, vec3(.3, .6, .1)), ht = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb *= clamp(pow(ht / max(rt, .004), .7), .5, 1.6) * mix(1., mix(.55, 1.08, smoothstep(.42, .95, sampledDiffuseColor.a)), smoothstep(.5, 2.5, gTingkat)); }`}
+        if (vDaun > .5) { vec3 F = cross(dFdx(vViewPosition), dFdy(vViewPosition)); diffuseColor.a *= smoothstep(.09, .32, abs(dot(normalize(F), normalize(vViewPosition)))); } // kartu yang terlihat dari sisi tipisnya dihilangkan`)
       // cakupan di sekitar ambang (bukan di atasnya saja), dan daun yang menutupi mobil dibuang berbutir
       .replace('#include <alphatest_fragment>', `
         #ifdef ALPHA_TO_COVERAGE
@@ -75,13 +77,13 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
         #endif
         if (vPudar < .995) { float bt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); 
           #ifdef ALPHA_TO_COVERAGE
-            float k = floor((.06 + .94 * vPudar) * 4. + bt) * .25; if (k < .2) discard; diffuseColor.a *= k; // empat tingkat cakupan MSAA dan butiran, jauh lebih halus daripada butiran saja
+            float k = floor(vPudar * 4. + bt) * .25; if (k < .2) discard; diffuseColor.a *= k; // empat tingkat cakupan MSAA dan butiran, jauh lebih halus daripada butiran saja
           #else
-            if (bt > .06 + .94 * vPudar) discard;
+            if (bt > vPudar) discard;
           #endif
         }`);
   };
-  mat.customProgramCacheKey = () => 'tult-daunfoto2';
+  mat.customProgramCacheKey = () => 'tult-daunfoto8' + (hemat ? 'h' : '');
   // alfa hanya dipakai untuk cakupan MSAA, jangan sampai tertulis ke kanvas halaman
   const sebelum = r => { u.jam.value = angin * (performance.now() / 1000 % 4000); if (!diminta) susul(); r.getContext().colorMask(true, true, true, false); }, sesudah = r => r.getContext().colorMask(true, true, true, true);
   return { mat, tex, uniform: u, sebelum, sesudah };

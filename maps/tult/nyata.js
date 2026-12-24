@@ -121,6 +121,7 @@ C*=1.+(a.r-.5)*mix(.07,.12,mr);
 float g=smoothstep(.42,.92,b.b*.62+a.b*.38),ar=tg*g*(.018+DINGIN*tt)*mix(.55,1.,pu);C*=1.-ar*vec3(.90,1.,1.10);
 C=mix(C,vec3(.46,.12,.115)*(.8+.4*a.r),mr*(.05+.13*smoothstep(.45,.9,a.r*.6+b.g*.4))*(.55+.45*smoothstep(0.,9.,y)));
 C=mix(C,C*vec3(.60,.565,.50),dt*(.30+.50*b.r)*pu);
+C*=1.-.20*smoothstep(.38,.62,nyL(C)); // cat putih yang kena hujan bertahun-tahun tidak seputih kertas
 float kk=tg*smoothstep(.75,.0,y+(a.r-.5)*.9-.12);C*=1.-kk*(.25+.45*b.r)*vec3(.72,.66,.86);C=mix(C,vec3(.165,.128,.088),tg*smoothstep(.30,.0,y+(b.r-.5)*.24)*.55);
 K=mix(K,.95,clamp(ar+kk*.5+dt*.5,0.,1.));K=mix(K,.62,mr*.7);C=mix(C,vec3(nyL(C))*vec3(1.25,.95,.92),mr*.14);
 #ifdef ASRAMA
@@ -130,7 +131,7 @@ C=mix(C,vec3(.115,.130,.138),kc);K=mix(K,.07+.10*b.r,kc);L=mix(L,.82,kc);normal=
   // genteng dan atap: debu, alur air searah kemiringan, beda tiap gedung
   atap: `vec3 n=normalize(vNn);if(n.y<0.)n=-n;vec2 h=normalize(n.xz+vec2(1e-4,0.)),pf=vec2(dot(vNw.xz,vec2(-h.y,h.x)),dot(vNw.xz,h)/max(n.y,.25));vec4 a=texture2D(tNy,vNw.xz/17.9+.21),b=texture2D(tNy,vec2(pf.x/3.7,-pf.y/7.3));
 vec2 q=pf/2.6,qx=dFdx(q),qy=dFdy(q);vec4 t=ft(LAPIS,q,qx,qy),r=ft(LAPIS+1.,q,qx,qy);vec3 f=nb(t);C*=mix(vec3(dot(f,vec3(.333))),f,.45);normal=miring(normal,-vViewPosition,pf,lrF(r)*1.2);
-C*=1.+(a.r-.5)*.16;C*=1.-.12*smoothstep(.55,.9,b.b);C=mix(C,vec3(.30,.255,.215)*(.8+.4*b.g),smoothstep(.45,.95,a.b*.35+b.r*.65)*.10);K=r.b;`,
+C*=1.+(a.r-.5)*.16;if(LAPIS>18.)C=mix(vec3(nyL(C)),C,.70)*1.08;C*=1.-.12*smoothstep(.55,.9,b.b);C=mix(C,vec3(.30,.255,.215)*(.8+.4*b.g),smoothstep(.45,.95,a.b*.35+b.r*.65)*.10);K=r.b;`,
   // kaca gedung: bekas air dan debu tipis di tepi bawah
   kaca: `float s=atan(vNw.z-uMn.y,vNw.x-uMn.x)*33.;vec4 a=texture2D(tNy,vec2(s/11.3,vNw.y/17.)),b=texture2D(tNy,vec2(s/3.1,vNw.y/4.3));float g=smoothstep(.45,.95,a.b*.5+b.b*.5);K+=.05*g+.05*smoothstep(.5,1.,a.r);C=mix(C,vec3(.30,.30,.28),.035*g+.03*b.r);L*=1.-.05*g;`,
   // granit dan beton cor tanpa tekstur sendiri: butiran dan noda dari foto
@@ -201,7 +202,7 @@ export function nyata(T, { scene, root, hp = false, aniso = 8, kuat = 1, daun = 
     const b = m.material; if (sudah.has(b)) return; sudah.set(b, jn); const isi = ISI[jn], kunci = 'ny1' + jn + def0 + (hp ? 'h' : ''), lok = /MOBIL|ASRAMA/.test(def0);
     rantai(T, b, kunci, s => { let def = def0; Object.assign(s.uniforms, uni, extra); if (jn === 'tanah' && /flat varying vec2 vK;/.test(s.fragmentShader)) def += '\n#define LAHAN'; if (jn === 'kanstin' && /varying vec4 vP;/.test(s.fragmentShader)) def += '\n#define BALOK';
       s.vertexShader = `varying vec3 vNw;varying vec3 vNn;uniform vec3 uAs;${lok ? 'varying vec3 vNl;varying vec3 vNm;' : ''}\n` + akhir(s.vertexShader, VERT + (lok ? 'vNl=objectNormal;vNm=transformed;' : ''));
-      s.fragmentShader = `${def}\n${hp ? '#define HP\n' : ''}${FR}${/ft\(/.test(isi) ? FOTO : ''}${lok ? 'varying vec3 vNl;varying vec3 vNm;' : ''}uniform sampler2D tPt;uniform vec4 uPt;uniform vec2 uMn;uniform sampler2D tTt;uniform float uTy;\n` + sisip(s.fragmentShader, '#include <lights_physical_fragment>', `float g_Kt=0.,g_L=0.;{vec3 C=diffuseColor.rgb;float K=roughnessFactor,L=metalnessFactor;{${isi.replace(/vNl/g, 'vNl').replace(/DINGIN/g, jn === 'dinding' ? (m.name === 'gelang' ? '.20' : m.name === 'asrama' ? '.34' : '.26') : '0.')}}
+      s.fragmentShader = `${def}\n${hp ? '#define HP\n' : ''}${FR}${/ft\(/.test(isi) ? FOTO : ''}${lok ? 'varying vec3 vNl;varying vec3 vNm;' : ''}uniform sampler2D tPt;uniform vec4 uPt;uniform vec2 uMn;uniform sampler2D tTt;uniform float uTy;\n` + sisip(s.fragmentShader, '#include <lights_physical_fragment>', `float g_Kt=0.,g_L=0.;{vec3 C=diffuseColor.rgb;float K=roughnessFactor,L=metalnessFactor;{${isi.replace(/vNl/g, 'vNl').replace(/DINGIN/g, jn === 'dinding' ? (m.name === 'gelang' ? '.20' : m.name === 'asrama' ? '.22' : '.26') : '0.')}}
 if(g_L>.5){diffuseColor.rgb=C;roughnessFactor=K;metalnessFactor=L;}else{diffuseColor.rgb=mix(diffuseColor.rgb,max(C,vec3(0.)),uNy);roughnessFactor=mix(roughnessFactor,clamp(K,.03,1.),uNy);metalnessFactor=mix(metalnessFactor,L,uNy);}}
 #include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
