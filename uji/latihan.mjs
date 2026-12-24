@@ -1,14 +1,14 @@
 // Sopir otomatis menyelesaikan kelima latihan dengan rumus, tabrakan, dan penilaian yang dipakai game. Jalankan: node uji/latihan.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib';
-import { Mobil, UKURAN as U, ATUR as A, LANGKAH, RB } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN, KERUCUT, GAGAL } from '../js/latihan.js';
+import { Mobil, UKURAN as U, ATUR as A, LANGKAH, RB, otomatis } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN, KERUCUT, GAGAL } from '../js/latihan.js';
 const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
 const { PARKED } = await import('../alat/rumah.mjs').then(() => import('../maps/tult/cars.js')).catch(() => import('../maps/tult/cars.js'));
 const PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
 let gagal = 0; const lapor = (nama, ok, isi) => { console.log(ok ? 'lulus' : 'GAGAL', nama, isi); if (!ok) gagal++; };
-function main(id, sopir, batas = 240) {
+function main(id, sopir, papan = false, batas = 240) {
   const L = LATIHAN.find(l => l.id === id).buat(), K = new Tabrakan(D, B); K.pasang([...PARKIR, ...(L.mobil || [])], L.kerucut); const m = new Mobil(...L.mulai, L.gigi); let t = 0, n = 0, kanstin = 0, h = null;
   const awal = K.cek(m); if (awal) return { ok: false, isi: 'mulai sudah kena ' + awal };
-  while (t < batas) { const i = sopir(m, L, t, h) || {}; for (let k = 0; k < 2; k++) { const s = m.tempat(); m.satu(LANGKAH, i); const c = K.cek(m); if (c) { m.kembali(s); if (c === 'kanstin') kanstin++; else return { ok: false, isi: `kena ${c} di ${m.tempat().map(v => v.toFixed(2))} t=${t.toFixed(1)}: ${h?.teks}` }; } for (const _ of K.senggol(m)) L.senggol?.(); t += LANGKAH; }
+  while (t < batas) { const i = sopir(m, L, t, h) || {}; for (let k = 0; k < 2; k++) { m.auto = papan; m.satu(LANGKAH, papan ? otomatis(m, i, LANGKAH) : i, K); const c = K.tumbuk(m, LANGKAH); if (c) return { ok: false, isi: `kena ${c.jenis} di ${m.tempat().map(v => v.toFixed(2))} t=${t.toFixed(1)}: ${h?.teks}` }; for (const _ of K.senggol(m)) L.senggol?.(); K.gerakkan(LANGKAH); if (m.naik) kanstin++; t += LANGKAH; }
     h = L.perbarui(m, t); if (h.selesai) return { ok: h.selesai.lulus, isi: h.selesai.judul + ' | ' + h.selesai.baris.map(b => b.join(' ')).join(', ') + (kanstin ? ' | kanstin ' + kanstin : '') + ' | ' + h.selesai.saran }; }
   return { ok: false, isi: 'waktu habis: ' + h.teks + ' ' + m.tempat().map(v => v.toFixed(2)) + ' s=' + m.s.toFixed(2) };
 }
@@ -23,6 +23,17 @@ const R = {
   zigzag: main('zigzag', (() => { const P = []; for (let x = -5; x < 34; x += .4) { const w = x < KERUCUT[0] - 8 ? 0 : x > KERUCUT[2] + 6 ? 0 : -1.65 * Math.cos((x - KERUCUT[0]) / 8 * Math.PI); P.push([x, 7.8 + (x < -1 ? w * Math.max(0, (x + 5) / 4) : w)]); } let Q; return (m, L, t) => { Q ||= P.map(p => L.rangka.ke(...p)); if (t < .5) return { rem: 1 }; gigi(m, 'D'); return { ...kejar(m, Q, .1, 2.2), gas: 0, rem: m.v > 1.6 }; }; })()),
   keliling: main('keliling', (m, L, t) => { if (t < .5) return { rem: 1 }; gigi(m, 'D'); const e = L.rute.at(-1), s = Math.hypot(e[0] - m.x, e[1] - m.y) - U.L - U.depan, k = kejar(m, L.rute, 4.2, 5); if (s < 1 + m.v * m.v / 5) return { setir: k.setir, rem: 1 }; return s < 12 ? { ...k, gas: 0 } : k; }),
 };
+// latihan yang sama dengan keyboard: cuma tombol W A S D, reaksi sepertiga detik untuk membalas setir
+const tuju = (m, s) => ({ kiri: m.s < s - .06, kanan: m.s > s + .06 });
+const P = {
+  jalan: main('jalan', (m, L, t, h) => { const s = 46 - (m.y + 6 + U.L + U.depan); return s < m.v * m.v / 5 + .4 ? { rem: m.v > .05 } : { gas: m.v < 4.4 && (s > 6 || m.v < 1.2) }; }, true),
+  mundur: main('mundur', (() => { let tl = 0; return (m, L, t, h) => { const f = h?.teks || '', [x, y] = L.rangka.dari(m.x, m.y); if (!h || /ke D|Maju, ban/.test(f)) return { gas: x < 3.4 && m.v < 1 }; if (/penuh ke kanan/.test(f)) return { kanan: 1 }; if (/^Mundur pelan/.test(f)) return { kanan: 1, rem: 1 }; if (/Luruskan/.test(f)) { tl ||= t; return { kanan: t - tl < .35, rem: 1 }; } if (/Mundur lurus/.test(f)) return { rem: y - U.belakang > .75 }; return {}; }; })(), true),
+  paralel: main('paralel', (m, L, t, h) => { const f = h?.teks || '', [x] = L.rangka.dari(m.x, m.y); if (!h || /ke D|Maju, ban/.test(f)) return { gas: x < 6.3 && m.v < 1 }; if (/penuh ke kiri/.test(f)) return { kiri: 1 }; if (/buntut/.test(f)) return { kiri: 1, rem: 1 }; if (/balas/.test(f)) return { kanan: 1 }; if (/sejajar kanstin/.test(f)) return { kanan: 1, rem: 1 }; return {}; }, true),
+  zigzag: main('zigzag', (() => { const Q = []; for (let x = -5; x < 34; x += .4) { const w = x > KERUCUT[2] + 6 ? 0 : -1.65 * Math.cos((x - KERUCUT[0]) / 8 * Math.PI); Q.push([x, 7.8 + (x < -1 ? w * Math.max(0, (x + 5) / 4) : w)]); } let D; return (m, L) => { D ||= Q.map(p => L.rangka.ke(...p)); return { ...tuju(m, kejar(m, D, 1, 2.2).setir), gas: m.v < 1.5 }; }; })(), true),
+  keliling: main('keliling', (m, L) => { const e = L.rute.at(-1), s = Math.hypot(e[0] - m.x, e[1] - m.y) - U.L - U.depan, k = kejar(m, L.rute, 4, 5); return s < 1 + m.v * m.v / 5 ? { ...tuju(m, k.setir), rem: m.v > .05 } : { ...tuju(m, k.setir), gas: m.v < (s < 12 ? 1.5 : 4) }; }, true),
+};
+for (const k in P) lapor(k + ' (keyboard)', P[k].ok, P[k].isi);
+{ const m = new Mobil(0, 0, 0, 'P'); const jalan = (i, d) => { for (let t = 0; t < d; t += LANGKAH) m.satu(LANGKAH, otomatis(m, i, LANGKAH)); return m.v; }; const a = jalan({ gas: 1 }, 1.5); jalan({ rem: 1 }, .3); const b = m.v; jalan({ rem: 1 }, 3); const c = m.v, g = m.gigi; jalan({}, 3); lapor('W maju, S rem lalu mundur, lepas berhenti', a > 2 && b > 0 && b < a && c < -1 && c > -1.6 && g === 'R' && m.v === 0 && m.gigi === 'P', [a, b, c, m.v].map(v => (v * 3.6).toFixed(1)).join(' > ') + ' km/jam'); }
 for (const k in R) lapor(k, R[k].ok, R[k].isi);
 // rumus dasar
 { const m = new Mobil(0, 0, 0, 'D'); m.s = A.putaran; let a = 0; const x = []; while (m.t < 2 * Math.PI && a++ < 1e5) { m.satu(LANGKAH, { setir: A.putaran }); x.push(m.titik(U.L, -U.jejakDepan / 2)); } const c = [0, RB], r = Math.max(...x.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))); lapor('radius putar roda luar', Math.abs(r - 5.2) < .01, r.toFixed(3) + ' m, patokan 5,200'); }

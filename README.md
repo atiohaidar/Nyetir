@@ -16,24 +16,31 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 
 | | Komputer | HP (dimiringkan) |
 | --- | --- | --- |
-| Gas dan rem | `W` dan `S` | Tombol di kiri bawah |
+| Maju | `W` |  Tombol Gas |
+| Rem, lalu mundur | `S` | Tombol Rem, gigi R untuk mundur |
 | Setir | `A` dan `D` | Putar setir di kanan bawah |
-| Gigi | `E` maju, `Q` mundur, `N`, `P` | Persneling di kanan atas |
+| Gigi | Pindah sendiri | Persneling di kanan atas |
 | Kamera | `C` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
-Pindah gigi harus sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
+Di keyboard, lepas semua tombol berarti berhenti, dan `Spasi` untuk rem. Di HP, pindah gigi harus sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
 ## Hitungannya
 
 Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jejak roda, dan ukuran bodi memakai data Ertiga 2015. Jumlah putaran setir, laju merayap, dan cengkeram ban masih perkiraan. Tabrakan memakai peta 10 cm yang dihitung dari bentuk map.
 
+- **Kanstin:** tiap ban punya pegas dan memanjat bentuk kanstinnya. Pelan tertahan, cukup kencang naik, dan badannya ikut miring.
+- **Tabrakan:** momentum dan putaran berpindah ke mobil yang ditabrak (`js/tabrak.js`). Mobil parkir terdorong dengan ban terkunci, kerucut terpental.
+- **Ban:** punya batas cengkeram, jadi mobil bisa selip kalau kecepatannya kelewatan.
+- Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
+
 ```bash
 node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rumus dasarnya dicek
+node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau map berubah, hitung ulang peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/mobil.mjs tult`.
+Kalau map berubah, hitung ulang peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/mobil.mjs tult`. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
 
 ## Kredit
 

@@ -1,11 +1,11 @@
 // Menyatukan semuanya: layar awal, putaran permainan, petunjuk, dan hasil.
-import { Mobil, LANGKAH, UKURAN as U } from './gerak.js';
-import { LATIHAN, GAGAL } from './latihan.js';
+import { Mobil, LANGKAH, UKURAN as U, otomatis } from './gerak.js';
+import { LATIHAN, GAGAL, untukPapan } from './latihan.js';
 import { buatKendali, HP } from './kendali.js';
 import { CarSound } from './suara.js';
 const el = id => document.getElementById(id), aman = f => { try { return f(); } catch { return null; } };
 const simpan = { baca: () => aman(() => JSON.parse(localStorage.getItem('nyetir') || '{}')) || {}, tulis: d => aman(() => localStorage.setItem('nyetir', JSON.stringify(d))) }, S = { selesai: {}, suara: true, bantu: true, ...simpan.baca() };
-let pilih = Math.max(0, LATIHAN.findIndex(l => !S.selesai[l.id])), dunia = null, m = new Mobil(), L = null, kamera = 'belakang', main = false, waktu = 0, sisa = 0, lalu = null, kini = null, akhir = 0, hentiDi = 0;
+let pilih = Math.max(0, LATIHAN.findIndex(l => !S.selesai[l.id])), dunia = null, m = new Mobil(), L = null, kamera = 'belakang', main = false, waktu = 0, sisa = 0, lalu = null, kini = null, akhir = 0, hentiDi = 0, nabrak = null, bunyi = -1, naik0 = 0, lajuTadi = 0;
 const suara = new CarSound(); suara.setVehicleType('mpv');
 
 // ---------- layar awal
@@ -33,7 +33,7 @@ el('mulai').addEventListener('click', async () => {
 // ---------- satu latihan
 const KAMERA = { samping: 'Samping', belakang: 'Belakang', atas: 'Atas' };
 async function mulai() {
-  L = LATIHAN[pilih].buat(); m = new Mobil(...L.mulai, L.gigi); kamera = L.kamera; waktu = sisa = 0; lalu = kini = { x: m.x, y: m.y, t: m.t }; hentiDi = 0;
+  L = LATIHAN[pilih].buat(); m = new Mobil(...L.mulai, L.gigi); kamera = L.kamera; waktu = sisa = 0; lalu = kini = { x: m.x, y: m.y, t: m.t }; hentiDi = lajuTadi = naik0 = 0; nabrak = null; bunyi = -1;
   el('tahap').textContent = 'Memuat sekitar tempat latihan…'; el('muat').hidden = false; el('awal').hidden = true; tutup(); await new Promise(f => setTimeout(f, 30));
   dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 6000))]);
   if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; }
@@ -42,7 +42,7 @@ async function mulai() {
 function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
 let jamPesan = 0; const pesan = t => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), 1800); };
 function pindahGigi(g) {
-  if (!main || g === m.gigi) return; if (Math.abs(m.v) > .15 && g !== 'N') return pesan('Berhenti dulu, baru pindah gigi'); if (!kendali.baruRem() && g !== 'N') return pesan(HP ? 'Injak rem dulu' : 'Tahan S dulu, itu remnya');
+  if (!main || g === m.gigi) return; if (Math.abs(m.v) > .15 && g !== 'N') return pesan('Berhenti dulu, baru pindah gigi'); if (!kendali.i.rem && g !== 'N') return pesan('Injak rem dulu');
   if (Math.abs(m.v) <= .15 && g !== 'N') m.v = 0; m.gigi = g; aman(() => suara.playGearShift());
 }
 const kendali = buatKendali({ mobil: () => m, pindahGigi, saatMenu: () => menu(), saatKamera: gantiKamera });
@@ -51,27 +51,34 @@ function gantiKamera() { const k = L.rangka && L.sudutKamera ? ['samping', 'bela
 function putaran(kiniMs) {
   if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += dt; let h = null;
   while (sisa >= LANGKAH && main) {
-    const s = m.tempat(), v = m.v; m.satu(LANGKAH, kendali.i); const kena = dunia.K.cek(m);
-    if (kena) { m.kembali(s); if (kena === 'kanstin') { if (Math.abs(v) > .1 && waktu - hentiDi > .4) { pesan('Ban kena kanstin'); aman(() => suara.playCurbBump()); } hentiDi = waktu; } else { aman(() => suara.playCollisionSound(Math.abs(v) > 2 ? 'crash' : 'scrape')); return tunjukkan({ lulus: false, judul: GAGAL[kena][0], baris: [['Kecepatan', (Math.abs(v) * 3.6).toFixed(0) + ' km/jam']], saran: GAGAL[kena][1] }); } }
-    for (const _ of dunia.K.senggol(m)) { L.senggol?.(); aman(() => suara.playConeKnock()); pesan('Kerucut tersenggol'); }
+    const g0 = m.gigi, K = dunia.K; m.auto = kendali.i.auto;
+    // sesudah tabrakan kaki langsung ke rem, dan hukum fisika yang menyelesaikan sisanya
+    m.satu(LANGKAH, nabrak ? { rem: waktu - nabrak.t > .25, setir: m.s } : m.auto ? otomatis(m, kendali.i, LANGKAH) : kendali.i, K); if (m.auto && g0 !== m.gigi) aman(() => suara.playGearShift());
+    const kena = K.tumbuk(m, LANGKAH); K.gerakkan(LANGKAH);
+    if (kena && (kena.laju > .25 || !nabrak)) { if (waktu - bunyi > .15) { bunyi = waktu; aman(() => suara.playCollisionSound(kena.laju > 1.5 ? 'crash' : 'scrape')); dunia.guncangkan(kena.laju * .025); } if (!nabrak) { nabrak = { t: waktu, jenis: kena.jenis, laju: Math.abs(lajuTadi), benda: kena.benda }; pesan(GAGAL[kena.jenis][0]); } }
+    if (m.naik !== naik0) { if (m.naik > naik0) { pesan('Ban naik kanstin'); aman(() => suara.playCurbBump()); dunia.guncangkan(Math.abs(m.v) * .02); } naik0 = m.naik; } else if (!m.naik && Math.abs(m.v) < .3 && Math.abs(lajuTadi) > .5 && Math.max(...m.ban) - Math.min(...m.ban) > .015 && waktu - hentiDi > 1.5) { pesan('Ban kena kanstin'); aman(() => suara.playCurbBump()); hentiDi = waktu; }
+    lajuTadi += (m.v - lajuTadi) * Math.min(1, LANGKAH * 12);
+    for (const _ of K.senggol(m)) { L.senggol?.(); aman(() => suara.playConeKnock()); pesan('Kerucut tersenggol'); }
     lalu = kini; kini = { x: m.x, y: m.y, t: m.t }; waktu += LANGKAH; sisa -= LANGKAH;
   }
   const a = sisa / LANGKAH, s = { x: lalu.x + (kini.x - lalu.x) * a, y: lalu.y + (kini.y - lalu.y) * a, t: lalu.t + (kini.t - lalu.t) * a };
-  h = L.perbarui(m, waktu); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu) dunia.gambarJalur(m); dunia.hemat(dt); dunia.kamera(kamera, m, s, L, dt); dunia.gambar(dt);
+  h = nabrak ? { fase: 0, teks: GAGAL[nabrak.jenis][0], tombol: '' } : L.perbarui(m, waktu); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu) dunia.gambarJalur(m); dunia.hemat(dt); dunia.kamera(kamera, m, s, L, dt); dunia.gambar(dt);
   const u = Math.abs(m.v) * 3.6; aman(() => suara.update(dt, { rpm: 800 + u * 38 + m.gas * 900, idleRpm: 800, maxRpm: 5200, throttleAmount: m.gas, isCrashed: false, gear: m.gigi }, m.gigi === 'R' ? dunia.K.belakang(m) : Infinity));
+  if (nabrak && (waktu - nabrak.t > 1.3 && m.v === 0 && !dunia.K.mobil.some(k => k.bangun) || waktu - nabrak.t > 3.5)) { const b = nabrak.benda, d = b ? Math.hypot(b.x - b.x0, b.y - b.y0) : 0, [judul, saran] = GAGAL[nabrak.jenis]; return tunjukkan({ lulus: false, judul, baris: [['Kecepatan waktu kena', (nabrak.laju * 3.6).toFixed(0) + ' km/jam'], ...(d > .01 ? [['Mobil itu terdorong', Math.round(d * 100) + ' cm']] : [])], saran }); }
   if (h.selesai) return tunjukkan(h.selesai); tampil(h); requestAnimationFrame(putaran);
 }
 
 // ---------- panel
 let terakhir = ''; el('fase').innerHTML = '<i></i>'.repeat(4);
 function tampil(h) {
+  if (kendali.i.auto) h = untukPapan(h);
   el('laju').textContent = Math.round(Math.abs(m.v) * 3.6); el('lingkar').style.transform = `rotate(${-m.s * 360}deg)`;
   const k = h.fase + h.teks + m.gigi; if (k !== terakhir) { terakhir = k; el('teks').textContent = h.teks; el('tombolan').innerHTML = (h.tombol || '').replace(/\[(\w)\]/g, '<kbd>$1</kbd>'); [...el('fase').children].forEach((q, i) => q.classList.toggle('sudah', i < h.fase)); document.querySelectorAll('#gigi button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.g === m.gigi); }); }
   sorot(h.teks); if (!HP) denah();
 }
 // tombol yang diminta perintah menyala kuning; kalau rem sudah diinjak, giginya yang menyala
 let nyala = null;
-function sorot(t) { const g = t.match(/pindah ke ([PRD])/i)?.[1], b = g ? (kendali.i.rem ? document.querySelector(`[data-g=${g}]`) : el('rem')) : /setir/i.test(t) ? el('setir') : /^Injak gas/.test(t) ? el('gas') : /^Rem|^Berhenti/.test(t) ? el('rem') : null; if (b === nyala) return; nyala?.classList.remove('sorot'); b?.classList.add('sorot'); nyala = b; }
+function sorot(t) { const g = t.match(/pindah ke ([PRD])/i)?.[1], b = g ? (kendali.i.rem ? document.querySelector(`[data-g=${g}]`) : el('rem')) : /setir/i.test(t) ? el('setir') : /^Injak gas|^Maju/.test(t) ? el('gas') : /^Rem|^Berhenti di|^Mundur/.test(t) ? el('rem') : null; if (b === nyala) return; nyala?.classList.remove('sorot'); b?.classList.add('sorot'); nyala = b; }
 // denah kecil dari atas, dari data tabrakan yang sama dengan yang dipakai game
 const D = el('denah'), WARNA = ['#E9E9E4', '#C9C1AE', '#6B6B64', '#F4F4F0'];
 function denah() {

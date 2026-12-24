@@ -12,40 +12,91 @@ export const RB = Math.sqrt(U.Rmin ** 2 - U.L ** 2) - U.jejakDepan / 2;  // radi
 export const MENTOK = Math.atan(U.L / RB);
 export const LANGKAH = 1 / 120;
 
+// Badan mobil: titik berat 1,55 m di depan gandar belakang dan 60 cm dari tanah (perkiraan untuk MPV sekelas ini), pegas dan peredam per roda.
+export const BADAN = { b: 1.55, tinggi: .6, putar: 2050, angguk: 1950, miring: 480, pegas: 23000, redam: 2300, penstabil: 24000, mentok: .085, pegasMentok: 160000 };
+const B = BADAN;
+export const RODA = [[U.L, U.jejakDepan / 2], [U.L, -U.jejakDepan / 2], [0, U.jejakBelakang / 2], [0, -U.jejakBelakang / 2]];
+const BEBAN = RODA.map(([f]) => A.massa * A.g * (f ? B.b : U.L - B.b) / U.L / 2);
+
+// Keyboard, seperti game pada umumnya: W maju, S mengerem lalu mundur, giginya pindah sendiri, lepas semua = berhenti.
+// A dan D: setir langsung ke arahnya, balik lurus begitu dilepas, dan makin kencang makin halus (belokan paling tajam 0,4 g).
+export const MUNDUR_MAKS = 1.4;  // m/s, sekitar 5 km/jam
+export const setirMaks = v => A.putaran * Math.min(1, Math.max(.07, 4 * U.L / (v * v * Math.tan(MENTOK) + 1e-9)));
+export function otomatis(m, i, h) {
+  const mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), o = { auto: true, setir: i.setir ?? mau * setirMaks(m.v), laju: i.setir != null ? 1.6 : mau && mau * m.s >= 0 ? 4.2 : 7 };
+  if (i.gas || i.rem || i.diam) m.jeda = 0; else if (m.v === 0) m.jeda = (m.jeda || 0) + h;
+  if (i.diam) o.rem = true;
+  else if (i.rem) { if (m.v > .05) o.rem = true; else { m.gigi = 'R'; if (-m.v < MUNDUR_MAKS) o.gas = .45; else o.tahan = .1; } }
+  else if (i.gas) { if (m.v < -.05) o.rem = true; else { m.gigi = 'D'; o.gas = 1; } }
+  else { o.tahan = 1.8; if (m.jeda > 1.2) m.gigi = 'P'; }
+  return o;
+}
+
 export class Mobil {
-  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, s: 0, vs: 0, gas: 0, rem: 0, tRem: 0, a: 0, k: 0 }); }
+  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vs: 0, gas: 0, rem: 0, tRem: 0, a: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0 }); }
   get delta() { return Math.atan(Math.tan(MENTOK) * this.s / A.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
-  // i: { gas, rem, kiri, kanan, setir } ; setir = putaran yang dituju tangan (layar sentuh)
-  satu(h, i) {
+  // i: { gas, rem, kiri, kanan, setir } ; setir = putaran yang dituju tangan. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
+  satu(h, i, K) {
     const mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0);
-    if (i.setir != null) { this.vs = 0; this.s = dekati(this.s, i.setir, A.lajuTangan * 1.6 * h); }
-    else if (mau) { this.vs = dekati(this.vs, mau * A.lajuTangan, A.percepatanTangan * h); this.s += this.vs * h; }
+    if (i.setir != null) { this.vs = 0; this.s = dekati(this.s, i.setir, (i.laju || A.lajuTangan * 1.6) * h); }
+    else if (mau) { if (this.vs * mau < 0) this.vs = 0; this.vs = dekati(this.vs, mau * A.lajuTangan, A.percepatanTangan * h); this.s += this.vs * h; }
     else { this.vs = 0; this.s = dekati(this.s, 0, Math.min(1, Math.abs(this.v) / 4) * .9 * h); }  // mobil diam = setir diam
     this.s = jepit(this.s, -A.putaran, A.putaran);
 
-    this.gas += ((i.gas ? 1 : 0) - this.gas) * Math.min(1, h * 5);
-    if (i.rem) { this.tRem += h; this.rem = Math.min(1, this.tRem / A.remNaik) * A.remPelan + jepit((this.tRem - A.remPenuhSetelah) / .4, 0, 1) * (A.rem - A.remPelan); } else this.tRem = this.rem = 0;
+    this.gas += (+(i.gas || 0) - this.gas) * Math.min(1, h * 5);
+    if (i.rem) { this.tRem += h; this.rem = Math.min(1, this.tRem / A.remNaik) * A.remPelan + jepit((this.tRem - A.remPenuhSetelah) / .4, 0, 1) * (A.rem - A.remPelan); } else { this.tRem = 0; this.rem = i.tahan || 0; }
+
+    // gaya dorong permukaan dari pegas dan bentuk tanah: kanstin, gundukan, dan jalan miring
+    const F = K ? this.pegas(h, K) : [0, 0, 0], N = this.beban, Nd = N[0] + N[1], Nb = N[2] + N[3];
 
     const arah = this.gigi === 'R' ? -1 : this.gigi === 'D' ? 1 : 0, u = this.v * arah; let a = 0;
     if (arah) {
       const mesin = this.gas * Math.min(A.tarikan * (arah < 0 ? .6 : 1), A.daya / (A.massa * Math.max(.1, Math.abs(this.v))));
-      a = arah * Math.max(mesin, i.rem ? 0 : Math.max(0, A.tarikRayap * (1 - u / A.merayap)));
+      a = arah * Math.min(A.cengkeram * Nd / A.massa, Math.max(mesin, i.rem || i.tahan ? 0 : Math.max(0, A.tarikRayap * (1 - u / A.merayap))));  // penggerak roda depan
       if (this.gas < .02 && u > A.merayap) a -= arah * .35;  // rem mesin
     }
-    const tahan = A.gulir * A.g + A.udara * this.v * this.v + this.rem + (this.gigi === 'P' ? A.rem : 0), v0 = this.v;
-    if (Math.abs(v0) < 1e-6 && Math.abs(a) <= tahan) this.v = 0;
-    else { this.v += (a - (Math.sign(v0) || Math.sign(a)) * tahan) * h; if (v0 && Math.sign(this.v) !== Math.sign(v0)) this.v = 0; }
-    this.a = (this.v - v0) / h;
+    const remBan = Math.min(A.cengkeram * (Nd + Nb) / A.massa, this.rem + (this.gigi === 'P' ? A.rem : 0));
+    const tahan = A.gulir * A.g * (this.naik ? 4 : 1) + A.udara * this.v * this.v + remBan, v0 = this.v, luar = a + F[0] / A.massa;
+    if (Math.abs(v0) < 1e-6 && Math.abs(luar) <= tahan) this.v = 0;
+    else { this.v += (luar - (Math.sign(v0) || Math.sign(luar)) * tahan) * h; if (v0 && Math.sign(this.v) !== Math.sign(v0)) this.v = 0; }
 
-    // lengkung jalannya dibatasi cengkeram ban, lalu maju sepanjang busur lingkaran yang persis
-    let k = Math.tan(this.delta) / U.L; const batas = A.cengkeram * A.g / Math.max(1e-6, this.v * this.v); if (Math.abs(k) > batas) k = Math.sign(k) * batas;
-    const d = this.v * h, dt = d * k, t = this.t + dt;
-    if (Math.abs(dt) > 1e-9) { this.x += (Math.sin(t) - Math.sin(this.t)) / k; this.y -= (Math.cos(t) - Math.cos(this.t)) / k; } else { this.x += d * Math.cos(this.t); this.y += d * Math.sin(this.t); }
-    this.t = t; this.k = k;
+    // gerak menyamping dan berputar: ban menahan selip samping sampai batas cengkeramnya, selebihnya mobil meluncur
+    const d = this.delta, sd = Math.sin(d), cd = Math.cos(d), M = 1 / A.massa, I = 1 / B.putar, b = B.b, e = U.L - b;
+    let X = this.v, Y = this.vl + this.w * b + F[1] * M * h, w = this.w + F[2] * I * h;
+    { const q = w * h, c = Math.cos(q), s = Math.sin(q), x = X; X = x * c + Y * s; Y = Y * c - x * s; }
+    if (this.v === 0 && Math.abs(X) < 1e-4) X = 0;
+    const vb = Y - w * b, vd = -sd * X + cd * (Y + w * e), k1 = M + b * b * I, k2 = M + (e * cd) ** 2 * I, k3 = cd * M - b * e * cd * I, D = k1 * k2 - k3 * k3;
+    const jatah = (n, f) => A.cengkeram * n * Math.sqrt(Math.max(.12, 1 - (f / Math.max(1, A.cengkeram * n)) ** 2)) * h, rd = jatah(Nd, A.massa * (a - Math.sign(v0) * remBan * .6)), rb = jatah(Nb, A.massa * remBan * .4);
+    let Jb = (-vb * k2 + vd * k3) / D, Jd = (-vd * k1 + vb * k3) / D; this.selip = 0;
+    if (Math.abs(Jb) > rb || Math.abs(Jd) > rd) { for (let n = 0; n < 6; n++) { Jb = jepit((-vb - k3 * Jd) / k1, -rb, rb); Jd = jepit((-vd - k3 * Jb) / k2, -rd, rd); } }
+    X -= sd * Jd * M; Y += (Jb + cd * Jd) * M; w += (-b * Jb + e * cd * Jd) * I;
+    this.selip = Math.max(Math.abs(Y - w * b), Math.abs(-sd * X + cd * (Y + w * e))); if (Math.abs(X) < 1e-5 && this.v === 0) X = 0;
+    this.v = X; this.vl = Y - w * b; this.w = w; if (Math.abs(this.vl) < 1e-7) this.vl = 0; if (Math.abs(this.w) < 1e-7) this.w = 0;
+    this.a = (this.v - v0) / h; this.aSamping = (Jb + cd * Jd) * M / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
+
+    // maju sepanjang busur yang persis
+    const q = this.w * h, S = Math.abs(q) > 1e-9 ? Math.sin(q) / q : 1, C = Math.abs(q) > 1e-9 ? (1 - Math.cos(q)) / q : 0, fx = (this.v * S - this.vl * C) * h, fy = (this.v * C + this.vl * S) * h, c = Math.cos(this.t), n = Math.sin(this.t);
+    this.x += fx * c - fy * n; this.y += fx * n + fy * c; this.t += q;
+  }
+  // empat pegas berdiri di permukaan; hasilnya gaya mendatar [maju, kiri, putar] di kerangka mobil
+  pegas(h, K) {
+    const c = Math.cos(this.t), s = Math.sin(this.t), Z = RODA.map(([f, w]) => K.ban(this.x + f * c - w * s, this.y + f * s + w * c, c, s)), b = B.b;
+    if (this.z == null) { const d = (Z[0].z + Z[1].z) / 2, l = (Z[2].z + Z[3].z) / 2; this.angguk = (d - l) / U.L; this.miring = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; this.z = l + b * this.angguk; }
+    let fz = 0, ma = 0, mm = 0, X = 0, Y = 0, P = 0; this.naik = 0;
+    RODA.forEach(([f, w], j) => {
+      const g = Z[j], gx = g.x * c + g.y * s, gy = g.y * c - g.x * s, ux = this.v - this.w * w, uy = this.vl + this.w * f, laju = jepit(gx * ux + gy * uy, -2.5, 2.5);
+      const tekan = g.z - (this.z + (f - b) * this.angguk + w * this.miring), vt = laju - (this.vz + (f - b) * this.vAngguk + w * this.vMiring), lebih = Math.max(0, tekan - B.mentok);
+      const n = jepit(BEBAN[j] + B.pegas * tekan + B.redam * vt + B.pegasMentok * lebih, 0, 22000); this.beban[j] = n; this.ban[j] = g.z; if (g.naik) this.naik++;
+      fz += n; ma += n * (f - b); mm += n * w; X -= n * gx; Y -= n * gy; P -= n * (f - b) * gy - n * w * gx;
+    });
+    // gaya ban bekerja di tanah, titik beratnya di atas: mengerem membuat hidung turun, belok membuat badan miring
+    ma += A.massa * jepit(this.a, -9, 9) * B.tinggi; mm += A.massa * jepit(this.aSamping || 0, -9, 9) * B.tinggi - B.penstabil * (this.miring - (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan);
+    this.vz += (fz / A.massa - A.g) * h; this.vAngguk += ma / B.angguk * h; this.vMiring += mm / B.miring * h; this.z += this.vz * h; this.angguk += this.vAngguk * h; this.miring += this.vMiring * h;
+    return [X, Y, P];
   }
   sudutRoda() { const k = Math.tan(this.delta) / U.L; if (Math.abs(k) < 1e-6) return [0, 0]; const r = 1 / k; return [Math.atan(U.L / (r - U.jejakDepan / 2)), Math.atan(U.L / (r + U.jejakDepan / 2))]; }  // roda kiri, roda kanan
   titik(f, w) { const c = Math.cos(this.t), s = Math.sin(this.t); return [this.x + f * c - w * s, this.y + f * s + w * c]; }
   pojok() { const f = U.L + U.depan, b = -U.belakang, w = U.W / 2; return [this.titik(f, w), this.titik(f, -w), this.titik(b, -w), this.titik(b, w)]; }  // depan kiri, depan kanan, belakang kanan, belakang kiri
   tempat() { return [this.x, this.y, this.t]; }
-  kembali([x, y, t]) { this.x = x; this.y = y; this.t = t; this.v = 0; }
+  kembali([x, y, t]) { this.x = x; this.y = y; this.t = t; this.v = this.vl = this.w = 0; }
 }

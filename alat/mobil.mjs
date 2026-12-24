@@ -11,8 +11,11 @@ const semua = []; for (const [P, jenis] of segitiga(true)) { if (Math.max(P[0][0
 // lantai: permukaan tertinggi di bawah 45 cm; sisanya sampai 1,8 m dianggap menghalangi
 for (const P of semua) cacah(P, x0, z0, S, W, H, (i, j, a, b) => { const c = j * W + i; if (b <= .45 && b > lantai[c]) lantai[c] = b; if (b > .45 && a < 1.8) halang[c] = 1; });
 const A = new Uint8Array(W * H); for (let c = 0; c < W * H; c++) A[c] = halang[c] ? 2 : lantai[c] < -.6 ? 3 : lantai[c] > .07 ? 1 : 0;
+// tinggi permukaan tiap petak dalam setengah sentimeter: ban memakainya untuk memanjat kanstin, tanah, dan turunan
+const Y = new Int8Array(W * H); for (let c = 0; c < W * H; c++) Y[c] = A[c] === 3 || lantai[c] < -.6 ? -128 : Math.round(lantai[c] * 200);
 // tinggi jalan per meter dalam sentimeter (nilai tengah petak yang rata), 127 = tidak ada jalan
-const W1 = Math.round(W * S), H1 = Math.round(H * S), n1 = Math.round(1 / S), Y = new Int8Array(W1 * H1).fill(127);
-for (let j = 0; j < H1; j++) for (let i = 0; i < W1; i++) { const q = []; for (let b = 0; b < n1; b++) for (let a = 0; a < n1; a++) { const c = (j * n1 + b) * W + i * n1 + a; if (!A[c]) q.push(lantai[c]); } if (q.length) Y[j * W1 + i] = Math.round(q.sort((a, b) => a - b)[q.length >> 1] * 100); }
-const z = zlib.deflateSync(Buffer.concat([A, Buffer.from(Y.buffer)]), { level: 9 }); fs.writeFileSync(path.join(AKAR, 'maps', nama, 'jalur', 'mobil.bin'), z); fs.writeFileSync(path.join(AKAR, 'maps', nama, 'jalur', 'mobil.json'), JSON.stringify({ x: x0, z: z0, petak: S, lebar: W, tinggi: H }));
+const W1 = Math.round(W * S), H1 = Math.round(H * S), n1 = Math.round(1 / S), Y1 = new Int8Array(W1 * H1).fill(127);
+for (let j = 0; j < H1; j++) for (let i = 0; i < W1; i++) { const q = []; for (let b = 0; b < n1; b++) for (let a = 0; a < n1; a++) { const c = (j * n1 + b) * W + i * n1 + a; if (!A[c]) q.push(lantai[c]); } if (q.length) Y1[j * W1 + i] = Math.round(q.sort((a, b) => a - b)[q.length >> 1] * 100); }
+const z = zlib.deflateSync(Buffer.concat([A, Buffer.from(Y1.buffer), Buffer.from(Y.buffer)]), { level: 9 }); fs.writeFileSync(path.join(AKAR, 'maps', nama, 'jalur', 'mobil.bin'), z); fs.writeFileSync(path.join(AKAR, 'maps', nama, 'jalur', 'mobil.json'), JSON.stringify({ x: x0, z: z0, petak: S, lebar: W, tinggi: H }));
+const kan = {}; for (let c = 0; c < W * H; c++) if (A[c] === 1) { const k = Math.round(lantai[c] * 20) * 5; kan[k] = (kan[k] || 0) + 1; } console.log('petak naik menurut tinggi (cm):', kan);
 console.log(W, H, z.length, semua.length); process.exit(0);

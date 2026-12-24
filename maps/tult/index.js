@@ -94,6 +94,7 @@ export async function muat({ scene, renderer, hp = false, posisi = [0, 0], cahay
       if (!menyusul) { menyusul = true; setTimeout(susulkan, 300); }
       W.ikut(kamera.position.x - akar.position.x, kamera.position.z - akar.position.z);
     },
+    geser: (m, i, letak) => D?.geser(m, i, letak) || false,
     siap: (x, z) => W.siap(x - akar.position.x, z - akar.position.z), // tunggu daerah di sekitar titik ini selesai dimuat,
   };
 }
