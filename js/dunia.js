@@ -8,6 +8,7 @@ import { mekarkan } from '../maps/tult/jaring.js';
 import { UKURAN as U, BADAN } from './gerak.js';
 import { muatTabrakan } from './tabrak.js';
 import { pilihMutu, pasangMampat, buatGambar, buatPantulan } from './gambar.js';
+import { buatErtiga } from './ertiga.js';
 const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(await fetch(alamat))).buffer, '');
@@ -17,24 +18,15 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const r = new T.WebGLRenderer({ canvas: kanvas, antialias: pilihan.langsung, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .1, 3200);
   const map = await muat({ scene, renderer: r, hp, mutu, tahap });
   tahap('Menyiapkan mobil…');
-  const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/'), ambil('./mobil/ertiga.bin'), ambil('./maps/tult/cars.bin')]);
+  const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/'), buatErtiga({ renderer: r, scene, mutu }), ambil('./maps/tult/cars.bin')]);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
-  // ---------- Ertiga: roda dipisah dari satu bentuk gabungan supaya bisa berbelok dan berputar
-  const mobil = new T.Group(), bodi = new T.Group(); mobil.add(bodi); scene.add(mobil); const roda = [];
-  for (const [f, w] of [[U.L, 1], [U.L, -1], [0, 1], [0, -1]]) { const p = new T.Group(), q = new T.Group(); p.position.set(f, .311, -w * U.jejakDepan / 2); p.add(q); mobil.add(p); roda.push({ p, q }); }
-  const bahan = new Set();
-  for (const m of [...ertiga.scene.children]) { bahan.add(m.material); if (!/^(tire|alloy|steel)$/.test(m.name)) { m.position.x = U.L / 2 + .0375; bodi.add(m); continue; }
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, pilah = [[], [], [], []];
-    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, k = (x > 0 ? 0 : 2) + (z < 0 ? 0 : 1); pilah[k].push(i, i + 1, i + 2); }
-    pilah.forEach((I, k) => { const h = new T.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) { const s = a.itemSize, o = new a.array.constructor(I.length * s); I.forEach((i, j) => { for (let c = 0; c < s; c++) o[j * s + c] = a.array[i * s + c]; }); h.setAttribute(n, new T.BufferAttribute(o, s, a.normalized)); }
-      const depan = k < 2; h.translate(depan ? -1.3325 : 1.4075, -.311, (k % 2 ? -1 : 1) * U.jejakDepan / 2); roda[k].q.add(new T.Mesh(h, m.material)); }); }
-  mobil.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /^(lamp|dark|reflector|chrome|mirror|amber|bulb|visor|steel|lens)$/.test(o.name) || o.material.transparent; } }); map.cahaya.bayangBenda(mobil); map.bayangan.bergerak(mobil);
+  const { mobil, bodi, roda, bahan } = ertiga; map.cahaya.bayangBenda(mobil); map.bayangan.bergerak(mobil);
 
   // ---------- pantulan di cat mobil (gambar.js), dibagi dengan mobil latihan
-  let cermin = null; const pantulan = () => { cermin ||= buatPantulan({ renderer: r, scene, map, mutu, sembunyi: [mobil, lapis], bahan: () => { map.benda.mobil.userData.pasangEnv?.(cermin.peta || scene.environment, 1.25); isiLatihan?.userData.pasangEnv?.(cermin.peta || scene.environment, 1.25); return bahan; } }); cermin.penuh(mobil.position); };
+  let cermin = null, truk = null, pakaiTruk = false; const tersembunyi = []; const pantulan = () => { cermin ||= buatPantulan({ renderer: r, scene, map, mutu, sembunyi: tersembunyi, bahan: () => { map.benda.mobil.userData.pasangEnv?.(cermin.peta || scene.environment, 1.25); isiLatihan?.userData.pasangEnv?.(cermin.peta || scene.environment, 1.25); return bahan; } }); cermin.penuh(mobil.position); ertiga.panaskan(); };
 
   // ---------- garis di jalan
-  const lapis = new T.Group(); scene.add(lapis); let isiLatihan = null, kerucut = [], tetap = null, lepasBayang = null;
+  const lapis = new T.Group(); scene.add(lapis); tersembunyi.push(mobil, lapis); let isiLatihan = null, kerucut = [], tetap = null, lepasBayang = null;
   const cat = (warna, al, urut = 4) => new T.MeshBasicMaterial({ color: warna, transparent: true, opacity: al, side: T.DoubleSide, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   const KUNING = cat(0xf5c518, .95), HIJAU = cat(0x5e8c7c, .55), PUTIH = cat(0xfcfcfa, .9);
   const bidang = (titik, segi, bahan) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(titik.flatMap(([x, y]) => [x, K.tinggi(x, y) + .03, -y]), 3)); g.setIndex(segi); const m = new T.Mesh(g, bahan); m.renderOrder = 4; return m; };
@@ -51,13 +43,14 @@ export async function buatDunia({ kanvas, hp, tahap }) {
 
   function pasang(L) {
     K.mobil.forEach((k, i) => { if (k.digambar && i < PARKED.length) { const p = parkir[i]; Object.assign(k, { x: p.x, y: p.y, t: p.t, miring: 0, angguk: 0 }); pindahkan(k, i); } }); L1 = L;
-    if (tetap) { lapis.remove(tetap); tetap.traverse(o => o.geometry?.dispose()); } lepasBayang?.(); if (isiLatihan) { map.akar.remove(isiLatihan); isiLatihan.traverse(o => { o.geometry?.dispose(); o.isInstancedMesh && o.dispose(); }); isiLatihan = null; }
+    if (tetap) { lapis.remove(tetap); tetap.traverse(o => o.geometry?.dispose()); } lepasBayang?.(); if (isiLatihan) { map.akar.remove(isiLatihan); isiLatihan.traverse(o => { o.geometry?.dispose(); o.isInstancedMesh && o.dispose(); if (o.name === 'mobil_bayangan') o.material.map.dispose(); }); isiLatihan = null; }
     tetap = new T.Group(); lapis.add(tetap); kerucut = [];
     if (L.petak) { const [a, b, c, d] = L.petak; for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) tetap.add(pita(p, q, .1, KUNING)); }
     if (L.zona) tetap.add(bidang(L.zona, [0, 1, 2, 0, 2, 3], HIJAU));
     for (const [a, b] of L.garis || []) tetap.add(pita(a, b, .3, KUNING));
     for (const p of L.panah || []) tetap.add(panah(...p));
     if (L.rute) for (let i = 3; i < L.rute.length - 1; i += 2) { const [a, b] = [L.rute[i], L.rute[i + 1]]; tetap.add(panah(...a, Math.atan2(b[1] - a[1], b[0] - a[0]))); }
+    if (L.pandu && truk) tetap.add(truk.pandu(L.pandu));
     for (const [x, y] of L.kerucut || []) { const g = buatKerucut(x, y); tetap.add(g); kerucut.push(g); }
     if (L.mobil) { isiLatihan = cars(T, { gltf: lain, daftar: L.mobil.map(m => ({ type: m.tipe, warna: m.warna, x: m.x + NOL[0], z: NOL[1] - m.y, y: K.tinggi(m.x, m.y), angle: m.t + Math.PI / 2, length: m.panjang, width: m.lebar, debu: m.debu })) }); isiLatihan.name = 'mobillatihan'; isiLatihan.userData.pasangEnv?.(cermin?.peta || scene.environment, 1.25); map.akar.add(isiLatihan); }
     { const a = map.bayangan.tambah(tetap), b = isiLatihan && map.bayangan.tambah(isiLatihan); lepasBayang = () => { a(); b?.(); }; }
@@ -75,27 +68,29 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     k.digambar = true;
   }
   let L1 = null, fokusNo = 0; const asli = new Set(); { const ada = new Set(); for (const m of map.benda.mobil.children) if (!ada.has(m.name)) { ada.add(m.name); asli.add(m); } }
-  let putar = 0;
   function gambarMobil(m, s, dt) { // s = keadaan yang sudah dihaluskan antar langkah
-    const d = (s.x - gambarMobil.x) * Math.cos(s.t) + (s.y - gambarMobil.y) * Math.sin(s.t); if (Math.abs(d) < 2) putar -= d / U.rodaR; gambarMobil.x = s.x; gambarMobil.y = s.y;
     if (m.z == null) m.pegas(0, K); const z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4; mobil.position.set(s.x, dasar, -s.y); mobil.rotation.set(0, s.t, 0);
     bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk);
-    const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; w.q.rotation.z = putar; });
+    const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; }); ertiga.langkah(m); sekitar(dt); // putaran roda dihitung di ertiga.js
+  }
+  // mobil parkir yang terdorong dan kerucut yang jatuh, untuk semua kendaraan
+  function sekitar(dt) {
     let gerak = false; K.mobil.forEach((k, i) => { if (k.bangun) { pindahkan(k, i); gerak = true; } }); if (gerak) bayang = .2; else if (bayang > 0 && (bayang -= dt) <= 0) r.shadowMap.needsUpdate = true; // bayangan pohon dan mobil dihitung ulang sesudah semuanya diam
     K.kerucut.forEach((k, i) => { const g = kerucut[i]; if (!g || !k.jatuh) return; const q = k.rebah * Math.PI / 2 * .93, tanda = k.x + k.y * 7 + q; if (tanda !== g.userData.tanda) { g.userData.tanda = tanda; map.bayangan.goyang(); } g.position.set(k.x, K.tinggi(k.x, k.y) + Math.sin(q) * .13, -k.y); g.quaternion.setFromAxisAngle(new T.Vector3(-k.ay, 0, -k.ax).normalize(), -q); });
   }
 
-  // ---------- kamera. belakang = kamera kejar seperti GTA dan Need For Speed, depan = dari kap mesin, samping = tempat latihan tetap di layar, atas
+  // ---------- kamera. belakang = kamera kejar seperti GTA dan Need For Speed, depan = dari kap mesin, dalam = mata sopir, samping = tempat latihan tetap di layar, atas
   const tuju = new T.Vector3(), lihat = new T.Vector3(), geser = { a: 0, b: 0, z: 1, t: 0 }, halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
-  const Q = { arah: 0, tunduk: .3, jauh: 7, maju: 0, tinggi: 0, mundur: 0, fov: 50, tMundur: 0 }; const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches; let mulai = true, guncang = 0, jenisTadi = '';
+  const Q = { arah: 0, tunduk: .3, jauh: 7, maju: 0, tinggi: 0, mundur: 0, fov: 50, tMundur: 0 }; const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches; let mulai = true, guncang = 0, jenisTadi = '', sopir = false;
   function kamera(jenis, m, s, L, dt, belakang = false) {
     const c = Math.cos(s.t), n = Math.sin(s.t), laju = Math.abs(m.v), aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), sudutLebar = Math.min(1, laju / 25);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; } if (mulai) { Q.tMundur = Q.mundur = m.v < -.12 ? 1 : 0; }
     // sesudah digeser, pandangan kembali sendiri begitu mobil jalan lagi
     geser.t += dt; if (!jari.size && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
-    let fov = 50, tepat = false;
-    if (jenis === 'depan') {
-      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [1.75, 0, 1.36], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = mobil.position.y; fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
+    let fov = 50, tepat = false; sopir = jenis === 'dalam' && !belakang;
+    if (sopir) { ertiga.mata(tuju, lihat, geser); fov = 60; tepat = true; }
+    else if (jenis === 'depan' || jenis === 'dalam') {
+      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = mobil.position.y; fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
       tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + (m.angguk || 0) * 5, -(Y + Math.sin(a) * 10));
     } else if (jenis === 'belakang') {
       // mundur: naik dan menjauh supaya tanah di belakang mobil kelihatan. Kiri tetap kiri, jadi setirnya tidak perlu dibalik di kepala
@@ -116,6 +111,11 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     if (Math.abs(kam.fov - Q.fov) > .02) { kam.fov = Q.fov; kam.updateProjectionMatrix(); }
     kam.position.copy(kamera.p); if (guncang > .001) { const g = guncang; guncang *= Math.exp(-dt * 7); kam.position.x += Math.sin(performance.now() * .061) * g; kam.position.y += Math.sin(performance.now() * .083) * g; } kam.up.set(0, 1, 0); kam.lookAt(kamera.l);
   }
+  // ---------- truk: dimuat waktu pertama kali dipilih. Kalau truk yang dipakai, gambar, garis, dan kameranya dari truk-dunia.js
+  async function kendaraan(jenis) {
+    if (jenis === 'truk' && !truk) { tahap('Menyiapkan truk…'); const { buatTruk } = await import('./truk-dunia.js'); truk = await buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih: PUTIH, hijau: HIJAU, geser, tenang, disentuh: () => jari.size > 0, guncangan: dt => { const g = guncang; guncang *= Math.exp(-dt * 7); return g; } }); tersembunyi.push(truk.akar); for (const b of truk.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } }
+    pakaiTruk = jenis === 'truk'; mobil.visible = !pakaiTruk; map.bayangan.bergerak(mobil, !pakaiTruk); truk?.nyala(pakaiTruk); if (pakaiTruk) garisJalur.visible = false;
+  }
   let jari = new Map(), jepitan = 0;
   kanvas.addEventListener('pointerdown', e => { kanvas.setPointerCapture(e.pointerId); jari.set(e.pointerId, [e.clientX, e.clientY]); jepitan = 0; });
   kanvas.addEventListener('pointermove', e => { const j = jari.get(e.pointerId); if (!j) return; geser.t = 0; if (jari.size === 1) { geser.a -= (e.clientX - j[0]) * .006; geser.b += (e.clientY - j[1]) * .005; geser.b = Math.max(-1.2, Math.min(1.2, geser.b)); } j[0] = e.clientX; j[1] = e.clientY; if (jari.size === 2) { const [p, q] = [...jari.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (jepitan) geser.z = Math.max(.6, Math.min(1.8, geser.z * jepitan / d)); jepitan = d; } });
@@ -123,12 +123,15 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   kanvas.addEventListener('wheel', e => { e.preventDefault(); geser.z = Math.max(.6, Math.min(1.8, geser.z * Math.exp(e.deltaY * .001))); }, { passive: false });
 
   const G = buatGambar({ renderer: r, scene, kam, hp, pilihan, mobil, surya: map.cahaya.matahari });
-  return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan, gambarMobil, gambarJalur, kamera, bantu: v => { garisJalur.visible = v; },
+  return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan, get truk() { return truk; },
+    async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : [1.35, .9, 2.4, .92, 1.05])); },
+    gambarMobil(m, s, dt) { if (!pakaiTruk) return gambarMobil(m, s, dt); truk.gambarMobil(m, s); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
+    gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), bantu: v => { garisJalur.visible = v && !pakaiTruk; truk?.bantu(v); },
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
-    segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; },
+    segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
     hemat: G.hemat, setMutu: G.setMutu, gambarAkhir: G,
-    gambar(dt) { cermin?.langkah(mobil.position); map.ikut(kam, dt, 1, mobil.position); G.gambar(dt); },
+    gambar(dt) { cermin?.langkah(mobil.position); if (pakaiTruk) truk.sebelum(dt); else ertiga.spion(sopir, map); map.ikut(kam, dt, 1, mobil.position); G.gambar(dt); if (pakaiTruk) truk.sesudah(); },
     // latar kabur lembut untuk layar hasil: fokus(1) sesudah permainan berhenti, fokus(0) waktu mulai lagi
     fokus(v) { if (!G.fokus(v)) return; const no = fokusNo = (fokusNo || 0) + 1; if (!v) return; let t0 = performance.now(), n = 0; const satu = t => { if (no !== fokusNo || n++ > 70) return; const dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t; this.gambar(dt); requestAnimationFrame(satu); }; requestAnimationFrame(satu); },
     get mutu() { return G.mutu; }, biaya: () => ({ ...map.bayangan.biaya(), ...G.biaya() }),

@@ -121,6 +121,7 @@ function bebas() {
   return { mulai: [-28.2, 2, 90 * RAD], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; if (m.gigi === 'P' && jauh < 1) return { fase: 0, teks: 'Injak rem, lalu pindah ke D', tombol: '' }; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
 }
 
+export { rangka, setempat, kotak, cm, detik, derajat };  // dipakai latihan-truk.js
 // petunjuk untuk keyboard, dicari dari perintah aslinya
 const PAPAN = [
   [/terbalik/, null, '[W] keluar dulu, lalu masuk mundur'], [/^Cukup/, null, 'Lepas [W], biarkan mobil meluncur'],
@@ -131,7 +132,7 @@ const PAPAN = [
   [/^Mundur lurus/, null, 'Tahan [S], lepas untuk berhenti'], [/^Mundur pelan sampai/, null, 'Tahan [D] dan [S]'], [/^Luruskan setir, lalu/, 'Luruskan, lalu berhenti', 'Lepas semua tombol'], [/^Pindah ke P/, 'Berhenti sebentar', 'Lepas semua tombol'],
   [/^Belum lurus/, 'Belum lurus. Maju sedikit, lalu rapikan', '[W] maju, [S] mundur'], [/^Pojok/, null, '[W] maju, [S] mundur, lalu rapikan'], [/^Lewat/, null, '[W] maju, [A] kiri, [D] kanan'], [/^Lurus sampai/, null, 'Tahan [W]'], [/^Pelan/, null, '[S] rem, [A] kiri'],
 ];
-export const untukPapan = h => { const p = PAPAN.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: p[1] || h.teks, tombol: p[2] } : h; };
+export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], tombol: h.papan[1] }; const p = PAPAN.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: p[1] || h.teks, tombol: p[2] } : h; };
 
 export const LATIHAN = [
   { id: 'jalan', nama: 'Jalan dan berhenti', tempat: 'Lajur barat parkiran', pin: [-28, 30], buat: jalan },

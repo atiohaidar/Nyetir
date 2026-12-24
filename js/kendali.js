@@ -23,7 +23,7 @@ export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang
   // setir: jari memutar lingkaran, putarannya sama dengan setir mobil
   const S = el('setir'); let pegang = null; const sudut = e => { const r = S.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
   S.addEventListener('pointerdown', e => { if (pegang) return; e.preventDefault(); bukanStik(); S.setPointerCapture(e.pointerId); pegang = { id: e.pointerId, a: sudut(e) }; i.setir = mobil().s; });
-  S.addEventListener('pointermove', e => { if (pegang?.id !== e.pointerId) return; const a = sudut(e); let d = a - pegang.a; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; pegang.a = a; i.setir = Math.max(-1.75, Math.min(1.75, i.setir - d / (2 * Math.PI))); });
+  S.addEventListener('pointermove', e => { if (pegang?.id !== e.pointerId) return; const a = sudut(e); let d = a - pegang.a; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; pegang.a = a; i.setir = Math.max(-(mobil().putaran ?? 1.75), Math.min(mobil().putaran ?? 1.75, i.setir - d / (2 * Math.PI))); });
   for (const t of ['pointerup', 'pointercancel']) S.addEventListener(t, e => { if (pegang?.id === e.pointerId) { pegang = null; i.setir = null; } });
   // stik game, dibaca tiap gambar
   function bukanStik() { if (!stik) return; stik = false; delete i.arah; delete i.pijak; hitung(); }
