@@ -9,7 +9,7 @@ const mobilParkir = (R, tipe, warna, x, y, t, lain = {}) => { const [X, Y] = R.k
 const kotak = (R, x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(p => R.ke(...p));
 const diam = m => m.v === 0;
 
-const TAHAN = { teks: 'Injak rem, lalu pindah ke R', tombol: 'S rem, Q mundur' };
+const TAHAN = { teks: 'Injak rem, lalu pindah ke R', tombol: 'Tahan [S], lalu tekan [Q]' };
 const derajat = r => (Math.abs(r) / RAD).toFixed(1).replace('.', ',') + '°', detik = t => t < 60 ? Math.round(t) + ' detik' : Math.floor(t / 60) + ' menit ' + Math.round(t % 60) + ' detik';
 const pojokDi = (R, m) => m.pojok().map(p => R.dari(...p));  // depan kiri, depan kanan, belakang kanan, belakang kiri
 const NAMA = ['depan kiri', 'depan kanan', 'belakang kanan', 'belakang kiri'];
@@ -24,7 +24,7 @@ function jalan() {
       const q = setempat(R, m), hidung = q.x + U.L + U.depan; cepat = Math.max(cepat, m.v);
       if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && q.x > 4) f = 2; if (f === 2 && (m.v > 4.1 || hidung > GARIS - 14)) f = 3;
       if (f && diam(m) && (hidung > GARIS || f === 3 && hidung > GARIS - 1.5)) { const s = GARIS - hidung, ok = s >= 0; return { fase: 4, selesai: { lulus: ok, judul: ok ? 'Berhenti pas di garis' : 'Kelewatan garis', baris: [[ok ? 'Sisa ke garis' : 'Lewat dari garis', cm(s)], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: !ok ? 'Mulai mengerem lebih awal. Dari 15 km/jam, mobil butuh sekitar 3 meter untuk berhenti.' : s > .6 ? 'Sudah aman. Coba berhenti lebih dekat ke garisnya.' : 'Jaraknya sudah pas.' } }; }
-      return [{ fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'S rem, E maju' }, { fase: 2, teks: 'Lepas rem, mobil jalan sendiri', tombol: 'Tanpa gas pun mobil matic merayap' }, { fase: 3, teks: 'Injak gas sampai 15 km/jam', tombol: 'W gas' }, { fase: 4, teks: 'Rem, berhenti sebelum garis kuning', tombol: 'S rem' }][f];
+      return [{ fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' }, { fase: 2, teks: 'Lepas rem, mobil jalan sendiri', tombol: 'Lepas [S]. Mobil matic merayap tanpa gas' }, { fase: 3, teks: 'Injak gas sampai 15 km/jam', tombol: 'Tahan [W]' }, { fase: 4, teks: 'Rem, berhenti sebelum garis kuning', tombol: 'Tahan [S]' }][f];
     } };
 }
 
@@ -52,8 +52,8 @@ function mundur() {
         const saran = Math.abs(sisa) > 3 * RAD ? `Masih miring. Luruskan setir sedikit lebih ${sisa > 0 ? 'lambat' : 'awal'}.` : Math.abs(geser) < .12 ? 'Posisinya sudah di tengah.' : `Mobilmu terlalu ke ${geser > 0 ? 'kiri' : 'kanan'}. ` + (satu ? `Coba mulai mundur ${cm(geser)} ${geser > 0 ? 'lebih jauh ke depan' : 'lebih awal'}.` : 'Coba lagi, kali ini masuk dalam sekali mundur.');
         return { fase: 4, selesai: { lulus: true, judul: satu ? 'Masuk, sekali mundur' : `Masuk, ${sekali} kali mundur`, baris: [['Sisa kiri', cm(kiri)], ['Sisa kanan', cm(kanan)], ['Ke kanstin', cm(Math.min(...P.map(p => p[1])))], ['Miring', derajat(sisa)], ['Waktu', detik(t)]], saran, denah: { p: [-1.24, 0, 1.24, 4.95], buka: 'atas', m: [q.x, q.y, q.t] } } };
       }
-      if (f === 5 && diam(m) && (Math.abs(sisa) > 7 * RAD || luar && Math.abs(q.x) > .35) && q.y < 4.5) return { fase: 4, teks: 'Belum lurus. Maju sedikit ke D, lalu rapikan', tombol: 'S rem, E maju' };
-      return [{ fase: 1, teks: q.x > MULAI_MUNDUR[1] ? 'Kelewatan. Mundur sedikit' : m.gigi === 'P' ? 'Injak rem, lalu pindah ke D' : 'Maju, ban belakang berhenti di hijau', tombol: 'S rem, E maju, Q mundur' }, { fase: 2, ...TAHAN }, { fase: 2, teks: 'Putar setir penuh ke kanan', tombol: 'Tahan S dan D' }, { fase: 3, teks: 'Mundur pelan, rem dilepas sedikit-sedikit', tombol: 'Tahan D, ketuk S' }, { fase: 3, teks: 'Luruskan setir sekarang', tombol: 'Tahan S, putar A' }, { fase: 4, teks: 'Mundur lurus, berhenti sebelum kanstin', tombol: 'Ketuk S' }, { fase: 4, teks: 'Pindah ke P', tombol: 'Tekan P' }][f];
+      if (f === 5 && diam(m) && (Math.abs(sisa) > 7 * RAD || luar && Math.abs(q.x) > .35) && q.y < 4.5) return { fase: 4, teks: 'Belum lurus. Maju sedikit ke D, lalu rapikan', tombol: 'Tahan [S], lalu tekan [E]' };
+      return [{ fase: 1, teks: q.x > MULAI_MUNDUR[1] ? 'Kelewatan. Mundur sedikit' : m.gigi === 'P' ? 'Injak rem, lalu pindah ke D' : 'Maju, ban belakang berhenti di hijau', tombol: m.gigi === 'P' ? 'Tahan [S], lalu tekan [E]' : 'Lepas [S] untuk jalan, tahan [S] untuk berhenti' }, { fase: 2, ...TAHAN }, { fase: 2, teks: 'Putar setir penuh ke kanan', tombol: 'Tahan [S] dan [D] bareng' }, { fase: 3, teks: 'Mundur pelan, rem dilepas sedikit-sedikit', tombol: 'Tahan [D], ketuk [S] kalau kecepatan' }, { fase: 3, teks: 'Luruskan setir sekarang', tombol: 'Tahan [S], lalu tahan [A]' }, { fase: 4, teks: 'Mundur lurus, berhenti sebelum kanstin', tombol: 'Ketuk [S] supaya pelan' }, { fase: 4, teks: 'Pindah ke P', tombol: 'Tahan [S], lalu tekan [P]' }][f];
     } };
 }
 
@@ -74,7 +74,7 @@ function paralel() {
         const tepi = -Math.max(...P.map(p => p[1])), dp = CELAH - Math.max(...P.map(p => p[0])), bl = Math.min(...P.map(p => p[0]));
         return { fase: 4, selesai: { lulus: true, judul: sekali === 1 ? 'Masuk, sekali mundur' : `Masuk, ${sekali} kali mundur`, baris: [['Ke mobil depan', cm(dp)], ['Ke mobil belakang', cm(bl)], ['Ke kanstin', cm(tepi)], ['Miring', derajat(q.t)], ['Waktu', detik(t)]], saran: Math.abs(q.t) > 3 * RAD ? 'Masih miring. Rapikan sampai sejajar kanstin.' : tepi > .35 ? 'Masih agak jauh dari kanstin. Balas setirnya sedikit lebih lambat.' : 'Jaraknya sudah pas.', denah: { p: [0, -2.4, CELAH, 0], buka: 'bawah', m: [q.x, q.y, q.t] } } };
       }
-      return [{ fase: 1, teks: q.x > 6.97 ? 'Kelewatan. Mundur sedikit' : m.gigi === 'P' ? 'Injak rem, lalu pindah ke D' : 'Maju, ban belakang berhenti di hijau', tombol: 'S rem, E maju, Q mundur' }, { fase: 2, ...TAHAN }, { fase: 2, teks: 'Putar setir penuh ke kiri', tombol: 'Tahan S dan A' }, { fase: 3, teks: 'Mundur pelan, buntut masuk ke celah', tombol: 'Tahan A, ketuk S' }, { fase: 3, teks: 'Berhenti, balas setir penuh ke kanan', tombol: 'Tahan S dan D' }, { fase: 4, teks: 'Mundur pelan sampai sejajar kanstin', tombol: 'Tahan D, ketuk S' }, { fase: 4, teks: 'Luruskan setir, lalu pindah ke P', tombol: 'S rem, P parkir' }][f];
+      return [{ fase: 1, teks: q.x > 6.97 ? 'Kelewatan. Mundur sedikit' : m.gigi === 'P' ? 'Injak rem, lalu pindah ke D' : 'Maju, ban belakang berhenti di hijau', tombol: m.gigi === 'P' ? 'Tahan [S], lalu tekan [E]' : 'Lepas [S] untuk jalan, tahan [S] untuk berhenti' }, { fase: 2, ...TAHAN }, { fase: 2, teks: 'Putar setir penuh ke kiri', tombol: 'Tahan [S] dan [A] bareng' }, { fase: 3, teks: 'Mundur pelan, buntut masuk ke celah', tombol: 'Tahan [A], ketuk [S] kalau kecepatan' }, { fase: 3, teks: 'Berhenti, balas setir penuh ke kanan', tombol: 'Tahan [S] dan [D] bareng' }, { fase: 4, teks: 'Mundur pelan sampai sejajar kanstin', tombol: 'Tahan [D], ketuk [S] kalau kecepatan' }, { fase: 4, teks: 'Luruskan setir, lalu pindah ke P', tombol: 'Tahan [S], lalu tekan [P]' }][f];
     } };
 }
 
@@ -89,8 +89,8 @@ function zigzag() {
       const q = setempat(R, m), tengah = q.x + Math.cos(q.t) * 1.37, y = q.y + Math.sin(q.t) * 1.37; cepat = Math.max(cepat, m.v);
       if (n < 3 && tengah > KERUCUT[n]) { if (Math.sign(y - Y) !== SISI[n]) salah++; n++; }
       if (n === 3 && q.x + U.L > 26) { const lulus = !salah && !jatuh; return { fase: 4, selesai: { lulus, judul: lulus ? 'Lolos semua kerucut' : jatuh ? `${jatuh} kerucut tersenggol` : 'Salah sisi', baris: [['Tersenggol', jatuh + ' dari 3'], ['Salah sisi', salah + ' kali'], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: lulus ? 'Rapi. Coba lagi dengan setir yang lebih halus.' : 'Mulai belok waktu bumper depan melewati kerucut, lalu langsung balas.' } }; }
-      if (n === 0 && m.gigi === 'P') return { fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'S rem, E maju' };
-      return [{ fase: 1, teks: 'Lewat kanan kerucut pertama', tombol: 'Biarkan merayap, fokus ke setir' }, { fase: 2, teks: 'Lewat kiri kerucut kedua', tombol: 'A kiri, D kanan' }, { fase: 3, teks: 'Lewat kanan kerucut ketiga', tombol: 'A kiri, D kanan' }, { fase: 4, teks: 'Lurus sampai garis kuning', tombol: '' }][n];
+      if (n === 0 && m.gigi === 'P') return { fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' };
+      return [{ fase: 1, teks: 'Lewat kanan kerucut pertama', tombol: '[A] kiri, [D] kanan, tidak perlu gas' }, { fase: 2, teks: 'Lewat kiri kerucut kedua', tombol: '[A] kiri, [D] kanan' }, { fase: 3, teks: 'Lewat kanan kerucut ketiga', tombol: '[A] kiri, [D] kanan' }, { fase: 4, teks: 'Lurus sampai garis kuning', tombol: '' }][n];
     } };
 }
 
@@ -102,8 +102,8 @@ function keliling() {
       const [x, y] = m.titik(U.L, 0); cepat = Math.max(cepat, m.v); while (i < n - 1 && Math.hypot(RUTE[i][0] - x, RUTE[i][1] - y) < 6) i++;
       const [d] = R.dari(...m.titik(U.L + U.depan, 0));
       if (i === n - 1 && diam(m) && d > -2.5) return { fase: 4, selesai: { lulus: d <= 0, judul: d <= 0 ? 'Sampai di depan tangga' : 'Kelewatan garis', baris: [['Jarak', '175 m'], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal sebelum garis.' : cepat * 3.6 > 25 ? 'Di kampus cukup 20 km/jam. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } };
-      if (m.gigi === 'P') return { fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'S rem, E maju' };
-      return i < n * .38 ? { fase: 1, teks: 'Ikuti panah, belok pelan ke kiri', tombol: 'Cukup 15 sampai 20 km/jam' } : i < n * .62 ? { fase: 2, teks: 'Terus memutari menara', tombol: 'Lihat jauh ke depan' } : i < n * .8 ? { fase: 3, teks: 'Pelan, jalannya menikung ke kiri', tombol: 'Lepas gas sebelum belok' } : { fase: 4, teks: 'Berhenti di garis kuning', tombol: 'S rem' };
+      if (m.gigi === 'P') return { fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' };
+      return i < n * .38 ? { fase: 1, teks: 'Ikuti panah, belok pelan ke kiri', tombol: '[W] gas, [A] kiri, [D] kanan' } : i < n * .62 ? { fase: 2, teks: 'Terus memutari menara', tombol: '[W] gas, [A] kiri, [D] kanan' } : i < n * .8 ? { fase: 3, teks: 'Pelan, jalannya menikung ke kiri', tombol: 'Lepas [W] sebelum belok, [A] kiri' } : { fase: 4, teks: 'Berhenti di garis kuning', tombol: 'Tahan [S]' };
     } };
 }
 

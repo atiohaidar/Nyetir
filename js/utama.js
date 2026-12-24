@@ -42,7 +42,7 @@ async function mulai() {
 function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
 let jamPesan = 0; const pesan = t => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), 1800); };
 function pindahGigi(g) {
-  if (!main || g === m.gigi) return; if (Math.abs(m.v) > .15 && g !== 'N') return pesan('Berhenti dulu, baru pindah gigi'); if (!kendali.i.rem && g !== 'N') return pesan('Injak rem dulu');
+  if (!main || g === m.gigi) return; if (Math.abs(m.v) > .15 && g !== 'N') return pesan('Berhenti dulu, baru pindah gigi'); if (!kendali.baruRem() && g !== 'N') return pesan(HP ? 'Injak rem dulu' : 'Tahan S dulu, itu remnya');
   if (Math.abs(m.v) <= .15 && g !== 'N') m.v = 0; m.gigi = g; aman(() => suara.playGearShift());
 }
 const kendali = buatKendali({ mobil: () => m, pindahGigi, saatMenu: () => menu(), saatKamera: gantiKamera });
@@ -66,9 +66,12 @@ function putaran(kiniMs) {
 let terakhir = ''; el('fase').innerHTML = '<i></i>'.repeat(4);
 function tampil(h) {
   el('laju').textContent = Math.round(Math.abs(m.v) * 3.6); el('lingkar').style.transform = `rotate(${-m.s * 360}deg)`;
-  const k = h.fase + h.teks + m.gigi; if (k !== terakhir) { terakhir = k; el('teks').textContent = h.teks; el('tombolan').textContent = h.tombol || ''; [...el('fase').children].forEach((q, i) => q.classList.toggle('sudah', i < h.fase)); document.querySelectorAll('#gigi button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.g === m.gigi); }); }
-  if (!HP) denah();
+  const k = h.fase + h.teks + m.gigi; if (k !== terakhir) { terakhir = k; el('teks').textContent = h.teks; el('tombolan').innerHTML = (h.tombol || '').replace(/\[(\w)\]/g, '<kbd>$1</kbd>'); [...el('fase').children].forEach((q, i) => q.classList.toggle('sudah', i < h.fase)); document.querySelectorAll('#gigi button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.g === m.gigi); }); }
+  sorot(h.teks); if (!HP) denah();
 }
+// tombol yang diminta perintah menyala kuning; kalau rem sudah diinjak, giginya yang menyala
+let nyala = null;
+function sorot(t) { const g = t.match(/pindah ke ([PRD])/i)?.[1], b = g ? (kendali.i.rem ? document.querySelector(`[data-g=${g}]`) : el('rem')) : /setir/i.test(t) ? el('setir') : /^Injak gas/.test(t) ? el('gas') : /^Rem|^Berhenti/.test(t) ? el('rem') : null; if (b === nyala) return; nyala?.classList.remove('sorot'); b?.classList.add('sorot'); nyala = b; }
 // denah kecil dari atas, dari data tabrakan yang sama dengan yang dipakai game
 const D = el('denah'), WARNA = ['#E9E9E4', '#C9C1AE', '#6B6B64', '#F4F4F0'];
 function denah() {
