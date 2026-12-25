@@ -84,7 +84,7 @@ Kalau tersendat, ketajaman diturunkan dulu, lalu mutunya. Waktu mutunya turun, m
 
 Hanya ada satu pengolah gambar, `maps/tult/grafis/pasca.js`: naungan celah, pendar, sinar matahari, dan warna. Kabur gerak dan latar lembut di `maps/tult/grafis/lensa.js` cuma menyala kalau diminta lewat `map.gambar(adegan, kamera, opsi)`. Foto tanah, daun, dan langit yang besar baru diunduh sesudah gambar pertama tampil, dan tidak diunduh di mutu `ringan`.
 
-Warnanya mengikuti rekaman di kampus aslinya pada hari kemarau yang berkabut tipis: langit krem pucat, jalan abu hangat sampai ke tempat teduh, hijau zaitun, dan kejauhan yang larut di udara. Terang matahari dan langit diatur di `SKALA` (`maps/tult/cahaya.js`), warna udara di `gfHambur` dan lengkung nadanya di `gfNada` (`maps/tult/grafis/inti.js`). Tidak ada lapisan warna tambahan di atas gambar.
+Warnanya mengikuti rekaman di kampus aslinya pada hari kemarau yang berkabut tipis: langit abu sejuk yang memutih ke arah matahari, jalan abu hangat sampai ke tempat teduh, hijau zaitun, dan kejauhan yang pelan-pelan larut di udara. Terang matahari dan langit diatur di `SKALA` (`maps/tult/cahaya.js`), warna udara di `gfHambur` dan lengkung nadanya di `gfNada` (`maps/tult/grafis/inti.js`). Tidak ada lapisan warna tambahan di atas gambar.
 
 Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin` dan `mobil.json`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 
