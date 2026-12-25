@@ -158,12 +158,13 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
 
   const lampu = (n, ya) => { B[n].emissiveIntensity = ya ? LAMPU[n][3] : 0; };
   // tiap gambar: setir, lampu rem, dan lampu mundur menurut keadaan mobil. lamp_low, lamp_tail, lamp_turn, dan lamp_fog siap dipakai lewat lampu()
+  let gosokTadi = null;
   function langkah(m) {
     mundur = m.gigi === 'R';
     if (!menyusul) { menyusul = true; setTimeout(lengkapi, 300); }
     setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? .38 : 0; lampu('lamp_reverse', mundur); B.lens_clear.userData.mundur.value = +mundur;
     // tiap roda berputar menurut jaraknya sendiri: waktu belok penuh roda depan luar menempuh jauh lebih panjang dari roda belakang dalam
-    const t = mobil.rotation.y, c = Math.cos(t), s = Math.sin(t); for (const [i, w] of roda.entries()) { const { x, z } = w.p.position, X = mobil.position.x + x * c + z * s, Z = mobil.position.z - x * s + z * c, a = t + w.p.rotation.y, d = (X - w.x) * Math.cos(a) - (Z - w.z) * Math.sin(a); if (Math.abs(d) < 2) w.putar = (w.putar - d * (i < 2 ? 1 : putaranBelakang(m)) / U.rodaR) % (2 * Math.PI); w.x = X; w.z = Z; w.q.rotation.z = w.putar; }
+    const t = mobil.rotation.y, c = Math.cos(t), s = Math.sin(t), gosok = m.gosok - (gosokTadi ?? m.gosok); gosokTadi = m.gosok; for (const [i, w] of roda.entries()) { const { x, z } = w.p.position, X = mobil.position.x + x * c + z * s, Z = mobil.position.z - x * s + z * c, a = t + w.p.rotation.y, d = (X - w.x) * Math.cos(a) - (Z - w.z) * Math.sin(a); if (Math.abs(d) < 2) w.putar = (w.putar - (i < 2 ? d + gosok : d * putaranBelakang(m)) / U.rodaR) % (2 * Math.PI); w.x = X; w.z = Z; w.q.rotation.z = w.putar; }
     roda.forEach(({ p }, i) => tapak.setMatrixAt(i, M.makeTranslation(p.position.x, p.position.y - U.rodaR + .014, p.position.z))); tapak.instanceMatrix.needsUpdate = true;
     const u = Math.abs(m.v) * 3.6; mesin += ((m.rpm ?? 800) - mesin) * .3; [mesin / 8000, u / 200].forEach((f, i) => { jarum[i].j.rotation.z = (225 - 270 * Math.min(1, f)) * Math.PI / 180; });
   }

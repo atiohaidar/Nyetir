@@ -36,6 +36,8 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Setir | `A` dan `D` | Putar setir di kanan bawah |
 | Gigi | Pindah sendiri | Persneling di kanan atas |
 | Rem tangan (ditahan) | `Spasi` | Tuas di kanan gas |
+| Ngegas ditahan rem (waktu berhenti) | `W` + `S` | Gas dan rem bareng |
+| Burnout | `W` + `Spasi` | Gas penuh dan rem tangan |
 | Ganti kamera (belakang, kap mesin, dalam mobil, samping, atas) | `V` | Menu |
 | Lihat belakang | Tahan `C` | |
 | Klakson | `E` | |

@@ -11,6 +11,7 @@ import { muatLuas } from './peta-luas.js';
 import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
 import { buatErtiga } from './ertiga.js';
+import { buatAsap } from './asap.js';
 import { buatKejar } from './kejar.js'; import { buatTenang, AYUN_MOBIL, tinggiKap, anggukKap } from './tenang.js';
 const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -81,10 +82,11 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   }
   let L1 = null, fokusNo = 0; const asli = new Set(); { const ada = new Set(); for (const m of map.benda.mobil.children) if (!ada.has(m.name)) { ada.add(m.name); asli.add(m); } }
   const tenangkan = buatTenang(AYUN_MOBIL); let badan = null;  // badan = letak badan tanpa getaran jalan, dipakai waktu dilihat dari kursi sopir
+  const asap = buatAsap(scene, r, hp || !map.cahaya.pasca);
   function gambarMobil(m, s, dt) { // s = keadaan yang sudah dihaluskan antar langkah
     if (m.z == null) m.pegas(0, K); const z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4; mobil.position.set(s.x, dasar, -s.y); mobil.rotation.set(0, s.t, 0);
     bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk); badan = tenangkan(m, m, dt, mulai);
-    const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; }); ertiga.langkah(m); sekitar(dt); // putaran roda dihitung di ertiga.js
+    const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; }); ertiga.langkah(m); asap.langkah(m, dt); sekitar(dt); // putaran roda dihitung di ertiga.js
   }
   // mobil parkir yang terdorong dan kerucut yang jatuh, untuk semua kendaraan
   function sekitar(dt) {
@@ -134,12 +136,12 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); };
 
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
-  return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
+  return { K, map, renderer: r, scene, kam, mobil, asap, pasang, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : [1.35, .9, 2.4, .92, 1.05])); },
     gambarMobil(m, s, dt) { if (!pakaiTruk) return gambarMobil(m, s, dt); truk.gambarMobil(m, s, dt); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), bantu: v => { garisJalur.visible = v && !pakaiTruk; truk?.bantu(v); },
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
-    segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; truk?.segar(); },
+    segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; asap.bersih(); truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
     hemat: G.hemat, giliran: G.giliran, catat: G.catat, setMutu: G.setMutu, olah: G,
     gambar(dt) { cermin?.langkah(mobil.position); if (pakaiTruk) truk.sebelum(dt); else ertiga.spion(sopir, kam, dt); map.ikut(kam, dt, mobil.position); luas.ikut(mobil.position.x, mobil.position.z); batas.langkah(kam.position.x, kam.position.z); G.gambar(dt); if (pakaiTruk) truk.sesudah(); else ertiga.bingkai(); },
