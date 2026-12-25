@@ -170,7 +170,7 @@ export class Truk {
   // rem angin: perintah kaki sampai ke ruang rem dengan jeda, lalu tekanannya naik
   kakiRem(h, i) {
     const mau = typeof i.rem === 'number' ? jepit(i.rem, 0, 1) : i.rem ? (Math.abs(this.v) > 1.4 ? 1 : Math.max(A.remPelan, this.kaki > .99 ? 1 : 0)) : (i.tahan || 0) / A.rem; this.rem = mau;
-    this.kaki = dekati(this.kaki, mau, h / (mau > this.kaki ? .12 : .08)); const J = this.jejak; J.push(this.kaki, this.gigi === 'P' || i.tangan ? 1 : 0); const lama = [Math.round(A.mati / h) * 2, Math.round(A.matiParkir / h) * 2], baru = Math.round(A.lepasMati / h) * 2; while (J.length > lama[1] + 2) J.shift();
+    this.kaki = dekati(this.kaki, mau, h / (mau > this.kaki ? .12 : .08)); const J = this.jejak; J.push(this.kaki, this.gigi === 'P' || i.tangan || i.diam ? 1 : 0); const lama = [Math.round(A.mati / h) * 2, Math.round(A.matiParkir / h) * 2], baru = Math.round(A.lepasMati / h) * 2; while (J.length > lama[1] + 2) J.shift();
     const ambil = (n, o) => J[Math.max(0, J.length - 2 - n) + o], ikut = (v, o) => { const a = ambil(lama[o], o), b = ambil(baru, o); return b < v ? dekati(v, b, h / A.lepas) : a > v ? dekati(v, a, h / (o ? A.naikParkir : A.naik)) : v; };
     const t0 = this.tekanan + this.parkir; this.tekanan = ikut(this.tekanan, 0); this.parkir = ikut(this.parkir, 1); this.desis = Math.max(0, (t0 - this.tekanan - this.parkir) / h);
   }

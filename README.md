@@ -33,14 +33,14 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Rem, lalu mundur | `S` | Tombol Rem, gigi R untuk mundur |
 | Setir | `A` dan `D` | Putar setir di kanan bawah |
 | Gigi | Pindah sendiri | Persneling di kanan atas |
-| Rem tangan | `Spasi` | |
+| Rem tangan (ditahan) | `Spasi` | Tuas di kanan gas |
 | Ganti kamera (belakang, kap mesin, dalam mobil, samping, atas) | `V` | Menu |
 | Lihat belakang | Tahan `C` | |
 | Klakson | `E` | |
 | Ulangi, atau taruh lagi di jalan (Jalan bebas) | `R` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
-Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem tanpa diangkat. Persneling diketuk hurufnya atau diseret tuasnya, sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
+Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya atau diseret tuasnya, sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
 ## Pelat nomor
 
@@ -54,7 +54,8 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 
 - **Kanstin:** tiap ban punya pegas dan memanjat bentuk kanstinnya. Pelan tertahan, cukup kencang naik, dan badannya ikut miring.
 - **Tabrakan:** momentum dan putaran berpindah ke mobil yang ditabrak (`js/tabrak.js`). Mobil parkir terdorong dengan ban terkunci, kerucut terpental.
-- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Tenaganya di roda depan: digas penuh di tikungan melebar, gas dilepas hidungnya masuk lagi, dan rem tangan membuang buntut. Tidak ada ESP, jadi setir yang dibanting bolak-balik di 80 km/jam bisa melintirkan mobil. Lapisan permukaan boleh memberi `gesek` dan `gulir` lewat `K.ban`.
+- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting bolak-balik di 80 km/jam bisa melintirkan mobil. Lapisan permukaan boleh memberi `gesek` dan `gulir` lewat `K.ban`.
+- **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Rumus penggerak belakang (gas menahan buntut tetap keluar) sudah ada dan diuji, belum ada pilihannya. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
 - Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
 
@@ -62,6 +63,7 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rumus dasarnya dicek
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node uji/grip.mjs          # jarak rem, batas tikungan, dan sifat penggerak roda depan dibanding mobil sungguhan
+node uji/tangan.mjs        # rem tangan: jarak berhenti, putar 90 dan 180 derajat, slalom kon, beda penggerak depan dan belakang
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya

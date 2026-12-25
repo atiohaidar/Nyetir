@@ -71,6 +71,9 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .pedal{grid-area:3/2;justify-self:start;margin-left:116px;display:grid;grid-template-columns:120px 104px;gap:12px;height:var(--bawah)}
 .pedal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:20px;line-height:1}.pedal button.tekan{background:var(--arang);color:var(--latar);border-color:var(--arang)}
 .arah.tekan{background:var(--arang);color:var(--latar)}.arah{margin:0 -4px}
+/* rem tangan: tuasnya terangkat dan tanda (!) merah menyala, seperti di panel mobil */
+.tangkai{transform-origin:14px 48px;transition:transform .12s ease-out}#remtangan.tekan .tangkai{transform:rotate(-24deg)}#remtangan{position:relative}
+.tanda{display:none;overflow:visible;stroke:#FF4B3E;stroke-width:2.6}.tanda .tepi{stroke:#0A0B0A;stroke-opacity:.75;stroke-width:5}.tekan .tanda{display:block}
 body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi button{cursor:default}
 /* yang harus dipakai sekarang */
 #main .sorot{box-shadow:0 0 0 4px #F5C518}
@@ -96,6 +99,9 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  #rem{padding-left:var(--kiri);height:calc(104*var(--s) + var(--dasar))}#gas{height:calc(116*var(--s) + var(--dasar));padding-right:20px}
  .gbr{position:relative;display:block;overflow:visible;transform-origin:50% 0;transform:translateY(calc(var(--dalam,0)*-3px)) rotateX(calc(var(--dalam,0)*var(--miring,-30deg))) scale(calc(1 - var(--dalam,0)*.06));transition:transform .07s linear;will-change:transform}
  #rem .gbr{width:calc(84*var(--s));height:calc(60*var(--s));margin-top:calc(44*var(--s))}#gas .gbr{--miring:-21deg;width:calc(52*var(--s));height:calc(100*var(--s));margin-top:calc(16*var(--s))}
+ /* tuas rem tangan di kanan gas. Gambarnya kecil, daerah sentuhnya lebih besar dan tidak menyentuh daerah gas */
+ #remtangan{padding:0 14px var(--dasar) 8px;height:calc(76*var(--s) + var(--dasar))}#remtangan .gbr{width:calc(66*var(--s));height:calc(60*var(--s));margin-top:calc(16*var(--s));transform:none}
+ #remtangan .tanda{position:absolute;left:calc(100% - 12px);bottom:calc(14*var(--s) + var(--dasar));pointer-events:none;width:calc(34*var(--s));height:calc(24*var(--s))}
  .bayang{fill:none;stroke:#0A0B0A;stroke-opacity:.18;stroke-width:4}.gelap{fill:#0A0B0A;fill-opacity:calc(var(--dalam,0)*.34)}
 
  /* persneling: gerbang tuas matic. --no 0 sampai 3, tiap gigi seperempat tinggi */
@@ -157,7 +163,7 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  #menu{height:44px;font-size:16px}
  .denah{grid-area:3/1;align-self:end;width:204px;height:171px}
  .bawah{grid-area:3/3;align-self:end;display:flex;gap:8px;align-items:stretch;height:var(--bawah)}
- .pedal{margin:0;height:auto;grid-template-columns:76px 60px;gap:6px}.pedal button{gap:6px}.pedal .pc{font-size:14px;line-height:1.15}
+ .pedal{margin:0;height:auto;grid-template-columns:76px 60px 88px;gap:6px}#remtangan .tanda{position:absolute;bottom:calc(100% - 2px);width:34px;height:24px}.pedal button{gap:6px}.pedal .pc{font-size:14px;line-height:1.15}
  .kemudi{width:auto;gap:8px}.gigi{height:var(--bawah);width:44px;flex:none;padding:6px;flex-direction:row}.gigi button{font-size:24px}.gigi button[aria-checked=false]{display:none}
  .laju{width:92px;height:var(--bawah);order:3}.laju b{font-size:34px}.laju span{font-size:13px;margin-top:2px}
  #pesan{grid-area:1/1/4/4;margin-bottom:96px}

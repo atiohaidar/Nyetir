@@ -166,6 +166,12 @@ export class CarSound {
         osc.stop(now + 0.022);
     }
 
+    // rem tangan: ditarik = gigi pengunci tuasnya berbunyi beruntun, dilepas = satu ketukan rendah
+    tuas(ditarik) {
+        if (!this.isInitialized || this.muted) return; const c = this.ctx, kini = c.currentTime;
+        for (let n = 0; n < (ditarik ? 6 : 1); n++) { const t = kini + n * .03, o = c.createOscillator(), g = c.createGain(); o.type = ditarik ? 'square' : 'triangle'; o.frequency.setValueAtTime(ditarik ? 1500 + n * 90 : 210, t); o.frequency.exponentialRampToValueAtTime(ditarik ? 420 : 80, t + (ditarik ? .012 : .06)); g.gain.setValueAtTime(ditarik ? .07 : .26, t); g.gain.exponentialRampToValueAtTime(.001, t + (ditarik ? .016 : .07)); o.connect(g); g.connect(this.masterGain); o.start(t); o.stop(t + .08); }
+    }
+
     playConeKnock() {
         if (!this.isInitialized || this.muted) return;
         const now = this.ctx.currentTime;

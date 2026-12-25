@@ -3,7 +3,7 @@ import { Mobil, LANGKAH, UKURAN as U, otomatis } from './gerak.js';
 import { LATIHAN, GAGAL, untukPapan } from './latihan.js';
 import { Truk, kendaliTruk } from './truk.js';
 import { LATIHAN_TRUK, GAGAL_TRUK, saranTruk } from './latihan-truk.js';
-import { buatKendali, gambarSetir, HP } from './kendali.js';
+import { buatKendali, gambarSetir, gambarTuas, HP } from './kendali.js';
 import { CarSound } from './suara.js';
 import { I, ubah, kabari, muatUlang, namaMutu } from './pilihan.js';
 import { BAWAAN, pasangPelat, pelatKini } from './pelat.js';
@@ -108,6 +108,7 @@ function tampil(h) {
   // dari kursi sopir garis dan tanda hijaunya tertutup kap mesin, jadi jaraknya ditulis
   if (kamera === 'dalam' && L.jarak && /^Maju, ban|^Rem, ber/.test(h.teks)) { const d = L.jarak(m), j = d < 3 ? (Math.round(d * 2) / 2).toString().replace('.', ',') : Math.round(d); if (d > -.3 && d < 15) h = { ...h, teks: d < .4 ? 'Berhenti sekarang' : /^Rem/.test(h.teks) ? `Rem, garisnya ${j} m lagi` : `Maju ${j} m lagi, lalu berhenti` }; }
   if (kendali.i.arah != null && h.tombol) h = { ...h, tombol: h.tombol.replace(/\[A\] \[D\]/g, '[Stik]').replace(/\[(\w)\]/g, (a, k) => ({ W: '[RT]', S: '[LT]', A: '[Stik kiri]', D: '[Stik kanan]' })[k] || a) };
+  gambarTuas(kendali.i.diam, v => aman(() => truk() || suara.tuas(v)));
   kalauBeda('laju', Math.round(Math.abs(m.v) * 3.6), v => { Papan.laju.textContent = v; }); gambarSetir(kendali.i.jari ? kendali.i.setir : m.s);
   { const b = truk() && m.gigi === 'R'; kalauBeda('bengkok', b, v => { Papan.bengkok.hidden = !v; }); if (b) { const d = m.bengkok * 180 / Math.PI, r = Math.round(Math.abs(d)); kalauBeda('derajat', r, v => { Papan.derajat.textContent = v + '°'; Papan.bengkok.classList.toggle('awas', v > 48); }); kalauBeda('ekor', Math.round(d * 5) / 5, v => { Papan.ekor.setAttribute('transform', `rotate(${v.toFixed(1)} 22 15)`); }); } }
   const k = h.fase + h.teks + h.tombol + m.gigi; if (k !== terakhir) { terakhir = k; el('teks').textContent = h.teks; el('tombolan').innerHTML = (h.tombol || '').replace(/\[([\w ]+)\]/g, '<kbd>$1</kbd>'); [...el('fase').children].forEach((q, i) => q.classList.toggle('sudah', i < h.fase)); document.querySelectorAll('#gigi button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.g === m.gigi); }); kendali.tuas(); }
