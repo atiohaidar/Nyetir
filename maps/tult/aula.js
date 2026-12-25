@@ -1,6 +1,7 @@
 // Convention Hall dan gedung di sekitarnya: tenda besar berusuk rangka baja, halaman grass-block di depannya,
 // gedung putih beratap lengkung bertepi biru, dan jalan yang melewatinya. Letak dan ukuran dari foto satelit,
 // bentuk dari rekaman drone 17 Agustus, 23 dan 30 Juli 2026. Muka gedung yang tertutup pohon masih perkiraan.
+import { rinci } from './rinci.js';
 import { JALAN } from './kampus.js';
 import { gedungPutih, atapLengkung } from './gedung.js';
 // tenda: titik tengah muka depan, arah ke belakang (d), arah ke kiri (p)
@@ -35,7 +36,7 @@ function tenda(K) {
     for (let k = 0; k < n; k++) { D.balok(a(k), a(k + 1), w, BAJA); D.balok(b(k), b(k + 1), w, BAJA); D.balok(k % 2 ? a(k) : b(k), k % 2 ? b(k + 1) : a(k + 1), w * .6, BAJA); } }
   for (const u of [-.5, 0, .5]) for (let i = 0; i < S.length - 1; i++) D.balok(lengkung(S[i] + mj(i, u), u, .5), lengkung(S[i + 1], u, .5), .14, BAJA);
   // kain: melendut di antara dua rusuk
-  for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < nU; k++) { const f = (t, q) => { const u = -1 + 2 * q / nU, a = S[i] + mj(i, u), s = a + (S[i + 1] - a) * t, v = lengkung(s, u); v[1] = Math.max(0, v[1] - 1.5 * Math.sin(Math.PI * t) * (1 - u ** 6)); return v; }, P = [f(j / 3, k), f((j + 1) / 3, k), f((j + 1) / 3, k + 1), f(j / 3, k + 1)], m = (k + .5) / nU * 2 - 1; D.bidang('tenda', P, [p[0] * m * 1.6, 1, p[1] * m * 1.6], C(KAIN, .94 + .08 * ((i * 3 + j) % 3)), { uv: P.map((_, e) => [(k + (e > 1)) / 4, i + (j + (e === 1 || e === 2)) / 3]) }); }
+  for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < nU; k++) { const f = (t, q) => { const u = -1 + 2 * q / nU, a = S[i] + mj(i, u), s = a + (S[i + 1] - a) * t, v = lengkung(s, u); v[1] = Math.max(0, v[1] - 1.5 * Math.sin(Math.PI * t) * (1 - u ** 6)); return v; }, P = [f(j / 3, k), f((j + 1) / 3, k), f((j + 1) / 3, k + 1), f(j / 3, k + 1)], m = (k + .5) / nU * 2 - 1; D.bidang('tenda', P, [p[0] * m * 1.6, 1, p[1] * m * 1.6], C(KAIN, .97 + .03 * ((i * 3 + j) % 3)), { uv: P.map((_, e) => [(k + (e > 1)) / 4, i + (j + (e === 1 || e === 2)) / 3]) }); }
   // muka: dinding kaca hitam lima bentang, panel kelabu di kiri kanan dan di atasnya
   const s0 = 4.6, atas = l => puncak(s0) * (1 - Math.abs(l / lebar(s0)) ** 2.2) - .5, A = di(s0, -30), B = di(s0, 30), f = D.muka(A, B, 0, 1), luar = f.N[0] * -d[0] + f.N[2] * -d[1] > 0 ? f : D.muka(A, B, 0, -1);
   for (let i = 0; i < 30; i++) { const a = -30 + i * 2, b = a + 2, q = l => di(s0, l), P = [[...q(a)], [...q(b)]]; D.bidang('tembok', [[P[0][0], -.2, P[0][1]], [P[1][0], -.2, P[1][1]], [P[1][0], Math.max(.1, atas(b)), P[1][1]], [P[0][0], Math.max(.1, atas(a)), P[0][1]]], [-d[0], 0, -d[1]], C(Math.abs(a + 1) > 22 ? '#a3a7aa' : '#8b9094', .97 + .05 * (i % 2))); }
@@ -62,6 +63,7 @@ function gedung(K) {
   gedungPutih(D, K, FEB, { atap: 'miring', tinggi: -1.6, tanam: '#8e3f38' }); { const f = D.mukaKe(FEB, 0); for (const u of [f.L - 9, f.L - 6.6]) f.kotak(u, u + 1.4, 3, 12, .5, '#8a3a34'); const g = D.mukaKe(FEB, 3); for (const u of [6, 9]) g.kotak(u, u + 1.4, 3, 12, .5, '#8a3a34'); }
   // jembatan penghubung beratap ke gedung ekonomi
   D.kotak(-219, 338, 5, 19, 3.2, 3.6, .72, '#c9c6bc', { bawah: true }); for (const e of [-8, -3, 3, 8]) for (const s of [-2, 2]) D.kotak(-219 + Math.cos(.72) * s - Math.sin(.72) * e, 338 + Math.sin(.72) * s + Math.cos(.72) * e, .22, .22, 0, 3.2, .72, '#d9d8d2', { atap: false });
+  { const A = rinci(D, K); for (const j of JALAN.aula) A.sepanjang(...j); }
   return D.jadi();
 }
 
