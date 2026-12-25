@@ -4,6 +4,7 @@ import * as T from 'three';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { UKURAN as U } from './gerak.js';
 import { mutuKini } from './gambar.js';
+import { pasangDetail } from './ertiga-detail.js';
 const V = new URL(import.meta.url).search; // nomor versi ikut ke berkas model
 const GANDAR = 1.4075, POROS = [1.3325, -1.4075], JEJAK = [.740, .745], MATA = [.085, 1.340, .330], SETIR = [.508, .962, .338];
 
@@ -22,9 +23,11 @@ async function buka(alamat) {
 // ---------- bahan menurut namanya. Bahan kecil yang tidak tembus pandang memakai satu palet: [warna sRGB, kasar, logam]
 const PALET = [[[149, 150, 151], 133, 191], [[19, 19, 20], 15, 0], [[39, 39, 40], 148, 0], [[56, 56, 55], 219, 0], [[30, 30, 31], 128, 0], [[139, 142, 145], 41, 255], [[229, 229, 230], 107, 255], [[173, 173, 175], 102, 255], [[200, 201, 202], 97, 255], [[17, 17, 18], 8, 0],
   [[243, 244, 245], 26, 255], [[231, 232, 234], 20, 89], [[34, 34, 35], 102, 0], [[41, 41, 42], 224, 0], [[20, 20, 21], 255, 0], [[198, 186, 168], 158, 0], [[48, 48, 50], 184, 0], [[133, 122, 113], 148, 0], [[66, 68, 76], 122, 0],
-  [[103, 104, 107], 128, 0], [[84, 85, 88], 122, 0], [[177, 169, 154], 153, 0], [[176, 172, 165], 237, 0], [[160, 147, 129], 117, 0], [[110, 108, 106], 107, 0], [[206, 202, 192], 204, 0], [[214, 214, 212], 140, 0], [[66, 67, 71], 122, 0], [[36, 36, 38], 148, 0], [[176, 40, 30], 115, 0], [[32, 32, 34], 82, 0], [[98, 89, 79], 140, 0], [[50, 50, 51], 242, 0], [[92, 158, 218], 153, 0], [[248, 248, 248], 153, 0], [[196, 199, 203], 69, 89]];
+  [[103, 104, 107], 128, 0], [[84, 85, 88], 122, 0], [[177, 169, 154], 153, 0], [[176, 172, 165], 237, 0], [[160, 147, 129], 117, 0], [[110, 108, 106], 107, 0], [[206, 202, 192], 204, 0], [[214, 214, 212], 140, 0], [[66, 67, 71], 122, 0], [[36, 36, 38], 148, 0], [[176, 40, 30], 115, 0], [[32, 32, 34], 82, 0], [[98, 89, 79], 140, 0], [[50, 50, 51], 242, 0], [[92, 158, 218], 153, 0], [[248, 248, 248], 153, 0], [[196, 199, 203], 69, 89],
+  [[13, 27, 92], 26, 0], [[36, 150, 84], 115, 0], [[88, 80, 72], 242, 0], [[74, 70, 66], 230, 0], [[88, 9, 18], 115, 215], [[66, 10, 20], 20, 0], [[126, 128, 130], 87, 76]];
 // bagian dalam cat, hitam kilap, plastik, karet, karet kaca, krom gelap, velg, cakram, perak, tepi kaca, | reflektor, bohlam, bingkai plat, kolong, gelap, krem, kabin gelap, jok tengah, jok tepi,
 // | dasbor, dasbor gelap, krem kabin, kain atap, setir, sisipan pintu, jahitan, tanda putih, jok tepi, bingkai hitam, merah, tombol, sarung tuas, karpet, biru
+// | lambang biru, tutup pentil hijau, tapak ban berdebu, bahu ban, pemantul merah tua, tepi lampu belakang, sirip abu lampu depan
 const LAMPU = { lamp_low: [1, .93, .80, 6], lamp_turn: [1, .33, .008, 1.6], lamp_fog: [1, .95, .85, 4], lamp_tail: [1, .014, .010, .6], lamp_brake: [1, .014, .010, 2], lamp_reverse: [1, .98, .94, 4], lamp_stop3: [1, .006, .004, .5] };
 // serat plastik kabin: sel kecil acak yang bersambung di tepinya, 1 petak = 6 cm
 function serat() {
@@ -62,7 +65,7 @@ async function buatBahan(aniso) {
   { const t = gambarPanel(aniso); std('panel', [1, 1, 1], 0, .5, { map: t, emissiveMap: t }); B.panel.emissive.setRGB(1, 1, 1); B.panel.emissiveIntensity = .22; }
   std('chrome', [.83, .84, .85], 1, .055); std('plate', [1, 1, 1], 0, .42, { map: plat });
   kilap('glass_clear', [.010, .014, .013], .74, .015, 2.4); kilap('glass_tint', [.006, .008, .008], .93, .015, 1.4); kilap('lens_clear', [.20, .21, .215], .17, .02, 7); kilap('lens_red', [.36, .003, .005], .90, .04, .8);
-  std('lamp_low', [.86, .87, .88], .2, .12); std('lamp_turn', [.75, .21, .015], 0, .22); std('lamp_fog', [.32, .33, .34], .9, .16); std('lamp_tail', [.62, .006, .010], .85, .18); std('lamp_brake', [.62, .006, .010], .85, .18); std('lamp_reverse', [.82, .83, .84], .2, .16); std('lamp_stop3', [.55, .005, .009], .8, .18);
+  std('lamp_low', [.86, .87, .88], .2, .12); std('lamp_turn', [.75, .21, .015], 0, .22); std('lamp_fog', [.15, .14, .112], .1, .36); std('lamp_tail', [.62, .006, .010], .85, .18); std('lamp_brake', [.62, .006, .010], .85, .18); std('lamp_reverse', [.82, .83, .84], .2, .16); std('lamp_stop3', [.55, .005, .009], .8, .18);
   B.lens_red.emissive.setRGB(1, .010, .006); B.lens_red.emissiveIntensity = 0; B.reflektor = B.lens_red.clone();  // lensa merah: lampu di atas, mata kucing bumper di bawah
   { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const q = Math.hypot((i % n + .5) / n * 2 - 1, ((i / n | 0) + .5) / n * 2 - 1); d.fill(255 * Math.max(0, Math.exp(-3.2 * q * q) - .04) / .96, i * 4, i * 4 + 4); } const t = new T.DataTexture(d, n, n); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; B.lamp_brake.emissiveMap = B.lamp_reverse.emissiveMap = t; }
   // di dalam kabin langit dan tanah cuma masuk lewat jendela: cahayanya dibaurkan, dan pantulannya mati di sudut yang gelap
@@ -72,6 +75,7 @@ async function buatBahan(aniso) {
 	vec3 baur = getIBLIrradiance( inverseTransformDirection( vec3( 0.0, 0.0, 1.0 ), viewMatrix ) ) * .62 + getIBLIrradiance( vec3( 0.0, 1.0, 0.0 ) ) * .34; baur = mix( vec3( dot( baur, vec3( .25, .6, .15 ) ) ), baur, .15 ); iblIrradiance = mix( vec3( dot( iblIrradiance, vec3( .25, .6, .15 ) ) ), iblIrradiance, .30 );
 	iblIrradiance = mix( baur, iblIrradiance, .42 ) * 1.25; radiance = mix( vec3( dot( radiance, vec3( .25, .6, .15 ) ) ), radiance, .5 ) * vColor.r * ( .62 + .30 * metalnessFactor );
 	#endif`); }; B[n].customProgramCacheKey = () => 'kabin'; }
+  pasangDetail(B, aniso);
   for (const n in B) B[n].name = n; for (const n in LAMPU) { B[n].emissive.setRGB(...LAMPU[n].slice(0, 3)); B[n].emissiveIntensity = 0; } return B;
 }
 
@@ -79,7 +83,7 @@ async function buatBahan(aniso) {
 function pisah(g) { const I = g.index.array, P = g.attributes.position, A = [], C = []; for (let i = 0; i < I.length; i += 3) (P.getY(I[i]) > .7 ? A : C).push(I[i], I[i + 1], I[i + 2]); I.set(A); I.set(C, A.length); g.addGroup(0, A.length, 0); g.addGroup(A.length, C.length, 1); return g; }
 
 // lampu rem dan mundur paling terang di bohlamnya: letak titik terhadap bohlam (tinggi, samping, jangkauan) dipakai untuk membaca gambar bulatan
-const BOHLAM = { lamp_brake: [1.085, .685, .085], lamp_reverse: [.970, .631, .024] };
+const BOHLAM = { lamp_brake: [1.085, .685, .085], lamp_reverse: [.955, .640, .024] };
 const siapkan = (nama, g) => { if (nama === 'lens_red') return pisah(g); if (nama === 'kabin' || nama === 'steering_wheel') return beriSerat(g); const b = BOHLAM[nama]; if (b) { const P = g.attributes.position, W = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { W[i * 2] = .5 + (Math.abs(P.getZ(i)) - b[1]) / b[2] / 2; W[i * 2 + 1] = .5 + (P.getY(i) - b[0]) / b[2] / 2; } g.setAttribute('uv', new T.BufferAttribute(W, 2)); } return g; };
 
 export async function buatErtiga({ renderer: r, scene, mutu }) {
