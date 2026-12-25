@@ -87,6 +87,7 @@ node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rum
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node uji/grip.mjs          # jarak rem, batas tikungan, dan sifat penggerak roda depan dibanding mobil sungguhan
 node uji/tangan.mjs        # rem tangan: jarak berhenti, putar 90 dan 180 derajat, slalom kon, beda penggerak depan dan belakang
+node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, jalan tidak bolong, tidak ada undakan
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/tanah.mjs         # rumput, tanah, paving, aspal, dan kanstin: jenisnya di seluruh peta, cengkeram, getaran badan, dan kamera yang tenang
