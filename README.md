@@ -42,6 +42,12 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem tanpa diangkat. Persneling diketuk hurufnya atau diseret tuasnya, sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
+## Pelat nomor
+
+Bawaannya `D 2021 THH`. Ubah lewat pelatnya di samping judul layar awal atau **Pelat** di Menu: huruf, angka, dan spasi, paling banyak 11 tanda. `D2021THH` dirapikan sendiri jadi `D 2021 THH`, dan kosong berarti kembali ke bawaan. Mobil memakai pelat hitam, truk memakai pelat kuning. Angka kecil di bawahnya bulan dan tahun waktu game dibuka. Tulisannya disimpan di browser itu saja, tidak dikirim ke mana pun.
+
+Huruf dan pelatnya digambar di `js/pelat.js`, tanpa font atau gambar unduhan. Lembar isiannya di `js/isi-pelat.js`.
+
 ## Hitungannya
 
 Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jejak roda, dan ukuran bodi memakai data Ertiga 2015. Jarak remnya mengikuti uji jalan Ertiga (sekitar 45 m dari 100 km/jam). Jumlah putaran setir, laju merayap, dan cengkeram ban ke samping (sekitar 0,75 g) masih perkiraan. Tabrakan memakai peta 10 cm yang dihitung dari bentuk map.
@@ -64,6 +70,7 @@ node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat j
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
+node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
