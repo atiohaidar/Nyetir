@@ -44,17 +44,18 @@ Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan un
 
 ## Hitungannya
 
-Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jejak roda, dan ukuran bodi memakai data Ertiga 2015. Jumlah putaran setir, laju merayap, dan cengkeram ban masih perkiraan. Tabrakan memakai peta 10 cm yang dihitung dari bentuk map.
+Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jejak roda, dan ukuran bodi memakai data Ertiga 2015. Jarak remnya mengikuti uji jalan Ertiga (sekitar 45 m dari 100 km/jam). Jumlah putaran setir, laju merayap, dan cengkeram ban ke samping (sekitar 0,75 g) masih perkiraan. Tabrakan memakai peta 10 cm yang dihitung dari bentuk map.
 
 - **Kanstin:** tiap ban punya pegas dan memanjat bentuk kanstinnya. Pelan tertahan, cukup kencang naik, dan badannya ikut miring.
 - **Tabrakan:** momentum dan putaran berpindah ke mobil yang ditabrak (`js/tabrak.js`). Mobil parkir terdorong dengan ban terkunci, kerucut terpental.
-- **Ban:** punya batas cengkeram, jadi mobil bisa selip kalau kecepatannya kelewatan.
+- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Tenaganya di roda depan: digas penuh di tikungan melebar, gas dilepas hidungnya masuk lagi, dan rem tangan membuang buntut. Tidak ada ESP, jadi setir yang dibanting bolak-balik di 80 km/jam bisa melintirkan mobil. Lapisan permukaan boleh memberi `gesek` dan `gulir` lewat `K.ban`.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
 - Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
 
 ```bash
 node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rumus dasarnya dicek
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
+node uji/grip.mjs          # jarak rem, batas tikungan, dan sifat penggerak roda depan dibanding mobil sungguhan
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya

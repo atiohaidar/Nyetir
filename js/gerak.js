@@ -5,12 +5,18 @@ export const ATUR = {
   putaran: 1.75, kembali: 1.6,                           // putaran setir ke satu sisi; setir yang diputar mouse paling cepat sekian putaran per detik
   massa: 1260, gulir: .013, udara: .00038,               // gulir (g) dan hambatan udara (m/s2 per (m/s)2)
   merayap: 2.08, tarikRayap: .65,                        // lepas rem di D atau R, sekitar 6 km/jam (perkiraan)
-  rem: 7.15, remPelan: 3.4, remNaik: .3, cengkeram: .8, g: 9.81, // rem penuh (m/s2), rem terdalam waktu merayap, waktu kaki sampai penuh
+  rem: 9.1, remPelan: 3.4, remNaik: .3, g: 9.81,         // rem penuh (m/s2, uji jalan Ertiga: 44,5 m dari 100, 27,4 sampai 28,7 m dari 80 km/jam), rem terdalam waktu merayap, waktu kaki sampai penuh
+  cengkeram: 1, luncur: .8,                              // gesek ban harian di aspal kering waktu menggigit, dan waktu terkunci lalu meluncur (perkiraan)
+  penggerak: 'depan',                                    // roda yang diputar mesin, lihat PENGGERAK
 };
 // Mesin 1.5 dan matic 4 percepatan. Torsi dan nisbahnya mengikuti kelas mobil ini (perkiraan), efisiensinya disetel ke 0-60 dan 0-100 km/jam yang asli
 export const MESIN = { torsi: [[700, 88], [1500, 114], [2500, 128], [4400, 138], [6000, 122], [6400, 60], [6600, 0]], gigi: [2.875, 1.568, 1, .697], mundur: 2.3, akhir: 4.375, efisien: .82, diam: 780, selip: 1350, pengali: .75, putar: .11, pindah: .24 };
-// Ban per gandar: kaku = gaya samping per radian per newton beban (depan lebih lunak = sedikit understeer), bentuk = lengkung Magic Formula, endap = jarak gelinding sampai gayanya jadi (m), aman = ban depan habis duluan, jadi mobil melebar dan bukan melintir
-export const BAN = { depan: 11, belakang: 15, bentuk: 1.35, endap: .35, peka: .15, aman: .95 };
+// bagian tenaga mesin untuk [gandar depan, gandar belakang]. Penggerak belakang nanti: tambah belakang: [0, 1], rumus di satu() sudah memakainya
+export const PENGGERAK = { depan: [1, 0] };
+// Ban per gandar: kaku = gaya samping per radian per newton beban, bentuk = lengkung Magic Formula (puncak di sudut selip 12 derajat depan, 10 belakang, lalu turun landai), endap = jarak gelinding sampai gayanya jadi (m), peka dan lunak = gesek dan kekakuan yang hilang kalau beban ban jadi dua kali.
+// samping = batas ke samping dibanding batas memanjang, [depan, belakang]. Depan lebih kecil: bannya rebah waktu badan miring dan menahan mesin, jadi penggerak depan habis di depan dulu (melebar), bukan melintir.
+// abs = bagian gesek yang tetap untuk mengerem waktu ban sibuk berbelok, [depan, belakang]: rem penuh di tikungan melebar tapi masih bisa disetir. Belakang lebih sedikit (EBD) supaya buntutnya tetap memegang (perkiraan)
+export const BAN = { depan: 13, belakang: 17, bentuk: 1.35, endap: .35, peka: .15, lunak: .4, samping: [.85, 1], abs: [.8, .3] };
 const U = UKURAN, A = ATUR, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), dekati = (v, t, d) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), d);
 export const RB = Math.sqrt(U.Rmin ** 2 - U.L ** 2) - U.jejakDepan / 2;  // radius putar tengah gandar belakang: 3,68 m
 export const MENTOK = Math.atan(U.L / RB);
@@ -56,8 +62,8 @@ export function pulangkan(m, h, putaran, tuju = 0, kuat = lembut(Math.abs(m.v) /
 export const BELOK = .54;                                 // g: paling tajam yang diminta tombol, di bawah batas ban
 export const MUNDUR = 7;                                  // m/s: laju mundur waktu kaki sopir berhenti menambah gas (25 km/jam)
 export const HALUS = { maju: 2.8, mundur: .95, gas: .42, lepas: 1.25 }; // latihan parkir: kaki sopir ringan, jadi mobil menetap di sekitar laju ini (m/s) tanpa batas yang kaku, dan waktu dilepas kakinya sudah di atas rem (m/s2)
-const keSetir = sudut => A.putaran * Math.tan(sudut) / Math.tan(MENTOK), selipUntuk = (g, kaku) => Math.tan(Math.asin(Math.min(.95, g / A.cengkeram)) / BAN.bentuk) * BAN.bentuk * A.cengkeram / kaku;
-const SELIP = selipUntuk(BELOK, BAN.depan) - selipUntuk(BELOK, BAN.belakang);  // ban depan selip sedikit lebih banyak dari ban belakang, jadi rodanya harus sedikit lebih dalam
+const keSetir = sudut => A.putaran * Math.tan(sudut) / Math.tan(MENTOK), selipUntuk = (g, kaku, D) => Math.tan(Math.asin(Math.min(.95, g / D)) / BAN.bentuk) * BAN.bentuk * D / kaku;
+const SELIP = selipUntuk(BELOK, BAN.depan, A.cengkeram * BAN.samping[0]) - selipUntuk(BELOK, BAN.belakang, A.cengkeram * BAN.samping[1]);  // ban depan selip sedikit lebih banyak dari ban belakang, jadi rodanya harus sedikit lebih dalam
 // mundur: roda yang berbelok ada di belakang arah jalan, jadi mobil mudah melintir. Batasnya separuh, seperti sopir yang mundur kencang hanya menggerakkan setir sedikit
 export const setirMaks = v => keSetir(Math.min(MENTOK, (v < 0 ? BELOK * .5 : BELOK) * A.g * U.L / (v * v + 1e-9) + (v < 0 ? 0 : SELIP * lembut((v - 3) / 6))));
 export const TANGAN = 2.6;                                // putaran per detik, secepat tangan orang
@@ -98,7 +104,7 @@ export function otomatis(m, i, h) {
 
 export class Mobil {
   // parkiran = latihan parkir (kaki ringan, selesai kalau ditinggal diam), tunggu = jeda dari mengerem ke mundur (detik), no = gigi matic 0 sampai 3, rpm = putaran mesin
-  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tLepas: 0, vPulang: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, ayHalus: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, jd: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, rpm: MESIN.diam, esp: 0, minta: 0, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0 }); }
+  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tLepas: 0, vPulang: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, jd: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, rpm: MESIN.diam, gesek: [1, 1, 1, 1], gulir: 1, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0 }); }
   get delta() { return Math.atan(Math.tan(MENTOK) * this.s / A.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
   // i: { gas, rem, kiri, kanan, setir }, gas dan rem boleh angka 0 sampai 1; setir = putaran yang dituju tangan, jari = setir itu putaran jari di layar HP dan dipakai apa adanya. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
   satu(h, i, K) {
@@ -116,41 +122,37 @@ export class Mobil {
 
     // gaya dorong permukaan dari pegas dan bentuk tanah: kanstin, gundukan, dan jalan miring
     const F = this.pegas(h, K || RATA), N = this.beban; if (this.gas > .3 && v1 < 1.2 && F[0] * (this.gigi === 'R' ? -1 : 1) < 0) { F[0] *= .45; F[1] *= .45; F[2] *= .45; }  // ban yang digas ikut menarik dirinya naik ke kanstin
-    // batas gesek tiap gandar. Ban yang kelebihan beban kurang menggigit, jadi beban yang pindah ke satu sisi mengurangi jumlahnya
-    const daya = (a, b) => { const n = a + b, d = n > 1 ? (a - b) / n : 0; return A.cengkeram * n * (1 - BAN.peka * d * d); }, Nd = N[0] + N[1], Nb = N[2] + N[3], Dd = daya(N[0], N[1]) * BAN.aman, Db = daya(N[2], N[3]);
+    // batas gesek tiap ban: beban x gesek permukaannya. Ban yang kelebihan beban kurang menggigit, jadi beban yang pindah ke satu sisi mengurangi jumlahnya
+    const daya = j => A.cengkeram * this.gesek[j] * N[j] * jepit(1 - BAN.peka * (N[j] / BEBAN[j] - 1), .5, 1.2), G = [0, 1, 2, 3].map(daya), Nd = N[0] + N[1], Nb = N[2] + N[3], Dd = G[0] + G[1], Db = G[2] + G[3], kakuan = j => N[j] * jepit(1 - BAN.lunak * (N[j] / BEBAN[j] - 1), .4, 1.4), Sd = Dd * BAN.samping[0], Sb = Db * BAN.samping[1];
 
-    // memanjang: mesin ke roda depan dengan kontrol traksi, rem dibagi menurut beban gandar (EBD) dan disisakan untuk belok (ABS)
-    const sisa = (D, j) => Math.sqrt(Math.max(.1, 1 - (j / h / Math.max(1, D)) ** 2)) * D, arah = this.gigi === 'R' ? -1 : this.gigi === 'D' ? 1 : 0, u = this.v * arah, tarik = this.mesin(h, i, arah, u) * (1 - this.esp), a = arah * Math.min(sisa(Dd, this.jd) * .97, tarik) / A.massa;
-    const v0 = this.v, ub = Math.hypot(this.v, this.vl), lurus = ub > .05 ? v1 / ub : 1, kunci = i.tangan ? .9 * Db / A.massa : 0;  // rem tangan: ban belakang terkunci dan menggesek ke arah luncurnya
-    const mauRem = this.rem + (this.gigi === 'P' ? A.rem : 0), bagi = A.massa * mauRem / Math.max(1, Nd + Nb), remD = Math.min(bagi * Nd, .97 * sisa(Dd, this.jd)) / A.massa, remB = kunci ? kunci * lurus : Math.min(bagi * Nb, .97 * sisa(Db, this.jb)) / A.massa;
-    const seret = A.gulir * A.g * (this.naik ? 4 : 1) + A.udara * v0 * v0 + remD + remB, luar = a + F[0] / A.massa;
+    // memanjang: tenaga mesin ke roda penggerak dulu, sisa lingkaran geseknya untuk belok, jadi digas penuh di tikungan = melebar. Diferensialnya biasa: paling besar dua kali yang sanggup dipijak ban yang bebannya ringan.
+    // rem dibagi menurut beban gandar (EBD), dan ABS menyisakan gesek untuk belok
+    const arah = this.gigi === 'R' ? -1 : this.gigi === 'D' ? 1 : 0, tarik = this.mesin(h, i, arah, this.v * arah), [pd, pb] = PENGGERAK[A.penggerak], pijak = (bagian, x, y) => { const m = 1.94 * Math.min(x, y); return arah * jepit(tarik * bagian, -m, m) / A.massa; }, ad = pd && pijak(pd, G[0], G[1]), ab = pb && pijak(pb, G[2], G[3]), a = ad + ab;
+    const sisa = (D, S, j, abs) => Math.max(abs, .97 * Math.sqrt(Math.max(0, 1 - (j / h / Math.max(1, S)) ** 2))) * D;
+    const v0 = this.v, ub = Math.hypot(this.v, this.vl), lurus = ub > .05 ? v1 / ub : 1, kunci = i.tangan ? A.luncur * Db / A.cengkeram / A.massa : 0;  // rem tangan: ban belakang terkunci dan menggesek ke arah luncurnya
+    const mauRem = this.rem + (this.gigi === 'P' ? A.rem : 0), bagi = A.massa * mauRem / Math.max(1, Nd + Nb), remD = Math.min(bagi * Nd, sisa(Dd, Sd, this.jd, BAN.abs[0])) / A.massa, remB = kunci ? kunci * lurus : Math.min(bagi * 2 * Math.min(N[2], N[3]), sisa(Db, Sb, this.jb, BAN.abs[1])) / A.massa;
+    const seret = A.gulir * A.g * this.gulir * (this.naik ? 4 : 1) + A.udara * v0 * v0 + remD + remB, luar = a + F[0] / A.massa;
     if (Math.abs(v0) < 1e-6 && Math.abs(luar) <= seret) this.v = 0;
     else { this.v += (luar - (Math.sign(v0) || Math.sign(luar)) * seret) * h; if (v0 && Math.sign(this.v) !== Math.sign(v0)) this.v = 0; }
 
     // Menyamping dan berputar. Gaya ban F = C(sudut selip) x sudut selip, terlambat sejauh panjang endapnya, dihitung implisit supaya tenang di laju berapa pun.
     // Pelan (di bawah 2 m/s) kelenturannya nol: ban menggelinding tepat menurut geometri, jadi parkir dan radius 5,2 m tetap persis
     const d = this.delta, sd = Math.sin(d), cd = Math.cos(d), M = 1 / A.massa, I = 1 / B.putar, b = B.b, e = U.L - b;
-    let X = this.v, Y = this.vl + this.w * b + F[1] * M * h, w = this.w + F[2] * I * h;
-    { const q = w * h, c = Math.cos(q), s = Math.sin(q), x = X; X = x * c + Y * s; Y = Y * c - x * s; }
+    let X = this.v, Y = this.vl + this.w * b + F[1] * M * h, w = this.w + F[2] * I * h, belok = 0;
+    { const q = w * h, c = Math.cos(q), s = Math.sin(q), x = X; X = x * c + Y * s; Y = Y * c - x * s; belok = X - x; }  // belok = perubahan laju karena arah badannya berputar. Itu bukan gaya, jadi tidak boleh ikut membuat hidung turun dan buntut ringan
     if (this.v === 0 && Math.abs(X) < 1e-4) X = 0;
     const vb = Y - w * b, vd = -sd * X + cd * (Y + w * e), laju = Math.abs(X), lentur = lembut((laju - 2) / 3), k1 = M + b * b * I, k2 = M + (e * cd) ** 2 * I, k3 = cd * M - b * e * cd * I;
-    const ban = (vs, n, D, kaku, jl) => { // hasil: kelenturan, kecepatan dari gaya yang tersimpan, dan batas dorongannya
-      const batas = Math.sqrt(Math.max(.1, 1 - (jl / Math.max(1, D)) ** 2)) * D, C0 = Math.max(1, kaku * n), al = Math.atan(Math.abs(vs) / Math.max(1, laju)), x = C0 / (BAN.bentuk * Math.max(1, D)) * al, C = C0 * (x > 1e-3 ? Math.sin(BAN.bentuk * Math.atan(x)) / (BAN.bentuk * x) : 1) * batas / Math.max(1, D) || 1;
+    const ban = (vs, D, L, kaku, jl) => { // D dan L = batas ke samping dan memanjang, jl = gaya memanjang yang sudah terpakai. Hasil: kelenturan, kecepatan dari gaya yang tersimpan, dan batas dorongannya
+      const batas = Math.sqrt(Math.max(.05, 1 - (jl / Math.max(1, L)) ** 2)) * D, C0 = Math.max(1, kaku), al = Math.atan(Math.abs(vs) / Math.max(1, laju)), x = C0 / (BAN.bentuk * Math.max(1, D)) * al, C = C0 * (x > 1e-3 ? Math.sin(BAN.bentuk * Math.atan(x)) / (BAN.bentuk * x) : 1) * batas / Math.max(1, D) || 1;
       const endap = Math.min(BAN.endap, laju * laju * A.massa / 4 / C0) * lentur; return [lentur * (laju * h + endap) / (C * h * h), lentur * endap / (C * h * h), batas * h]; };
-    const [cd1, sd1, rd0] = ban(vd, Nd, Dd, BAN.depan, A.massa * (a - Math.sign(v0) * remD)), rd = rd0 * (1 - .65 * this.esp); let [cb1, sb1, rb] = ban(vb, Nb, Db, BAN.belakang, A.massa * remB);
+    const [cd1, sd1, rd] = ban(vd, Sd, Dd, BAN.depan * (kakuan(0) + kakuan(1)), A.massa * (ad - Math.sign(v0) * remD)); let [cb1, sb1, rb] = ban(vb, Sb, Db, BAN.belakang * (kakuan(2) + kakuan(3)), A.massa * (ab - Math.sign(v0) * remB));
     if (kunci) { cb1 = sb1 = 0; rb = A.massa * kunci * Math.sqrt(1 - Math.min(1, lurus * lurus)) * h + (ub < .5 ? Db * h : 40 * h); }
     const K1 = k1 + cb1, K2 = k2 + cd1, D = K1 * K2 - k3 * k3, tb = -vb + sb1 * this.jb, td = -vd + sd1 * this.jd; let Jb = (tb * K2 - td * k3) / D, Jd = (td * K1 - tb * k3) / D;
     if (Math.abs(Jb) > rb || Math.abs(Jd) > rd) for (let n = 0; n < 8; n++) { Jb = jepit((tb - k3 * Jd) / K1, -rb, rb); Jd = jepit((td - k3 * Jb) / K2, -rd, rd); }
     X -= sd * Jd * M; Y += (Jb + cd * Jd) * M; w += (-b * Jb + e * cd * Jd) * I; this.jb = Jb; this.jd = Jd;
-    // ESP: kalau mobil berputar lebih cepat dari yang diminta setirnya (permintaannya ditunda 0,16 detik, selama ban dan badan menyusul, supaya meluruskan setir tidak dikira melintir), satu roda depan direm supaya buntutnya tidak menyusul. Selama rem tangan ditarik baru bekerja kalau hampir melintang
-    this.ayHalus += ((Jb + cd * Jd) * M / h - this.ayHalus) * Math.min(1, h * 20); this.esp = 0; if (X > 3 && (!i.tangan || Math.abs(this.vl) > .6 * X)) {
-      const batas = .85 * A.cengkeram * A.g / X, minta = this.minta += (jepit(X * Math.tan(d) / (U.L + .0024 * X * X), -batas, batas) - this.minta) * Math.min(1, h / .16), bl = Math.atan2(Y - w * b, X), lb = Math.max(0, Math.abs(bl) - .085), MO = i.tangan ? 3500 : 6000;
-      // buntut sudah melebar: putarannya harus lebih pelan dari lengkung jalannya (dorongan ke samping / laju), supaya sudut selipnya mengecil lagi
-      const lebih = Math.max(Math.abs(w) - (w * minta > 0 ? Math.abs(minta) : 0) - .07, lb && w * bl < 0 ? (Math.abs(w) - Math.abs(this.ayHalus) / X + 2.5 * lb) * lembut(lb / .06) : 0);
-      if (lebih > 0) { const mo = -Math.sign(w) * Math.min(MO, lebih * 12 * B.putar) * lembut((X - 3) / 2); w += mo * I * h; X -= Math.min(X, Math.abs(mo) / (U.jejakDepan / 2) * M * h * .7); this.esp = Math.abs(mo) / MO; } } else this.minta = w;
     const lb = Math.abs(Y - w * b), ld = Math.abs(-sd * X + cd * (Y + w * e)); this.selip = Math.max(lb, ld) - .1 * Math.abs(X); if (this.selip < 0) this.selip = 0; if (Math.abs(X) < 1e-5 && this.v === 0) X = 0;  // selip = kecepatan ban menggesek, di luar sudut selip yang biasa
     this.v = X; this.vl = Y - w * b; this.w = w; if (Math.abs(this.vl) < 1e-7) this.vl = 0; if (Math.abs(this.w) < 1e-7) this.w = 0;
-    this.a = (this.v - v0) / h; this.aSamping = (Jb + cd * Jd) * M / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
+    this.a = (this.v - v0 - belok) / h; this.aSamping = (Jb + cd * Jd) * M / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
 
     // maju sepanjang busur yang persis
     const q = this.w * h, S = Math.abs(q) > 1e-9 ? Math.sin(q) / q : 1, C = Math.abs(q) > 1e-9 ? (1 - Math.cos(q)) / q : 0, fx = (this.v * S - this.vl * C) * h, fy = (this.v * C + this.vl * S) * h, c = Math.cos(this.t), n = Math.sin(this.t);
@@ -169,21 +171,21 @@ export class Mobil {
     if (arah < 0 && !i.auto) F *= .6; if (!i.rem && !i.tahan) F = Math.max(F, A.massa * A.tarikRayap * (1 - u / A.merayap));
     if (this.gas < .05 && u > A.merayap) F -= A.massa * (.12 + n * .00011) * nisbah / 12.6 * jepit((u - A.merayap) / 1.5, 0, 1); return F;
   }
-  // empat pegas berdiri di permukaan; hasilnya gaya mendatar [maju, kiri, putar] di kerangka mobil
+  // empat pegas berdiri di permukaan (K.ban boleh memberi gesek dan gulir = pengali gesek dan hambatan gulir, bawaan 1); hasilnya gaya mendatar [maju, kiri, putar] di kerangka mobil
   pegas(h, K) {
     const c = Math.cos(this.t), s = Math.sin(this.t), Z = RODA.map(([f, w]) => K.ban(this.x + f * c - w * s, this.y + f * s + w * c, c, s)), b = B.b;
     if (this.z == null) { const d = (Z[0].z + Z[1].z) / 2, l = (Z[2].z + Z[3].z) / 2; this.angguk = (d - l) / U.L; this.miring = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; this.z = l + b * this.angguk; }
-    const tanah = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; let fz = 0, ma = 0, mm = 0, X = 0, Y = 0, P = 0; this.naik = 0;
+    const tanah = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; let fz = 0, ma = 0, mm = 0, X = 0, Y = 0, P = 0, gulir = 0; this.naik = 0;
     RODA.forEach(([f, w], j) => {
       const g = Z[j], gx = g.x * c + g.y * s, gy = g.y * c - g.x * s, ux = this.v - this.w * w, uy = this.vl + this.w * f, laju = jepit(gx * ux + gy * uy, -2.5, 2.5);
       const tekan = g.z - (this.z + (f - b) * this.angguk + w * this.miring), vt = laju - (this.vz + (f - b) * this.vAngguk + w * this.vMiring), lebih = Math.max(0, tekan - B.mentok);
-      const n = jepit(BEBAN[j] + B.pegas * tekan + B.redam * vt + B.pegasMentok * lebih - Math.sign(w) * B.penstabil / U.jejakDepan * (f ? B.stabilDepan : 1 - B.stabilDepan) * (this.miring - tanah), 0, 22000); this.beban[j] = n; this.ban[j] = g.z; if (g.naik) this.naik++;
+      const n = jepit(BEBAN[j] + B.pegas * tekan + B.redam * vt + B.pegasMentok * lebih - Math.sign(w) * B.penstabil / U.jejakDepan * (f ? B.stabilDepan : 1 - B.stabilDepan) * (this.miring - tanah), 0, 22000); this.beban[j] = n; this.ban[j] = g.z; this.gesek[j] = g.gesek ?? 1; gulir += n * (g.gulir ?? 1); if (g.naik) this.naik++;
       fz += n; ma += n * (f - b); mm += n * w; X -= n * gx; Y -= n * gy; P -= n * (f - b) * gy - n * w * gx;
     });
     // gaya ban bekerja di tanah, titik beratnya di atas: mengerem membuat hidung turun, belok membuat badan miring
     ma += A.massa * jepit(this.a, -9, 9) * B.tinggi; mm += A.massa * jepit(this.aSamping || 0, -9, 9) * B.tinggi;  // batang penstabil sudah ikut di beban tiap roda, lebih banyak di depan
     this.vz += (fz / A.massa - A.g) * h; this.vAngguk += ma / B.angguk * h; this.vMiring += mm / B.miring * h; this.z += this.vz * h; this.angguk += this.vAngguk * h; this.miring += this.vMiring * h;
-    return [X, Y, P];
+    this.gulir = gulir / A.massa / A.g; return [X, Y, P];
   }
   sudutRoda() { const k = Math.tan(this.delta) / U.L; if (Math.abs(k) < 1e-6) return [0, 0]; const r = 1 / k; return [Math.atan(U.L / (r - U.jejakDepan / 2)), Math.atan(U.L / (r + U.jejakDepan / 2))]; }  // roda kiri, roda kanan
   titik(f, w) { const c = Math.cos(this.t), s = Math.sin(this.t); return [this.x + f * c - w * s, this.y + f * s + w * c]; }

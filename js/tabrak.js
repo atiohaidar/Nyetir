@@ -83,7 +83,7 @@ export class Tabrakan {
   }
   // mobil parkir yang terdorong: ban terkunci menggesek aspal sampai berhenti. Kerucut: terpental, rebah, lalu meluncur
   gerakkan(h) {
-    for (const k of this.mobil) { if (!k.bangun) continue; const X = k.vx, Y = k.vy, n = k.M / 4, L = A.cengkeram * A.g * n * h;
+    for (const k of this.mobil) { if (!k.bangun) continue; const X = k.vx, Y = k.vy, n = k.M / 4, L = A.luncur * A.g * n * h;
       for (const [a, b] of [[.62, .8], [.62, -.8], [-.62, .8], [-.62, -.8]]) { const rx = a * k.p * k.c - b * k.l * k.s, ry = a * k.p * k.s + b * k.l * k.c, ux = k.vx - k.w * ry, uy = k.vy + k.w * rx, u = Math.hypot(ux, uy); if (u < 1e-6) continue; const j = Math.min(L, u * n * .9) / u; k.vx -= ux * j * k.im; k.vy -= uy * j * k.im; k.w -= (rx * uy - ry * ux) * j * k.ii; }
       const ax = (k.vx - X) / h, ay = (k.vy - Y) / h; k.vAngguk += ((ax * k.c + ay * k.s) * .33 - 70 * k.angguk - 6 * k.vAngguk) * h; k.vMiring += ((ay * k.c - ax * k.s) * 1.1 - 90 * k.miring - 7 * k.vMiring) * h; k.angguk += k.vAngguk * h; k.miring += k.vMiring * h;
       k.x += k.vx * h; k.y += k.vy * h; k.t += k.w * h; k.c = Math.cos(k.t); k.s = Math.sin(k.t); if (Math.hypot(k.vx, k.vy) + Math.abs(k.w) < .004) { k.vx = k.vy = k.w = 0; if (Math.abs(k.vAngguk) + Math.abs(k.vMiring) + Math.abs(k.angguk) + Math.abs(k.miring) < .004) { k.angguk = k.miring = k.vAngguk = k.vMiring = 0; k.bangun = false; } } }
