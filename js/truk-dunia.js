@@ -4,11 +4,12 @@ import * as T from 'three';
 import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';
 import { pegasArah, pegasKritis } from './kejar.js';
+import { mutuKini, pilihMutu } from './gambar.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
 const sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), LANGIT = new T.Color(.62, .74, .9);
 
 export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih, hijau, geser, disentuh, guncangan, tenang }) {
-  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
+  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp, halus: (mutuKini().dipakai || pilihMutu(hp).mutu) !== 'ringan' && !hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
   akar.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /kaca|lampu|spion|selang/.test(o.name + o.material.name) || o.material.transparent; } });
   const gelap = [map.bayangan.sentuh(kepala, { gelap: .7 }), map.bayangan.sentuh(ekor, { gelap: .55 })];
   const bahan = Object.values(M.bahan).filter(b => (!b.transparent || !hp) && !/^lampu/.test(b.name));

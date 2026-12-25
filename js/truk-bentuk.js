@@ -1,6 +1,7 @@
 // Bentuk truk: memuat model, menyiapkan simpul yang bergerak, lampu, dan tiga selang antara kepala dan ekor.
 // Sumbu: x maju, y atas, z kanan. Titik nol kepala di tengah gandar belakang, titik nol ekor di pasak, dua-duanya di tanah.
 import * as T from 'three';
+import { bahanPelat } from './pelat.js';
 export const PASAK = .55, RODA = .526;
 const SELANG = [[-.16, .32, 0xb0281c, 9], [0, 0, 0x202224, 0], [.16, -.32, 0xd0a01c, 9]]; // z di kepala, z di ekor (dari depan hidung ekor), warna, jumlah ulir
 
@@ -60,11 +61,23 @@ function rapikan(akar, bahan, hp) {
   const m = 32, d = new Uint8Array(m * m * 4); for (let i = 0; i < m * m; i++) { const x = (i % m + .5) / m * 2 - 1, y = ((i / m | 0) + .5) / m * 2 - 1; d.fill(255 * (.24 + .76 * Math.exp(-3.4 * (x * x + y * y))), i * 4, i * 4 + 4); } const t = new T.DataTexture(d, m, m); t.magFilter = t.minFilter = T.LinearFilter; t.channel = 1; t.needsUpdate = true; for (const n of ['lampu_rem', 'lampu_mundur']) if (bahan[n]) bahan[n].emissiveMap = t;
 }
 
-export function siapkanTruk(gltf, { hp = false } = {}) {
+// pelat: tulisan lamanya tertanam di atlas model (petak ini, dalam bagian gambar), jadi keempat titiknya dipindah ke bidang sendiri yang gambarnya dari js/pelat.js
+const PETAK = { truk: [0, .8648, .25, .9351], trailer: [.834, .5044, 1, .5503] };
+function pasangPelat(akar, bahan, halus) {
+  const daftar = []; akar.traverse(o => { if (o.isMesh && PETAK[o.material.name]) daftar.push(o); }); let ada = 0;
+  for (const o of daftar) { const [u0, v0, u1, v1] = PETAK[o.material.name], { uv: U, position: P, normal: N } = o.geometry.attributes, I = o.geometry.index, titik = [], e = .002; for (let i = 0; i < U.count; i++) { const u = U.getX(i) * 4, v = U.getY(i) * 4; if (u > u0 - e && u < u1 + e && v > v0 - e && v < v1 + e) titik.push(i); }
+    if (titik.length !== 4) continue; const no = new Map(titik.map((t, i) => [t, i])), segi = [], g = new T.BufferGeometry(); for (let i = 0; i < I.count; i += 3) { const s = [0, 1, 2].map(j => I.getX(i + j)); if (s.every(t => no.has(t))) { segi.push(...s.map(t => no.get(t))); I.setX(i + 1, s[0]); I.setX(i + 2, s[0]); } } // segitiga lamanya dikempiskan
+    const isi = (A, n, f) => g.setAttribute(n, new T.Float32BufferAttribute(titik.flatMap(f), A)); isi(3, 'position', t => [0, 1, 2].map(c => P.getComponent(t, c))); isi(3, 'normal', t => [0, 1, 2].map(c => N.getComponent(t, c))); isi(2, 'uv', t => [Math.round((U.getX(t) * 4 - u0) / (u1 - u0)), Math.round((U.getY(t) * 4 - v0) / (v1 - v0))]); g.setIndex(segi);
+    ada++; if (!halus && o.parent.name === 'kepala') continue; // tertutup peti, tidak perlu digambar di mutu ringan
+    bahan.pelat ||= bahanPelat(T, { jenis: 'truk', halus, aniso: halus ? 8 : 4, name: 'pelat' }); const m = new T.Mesh(g, bahan.pelat); m.name = 'pelat'; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); o.parent.add(m); }
+  if (ada !== 3) console.warn('pelat truk yang ditemukan cuma', ada);
+}
+
+export function siapkanTruk(gltf, { hp = false, halus = !hp } = {}) {
   const akar = gltf.scene, S = n => akar.getObjectByName(n), bahan = {};
   akar.traverse(o => { if (o.isMesh) bahan[o.material.name] = o.material; });
   if (bahan.kaca) bahan.kaca.forceSinglePass = true;
-  rapikan(akar, bahan, hp);
+  rapikan(akar, bahan, hp); pasangPelat(akar, bahan, halus);
   const kepala = S('kepala'), ekor = S('trailer'), kabin = S('kabin'), setir = S('setir');
   const rd = ['kiri', 'kanan'].map(s => S('roda_depan_' + s)), rb = ['kiri', 'kanan'].map(s => S('roda_belakang_' + s)), re = [1, 2].map(i => S('roda_ekor_' + i));
   for (const r of rd) r.rotation.order = 'YXZ'; // belok dulu, baru berputar
