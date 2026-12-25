@@ -4,6 +4,7 @@ import * as T from 'three';
 import { MUTU, baku } from '../maps/tult/index.js';
 import { I } from './pilihan.js';
 import { buatIrama, tanggaHP } from './irama.js';
+import { penjaga, pengukur } from '../maps/tult/grafis/lancar.js';
 
 // ---------- tingkatnya sama dengan map: ringan, tinggi, ultra (maps/tult/grafis/mutu.js). Pilihannya diingat js/pilihan.js; dipilih = dikunci, tidak turun sendiri
 export function pilihMutu(hp) { const mutu = I.mutu || baku(hp); return { mutu, dipilih: I.tetap, Q: MUTU[mutu] }; }
@@ -13,15 +14,15 @@ let aktif = null;
 export function setMutu(v) { return aktif ? aktif.setMutu(v) : false; }
 export const mutuKini = () => ({ pilihan: I.pilihan, dipakai: aktif?.mutu || null, skala: aktif?.skala || 1 });
 
-// [mutu, skala, perkiraan biaya]. Turun sampai SETENGAH kalau tidak dapat 60 bingkai; lebih rendah dari itu hanya kalau 35 pun tidak dapat
-const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79], ['tinggi', .74, .63], ['tinggi', .62, .49], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25], ['ringan', .6, .20]], SETENGAH = 5;
 // HP memakai pengatur sendiri (js/irama.js). Tingkat yang terakhir dipakai diingat, jadi kunjungan berikutnya tidak mulai dari yang terlalu berat
 const INGAT = 'nyetir-lancar', LAMA = 6 * 3600e3, ingatLancar = mutu => { try { const q = JSON.parse(localStorage.getItem(INGAT)); return q?.mutu === mutu && q.i >= 0 ? Date.now() - q.kapan < LAMA ? q : { i: Math.min(q.i, 3) } : null; } catch { return null; } }; // sesudah enam jam HP-nya sudah dingin lagi
 const TITIK = { ultra: 3.7e6, tinggi: 2.4e6, ringan: 1.6e6 }; // batas titik gambar 3D
 
+const URUT = Object.keys(MUTU); // dari yang paling ringan
+
 export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil }) {
-  const g = r.getContext(), muatAwal = pilihan.mutu; let mutu = muatAwal, paksa = pilihan.dipilih, tingkat = TANGGA.findIndex(a => a[0] === mutu), skala = 1;
-  const olah = () => map.cahaya.pasca, atas = tingkat;
+  const g = r.getContext(), muatAwal = pilihan.mutu; let mutu = muatAwal, paksa = pilihan.dipilih, skala = 1;
+  const olah = () => map.cahaya.pasca;
   function ukur() { const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, MUTU[mutu].rasio), P = olah(), s = skala * Math.min(1, Math.sqrt(TITIK[mutu] / (W * H * k * k)));
     r.setPixelRatio(P ? k : k * s); r.setSize(W, H, false); if (P) P.skala = s; kam.aspect = W / H; kam.updateProjectionMatrix(); }
 
@@ -34,37 +35,25 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
     map.gambar(scene, kam, mutu === 'ultra' || latar.kuat > 0 ? opsi : null);
   }
 
-  // ---------- penjaga kelancaran: waktu kartu grafis diukur di detik pertama, lalu diawasi terus. Turun cepat, naik pelan, gagal naik = menunggu dua kali lebih lama
-  const tq = g.getExtension('EXT_disjoint_timer_query_webgl2'), antre = [], contoh = [], bingkai = []; let berjalan = null, lewat = 0, tenang = 0, tunggu = 6, naikPada = -1e9, detik = 0, tahan = 0;
-  const mulaiUkur = () => { if (!tq || antre.length > 3) return; berjalan = g.createQuery(); g.beginQuery(tq.TIME_ELAPSED_EXT, berjalan); };
-  const selesaiUkur = () => { if (berjalan) { g.endQuery(tq.TIME_ELAPSED_EXT); antre.push(berjalan); berjalan = null; } while (antre.length && g.getQueryParameter(antre[0], g.QUERY_RESULT_AVAILABLE)) { const q = antre.shift(); if (!g.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = g.getQueryParameter(q, g.QUERY_RESULT) / 1e6; if (ms > 0) contoh.push(ms); } g.deleteQuery(q); } };
-  const tengah = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+  // ---------- penjaga kelancaran: komputer memakai pengatur bersama (maps/tult/grafis/lancar.js), HP mengatur iramanya sendiri di bawah
+  const contoh = [], jaga = hp ? null : penjaga({ mutu, kunci: paksa, ingat: 'nyetir-tingkat' }), P = pengukur(g, ms => { if (jaga) jaga.kartu(ms); else contoh.push(ms); }); if (jaga) skala = jaga.kini.skala;
   function ganti(baru) { if (baru === mutu) return; const ada = !!olah(); mutu = baru; if (MUTU[baru].pasca) map.olah(baru); else if (ada) map.hemat(); }
-  function pindah(i) { if (i === tingkat) return; const naik = i < tingkat, lama = mutu; tingkat = i; ganti(TANGGA[i][0]); skala = TANGGA[i][1]; ukur(); contoh.length = bingkai.length = 0; tahan = 12; tenang = 0; if (naik) naikPada = detik; if (mutu !== lama) { I.turunkan(mutu); if (!naik && I.diturunkan) saatTurun?.(mutu, lama); } }
-  // tidak naik melewati mutu waktu dimuat, dan tidak kembali dari ringan ke tinggi di tengah jalan karena semua bahannya harus disusun ulang
-  const boleh = i => i >= atas && i < TANGGA.length && (!paksa || TANGGA[i][0] === mutu) && !(mutu === 'ringan' && TANGGA[i][0] !== 'ringan');
-  function hemat(dt) { if (irama) return ganjal(); detik += dt; if (lewat < 15) { lewat++; contoh.length = 0; return; } if (tahan > 0) { tahan--; contoh.length = 0; return; } bingkai.push(dt * 1000); if (bingkai.length < 40 && !(bingkai.length >= 16 && tengah(bingkai) > 45)) return;
-    const f = tengah(bingkai), ms = contoh.length >= 8 ? tengah(contoh) : null, kerja = ms ?? f; bingkai.length = contoh.length = 0;
-    // tanpa pengukur, waktu bingkai menempel di jeda layar (16,7 ms), jadi ambangnya sedikit di atasnya
-    const terlalu = ms ? ms > 15.5 && f > 18 : f > 19.5, berat = hp ? f > 37 : ms ? ms > 27 : f > 29, cukup = hp ? 32 : 27; // HP dan laptop lama cukup 30 bingkai
-    let i = tingkat;
-    if (terlalu && (!hp && tingkat < SETENGAH || berat)) { do { let j = i + 1; while (j < TANGGA.length && !boleh(j)) j++; if (j >= TANGGA.length) break; i = j; } while (kerja * TANGGA[i][2] / TANGGA[tingkat][2] > (i >= SETENGAH ? cukup : 15)); if (detik - naikPada < 12) tunggu = Math.min(240, tunggu * 2); pindah(i); return; }
-    if (ms ? ms < 10 : f < 17.6) tenang += f * 40 / 1000; else tenang = 0; let j = tingkat - 1; while (j >= 0 && !boleh(j)) j--; if (j < 0 || tenang < tunggu) return; if (ms && ms * TANGGA[j][2] / TANGGA[tingkat][2] > 13) { tenang = 0; return; } pindah(j); }
-
+  function pindah(q) { const lama = mutu; ganti(q.mutu); if (skala !== q.skala || lama !== mutu) { skala = q.skala; ukur(); } if (q.rinci) map.longgar?.(q.rinci); if (mutu !== lama) { const turun = URUT.indexOf(mutu) < URUT.indexOf(lama); I.turunkan(mutu); if (turun && I.diturunkan) saatTurun?.(mutu, lama); } }
+  function hemat(dt) { if (irama) return ganjal(); if (jaga?.bingkai(dt)) pindah(jaga.kini); }
 
   // ---------- HP: iramanya dikunci rata dan bebannya disesuaikan (js/irama.js). Perubahannya dipasang tepat sebelum menggambar, jadi kanvasnya tidak pernah tampil kosong
   let irama = null, adaBaru = false, disimpan = '';
   function siapkanIrama(awal) { if (!hp) return; const kunci = paksa || mutu === 'ringan', q = awal && ingatLancar(mutu); irama = buatIrama({ tangga: tanggaHP(mutu, kunci), i: q ? q.i : mutu === 'ringan' ? 2 : 0, tunggu: q?.tunggu }); irama.dari = mutu; adaBaru = true; }
-  function ganjal() { if (!adaBaru) return; adaBaru = false; const q = irama.kini, lama = mutu; ganti(q.mutu); if (skala !== q.skala || lama !== mutu) { skala = q.skala; ukur(); } map.longgar?.(q.rinci); if (mutu !== lama) { I.turunkan(mutu); if (I.diturunkan) saatTurun?.(mutu, lama); } }
+  function ganjal() { if (!adaBaru) return; adaBaru = false; pindah(irama.kini); }
   function catat(ms) { if (!irama) return; const kg = contoh.length ? contoh.at(-1) : null; contoh.length = 0; if (irama.selesai(ms, kg)) adaBaru = true; else if (irama.mantap && irama.kini.mutu === irama.dari) { const t = irama.i + ',' + irama.tunggu; if (t !== disimpan) { disimpan = t; try { localStorage.setItem(INGAT, JSON.stringify({ mutu: irama.dari, i: irama.i, tunggu: irama.tunggu, kapan: Date.now() })); } catch { /* mode privat */ } } } }
 
   addEventListener('resize', ukur); siapkanIrama(true); if (irama) { adaBaru = false; skala = irama.kini.skala; map.longgar?.(irama.kini.rinci); } ukur();
   return aktif = {
-    ukur, hemat, catat, giliran: t => irama ? irama.giliran(t) : true, get irama() { return irama; }, gambar(dt) { mulaiUkur(); gambar(dt); selesaiUkur(); }, get mutu() { return mutu; }, get skala() { return skala; },
+    ukur, hemat, catat, giliran: t => irama ? irama.giliran(t) : true, get irama() { return irama; }, gambar(dt) { P.mulai(); gambar(dt); P.selesai(); }, get mutu() { return mutu; }, get skala() { return skala; },
     fokus(v) { tuju = olah() ? v : 0; return !!olah(); },
     kotakMobil(...a) { a.forEach((v, i) => { kotak[i] = v; }); }, // kendaraan lain, misalnya truk
     // pilihan dari menu: yang lebih ringan atau sama berlaku langsung, yang lebih berat dari waktu dimuat menunggu muat ulang
-    setMutu(v) { paksa = I.tetap; const i = TANGGA.findIndex(a => a[0] === v); if (i >= atas) { tingkat = i; ganti(TANGGA[i][0]); skala = 1; ukur(); siapkanIrama(false); } contoh.length = bingkai.length = 0; tenang = 0; tunggu = 6; lewat = 0; return v !== muatAwal; },
+    setMutu(v) { paksa = I.tetap; if (jaga ? jaga.pilih(v, paksa) : URUT.indexOf(v) <= URUT.indexOf(muatAwal)) { ganti(v); skala = 1; ukur(); siapkanIrama(false); } contoh.length = 0; return v !== muatAwal; },
     biaya() { const u = olah()?.ukuran() || [r.domElement.width, r.domElement.height]; return { lebar: u[0], tinggi: u[1], mutu, skala }; },
   };
 }

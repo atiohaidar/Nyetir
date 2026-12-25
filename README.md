@@ -82,6 +82,7 @@ node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung berger
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
+node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak bolak-balik
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
@@ -99,7 +100,7 @@ Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Thr
 
 Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
 
-Di laptop, kalau tersendat, ketajaman diturunkan dulu, lalu mutunya. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
+Di laptop, gambar diturunkan sampai dapat 60 per detik: ketajamannya dulu, lalu mutunya (`maps/tult/grafis/lancar.js`). Kalau ternyata tidak menolong, misalnya karena layarnya memang 50 Hz atau yang lambat bukan kartu grafisnya, gambarnya dikembalikan. Tingkat terakhir diingat enam jam. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
 
 | Berkas | Isi |
 | --- | --- |

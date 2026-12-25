@@ -126,7 +126,7 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  .sorot:is(.kekiri,.kekanan) .panah{display:inline}.sorot.kekiri .panah{transform:scaleX(-1)}#main .sorot:is(.kekiri,.kekanan) .cahaya{opacity:0}
  #main .gigi.sorot{box-shadow:inset 0 0 0 1.5px #F5C518,inset 0 0 0 3px #0D0E0C,0 0 0 2px #F5C518,0 0 10px 2px #F5C51899}
  .gigi button.sorot{color:#F5C518;text-shadow:0 0 9px #F5C518}.gigi button.sorot::after{content:"";box-sizing:border-box;position:absolute;left:calc(var(--jalur) - 15px);top:calc(50% - 15px);width:30px;height:30px;border-radius:50%;border:3px solid #F5C518;background:#F5C51833;box-shadow:0 0 9px 1px #F5C518B0}
- #main #kabar{flex-direction:column;gap:0;margin-top:34px;padding:0;max-width:min(360px,calc(100vw - 2*(var(--kanan) + var(--lg) + var(--sp) + 16px)));text-align:center;font-weight:600;text-wrap:balance}#main #kabar .tombol{border:0;background:none;text-shadow:inherit;text-decoration:underline;text-underline-offset:4px}
+ #main #kabar{flex-direction:column;gap:0;margin-top:34px;padding:0;max-width:min(360px,calc(100vw - 2*(var(--kanan) + var(--lg) + var(--sp) + 16px)));text-align:center;font-weight:600;text-wrap:balance}#main #kabar .tombol{border:0;background:none;color:inherit;text-shadow:inherit;text-decoration:underline;text-underline-offset:4px}
 }
 /* Safari: tinggi yang sungguh kelihatan, sesudah dikurangi bilahnya */
 @supports (height:1dvh){@media (pointer:coarse){:root{--t:100dvh}}}
@@ -200,6 +200,6 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
 .tanya{--t-latar:var(--latar);--t-teks:var(--teks);--t-isi:var(--isi);--t-kartu:var(--kartu);--t-garis:var(--garis);--t-pilih:var(--teks);--t-fokus:var(--sage);--t-tombol:var(--arang);--t-tombol-teks:var(--latar);--t-cocok:#244A3E;--t-cocok-latar:#DFE8E3;--t-sudut:12px;--t-huruf:Inter,system-ui,sans-serif;--t-judul:Nunito,system-ui,sans-serif;--t-angka:Mono,monospace}
 .tautan{min-height:44px;padding:0 2px;font:600 15px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px}
 .pilih .mutu{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:-10px 0 8px;font-size:15px;color:var(--isi)}.mutu b{color:var(--teks);font-weight:600}
-#kabar{grid-area:2/1/3/4;align-self:start;justify-self:center;display:flex;align-items:center;gap:14px;max-width:min(560px,100%);padding:8px 8px 8px 18px;font-size:15px;line-height:1.35;z-index:1}#kabar .tombol{min-height:44px;padding:6px 14px;font-size:15px;white-space:nowrap}
+#kabar{grid-area:2/1/3/4;align-self:start;justify-self:center;display:flex;align-items:center;gap:14px;max-width:min(560px,100%);padding:8px 8px 8px 18px;font-size:15px;line-height:1.35;z-index:1}#kabar .tombol{color:var(--teks);text-shadow:none;min-height:44px;padding:6px 14px;font-size:15px;white-space:nowrap}
 @media (max-height:520px){.pilih .mutu{display:flex;margin:-6px 0 0}.tautan{min-height:36px}}
 @media (max-height:385px){.pilih{padding-bottom:6px}#daftar{margin-bottom:8px}#daftar button{padding-block:3px}}
