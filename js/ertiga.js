@@ -9,10 +9,10 @@ import { buatCermin, buatPemotret, buatBingkai } from './spion.js';
 import { pasangDetail } from './ertiga-detail.js';
 import { bahanPelat } from './pelat.js';
 const V = new URL(import.meta.url).search; // nomor versi ikut ke berkas model
-const GANDAR = 1.4075, POROS = [1.3325, -1.4075], JEJAK = [.740, .745], MATA = [.085, 1.340, .330], SETIR = [.508, .962, .338];
+export const GANDAR = 1.4075, POROS = [1.3325, -1.4075], JEJAK = [.740, .745], MATA = [.085, 1.340, .330], SETIR = [.508, .962, .338];
 
 // ---------- berkas: lihat alat/ertiga.mjs
-async function buka(alamat) {
+export async function buka(alamat) {
   const r = await fetch(alamat); if (!r.ok) throw new Error('berkas mobil tidak ditemukan: ' + alamat); const B = await mekarkan(r), n = new DataView(B.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(B.subarray(4, 4 + n))); let o = 4 + n;
   const selisih = n => { const A = new Int16Array(n); let p = 0; for (let i = 0; i < n; i++) { const z = B[o + i] | B[o + n + i] << 8; A[i] = p = p + (z >>> 1 ^ -(z & 1)); } o += n * 2; return A; };
   return { nama: H.mesh.map(m => m[0]), satu(i) { // dipanggil berurutan
@@ -59,8 +59,10 @@ function gambarPanel(aniso) {
   c.fillStyle = '#0c0e10'; c.fillRect(0, 384, 256, 103); c.fillStyle = '#6f7c80'; c.font = '26px Arial, sans-serif'; c.fillText('FM 98.4', 128, 428); c.font = '15px Arial, sans-serif'; c.fillText('10:24', 220, 404);
   const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = aniso; return t;
 }
+// [warna, kasar dan logam]: dipakai juga mobil lawan (lawan.js)
+export function gambarPalet() { const palet = f => { const t = new T.DataTexture(new Uint8Array(PALET.flatMap(p => [...f(p), 255]).concat(Array(4 * (64 - PALET.length)).fill(0))), 64, 1); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; return t; }, warna = palet(p => p[0]), sifat = palet(p => [0, p[1], p[2]]); warna.colorSpace = T.SRGBColorSpace; return [warna, sifat]; }
 function buatBahan(aniso) {
-  const palet = f => { const t = new T.DataTexture(new Uint8Array(PALET.flatMap(p => [...f(p), 255]).concat(Array(4 * (64 - PALET.length)).fill(0))), 64, 1); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; return t; }, warna = palet(p => p[0]), sifat = palet(p => [0, p[1], p[2]]); warna.colorSpace = T.SRGBColorSpace;
+  const [warna, sifat] = gambarPalet();
   const B = {}, std = (n, w, logam, kasar, o = {}) => { B[n] = new T.MeshStandardMaterial({ metalness: logam, roughness: kasar, vertexColors: true, ...o }); B[n].color.setRGB(...w); }, kilap = (n, w, al, kasar, f0) => { B[n] = new T.MeshPhysicalMaterial({ metalness: 0, roughness: kasar, transparent: true, opacity: al }); B[n].color.setRGB(...w); B[n].specularColor.setRGB(f0, f0, f0); };
   B.paint = new T.MeshPhysicalMaterial({ metalness: 1, roughness: .56, clearcoat: .8, clearcoatRoughness: .05, vertexColors: true }); B.paint.color.setRGB(.45, .47, .495); // lapis beningnya sudah tua dan berdebu
   std('trim', [1, 1, 1], 1, 1, { map: warna, metalnessMap: sifat, roughnessMap: sifat }); std('kabin', [1, 1, 1], 1, 1, { map: warna, metalnessMap: sifat, roughnessMap: sifat, ...(aniso > 4 && { bumpMap: serat(), bumpScale: .08 }) });

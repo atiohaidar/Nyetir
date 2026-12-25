@@ -1,4 +1,5 @@
-// Lima latihan. Semua angka dalam meter di koordinat gerak (x = utara, y = -Z map). Tidak bergantung pada Three.js, jadi bisa diuji di Node.
+// Lima latihan, jalan bebas, dan dua balapan (balap.js). Semua angka dalam meter di koordinat gerak (x = utara, y = -Z map). Tidak bergantung pada Three.js, jadi bisa diuji di Node.
+import { buatBalapan } from './balap.js';
 import { UKURAN as U, ATUR as A, RB } from './gerak.js';
 const RUTE = [[52.2,29],[55,30.4],[57.8,31.7],[60.6,33],[63.4,35.1],[65.8,37.4],[68,39.8],[69.9,42.2],[71.8,45],[73.3,47.8],[74.7,50.6],[75.9,53.4],[77,56.6],[77.8,59.8],[78.6,63],[78.8,66.2],[79.5,69.4],[79.8,72.6],[79.4,75.8],[78.9,79],[78.3,82.2],[77.5,85.4],[76.6,88.6],[75.5,91.8],[74.3,94.6],[72.8,97.4],[71.5,100.2],[70.9,103.4],[69.4,106.2],[67,108.6],[64.6,110.9],[61.4,111.8],[58.6,113.4],[56.2,115.4],[53,115.8],[49.8,116],[46.6,116.5],[43.4,116.9],[40.2,117],[37.1,117],[33.8,116],[30.6,114.8],[27.8,113.3],[25.5,111],[23.4,108.6],[21,106.2],[18.6,103.8],[16.2,101.4],[14.1,99.2],[11.8,96.6],[10.3,93.8],[10.2,90.6],[10.2,87.4],[9.6,84.2],[9.1,81],[8.7,77.8]];
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), RAD = Math.PI / 180, sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), cm = v => Math.round(Math.abs(v) * 100) + ' cm';
@@ -170,5 +171,7 @@ export const LATIHAN = [
   { id: 'zigzag', nama: 'Zigzag', tempat: 'Lajur kosong parkiran', pin: [-16, 15.5], buat: zigzag },
   { id: 'keliling', nama: 'Keliling TULT', tempat: 'Jalan lingkar', pin: [70, 42], buat: keliling },
   { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
+  { id: 'balap-gku', nama: 'Balapan GKU', tempat: '3 putaran, lawan 3 mobil', pin: [-212, -150], balap: 'gku', buat: tingkat => buatBalapan('gku', tingkat) },
+  { id: 'balap-kampus', nama: 'Balapan kampus', tempat: '1,9 km, lawan 3 mobil', pin: [-212, -110], balap: 'kampus', buat: tingkat => buatBalapan('kampus', tingkat) },
 ];
 export const GAGAL = { mobil: ['Kena mobil lain', 'Berhenti dulu waktu ragu. Setir boleh diputar sambil diam.'], benda: ['Kena benda di pinggir', 'Beri jarak lebih dari pinggir, dan berhenti dulu waktu ragu.'] };

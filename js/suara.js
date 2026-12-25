@@ -123,6 +123,11 @@ export class CarSound {
     }
     // rem angin truk: desis pendek waktu tekanannya dibuang
     angin(kuat) { if (this.isInitialized) this.udara.g.gain.setTargetAtTime(Math.min(.22, kuat * .09), this.ctx.currentTime, kuat > .2 ? .015 : .09); }
+    // mesin lawan balapan yang paling dekat: dengung yang makin pelan menurut jaraknya
+    lawan(jarak, rpm = 800) {
+        if (!this.isInitialized) return; const now = this.ctx.currentTime; if (!this.mesinLawan) { if (jarak > 60) return; const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(this.masterGain); o.start(); this.mesinLawan = { o, f, g }; }
+        const { o, f, g } = this.mesinLawan, q = Math.min(1, Math.max(0, (rpm - 800) / 5200)); o.frequency.setTargetAtTime(46 + q * 88, now, .08); f.frequency.setTargetAtTime(260 + q * 620, now, .1); g.gain.setTargetAtTime(jarak > 60 ? 0 : .16 / (1 + (jarak / 7) ** 2), now, .08);
+    }
     klaksonkan(nyala) { if (this.isInitialized) this.klakson.gain.setTargetAtTime(nyala ? .13 : 0, this.ctx.currentTime, .012); }
 
     setVehicleType(type) {
@@ -319,6 +324,6 @@ export class CarSound {
         const now = this.ctx.currentTime;
         this.sensorGain.gain.setValueAtTime(0, now);
         this.isContinuousBeep = false;
-        this.jalan(0, 0); this.angin(0); this.klaksonkan(false);
+        this.jalan(0, 0); this.angin(0); this.klaksonkan(false); if (this.mesinLawan) this.lawan(1e9);
     }
 }

@@ -14,6 +14,25 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 
 Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya hidup. Spion kiri dan kanan juga tampil lebih besar di layar. Untuk melihat ke belakang di laptop, tahan `C`.
 
+### Balapan
+
+Tiga lawan bot di jalan kampus yang asli, dengan tiga tingkat: Santai, Sedang, dan Jago.
+
+| Lintasan | Panjang |
+| --- | --- |
+| Balapan GKU | 748 m, 3 putaran |
+| Balapan kampus | 1,9 km, 1 putaran |
+
+Mobil lawan sama persis dengan mobilmu: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 8%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
+
+| Berkas | Isi |
+| --- | --- |
+| `alat/sirkuit.mjs` | Membuat `js/sirkuit.js`: lebar jalan, garis balap, dan letak pembatas, dihitung dari peta tabrakan |
+| `js/bot.js` | Sopir lawan |
+| `js/balap.js` | Aturan: susunan start, putaran, posisi, hasil |
+| `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, butuh paket `meshoptimizer`) |
+| `js/balap-layar.js` | Posisi, putaran, waktu, dan peta kecil di layar |
+
 ### Truk trailer
 
 Pilih **Truk** di layar awal: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
@@ -41,7 +60,7 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Ganti kamera (belakang, kap mesin, dalam mobil, samping, atas) | `V` | Menu |
 | Lihat belakang | Tahan `C` | |
 | Klakson | `E` | |
-| Ulangi, atau taruh lagi di jalan (Jalan bebas) | `R` | Menu |
+| Ulangi, atau taruh lagi di jalan (Jalan bebas dan balapan) | `R` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
 Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Mulai 50 km/jam, tombol yang ditahan membelokkan mobil sekuat bannya (sekitar 0,7 g), dan `S` di tengah tikungan mempertajamnya. Di jalan kampus yang pelan beloknya lebih kalem. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Waktu mundur pulangnya sedikit lebih pelan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya, diseret tuasnya, atau dijentik ke atas dan ke bawah (D ke R, R ke D). Tidak perlu injak rem, dan boleh selagi masih jalan: D menahan mobil yang mundur, dan R waktu masih maju membuat mobil mengerem sendiri lalu langsung mundur. Truk juga begitu, ke dua arah. Yang mau seperti mobil asli bisa memilih Injak rem dulu di Menu, Pindah gigi. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
@@ -86,6 +105,7 @@ node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak 
 node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
+node uji/balap.mjs         # enam balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
@@ -132,7 +152,7 @@ Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutny
 
 Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`. Jenis permukaan dibaca dari bahan lantainya di `alat/lantai.mjs`, dipakai keduanya.
 
-Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
+Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, `sirkuit.mjs`, `node uji/balap.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
 
 Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 

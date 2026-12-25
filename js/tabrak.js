@@ -2,8 +2,13 @@
 // Isi petak: 0 jalan, 1 kanstin atau tanah tinggi (ban harus memanjat), 2 tertutup (bodi tidak bisa lewat), 3 tanpa lantai.
 import { UKURAN as U, ATUR as A, BADAN, RODA } from './gerak.js'; import { JENIS, kekasaran } from './tanah.js';
 // mobil parkir = benda padat berbobot, keempat bannya terkunci. Beratnya perkiraan menurut jenis
-const BERAT = { hatch: 1050, suv: 1350, mpv: 1250, sedan: 1200, klasik: 1000 };
+const BERAT = { hatch: 1050, suv: 1350, mpv: 1250, sedan: 1200, klasik: 1000, pembatas: 350 /* plastik berisi air */ };
 const kotak = m => { const M = BERAT[m.tipe] || 1200, p = m.panjang, l = m.lebar; return { x: m.x, y: m.y, t: m.t, c: Math.cos(m.t), s: Math.sin(m.t), p: p / 2, l: l / 2, vx: 0, vy: 0, w: 0, M, im: 1 / M, ii: 12 / (M * (p * p + l * l)), bangun: false, x0: m.x, y0: m.y, miring: 0, vMiring: 0, angguk: 0, vAngguk: 0 }; };
+// lawan balapan: kotak yang mengikuti Mobil sungguhan (gerak.js). taruh = dari mobil ke kotak, ambil = dorongan benturan kembali ke mobil. Beratnya sama dengan mobil pemain
+const TENGAH = (U.L + U.depan - U.belakang) / 2;
+export const badanMobil = m => ({ m, x: 0, y: 0, t: 0, c: 1, s: 0, p: U.P / 2, l: U.W / 2, vx: 0, vy: 0, w: 0, M: A.massa, im: 1 / A.massa, ii: 1 / BADAN.putar, bangun: false, kena: false, x0: 0, y0: 0, miring: 0, angguk: 0, lawan: true });
+export const taruh = k => { const { m } = k, c = k.c = Math.cos(m.t), s = k.s = Math.sin(m.t), ly = m.vl + m.w * TENGAH; k.t = m.t; k.x = k.x0 = m.x + TENGAH * c; k.y = k.y0 = m.y + TENGAH * s; k.vx = m.v * c - ly * s; k.vy = m.v * s + ly * c; k.w = m.w; k.kena = false; };
+export const ambil = k => { const { m } = k, { c, s } = k; m.x = k.x - TENGAH * c; m.y = k.y - TENGAH * s; m.t = k.t; m.v = k.vx * c + k.vy * s; m.w = k.w; m.vl = k.vy * c - k.vx * s - k.w * TENGAH; m.tBentur = 1; k.kena = false; };
 const GESEK = .35, LANGKAH_KELUAR = .004;
 // tepi bodi dengan pojok membulat 25 cm, jarak antar titik paling jauh 8 cm
 export const buatTepi = (a, b, w, r) => { const o = [], garis = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / .08); for (let i = 0; i < n; i++) o.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, (y1 - y0) / d, -(x1 - x0) / d]); }, busur = (x, y, q) => { for (let i = 0; i < 5; i++) { const g = (q + i / 5) * Math.PI / 2; o.push([x + Math.cos(g) * r, y + Math.sin(g) * r, Math.cos(g), Math.sin(g)]); } };
@@ -62,12 +67,13 @@ export class Tabrakan {
   normal(x, y, bx, by, uji) { let nx = 0, ny = 0, n = 0, t = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { if (i * i + j * j > 10) continue; t++; if (uji(x + i * .1, y + j * .1)) { nx -= i; ny -= j; n++; } } const d = Math.hypot(nx, ny); if (n < t * .3 || d < 1 || (nx * bx + ny * by) / d < .1) return [bx, by]; return [nx / d, ny / d]; }
 
   // ---------- benturan: momentum dan putaran dipertukarkan di tiap titik sentuh, dengan gesekan. Hasil: benturan terkuat atau null
-  tumbuk(m, h) {
+  // semua = benda yang bisa ditabrak. Lawan balapan memakai daftarnya sendiri (tanpa dirinya), dan yang sedang terdorong sudah diurus waktu mobil pemain dihitung
+  tumbuk(m, h, semua = this.mobil, pemain = semua === this.mobil) {
     const c = Math.cos(m.t), s = Math.sin(m.t), b = BADAN.b, ly = m.vl + m.w * b, E = { x: m.x + b * c, y: m.y + b * s, vx: m.v * c - ly * s, vy: m.v * s + ly * c, w: m.w, im: 1 / A.massa, ii: 1 / BADAN.putar, aku: true }, S = [];
     const luar = (x, y, nx, ny, uji) => { let d = 0; while (d < .3 && uji(x + nx * d, y + ny * d)) d += LANGKAH_KELUAR; return d; };
     const diam = (x, y, bx, by, uji, a) => { const [nx, ny] = this.normal(x, y, bx, by, uji); S.push({ a, o: null, x, y, nx, ny, d: luar(x, y, nx, ny, uji), jenis: 'benda' }); }, T = m.tumbukan?.();
     if (T) this.sentuhRangkaian(T, S, diam); else {
-    const uji = (x, y) => this.padat(x, y, m.z || 0), jurang = (x, y) => this.petak(x, y) === 3, dekat = this.mobil.filter(k => (k.x - E.x) ** 2 + (k.y - E.y) ** 2 < 36), bebas = this.bebas(m.x, m.y, c, s, TEPI, m.z || 0, .24);
+    const uji = (x, y) => this.padat(x, y, m.z || 0), jurang = (x, y) => this.petak(x, y) === 3, dekat = semua.filter(k => (k.x - E.x) ** 2 + (k.y - E.y) ** 2 < 36), bebas = this.bebas(m.x, m.y, c, s, TEPI, m.z || 0, .24);
     if (!bebas || dekat.length) for (const [f, w, nf, nw] of TEPI) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, bx = -(nf * c - nw * s), by = -(nf * s + nw * c); if (!bebas && uji(x, y)) diam(x, y, bx, by, uji, E); for (const k of dekat) { const q = dalamKotak(k, x, y); if (q) S.push({ a: E, o: k, x, y, ...q, jenis: 'mobil' }); } }
     if (!bebas) for (const [f, w] of RODA) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, a = f ? -1 : 1; if (jurang(x, y)) diam(x, y, a * c, a * s, jurang, E); }
     // pojok mobil parkir yang masuk ke badan kita
@@ -75,7 +81,7 @@ export class Tabrakan {
     for (const k of dekat) for (const [x, y] of pojok(k)) { const q = dalamKotak(aku, x, y, .12); if (q) S.push({ a: E, o: k, x, y, nx: -q.nx, ny: -q.ny, d: q.d, jenis: 'mobil' }); }
     }
     // mobil parkir yang sedang terdorong bisa menabrak lagi
-    for (const k of this.mobil) if (k.bangun) { for (const [x, y, bx, by] of keliling(k)) { if (this.padat(x, y)) diam(x, y, bx, by, (X, Y) => this.padat(X, Y), k); for (const l of this.mobil) if (l !== k) { const q = Math.abs(l.x - x) < 3 && Math.abs(l.y - y) < 3 && dalamKotak(l, x, y); if (q) S.push({ a: k, o: l, x, y, ...q, jenis: 'lain' }); } } }
+    if (pemain) for (const k of this.mobil) if (k.bangun) { for (const [x, y, bx, by] of keliling(k)) { if (this.padat(x, y)) diam(x, y, bx, by, (X, Y) => this.padat(X, Y), k); for (const l of this.mobil) if (l !== k) { const q = Math.abs(l.x - x) < 3 && Math.abs(l.y - y) < 3 && dalamKotak(l, x, y); if (q) S.push({ a: k, o: l, x, y, ...q, jenis: 'lain' }); } } }
     if (!S.length) return null;
     let kuat = null; const X0 = E.vx, Y0 = E.vy;
     for (const q of S) { const { a, o } = q; q.ax = q.x - a.x; q.ay = q.y - a.y; q.ox = o ? q.x - o.x : 0; q.oy = o ? q.y - o.y : 0; q.jn = q.jt = 0; const g = laju(q), n = g[0] * q.nx + g[1] * q.ny; q.pantul = n < -.3 ? -n * (n < -2.5 ? .1 : .2) : 0; const an = q.ax * q.ny - q.ay * q.nx, on = q.ox * q.ny - q.oy * q.nx, at = q.ax * q.nx + q.ay * q.ny, ot = q.ox * q.nx + q.oy * q.ny; q.kn = (a.sambungan ? a.sambungan.mudah(a, q.ax, q.ay, q.nx, q.ny) : a.im + an * an * a.ii) + (o ? o.im + on * on * o.ii : 0); q.kt = (a.sambungan ? a.sambungan.mudah(a, q.ax, q.ay, -q.ny, q.nx) : a.im + at * at * a.ii) + (o ? o.im + ot * ot * o.ii : 0); if (a.aku && n < -.02 && (!kuat || -n > kuat.laju)) kuat = { jenis: q.jenis, laju: -n, benda: o, x: q.x, y: q.y, ...(a.nama && { bagian: a.nama }) }; }
@@ -83,7 +89,7 @@ export class Tabrakan {
     // keluarkan bagian yang terlanjur masuk
     let px = 0, py = 0, pt = 0; const dalam = [...S].sort((p, q) => q.d - p.d).slice(0, 4);
     for (const q of dalam) { const d = Math.max(0, q.d - .012) * .5 / dalam.length / q.kn, geser = (e, x, y, r) => { if (e.sambungan) e.sambungan.geser(e, q.ax, q.ay, d * x, d * y); else if (e.aku) { px += d * x * e.im; py += d * y * e.im; pt += r * d * e.ii; } else { e.x += d * x * e.im; e.y += d * y * e.im; e.t += r * d * e.ii; e.c = Math.cos(e.t); e.s = Math.sin(e.t); } }; geser(q.a, q.nx, q.ny, q.ax * q.ny - q.ay * q.nx); if (q.o) geser(q.o, -q.nx, -q.ny, -(q.ox * q.ny - q.oy * q.nx)); }
-    for (const q of S) if (q.o && q.jn > 0) q.o.bangun = true;
+    for (const q of S) if (q.o && q.jn > 0) q.o[q.o.lawan ? 'kena' : 'bangun'] = true;
     if (T) { const hentak = m.sesudahTumbuk(T); if (kuat) { kuat.hentak = hentak; if (kuat.laju > .25 || m.tBentur > 0) m.tBentur = 1; } return kuat; }
     const t = m.t + pt, C = Math.cos(t), D = Math.sin(t); m.x = E.x + px - b * C; m.y = E.y + py - b * D; m.t = t; m.v = E.vx * C + E.vy * D; m.w = E.w; m.vl = E.vy * C - E.vx * D - E.w * b; if (Math.abs(m.v) < 1e-5) m.v = 0;
     // badan ikut terangguk dan miring karena hentakan setinggi bumper
