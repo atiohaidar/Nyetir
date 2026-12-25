@@ -25,16 +25,20 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
   const skalaTapak = new T.Vector3();
 
   // ---------- letak badan, roda, lampu
+  // rebah: kepala bergeser ke samping karena berputar di titik beratnya, dan ekor tetap tersambung di piring roda kelima. Selama masih tegak tidak mengubah apa-apa
+  const PASAK = new T.Vector3(), LENGAN = new T.Vector3(), PIN = 1.25;
+  function rebahkan(a, e, t) { const w = b => { const q = jepit((Math.abs(b.miring) - .1) / .5, 0, 1); return q * q * (3 - 2 * q); }, wa = w(a), q = Math.max(wa, w(e)), tegak = q < .5; for (const g of gelap) g.visible = tegak; if (tapak) tapak.visible = tegak; if (!q) return;
+    const g = a.h * Math.sin(a.miring) * wa; kepala.position.x -= Math.sin(t) * g; kepala.position.z -= Math.cos(t) * g; kepala.updateMatrix(); PASAK.set(U.pin, PIN, 0).applyMatrix4(kepala.matrix).sub(LENGAN.set(0, PIN, 0).applyEuler(ekor.rotation)); ekor.position.x += (PASAK.x - ekor.position.x) * q; ekor.position.z += (PASAK.z - ekor.position.z) * q; }
   const putar = [0, 0, 0, 0]; let pakai = false, tadi = null; const P = { x: 0, y: 0, t: 0, te: 0, z: 0, dx: 0, dy: 0 };
   function gambarMobil(m, s) {
     if (m.kepala.z == null) m.pegas(0, K);
-    const g = m.gambar(), a = g.kepala, e = g.ekor, te = s.te ?? s.t - m.bengkok, ya = a.z - a.b * a.angguk, ye = e.z - e.b * e.angguk;
-    kepala.position.set(s.x, ya, -s.y); kepala.rotation.set(a.miring, s.t, a.angguk); M.tekuk(sudut(te - s.t)); ekor.position.y = ye; ekor.rotation.set(e.miring, te, e.angguk);
+    const g = m.gambar(), a = g.kepala, e = g.ekor, te = s.te ?? s.t - m.bengkok, tegak = b => b.z - b.b * b.angguk + b.h * (1 - Math.cos(b.miring)), ya = tegak(a), ye = tegak(e);  // badan miring di titik beratnya (b.h di atas jalan), bukan di garis jalan. Tanpa ini truk yang rebah digambar 2 m di bawah aspal
+    kepala.position.set(s.x, ya, -s.y); kepala.rotation.set(a.miring, s.t, a.angguk); M.tekuk(sudut(te - s.t)); ekor.position.y = ye; ekor.rotation.set(e.miring, te, e.angguk); rebahkan(a, e, s.t);
     // tiap roda berputar menurut jarak yang ditempuhnya sendiri
     const c = Math.cos(s.t), n = Math.sin(s.t), ce = Math.cos(te), ne = Math.sin(te), px = s.x + U.pin * c, py = s.y + U.pin * n, w = U.jejakBelakang / 2, titik = [[s.x + U.L * c, s.y + U.L * n, s.t + m.delta], [s.x - w * n, s.y + w * c, s.t], [s.x + w * n, s.y - w * c, s.t], [px - m.L2 * ce, py - m.L2 * ne, te]];
     titik.forEach(([x, y, t], i) => { if (tadi) { const d = (x - tadi[i][0]) * Math.cos(t) + (y - tadi[i][1]) * Math.sin(t); if (Math.abs(d) < 2) putar[i] += d / U.rodaR; } }); tadi = titik;
     M.roda({ belok: m.sudutRoda(), depan: putar[0], belakang: [putar[1], putar[2]], ekor: putar[3], setirRad: m.s * 2 * Math.PI });
-    const naik = (j, b, y0) => U.rodaR + m.ban[j] - y0 - m.roda[j].f * b.angguk - m.roda[j].w * b.miring; M.rodaDepan.forEach((q, i) => { q.position.y = naik(i, a, ya); }); M.rodaBelakang.forEach((q, i) => { q.position.y = naik(2 + i, a, ya); }); M.rodaEkor.forEach((q, i) => { q.position.y = (naik(4 + 2 * i, e, ye) + naik(5 + 2 * i, e, ye)) / 2; });
+    const naik = (j, b, y0) => U.rodaR + jepit((m.ban[j] - y0 - m.roda[j].f * b.angguk - m.roda[j].w * Math.sin(b.miring)) / Math.max(.5, Math.cos(b.miring)), -.16, .22);  /* sejauh pegasnya: waktu badannya terangkat rodanya menggantung, tidak tertinggal di aspal */ M.rodaDepan.forEach((q, i) => { q.position.y = naik(i, a, ya); }); M.rodaBelakang.forEach((q, i) => { q.position.y = naik(2 + i, a, ya); }); M.rodaEkor.forEach((q, i) => { q.position.y = (naik(4 + 2 * i, e, ye) + naik(5 + 2 * i, e, ye)) / 2; });
     gelapkan((m.ban[2] + m.ban[3]) / 2 - ye); M.lampu({ rem: m.kaki > .05 || m.tekanan > .15 ? 2 : 0, mundur: m.gigi === 'R' ? 1 : 0 }); Object.assign(P, { x: s.x, y: s.y, t: s.t, te, z: ya, dx: m.x - s.x, dy: m.y - s.y });
   }
 

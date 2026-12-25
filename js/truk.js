@@ -201,7 +201,7 @@ export class Truk {
     this.bebanPiring = beban;
     for (const b of [p, e]) {
       const za2 = K.tinggiPin - b.h, F = b.gx, H = b.gy; b.ma += b.h * F - za2 * b.kx; b.mm += b.h * b.cm * (H - (b.gb || 0)) - za2 * b.cm * b.ky;  // gaya jalan bekerja di bawah titik berat, gaya king pin di tinggi piringnya
-      if (Math.abs(b.miring) > .25) for (const r of this.sudutBadan) if (r.b === b) { const d = r.f - b.b, zr = r.z - b.h, lat = r.w * b.cm - zr * b.sm, z = b.z + b.h + d * b.angguk + r.w * b.sm + zr * b.cm, x = b.x + d * b.c - lat * b.s, y = b.y + d * b.s + lat * b.c, dalam = peta.tinggi(x, y) - z; if (dalam > 0) { const n = jepit(4e5 * dalam - 4e4 * (b.vz + d * b.vAngguk + lat * b.vMiring), 0, 3e5); b.fz += n; b.ma += n * d; b.mm += n * lat; sentuh.push([b, r.f, lat, n]); } }
+      if (Math.abs(b.miring) > .25) for (const r of this.sudutBadan) if (r.b === b) { const d = r.f - b.b, zr = r.z - b.h, lat = r.w * b.cm - zr * b.sm, z = b.z + b.h + d * b.angguk + r.w * b.sm + zr * b.cm, x = b.x + d * b.c - lat * b.s, y = b.y + d * b.s + lat * b.c, dalam = peta.tinggi(x, y) - z; if (dalam > 0) { const n = jepit(Math.max(4e5, 120 * b.M) * dalam - Math.max(4e4, 5 * b.M) * (b.vz + d * b.vAngguk + lat * b.vMiring), 0, 6e5); /* baja di aspal: tenggelam paling 5 cm waktu rebah */ b.fz += n; b.ma += n * d; b.mm += n * lat; sentuh.push([b, r.f, lat, n]); } }
       b.vz += (b.fz * b.im - G) * h; b.vAngguk += b.ma / b.Ia * h; b.vMiring += b.mm / b.Im * h; b.z += b.vz * h; b.angguk += b.vAngguk * h; // miring dimajukan sesudah gaya ban dihitung
     }
     this.terguling = Math.abs(e.miring) > .6 || Math.abs(p.miring) > .6; return { luar, sentuh };
