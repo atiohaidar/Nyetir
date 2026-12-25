@@ -7,6 +7,8 @@ import { cars, PARKED } from '../maps/tult/cars.js';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { UKURAN as U, BADAN } from './gerak.js';
 import { muatTabrakan } from './tabrak.js';
+import { muatLuas } from './peta-luas.js';
+import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
 import { buatErtiga } from './ertiga.js';
 import { buatKejar } from './kejar.js';
@@ -20,6 +22,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap });
   tahap('Menyiapkan mobil…');
   const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/'), buatErtiga({ renderer: r, scene, mutu }), ambil('./maps/tult/cars.bin')]);
+  const luas = await muatLuas(K, './maps/tult/jalur/'); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   const { mobil, bodi, roda, bahan } = ertiga; map.bayangan.sentuh(mobil); map.bayangan.bergerak(mobil);
 
@@ -40,6 +43,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     for (const w of [U.jejakBelakang / 2, -U.jejakBelakang / 2]) for (let i = 0; i < N; i++) { const d = dari + i / (N - 1) * 5.5, t = m.t + arah * d * k, s = Math.abs(k) < 1e-5 ? null : 1 / k, x = s ? m.x + (Math.sin(t) - Math.sin(m.t)) * s : m.x + arah * d * Math.cos(m.t), y = s ? m.y - (Math.cos(t) - Math.cos(m.t)) * s : m.y + arah * d * Math.sin(m.t); for (const e of [.07, -.07]) { const X = x - Math.sin(t) * (w + e), Y = y + Math.cos(t) * (w + e); p.setXYZ(n++, X, K.tinggi(X, Y) + .035, -Y); } } p.needsUpdate = true; }
 
   const bahanKerucut = [new T.MeshStandardMaterial({ color: 0xd9481c, roughness: .6 }), new T.MeshStandardMaterial({ color: 0xf2f2ee, roughness: .5 }), new T.MeshStandardMaterial({ color: 0x1d1d1b, roughness: .8 })];
+  const batas = buatPembatas({ K, akar: scene, bayangan: map.bayangan, kerucut: bahanKerucut });
   const buatKerucut = (x, y) => { const g = new T.Group(), a = new T.Mesh(new T.CylinderGeometry(.03, .14, .66, 20), bahanKerucut[0]), b = new T.Mesh(new T.CylinderGeometry(.075, .1, .15, 20), bahanKerucut[1]), c = new T.Mesh(new T.BoxGeometry(.36, .035, .36), bahanKerucut[2]); a.position.y = .36; b.position.y = .4; c.position.y = .018; b.scale.setScalar(1.02); g.add(a, b, c); g.traverse(o => { o.castShadow = o.receiveShadow = true; }); g.position.set(x, K.tinggi(x, y), -y); return g; };
 
   function pasang(L) {
@@ -55,7 +59,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     for (const [x, y] of L.kerucut || []) { const g = buatKerucut(x, y); tetap.add(g); kerucut.push(g); }
     if (L.mobil) { isiLatihan = cars(T, { gltf: lain, daftar: L.mobil.map(m => ({ type: m.tipe, warna: m.warna, x: m.x + NOL[0], z: NOL[1] - m.y, y: K.tinggi(m.x, m.y), angle: m.t + Math.PI / 2, length: m.panjang, width: m.lebar, debu: m.debu })) }); isiLatihan.name = 'mobillatihan'; isiLatihan.userData.pasangEnv?.(cermin?.peta || scene.environment, 1); map.akar.add(isiLatihan); }
     { const a = map.bayangan.tambah(tetap), b = isiLatihan && map.bayangan.tambah(isiLatihan); lepasBayang = () => { a(); b?.(); }; }
-    K.pasang([...parkir, ...(L.mobil || [])], L.kerucut);
+    K.pasang([...parkir, ...(L.mobil || [])], L.kerucut); batas.pasang();
   }
   // mobil parkir yang terdorong: gambarnya mengikuti hitungan benturan
   const O = new T.Object3D(), BENTUK = new T.Vector3(1, 1, 1), KOSONG = new T.Matrix4().makeScale(0, 0, 0); let bayang = 0;
@@ -130,7 +134,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
     hemat: G.hemat, setMutu: G.setMutu, olah: G,
-    gambar(dt) { cermin?.langkah(mobil.position); if (pakaiTruk) truk.sebelum(dt); else ertiga.spion(sopir, map); map.ikut(kam, dt, mobil.position); G.gambar(dt); if (pakaiTruk) truk.sesudah(); },
+    gambar(dt) { cermin?.langkah(mobil.position); if (pakaiTruk) truk.sebelum(dt); else ertiga.spion(sopir, map); map.ikut(kam, dt, mobil.position); luas.ikut(mobil.position.x, mobil.position.z); batas.langkah(kam.position.x, kam.position.z); G.gambar(dt); if (pakaiTruk) truk.sesudah(); },
     // latar kabur lembut untuk layar hasil: fokus(1) sesudah permainan berhenti, fokus(0) waktu mulai lagi
     fokus(v) { if (!G.fokus(v)) return; const no = fokusNo = (fokusNo || 0) + 1; if (!v) return; let t0 = performance.now(), n = 0; const satu = t => { if (no !== fokusNo || n++ > 70) return; const dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t; this.gambar(dt); requestAnimationFrame(satu); }; requestAnimationFrame(satu); },
     get mutu() { return G.mutu; }, biaya: () => ({ ...map.bayangan.biaya(), ...G.biaya() }),

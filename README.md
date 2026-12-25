@@ -59,6 +59,7 @@ node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, be
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya
 node uji/truk.mjs          # rumus gerak truk
+node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
@@ -68,7 +69,7 @@ node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
+Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult && node alat/ubin.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
 
 ## Mutu gambar
 
@@ -88,7 +89,15 @@ Hanya ada satu pengolah gambar, `maps/tult/grafis/pasca.js`: naungan celah, pend
 
 Warnanya mengikuti rekaman di kampus aslinya pada hari kemarau yang berkabut tipis: langit abu sejuk yang memutih ke arah matahari, jalan abu hangat sampai ke tempat teduh, hijau zaitun, dan kejauhan yang pelan-pelan larut di udara. Terang matahari dan langit diatur di `SKALA` (`maps/tult/cahaya.js`), warna udara di `gfHambur` dan lengkung nadanya di `gfNada` (`maps/tult/grafis/inti.js`). Tidak ada lapisan warna tambahan di atas gambar.
 
-Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin` dan `mobil.json`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
+Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobil.bin`; sisanya dipotong jadi ubin 40 m yang dimuat waktu mobil mendekat. Di tempat lantainya habis selalu ada pembatas yang kelihatan, letaknya dihitung otomatis.
+
+| Berkas | Isi |
+| --- | --- |
+| `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
+| `js/peta-luas.js` | Memuat ubin di sekitar mobil dan menjadikan garis pembatas padat |
+| `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, beton dengan papan belang dan kerucut di ujung jalan |
+
+Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 
 ## Kredit
 
