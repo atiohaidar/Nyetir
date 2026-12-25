@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';
-import { pegasArah, pegasKritis } from './kejar.js';
+import { pegasArah, pegasKritis } from './kejar.js'; import { buatTenang, AYUN_TRUK, tinggiTruk } from './tenang.js';
 import { mutuKini, pilihMutu } from './gambar.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
 const sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), LANGIT = new T.Color(.62, .74, .9);
@@ -31,10 +31,11 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
   function rebahkan(a, e, t) { const w = b => { const q = jepit((Math.abs(b.miring) - .1) / .5, 0, 1); return q * q * (3 - 2 * q); }, wa = w(a), q = Math.max(wa, w(e)), tegak = q < .5; for (const g of gelap) g.visible = tegak; if (tapak) tapak.visible = tegak; if (!q) return;
     const g = a.h * Math.sin(a.miring) * wa; kepala.position.x -= Math.sin(t) * g; kepala.position.z -= Math.cos(t) * g; kepala.updateMatrix(); PASAK.set(U.pin, PIN, 0).applyMatrix4(kepala.matrix).sub(LENGAN.set(0, PIN, 0).applyEuler(ekor.rotation)); ekor.position.x += (PASAK.x - ekor.position.x) * q; ekor.position.z += (PASAK.z - ekor.position.z) * q; }
   const putar = [0, 0, 0, 0]; let pakai = false, tadi = null; const P = { x: 0, y: 0, t: 0, te: 0, z: 0, dx: 0, dy: 0 };
-  function gambarMobil(m, s) {
+  const tenangkan = buatTenang(AYUN_TRUK); let badan = null;  // badan = letak kabin tanpa getaran jalan, dipakai waktu dilihat dari kursi sopir
+  function gambarMobil(m, s, dt = 0) {
     if (m.kepala.z == null) m.pegas(0, K);
     const g = m.gambar(), a = g.kepala, e = g.ekor, te = s.te ?? s.t - m.bengkok, tegak = b => b.z - b.b * b.angguk + b.h * (1 - Math.cos(b.miring)), ya = tegak(a), ye = tegak(e);  // badan miring di titik beratnya (b.h di atas jalan), bukan di garis jalan. Tanpa ini truk yang rebah digambar 2 m di bawah aspal
-    kepala.position.set(s.x, ya, -s.y); kepala.rotation.set(a.miring, s.t, a.angguk); M.tekuk(sudut(te - s.t)); ekor.position.y = ye; ekor.rotation.set(e.miring, te, e.angguk); rebahkan(a, e, s.t);
+    kepala.position.set(s.x, ya, -s.y); kepala.rotation.set(a.miring, s.t, a.angguk); M.tekuk(sudut(te - s.t)); ekor.position.y = ye; ekor.rotation.set(e.miring, te, e.angguk); rebahkan(a, e, s.t); badan = tenangkan(a, m, dt, mulai); badan.tegak = badan.z - a.b * badan.angguk + a.h * (1 - Math.cos(badan.miring));
     // tiap roda berputar menurut jarak yang ditempuhnya sendiri
     const c = Math.cos(s.t), n = Math.sin(s.t), ce = Math.cos(te), ne = Math.sin(te), px = s.x + U.pin * c, py = s.y + U.pin * n, w = U.jejakBelakang / 2, titik = [[s.x + U.L * c, s.y + U.L * n, s.t + m.delta], [s.x - w * n, s.y + w * c, s.t], [s.x + w * n, s.y - w * c, s.t], [px - m.L2 * ce, py - m.L2 * ne, te]];
     titik.forEach(([x, y, t], i) => { if (tadi) { const d = (x - tadi[i][0]) * Math.cos(t) + (y - tadi[i][1]) * Math.sin(t); if (Math.abs(d) < 2) putar[i] += d / U.rodaR; } }); tadi = titik;
@@ -57,18 +58,19 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
 
   // ---------- kamera
   const tuju = new T.Vector3(), lihat = new T.Vector3(), pos = new T.Vector3(), arahPos = new T.Vector3(), Q = { arah: 0, tunduk: .3, jauh: 16, maju: 0, tinggi: 0, mundur: 0, tMundur: 0, fov: 50, samping: 0, vArah: 0, lirik: 0, vLirik: 0 }; let mulai = true, jenisTadi = '', kabin = false;
-  function kamera(jenis, m, s, L, dt, belakang = false) {
+  const naikTruk = tinggiTruk(); function kamera(jenis, m, s, L, dt, belakang = false) {
     const { x, y, t, te, z } = P, c = Math.cos(t), n = Math.sin(t), ce = Math.cos(te), ne = Math.sin(te), laju = Math.abs(m.v), aspek = jepit(1.5 / kam.aspect, 1, 1.25), cepat = Math.min(1, laju / 9), px = x + U.pin * c, py = y + U.pin * n, tx = (x + (U.L + U.depan) * c + px - m.E.belakang * ce) / 2, ty = (y + (U.L + U.depan) * n + py - m.E.belakang * ne) / 2, bengkok = sudut(t - te);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
     geser.t += dt; if (!disentuh() && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
     if (mulai) Q.tMundur = Q.mundur = m.gigi === 'R' || L.mundur ? 1 : 0; Q.tMundur = m.v < -.12 ? Math.min(.6, Q.tMundur + dt) : m.v > .12 ? Math.max(0, Q.tMundur - dt * 2) : Q.tMundur; const pel = mulai ? 1e3 : 1, h = dt || .1; Q.mundur = halus(Q.mundur, Q.tMundur > .2 ? 1 : 0, 2.2 * pel, h); const k = Q.mundur * Q.mundur * (3 - 2 * Q.mundur);
     let fov = 50, tepat = true; kabin = jenis === 'depan';
     if (kabin) { // mata sopir di kursi kanan. C: menoleh ke jendela kanan
-      M.mata.getWorldPosition(tuju); Q.samping = mulai ? +belakang : halus(Q.samping, +belakang, 9, h); const a = t + geser.a + .1 - Q.samping * 1.4; fov = 68; tuju.y += .02; lihat.set(tuju.x + Math.cos(a) * 10, tuju.y - 2.2 - Q.samping * .6 - geser.b * 6, tuju.z - Math.sin(a) * 10);
+      if (Math.abs(badan.miring) < .1) { kepala.position.y = badan.tegak; kepala.rotation.set(badan.miring, t, badan.angguk); } M.mata.getWorldPosition(tuju); Q.samping = mulai ? +belakang : halus(Q.samping, +belakang, 9, h); const a = t + geser.a + .1 - Q.samping * 1.4; fov = 68; tuju.y += .02; lihat.set(tuju.x + Math.cos(a) * 10, tuju.y - 2.2 - Q.samping * .6 - geser.b * 6, tuju.z - Math.sin(a) * 10);
     } else if (jenis === 'belakang') {
       // seluruh rangkaian di layar. Mundur: lebih tinggi, supaya jalur ekor dan pinggirannya kelihatan
       if (mulai) { Q.arah = t - bengkok * (.5 + .3 * k); Q.vArah = Q.lirik = Q.vLirik = 0; } else { [Q.arah, Q.vArah] = pegasArah(Q.arah, Q.vArah, t - bengkok * (.5 + .3 * k), 4.4, h); [Q.lirik, Q.vLirik] = pegasKritis(Q.lirik, Q.vLirik, belakang ? 0 : jepit(m.w * .17, -.06, .06) * jepit((m.v - 1) / 3, 0, 1), 3.5, h); }  // pegas dan lirikan yang sama dengan kamera mobil
-      Q.tunduk = halus(Q.tunduk, L.tunduk ?? .5 - .12 * cepat + .22 * k, 2.6 * pel, h); Q.jauh = halus(Q.jauh, L.jauh ?? 19 + 1.5 * cepat + .5 * k, 2.6 * pel, h); Q.maju = halus(Q.maju, 3.2 - 5.4 * k, 2.6 * pel, h); Q.tinggi = halus(Q.tinggi, z, 6 * pel, h);
+      Q.tunduk = halus(Q.tunduk, L.tunduk ?? .5 - .12 * cepat + .22 * k, 2.6 * pel, h); Q.jauh = halus(Q.jauh, L.jauh ?? 19 + 1.5 * cepat + .5 * k, 2.6 * pel, h); Q.maju = halus(Q.maju, 3.2 - 5.4 * k, 2.6 * pel, h); Q.tinggi = naikTruk(z, h, mulai);  // seperti kamera mobil: getaran badan tidak sampai ke kamera, tanjakan dan kanstin tetap diikuti
+     
       const A = Q.arah + geser.a + (belakang ? Math.PI : 0), B = jepit((belakang ? .3 : Q.tunduk) + geser.b, .06, 1.5), D = Q.jauh * aspek * geser.z, X = tx + c * Q.maju * (Q.maju > 0) + ce * Math.min(0, Q.maju), Y = ty + n * Q.maju * (Q.maju > 0) + ne * Math.min(0, Q.maju), H = Q.tinggi + 2.2 - .9 * k;
       lihat.set(X, H, -Y); tuju.set(X - Math.cos(A) * Math.cos(B) * D, H + Math.sin(B) * D, -(Y - Math.sin(A) * Math.cos(B) * D)); tuju.y = Math.max(tuju.y, K.tinggi(tuju.x, -tuju.z) + .6); { const a = X - tuju.x, b = Y + tuju.z, lc = Math.cos(Q.lirik), ls = Math.sin(Q.lirik); lihat.x = tuju.x + a * lc - b * ls; lihat.z = tuju.z - (a * ls + b * lc); } fov = 50 + 6 * cepat * !tenang;
     } else { tepat = false; let d, tinggi, pusat, a;

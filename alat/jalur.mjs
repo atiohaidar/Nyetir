@@ -37,7 +37,7 @@ function* segitiga() {
   const m = new T.Matrix4(), v = new T.Vector3(), daftar = []; map.akar.traverse(o => { if (o.isMesh) daftar.push(o); });
   for (const o of daftar) { const jenis = M.padat(o); if (!jenis) continue; const g = o.geometry, p = g.attributes.position, ix = g.index, n = (ix ? ix.count : p.count) / 3;
     for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) { m.copy(o.matrixWorld); if (o.isInstancedMesh) { const q = new T.Matrix4(); o.getMatrixAt(k, q); m.multiply(q); }
-      for (let t = 0; t < n; t++) { const I = [0, 1, 2].map(e => ix ? ix.getX(t * 3 + e) : t * 3 + e); if (jenis.saring && !jenis.saring(g, I)) continue; const P = I.map(i => { v.fromBufferAttribute(p, i).applyMatrix4(m); return [v.x, v.y, v.z]; }); if (jenis.maks !== undefined && Math.min(P[0][1], P[1][1], P[2][1]) > jenis.maks) continue; yield [P, jenis]; } } }
+      for (let t = 0; t < n; t++) { const I = [0, 1, 2].map(e => ix ? ix.getX(t * 3 + e) : t * 3 + e); if (jenis.saring && !jenis.saring(g, I)) continue; const P = I.map(i => { v.fromBufferAttribute(p, i).applyMatrix4(m); return [v.x, v.y, v.z]; }); if (jenis.maks !== undefined && Math.min(P[0][1], P[1][1], P[2][1]) > jenis.maks) continue; yield [P, jenis, o, I]; } } }
 }
 
 // ---------- jalan kaki

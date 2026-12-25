@@ -115,9 +115,10 @@ export class CarSound {
         this.klakson = c.createGain(); this.klakson.gain.value = 0; const saring = c.createBiquadFilter(); saring.type = 'lowpass'; saring.frequency.value = 2400; this.klakson.connect(saring); saring.connect(this.masterGain);
         for (const f of [415, 523]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(this.klakson); o.start(0); }
     }
-    jalan(laju, selip) {
-        if (!this.isInitialized) return; const now = this.ctx.currentTime, d = Math.min(1, Math.max(0, selip - .6) / 3);
-        this.desis.g.gain.setTargetAtTime(Math.min(.16, laju * .007), now, .1); this.desis.s.frequency.setTargetAtTime(260 + laju * 45, now, .1);
+    // lunak 0 sampai 1 = ban di rumput atau tanah: gemerisik yang lebih rendah dan sedikit lebih keras, tanpa decit
+    jalan(laju, selip, lunak = 0) {
+        if (!this.isInitialized) return; const now = this.ctx.currentTime, d = Math.min(1, Math.max(0, selip - .6) / 3) * (1 - lunak), g = lunak * Math.min(1, Math.max(0, selip - .6) / 3);
+        this.desis.g.gain.setTargetAtTime(Math.min(.16 + .05 * lunak, laju * .007 * (1 + .8 * lunak) + g * .1), now, .1); this.desis.s.frequency.setTargetAtTime((260 + laju * 45) * (1 - .3 * lunak) + g * 300, now, .1);
         this.decit.g.gain.setTargetAtTime(d * .5, now, .05); this.decit2.g.gain.setTargetAtTime(d * .3, now, .05); this.decit.s.frequency.setTargetAtTime(820 + d * 260, now, .08);
     }
     // rem angin truk: desis pendek waktu tekanannya dibuang

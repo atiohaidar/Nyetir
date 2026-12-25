@@ -1,6 +1,6 @@
 // Tabrakan: peta 10 cm dari bentuk asli map (maps/tult/jalur/mobil.bin), ditambah kotak mobil parkir dan kerucut.
 // Isi petak: 0 jalan, 1 kanstin atau tanah tinggi (ban harus memanjat), 2 tertutup (bodi tidak bisa lewat), 3 tanpa lantai.
-import { UKURAN as U, ATUR as A, BADAN, RODA } from './gerak.js';
+import { UKURAN as U, ATUR as A, BADAN, RODA } from './gerak.js'; import { JENIS, kekasaran } from './tanah.js';
 // mobil parkir = benda padat berbobot, keempat bannya terkunci. Beratnya perkiraan menurut jenis
 const BERAT = { hatch: 1050, suv: 1350, mpv: 1250, sedan: 1200, klasik: 1000 };
 const kotak = m => { const M = BERAT[m.tipe] || 1200, p = m.panjang, l = m.lebar; return { x: m.x, y: m.y, t: m.t, c: Math.cos(m.t), s: Math.sin(m.t), p: p / 2, l: l / 2, vx: 0, vy: 0, w: 0, M, im: 1 / M, ii: 12 / (M * (p * p + l * l)), bangun: false, x0: m.x, y0: m.y, miring: 0, vMiring: 0, angguk: 0, vAngguk: 0 }; };
@@ -42,14 +42,17 @@ export class Tabrakan {
   dalamMobil(x, y) { for (const k of this.mobil) { const dx = x - k.x, dy = y - k.y; if (Math.abs(dx * k.c + dy * k.s) < k.p && Math.abs(dy * k.c - dx * k.s) < k.l) return true; } return false; }
   // tinggi permukaan persis di satu petak (m); null kalau bukan kanstin atau tanah tinggi
   puncak(i, j) { const D = this.D; if (i < 0 || j < 0 || i >= D.lebar || j >= D.tinggi) return null; const c = j * D.lebar + i; if (this.isi[c] !== 1) return null; const h = this.isi[this.awal + this.W * this.H + c]; return (h > 127 ? h - 256 : h) / 200; }
+  // jenis permukaan (tanah.js) dari petak setengah meter: dua bit untuk yang rata, dua bit untuk yang di atas kanstin. Lapangan uji tanpa peta itu = rata
+  jenis(x, y, naik) { const D = this.D, W = this.W * 2, i = Math.floor((x - D.x) * 2), j = Math.floor((-y - D.z) * 2), g = i < 0 || j < 0 || i >= W || j >= this.H * 2 ? 0 : this.isi[this.awal * 2 + this.W * this.H + j * W + i] || 0; return JENIS[naik ? g >> 2 : g & 3]; }
   // ban bundar menggelinding di permukaan: tinggi titik bawah ban dan kemiringannya. Pinggir kanstin jadi lengkungan seukuran ban
   ban(x, y, c, s, r = U.rodaR, bahu = .08, maks = .24) {
     const D = this.D, R = Math.ceil(r / .1 - .2), z0 = this.tinggi(x, y), o = { z: z0, x: (this.tinggi(x + .1, y) - z0) / .1, y: (this.tinggi(x, y + .1) - z0) / .1, naik: false }, I = Math.floor((x - D.x) / D.petak), J = Math.floor((-y - D.z) / D.petak);
+    { const h = this.puncak(I, J); o.naik = h !== null && h > z0 && h - z0 <= maks; o.jenis = this.jenis(x, y, h !== null); o.gesek = o.jenis.gesek; o.gulir = o.jenis.gulir; o.bintik = kekasaran(x, y); o.halus = this.tenang; }  // naik = petak di bawah as rodanya sendiri, jadi tidak berkedip di tanah tinggi yang permukaannya naik turun setengah senti
     if (this.tertinggi(I - R, I + R, J - R, J + R) === -Infinity) return o;
     for (let j = J - R; j <= J + R; j++) for (let i = I - R; i <= I + R; i++) {
       const h = this.puncak(i, j); if (h === null || h - z0 > maks) continue;
       const px = jepit(x, D.x + i * D.petak, D.x + (i + 1) * D.petak) - x, py = -jepit(-y, D.z + j * D.petak, D.z + (j + 1) * D.petak) - y, f = px * c + py * s, w0 = py * c - px * s, w = Math.sign(w0) * Math.max(0, Math.abs(w0) - bahu) * 3, d2 = f * f + w * w; if (d2 >= r * r * .98) continue;
-      const q = Math.sqrt(r * r - d2), z = h + q - r; if (z <= o.z) continue; const gf = Math.min(2.5, Math.abs(f) / q) * Math.sign(f), gw = Math.min(2.5, Math.abs(w) * 3 / q) * Math.sign(w); o.z = z; o.x = gf * c - gw * s; o.y = gf * s + gw * c; o.naik = d2 === 0;
+      const q = Math.sqrt(r * r - d2), z = h + q - r; if (z <= o.z) continue; const gf = Math.min(2.5, Math.abs(f) / q) * Math.sign(f), gw = Math.min(2.5, Math.abs(w) * 3 / q) * Math.sign(w); o.z = z; o.x = gf * c - gw * s; o.y = gf * s + gw * c;
     }
     return o;
   }
@@ -115,5 +118,5 @@ export class Tabrakan {
 }
 export async function muatTabrakan(alamat, versi = new URL(import.meta.url).search) {
   const [D, B] = await Promise.all([fetch(alamat + 'mobil.json' + versi).then(r => r.json()), fetch(alamat + 'mobil.bin' + versi).then(async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))]);
-  return new Tabrakan(D, B);
+  kekasaran(0, 0); return new Tabrakan(D, B);
 }

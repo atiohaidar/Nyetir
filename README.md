@@ -54,7 +54,8 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 
 - **Kanstin:** tiap ban punya pegas dan memanjat bentuk kanstinnya. Pelan tertahan, cukup kencang naik, dan badannya ikut miring.
 - **Tabrakan:** momentum dan putaran berpindah ke mobil yang ditabrak (`js/tabrak.js`). Mobil parkir terdorong dengan ban terkunci, kerucut terpental.
-- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting bolak-balik di 80 km/jam bisa melintirkan mobil. Lapisan permukaan boleh memberi `gesek` dan `gulir` lewat `K.ban`.
+- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting kiri lalu kanan mulai membuang buntut di 70 km/jam (masih pulih sendiri), dan di 80 km/jam ke atas bisa melintir.
+- **Di luar jalan:** rumput dan tanah punya kekasaran sendiri (`js/tanah.js`), menurut jarak yang ditempuh: makin kencang makin terasa, berhenti berarti diam. Bannya juga lebih licin dan lebih berat menggelinding di sana. Badan mobil bergerak halus di atas pegasnya, tetapi kameranya tidak ikut bergetar di pandangan mana pun (`js/tenang.js`). Jenis permukaannya disimpan per 50 cm di peta tabrakan. Kelas kekasaran dan angka gesek rumput diambil dari ISO 8608 dan pengukuran, sisanya perkiraan.
 - **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Rumus penggerak belakang (gas menahan buntut tetap keluar) sudah ada dan diuji, belum ada pilihannya. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
 - Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
@@ -66,6 +67,7 @@ node uji/grip.mjs          # jarak rem, batas tikungan, dan sifat penggerak roda
 node uji/tangan.mjs        # rem tangan: jarak berhenti, putar 90 dan 180 derajat, slalom kon, beda penggerak depan dan belakang
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
+node uji/tanah.mjs         # rumput, tanah, paving, aspal, dan kanstin: jenisnya di seluruh peta, cengkeram, getaran badan, dan kamera yang tenang
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya
 node uji/truk.mjs          # rumus gerak truk
 node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
@@ -118,8 +120,9 @@ Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutny
 | Jenis petak | 400 x 400 byte, petak 10 cm | 0 lantai, 1 permukaan naik seperti kanstin, 2 tertutup, 3 tidak ada lantai |
 | Tinggi jalan | 40 x 40 byte, per meter | Tinggi lantai dalam cm (byte bertanda, 127 = tidak ada) |
 | Tinggi permukaan | 400 x 400 byte, petak 10 cm | Tinggi puncak petak berjenis 1, dalam 5 mm (byte bertanda) |
+| Jenis permukaan | 80 x 80 byte, petak 50 cm | 0 rata, 1 paving, 2 rumput, 3 tanah: dua bit untuk petak berjenis 0, dua bit berikutnya untuk petak berjenis 1 |
 
-Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru, misalnya jenis tanah, harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`.
+Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`. Jenis permukaan dibaca dari bahan lantainya di `alat/lantai.mjs`, dipakai keduanya.
 
 Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `node uji/batas.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
 

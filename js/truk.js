@@ -1,6 +1,6 @@
 // Gerak truk: satu kepala 4x2 dan satu ekor peti kemas, dua benda padat yang disatukan king pin. Satuan, arah, dan antarmukanya sama dengan Mobil di gerak.js.
 // Titik acuan kepala = tengah gandar belakangnya. Titik acuan ekor = king pin, jadi semua yang di belakangnya bernilai negatif.
-import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan, lepasSetir } from './gerak.js';
+import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan, lepasSetir } from './gerak.js'; import { banKasar, sifat } from './tanah.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), dekati = (v, t, d) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), d), G = 9.81;
 
 // ---------- ukuran (bentuk.md) dan berat. Berat, titik berat, pegas, dan cengkeram adalah perkiraan
@@ -123,13 +123,13 @@ export class Truk {
     const tp = p.t + p.w * h / 2, te = e.t + e.w * h / 2, cp = Math.cos(tp), sp = Math.sin(tp), ce = Math.cos(te), se = Math.sin(te); S.siap(tp, te);
     const gx = [0, 0], gy = [0, 0], F = [0, 0, 0, 0], tambah = (b, f, w, x, y) => { const k = b === p, c = k ? cp : ce, s = k ? sp : se, u = k ? f - K.pin : f, rx = u * c - w * s, ry = u * s + w * c; F[0] += x * h; F[1] += y * h; F[k ? 2 : 3] += (rx * y - ry * x) * h; gx[k ? 0 : 1] += x; gy[k ? 0 : 1] += y; };
     for (const [b, f, w, x, y] of L.luar) tambah(b, f, w, x, y);
-    const Nd = N[2] + N[3], tarik = jepit(dorong, -A.cengkeram * A.abs * Nd, A.cengkeram * A.abs * Nd); tambah(p, 0, 0, tarik * cp, tarik * sp);
+    const Nd = N[2] + N[3], pijak = A.cengkeram * A.abs * Nd * sifat(this, 'gesek', 2, 4), tarik = jepit(dorong, -pijak, pijak); tambah(p, 0, 0, tarik * cp, tarik * sp);
     const uv = Math.hypot(p.vx, p.vy); tambah(p, K.b, 0, -A.udara * uv * p.vx, -A.udara * uv * p.vy);
     // gaya ban per gandar: memanjang (gulir dan rem) dan menyamping (kaku lalu selip), di dalam lingkaran cengkeramnya
     const B = [], total = this.beban.reduce((a, b) => a + b, 0) || 1, d = this.delta;
     for (const g of this.gandar) {
-      const n = N[g.i] + N[g.i + 1], k = g.b === p, a = k ? tp + (g.depan ? d : 0) : te, c = Math.cos(a), s = Math.sin(a), u = k ? g.f - K.pin : g.f, x = u * (k ? cp : ce), y = u * (k ? sp : se), mu = A.cengkeram * n * h;
-      const laju = Math.abs((g.b.vx) * c + g.b.vy * s), rem = Math.min(A.abs * mu, (this.tekanan * A.rem * M * n / total + (g.depan ? 0 : this.parkir * A.parkir * M * n / (total - N[0] - N[1] || 1))) * h) + A.gulir * n * (this.naik ? 2 : 1) * h;
+      const n = N[g.i] + N[g.i + 1], k = g.b === p, a = k ? tp + (g.depan ? d : 0) : te, c = Math.cos(a), s = Math.sin(a), u = k ? g.f - K.pin : g.f, x = u * (k ? cp : ce), y = u * (k ? sp : se), mu = A.cengkeram * n * h * sifat(this, 'gesek', g.i, g.i + 2);
+      const laju = Math.abs((g.b.vx) * c + g.b.vy * s), rem = Math.min(A.abs * mu, (this.tekanan * A.rem * M * n / total + (g.depan ? 0 : this.parkir * A.parkir * M * n / (total - N[0] - N[1] || 1))) * h) + A.gulir * n * sifat(this, 'gulir', g.i, g.i + 2) * h;
       B.push(this.baris(k, x, y, c, s, 0, rem), this.baris(k, x, y, -s, c, n > 1 ? laju / (A.kaku * n * h) : 0, mu)); const b = B[B.length - 1]; b.mu = mu; b.tarik = g.dorong ? tarik * h : 0; b.lawan = B[B.length - 2]; b.g = g; b.lawan.g = g; this.goyang(b, g.b, k ? cp : ce, k ? sp : se); this.goyang(b.lawan, g.b, k ? cp : ce, k ? sp : se); b.samping = true; b.j = g.jl; b.lawan.j = g.jb;
     }
     for (const [b, f, w, n] of L.sentuh) { const k = b === p, u = k ? f - K.pin : f, c = k ? cp : ce, s = k ? sp : se, x = u * c - w * s, y = u * s + w * c; B.push(this.baris(k, x, y, c, s, 0, .5 * n * h), this.baris(k, x, y, -s, c, 0, .5 * n * h)); }
@@ -189,11 +189,11 @@ export class Truk {
   pegas(h, peta) {
     const p = this.kepala, e = this.ekor, luar = [], sentuh = []; this.naik = 0; let angkat = 0;
     const Z = this.roda.map(({ b, f, w, bahu }) => { const c = Math.cos(b.t), s = Math.sin(b.t), o = b === p ? K.b : -this.E.b; return peta.ban(b.x + (f - o) * c - w * s, b.y + (f - o) * s + w * c, c, s, K.rodaR, bahu, .34); });
-    if (p.z == null) this.berdiri(Z);
+    const S = banKasar(this, h, Z); this.jenis = Z.map(g => g.jenis); if (p.z == null) this.berdiri(Z);
     for (const b of [p, e]) { b.c = Math.cos(b.t); b.s = Math.sin(b.t); b.cm = Math.cos(b.miring); b.sm = Math.sin(b.miring); b.fz = b.ma = b.mm = 0; }
     this.roda.forEach((r, j) => {
       const { b, f, w } = r, g = Z[j], gx = g.x * b.c + g.y * b.s, gy = g.y * b.c - g.x * b.s, d = f - b.b, ux = b.vx * b.c + b.vy * b.s - b.w * w, uy = b.vy * b.c - b.vx * b.s + b.w * d, laju = jepit(gx * ux + gy * uy, -2.5, 2.5);
-      const lat = w * b.cm + b.h * b.sm, z = b.z + d * b.angguk + w * b.sm + b.h * (1 - b.cm), tekan = g.z - z, vt = laju - (b.vz + d * b.vAngguk + lat * b.vMiring), n = jepit(r.N + r.k * tekan + r.c * vt + 3e6 * Math.max(0, tekan - .1), 0, 4e5);
+      const lat = w * b.cm + b.h * b.sm, z = b.z + d * b.angguk + w * b.sm + b.h * (1 - b.cm), tekan = g.z + S.r[j] - z, vt = laju + S.v[j] - (b.vz + d * b.vAngguk + lat * b.vMiring), n = jepit(r.N + r.k * tekan + r.c * vt + 3e6 * Math.max(0, tekan - .1), 0, 4e5);
       this.beban[j] = n; this.angkat[j] = Math.max(0, z - TURUN - g.z); this.ban[j] = g.z + this.angkat[j]; this.naikRoda[j] = g.naik; if (g.naik) this.naik++; if (n === 0) angkat++;
       b.fz += n; b.ma += n * d; b.mm += n * lat; if (gx || gy) { const X = -n * jepit(gx, -2.5, 2.5), Y = -n * jepit(gy, -2.5, 2.5); luar.push([b, f, w, X * b.c - Y * b.s, X * b.s + Y * b.c]); }
     });

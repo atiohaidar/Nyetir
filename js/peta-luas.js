@@ -1,6 +1,8 @@
 // Peta tabrakan seluruh kampus. mobil.bin hanya memuat sekitar TULT; selebihnya diambil per ubin 40 m waktu kendaraan mendekat
 // dan dibuang lagi waktu jauh. Pertanyaannya tetap lewat Tabrakan yang sama (petak, tinggi, puncak), jadi fisikanya tidak berubah.
+// Jenis permukaan (aspal, paving, rumput, tanah) ada di ekor tiap ubin, per setengah meter; ubin tanpa ekor itu dianggap rata.
 // Garis pembatas dari daftar.json ikut dipadatkan di sini, persis di tempat js/pembatas.js menggambarnya.
+import { JENIS } from './tanah.js';
 export const TEBAL = { pagar: .16, beton: .5, rel: .18 };  // meter
 const MUAT = 130, BUANG = 230;
 
@@ -12,7 +14,7 @@ function cap([x0, z0], [x1, z1], tebal, ox, oz, s, W, H, f) {
 // daftar = isi daftar.json, ambil(nama) = Promise isi ubin yang sudah dimekarkan
 export function luaskan(K, daftar, ambil) {
   const D = K.D, U = daftar.ubin, s = daftar.petak, N = Math.round(U / s), ada = new Set(daftar.ada), ubin = new Map(), janji = new Map(), ruas = daftar.pembatas.flatMap(p => p.titik.slice(1).map((q, i) => [p.titik[i], q, TEBAL[p.jenis]]));
-  const LX = Math.round((D.x - daftar.x) / s), LZ = Math.round((D.z - daftar.z) / s), W = D.lebar, H = D.tinggi, W1 = Math.round(W * s), H1 = Math.round(H * s), inti = K.isi, puncakInti = K.puncak.bind(K), tinggiInti = K.tinggi.bind(K);
+  const LX = Math.round((D.x - daftar.x) / s), LZ = Math.round((D.z - daftar.z) / s), W = D.lebar, H = D.tinggi, W1 = Math.round(W * s), H1 = Math.round(H * s), inti = K.isi, puncakInti = K.puncak.bind(K), tinggiInti = K.tinggi.bind(K), jenisInti = K.jenis.bind(K);
   for (const [a, b, t] of ruas) cap(a, b, t, D.x, D.z, s, W, H, (i, j) => { inti[j * W + i] = 2; });
   let akhir = null, kunci = -1; const cari = (a, b) => { const k = a * 1000 + b; if (k !== kunci) { kunci = k; akhir = ubin.get(k) || null; } return akhir; };
   // i, j dihitung dari sudut peta inti, boleh di luarnya
@@ -21,6 +23,7 @@ export function luaskan(K, daftar, ambil) {
   // lantai yang habis selalu berada di belakang pembatas, jadi dihitung padat: pagar setipis apa pun tidak bisa ditembus walau ditabrak kencang
   K.petak = (x, y) => mentah(x, y) === 3 ? 2 : mentah(x, y);
   K.puncak = (i, j) => { if (i >= 0 && j >= 0 && i < W && j < H) return puncakInti(i, j); const I = i + LX, J = j + LZ, a = Math.floor(I / N), b = Math.floor(J / N), q = cari(a, b); if (!q) return null; const c = (J - b * N) * N + I - a * N; if (q[c] !== 1) return null; const h = q[N * N + U * U + c]; return (h > 127 ? h - 256 : h) / 200; };
+  K.jenis = (x, y, naik) => { const i = x - D.x, j = -y - D.z; if (i >= 0 && j >= 0 && i < W1 && j < H1) return jenisInti(x, y, naik); const M = U * 2, I = Math.floor((x - daftar.x) * 2), J = Math.floor((-y - daftar.z) * 2), a = Math.floor(I / M), b = Math.floor(J / M), q = cari(a, b), g = q && q[N * N * 2 + U * U + (J - b * M) * M + I - a * M] || 0; return JENIS[naik ? g >> 2 : g & 3]; };
   // tinggi jalan per meter, u dan v dari sudut peta inti
   const meter = (u, v) => { if (u >= 0 && v >= 0 && u < W1 && v < H1) return inti[W * H + v * W1 + u]; const I = u + D.x - daftar.x, J = v + D.z - daftar.z, a = Math.floor(I / U), b = Math.floor(J / U), q = cari(a, b); return q ? q[N * N + (J - b * U) * U + I - a * U] : 127; };
   K.tinggi = (x, y) => { const u = x - D.x - .5, v = -y - D.z - .5, i = Math.floor(u), j = Math.floor(v); if (i >= 0 && j >= 0 && i < W1 - 1 && j < H1 - 1) return tinggiInti(x, y); let a = 0, b = 0; for (let k = 0; k < 4; k++) { const p = k & 1, q = k >> 1, h = meter(i + p, j + q); if (h === 127) continue; const n = (p ? u - i : 1 - u + i) * (q ? v - j : 1 - v + j); a += n * (h > 127 ? h - 256 : h); b += n; } return b > .01 ? a / b / 100 : 0; };

@@ -11,7 +11,7 @@ import { muatLuas } from './peta-luas.js';
 import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
 import { buatErtiga } from './ertiga.js';
-import { buatKejar } from './kejar.js';
+import { buatKejar } from './kejar.js'; import { buatTenang, AYUN_MOBIL, tinggiKap, anggukKap } from './tenang.js';
 const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(await fetch(alamat))).buffer, '');
@@ -80,9 +80,10 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     k.digambar = true;
   }
   let L1 = null, fokusNo = 0; const asli = new Set(); { const ada = new Set(); for (const m of map.benda.mobil.children) if (!ada.has(m.name)) { ada.add(m.name); asli.add(m); } }
+  const tenangkan = buatTenang(AYUN_MOBIL); let badan = null;  // badan = letak badan tanpa getaran jalan, dipakai waktu dilihat dari kursi sopir
   function gambarMobil(m, s, dt) { // s = keadaan yang sudah dihaluskan antar langkah
     if (m.z == null) m.pegas(0, K); const z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4; mobil.position.set(s.x, dasar, -s.y); mobil.rotation.set(0, s.t, 0);
-    bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk);
+    bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk); badan = tenangkan(m, m, dt, mulai);
     const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; }); ertiga.langkah(m); sekitar(dt); // putaran roda dihitung di ertiga.js
   }
   // mobil parkir yang terdorong dan kerucut yang jatuh, untuk semua kendaraan
@@ -93,17 +94,17 @@ export async function buatDunia({ kanvas, hp, tahap }) {
 
   // ---------- kamera. belakang = kamera kejar seperti GTA dan Need For Speed, depan = dari kap mesin, dalam = mata sopir, samping = tempat latihan tetap di layar, atas
   const tuju = new T.Vector3(), lihat = new T.Vector3(), geser = { a: 0, b: 0, z: 1, t: 0 }, halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
-  const Q = { arah: 0, fov: 50, z: 0, angguk: 0 }, tenang = matchMedia('(prefers-reduced-motion: reduce)').matches, kejar = buatKejar(K, tenang); let mulai = true, guncang = 0, jenisTadi = '', sopir = false;
+  const Q = { arah: 0, fov: 50 }, kapTinggi = tinggiKap(), kapAngguk = anggukKap(), tenang = matchMedia('(prefers-reduced-motion: reduce)').matches, kejar = buatKejar(K, tenang); K.tenang = tenang; let mulai = true, guncang = 0, jenisTadi = '', sopir = false;
   function kamera(jenis, m, s, L, dt, belakang = false) {
     const c = Math.cos(s.t), n = Math.sin(s.t), laju = Math.abs(m.v), aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), sudutLebar = Math.min(1, laju / 25);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
     // sesudah digeser, pandangan kembali sendiri begitu mobil jalan lagi
     geser.t += dt; if (!jari.size && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
     let fov = 50, tepat = false; sopir = jenis === 'dalam' && !belakang;
-    if (sopir) { ertiga.mata(tuju, lihat, geser); fov = 69; tepat = true; }
+    if (sopir) { bodi.position.y = badan.z - BADAN.b * badan.angguk - mobil.position.y; bodi.rotation.set(badan.miring, 0, badan.angguk); ertiga.mata(tuju, lihat, geser); fov = 69; tepat = true; }
     else if (jenis === 'depan' || jenis === 'dalam') {
-      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = Q.z = mulai ? mobil.position.y : halus(Q.z, mobil.position.y, 2.5 + 40 * Math.max(0, Math.abs(mobil.position.y - Q.z) - .05), dt);  Q.angguk = mulai ? 0 : halus(Q.angguk, m.angguk || 0, 3, dt); fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
-      tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + Q.angguk * 5, -(Y + Math.sin(a) * 10));
+      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = kapTinggi(mobil.position.y, dt, mulai), angguk = kapAngguk(m.angguk || 0, dt, mulai); fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
+      tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + angguk * 5, -(Y + Math.sin(a) * 10));
     } else if (jenis === 'belakang') {
       const p = kejar.langkah(m, s, dt, { mulai, parkir: !!L.petak, z: mobil.position.y, belakang, geser, aspek }); tuju.set(p.mata[0], p.mata[2], -p.mata[1]); lihat.set(p.lihat[0], p.lihat[2], -p.lihat[1]); fov = p.fov; tepat = true;
     } else {
@@ -135,7 +136,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
   return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : [1.35, .9, 2.4, .92, 1.05])); },
-    gambarMobil(m, s, dt) { if (!pakaiTruk) return gambarMobil(m, s, dt); truk.gambarMobil(m, s); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
+    gambarMobil(m, s, dt) { if (!pakaiTruk) return gambarMobil(m, s, dt); truk.gambarMobil(m, s, dt); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), bantu: v => { garisJalur.visible = v && !pakaiTruk; truk?.bantu(v); },
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
     segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; truk?.segar(); },
