@@ -2,7 +2,7 @@
 // Arah dunia: x = +X map (utara), y = -Z map. Sudut t dihitung dari +x, berlawanan jarum jam.
 export const UKURAN = { L: 2.740, W: 1.695, P: 4.265, jejakDepan: 1.480, jejakBelakang: 1.490, depan: .800, belakang: .725, Rmin: 5.2, rodaR: .311 };
 export const ATUR = {
-  putaran: 1.75, kembali: 1.6,                           // putaran setir ke satu sisi; setir yang dilepas tangan paling cepat kembali sekian putaran per detik
+  putaran: 1.75, kembali: 1.6,                           // putaran setir ke satu sisi; setir yang diputar mouse paling cepat sekian putaran per detik
   massa: 1260, gulir: .013, udara: .00038,               // gulir (g) dan hambatan udara (m/s2 per (m/s)2)
   merayap: 2.08, tarikRayap: .65,                        // lepas rem di D atau R, sekitar 6 km/jam (perkiraan)
   rem: 7.15, remPelan: 3.4, remNaik: .3, cengkeram: .8, g: 9.81, // rem penuh (m/s2), rem terdalam waktu merayap, waktu kaki sampai penuh
@@ -25,6 +25,30 @@ const BEBAN = RODA.map(([f]) => A.massa * A.g * (f ? B.b : U.L - B.b) / U.L / 2)
 const RATA = { ban: () => ({ z: 0, x: 0, y: 0, naik: false }), tinggi: () => 0 };
 const lengkung = (T, x) => { for (let i = 1; i < T.length; i++) if (x < T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * Math.max(0, (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return 0; };
 const lembut = q => { q = jepit(q, 0, 1); return q * q * (3 - 2 * q); };
+
+// ---------- setir HP = tangan. Jari memutar gambar setir, dan angkanya langsung dipakai kendaraan: tidak dibatasi laju, tidak ditahan, tidak dibantu
+// sudut yang ditempuh jalan lurus a ke b dilihat dari pusat setir. Di dalam lingkaran r (dekat pusat) sudutnya tidak pasti, jadi yang dihitung geseran menyampingnya: lewat tepat di tengah = 0, bukan 180 derajat
+const silang = (a, b) => a[0] * b[1] - a[1] * b[0], antara = (a, b) => Math.atan2(silang(a, b), a[0] * b[0] + a[1] * b[1]);
+export function sudutJari(a, b, r) {
+  const x = b[0] - a[0], y = b[1] - a[1], A2 = x * x + y * y, B1 = a[0] * x + a[1] * y, D = B1 * B1 - A2 * (a[0] ** 2 + a[1] ** 2 - r * r); if (!A2) return 0; if (D <= 0) return antara(a, b);
+  const u = jepit((-B1 - Math.sqrt(D)) / A2, 0, 1), v = jepit((-B1 + Math.sqrt(D)) / A2, 0, 1); if (v <= u) return antara(a, b); const p = [a[0] + x * u, a[1] + y * u], q = [a[0] + x * v, a[1] + y * v]; return (u ? antara(a, p) : 0) + silang(p, q) / (r * r) + (v < 1 ? antara(q, b) : 0);
+}
+// satu jari yang memegang setir. Letak jari dari pusat setir dalam titik layar (y ke bawah), waktu dalam milidetik, s = putaran (kiri positif)
+export class Pegangan {
+  pegang(x, y, s, t, r, maks) { Object.assign(this, { p: [x, y], s, t, r, maks, w: 0 }); return s; }
+  putar(x, y, t) {
+    const a = this.p, b = this.p = [x, y], dt = t - this.t, duga = dt < 150 ? jepit(this.w * dt, -1.2, 1.2) : 0; let d;  // paling jauh seperlima putaran: jari yang mendadak berhenti atau berbalik tidak menambah satu putaran palsu
+    // jentikan yang lompat jauh antar kabar: lajunya tadi menunjukkan ke arah mana jari memutar, jadi sedikit lebih dari setengah putaran tidak terbaca terbalik
+    if (Math.abs(duga) > .8 && Math.hypot(...a) > this.r && Math.hypot(...b) > this.r) { d = antara(a, b); d += 2 * Math.PI * Math.round((duga - d) / (2 * Math.PI)); } else d = sudutJari(a, b, this.r);
+    if (dt > 0) { this.w += (jepit(d / dt, -.04, .04) - this.w) * Math.min(1, dt / 12); this.t = t; }
+    return this.s = jepit(this.s - d / (2 * Math.PI), -this.maks, this.maks);  // mentok: putaran lebihnya dibuang, jadi jari berbalik = setir langsung berbalik
+  }
+}
+// dilepas: diam sebentar (tangan pindah pegangan), lalu pulang ke lurus. Dari mentok sekitar 1 detik di 20 km/jam ke atas, malas waktu pelan, diam waktu berhenti
+export const PULANG = { tunggu: .2, laju: 1.4, kejar: 6.5 };  // laju = bagian dari putaran penuh per detik
+export function pulangkan(m, h, putaran, tuju = 0, kuat = lembut(Math.abs(m.v) / 5.6)) {
+  if ((m.tLepas -= h) > 0) { m.vPulang = 0; return m.s; } const kurang = Math.abs(tuju - m.s); m.vPulang += (Math.min(PULANG.laju * putaran, kurang * PULANG.kejar + .1) * kuat - m.vPulang) * Math.min(1, h / .06); return dekati(m.s, tuju, m.vPulang * h);
+}
 
 // ---------- Keyboard dan stik, seperti game mobil: W maju, S mengerem lalu mundur, giginya pindah sendiri, Spasi rem tangan.
 // A dan D menggerakkan setir, bukan melompatkannya: mulai halus, makin lama ditahan makin dalam, dilepas = kembali sendiri karena mobilnya jalan (caster).
@@ -74,14 +98,15 @@ export function otomatis(m, i, h) {
 
 export class Mobil {
   // parkiran = latihan parkir (kaki ringan, selesai kalau ditinggal diam), tunggu = jeda dari mengerem ke mundur (detik), no = gigi matic 0 sampai 3, rpm = putaran mesin
-  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, ayHalus: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, jd: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, rpm: MESIN.diam, esp: 0, minta: 0, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0 }); }
+  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tLepas: 0, vPulang: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, ayHalus: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, jd: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, rpm: MESIN.diam, esp: 0, minta: 0, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0 }); }
   get delta() { return Math.atan(Math.tan(MENTOK) * this.s / A.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
-  // i: { gas, rem, kiri, kanan, setir }, gas dan rem boleh angka 0 sampai 1; setir = putaran yang dituju tangan. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
+  // i: { gas, rem, kiri, kanan, setir }, gas dan rem boleh angka 0 sampai 1; setir = putaran yang dituju tangan, jari = setir itu putaran jari di layar HP dan dipakai apa adanya. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
   satu(h, i, K) {
     const mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0);
-    if (i.setir != null) this.s = dekati(this.s, i.setir, (i.laju || 3.2) * h);
+    if (i.jari) { this.s = i.setir; this.tLepas = PULANG.tunggu; }
+    else if (i.setir != null) this.s = dekati(this.s, i.setir, (i.laju || 3.2) * h);
     else if (mau) this.s += mau * TANGAN * .6 * h;
-    else this.s = dekati(this.s, 0, Math.min(A.kembali, Math.abs(this.s) * 4.5 + .1) * lembut(Math.abs(this.v) / 2.5) * h);  // tangan lepas: mobil jalan meluruskan setir, mobil diam membiarkannya
+    else this.s = pulangkan(this, h, A.putaran);  // tangan lepas: mobil jalan meluruskan setir, mobil diam membiarkannya
     this.s = jepit(this.s, -A.putaran, A.putaran);
 
     // kaki: gas penuh dalam seperempat detik. Rem naik cepat, dan mengendur waktu hampir berhenti supaya tidak menyentak. Kaki diangkat = rem lepas dalam sepersepuluh detik

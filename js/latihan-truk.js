@@ -16,9 +16,9 @@ const denah = (B, x0, y0, y1) => ({ p: [-y1, x0, -y0, 0], buka: 'atas', k: 17, b
 // Setir ke kanan membuat bengkok bertambah (kepala lebih ke kiri daripada ekor), dan buntut ekor pergi ke kiri
 const lurus = (y, q) => jepit(q - jepit(y / 6, -.15, .15), -.25, .25), lurusLapang = (y, q) => jepit((q - jepit(y / 5, -.45, .45)) * 1.6, -.5, .5);  // jalan sempit: pelan-pelan, simpang yang lapang: lebih berani
 const busur = (y, q, r, g) => jepit((Math.abs(y) < r + 1.5 ? g * Math.asin(5.19 / r) * Math.min(1, .15 + Math.abs(q) / .75) : 0) + (q - g * (Math.abs(y) >= r ? Math.PI / 2 : Math.acos(1 - Math.abs(y) / r))) * 1.8, -.75, .75);
-export const JARI = { a: .45, b: .15 };  // di HP setirnya butuh waktu untuk diputar balik, jadi petunjuknya melihat lebih jauh ke depan
-function pemandu(besar = 2.5, kecil = .5, lama = .25) { let k = 0, sejak = -9; return (mau, m, t) => { const e = (mau - m.bengkok - (m.kepala.w - m.ekor.w) * (m.auto ? .75 : JARI.a + JARI.b * Math.abs(m.s - setirTahan(m)))) / RAD, baru = Math.abs(e) > besar ? Math.sign(e) : k && Math.sign(e) === k && Math.abs(e) > kecil ? k : 0; if (baru !== k && t - sejak > lama) { k = baru; sejak = t; } return k; }; }
-const LURUSKAN = [{ teks: 'Pas. Mundur terus, setir lurus', tombol: 'Tahan [S], setir dilepas' }, { teks: 'Ekor lari ke kanan, putar ke kanan', tombol: 'Tahan [S] dan [D]' }, { teks: 'Ekor lari ke kiri, putar ke kiri', tombol: 'Tahan [S] dan [A]' }];
+export const JARI = { a: .7, b: .2 };  // HP: detik dari petunjuk berganti sampai jari lepas, dan detik per putaran untuk setirnya pulang ke posisi menahan. Setir yang sudah dilepas pulang sendiri, jadi cuma sisa jalannya yang dihitung
+function pemandu(besar = 2.5, kecil = .5, lama = .25) { let k = 0, sejak = -9; return (mau, m, t) => { const e = (mau - m.bengkok - (m.kepala.w - m.ekor.w) * (m.auto ? .75 : (m.jari ? JARI.a : Math.max(0, m.tLepas)) + JARI.b * Math.abs(m.s - setirTahan(m)))) / RAD, baru = Math.abs(e) > besar ? Math.sign(e) : k && Math.sign(e) === k && Math.abs(e) > kecil ? k : 0; if (baru !== k && t - sejak > lama) { k = baru; sejak = t; } return k; }; }
+const LURUSKAN = [{ teks: 'Pas. Lepas setir, mundur terus', papan: ['Pas. Mundur terus, setir lurus', 'Tahan [S], setir dilepas'], tombol: 'Tahan [S], setir dilepas' }, { teks: 'Ekor lari ke kanan, putar ke kanan', tombol: 'Tahan [S] dan [D]' }, { teks: 'Ekor lari ke kiri, putar ke kiri', tombol: 'Tahan [S] dan [A]' }];
 // posisi akhirnya belum pas: maju beberapa meter sambil kembali ke tengah, lalu mundur lagi
 function perbaikan() { let x0 = null; return { get nyala() { return x0 !== null; }, mulai(x) { x0 ??= x; }, lihat(R, m, jauh) { if (x0 === null) return null; const [x] = R.dari(m.x, m.y); if (x - x0 > jauh) { x0 = null; return null; } return { teks: 'Maju lurus, lalu coba mundur lagi', tombol: 'Tahan [W], setir dilepas' }; } }; }
 // setir yang mengikuti satu garis lurus: y = samping gandar depan dari garis, q = arah terhadap garis
@@ -51,7 +51,7 @@ function belok() {
   return { mulai: [-50, -13.6, 0], batas: 3, gigi: 'P', kamera: 'belakang', total: 4, rute: RUTE_BELOK, garis: [[R.ke(0, -1.9), R.ke(0, 1.9)]],
     perbarui(m, t, peta) {
       c.lihat(m); const [hx, hy] = m.titik(HIDUNG, 0), [d] = R.dari(hx, hy), putar = -sudut(m.t) / RAD, f0 = f; m.tuntun = tuntun; m.batas = jepit(3 - (hx + 38) * .07, 1.9, 3);
-      if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && hx > -20) f = 2; if (f === 2 && hx > -5) f = 3; if (f >= 2 && f < 4 && putar > 90 - (10 + 22 * Math.abs(m.v) * .55)) f = 4; if (f !== f0) sejak = t;
+      if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && hx > -20) f = 2; if (f === 2 && hx > (m.auto ? -5 : -4.2)) f = 3; if (f >= 2 && f < 4 && putar > 90 - (10 + 22 * Math.abs(m.v) * .55)) f = 4; if (f !== f0) sejak = t;
       // jarak ban ekor sisi kanan ke kanstin, selama membelok
       if (peta && f >= 2 && Math.abs(m.bengkok) > 6 * RAD) for (const g of m.E.gandar) for (let s = 0; s < 2.5; s += .05) if (peta.petak(...m.titikEkor(-g, -(m.E.jejak / 2 + .26 + s)))) { dekat = Math.min(dekat, s); break; }
       if (f === 4 && diam(m) && d > -3) { const ok = d <= 0 && !c.ekorNaik && !c.naik, mepet = dekat < .3; return { fase: 4, selesai: { lulus: ok, judul: c.ekorNaik ? 'Ban ekor naik kanstin' : c.naik ? 'Ban naik kanstin' : d > 0 ? 'Kelewatan garis' : mepet ? 'Lewat, tapi mepet sekali' : 'Ekornya lewat dengan aman', baris: [['Ban ekor ke kanstin', dekat < .05 ? 'kurang dari 5 cm' : dekat < 2.5 ? cm(dekat) : 'lebih dari 2,5 m'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]],
@@ -64,7 +64,7 @@ function belok() {
       if (f === 3) return { fase: 3, teks: 'Sekarang belok kanan', tombol: 'Tahan [W] dan [D]' };
       if (f === 4 && rem(m, d)) return { fase: 4, teks: 'Berhenti sebelum garis kuning', tombol: 'Tahan [S]' };
       if (f < 2) return { fase: 1, teks: 'Maju lurus lewat gerbang', tombol: 'Tahan [W]' };
-      if (f === 2) { const [, y] = m.titik(K.L, 0), v = y + (m.auto ? .3 : Math.sin(m.t + m.v * Math.tan(m.delta) / K.L * (.4 + Math.abs(m.s) * .45)) * (m.v * (.4 + Math.abs(m.s) * .4) + 3)); if (v > JALUR_KIRI - .3) kiri = true; return kiri ? { fase: 2, teks: 'Lurus lagi, jangan belok dulu', tombol: 'Tahan [W], setir dilepas' } : { fase: 2, teks: 'Ambil kiri dulu', tombol: 'Tahan [W] dan [A]' }; }
+      if (f === 2) { const [, y] = m.titik(K.L, 0), v = y + (m.auto ? .3 : Math.sin(m.t + m.v * Math.tan(m.delta) / K.L * (.4 + Math.abs(m.s) * .45)) * (m.v * (.4 + Math.abs(m.s) * .4) + 3)); if (v > JALUR_KIRI - .3) kiri = true; return kiri ? { fase: 2, teks: 'Lurus lagi, jangan belok dulu', tombol: 'Tahan [W], setir dilepas' } : { fase: 2, teks: 'Ambil kiri dulu, setengah putaran', papan: ['Ambil kiri dulu', 'Tahan [W] dan [A]'] }; }
       const k = t - sejak < 1.5 ? 0 : betul(R, m, t); return { fase: 4, ...[{ teks: 'Luruskan setir, maju terus', tombol: 'Tahan [W], setir dilepas' }, { teks: 'Balas setir ke kiri', tombol: 'Tahan [W] dan [A]' }, { teks: 'Ke kanan sedikit lagi', tombol: 'Tahan [W] dan [D]' }].at(k) };
     } };
 }
@@ -110,7 +110,7 @@ function mundurMasuk() {
       if (!betul.nyala && q.x < 1 && (Math.abs(q.y) > 1.1 || Math.abs(q.t) > .5) && m.v < .02) { salah = `Ekornya terlalu ke ${q.y > 0 ? 'kiri' : 'kanan'}. `; betul.mulai(R.dari(m.x, m.y)[0]); luruskan = true; }  // sudah di mulut petak tapi meleset
       const k = pandu(m.tujuan, m, t), belum = q.y < -D.r - 1.5;
       if (belum) return { fase: 2, ...(k ? LURUSKAN.at(k) : { teks: 'Mundur lurus sampai jalurnya belok', tombol: 'Tahan [S], setir dilepas' }) };
-      return { fase: Math.abs(q.t) > 50 * RAD ? 2 : 3, ...[{ teks: 'Pas. Mundur ikuti jalur hijau', tombol: 'Tahan [S], setir dilepas' }, { teks: 'Balas setir ke kanan', tombol: 'Tahan [S] dan [D]' }, { teks: 'Setir ke kiri satu putaran', papan: ['Setir ke kiri, ekor masuk ke kanan', 'Tahan [S] dan [A]'], tombol: 'Tahan [S] dan [A]' }].at(k) };
+      return { fase: Math.abs(q.t) > 50 * RAD ? 2 : 3, ...[{ teks: 'Pas. Lepas setir, ikuti jalur hijau', papan: ['Pas. Mundur ikuti jalur hijau', 'Tahan [S], setir dilepas'], tombol: 'Tahan [S], setir dilepas' }, { teks: 'Balas setir ke kanan', tombol: 'Tahan [S] dan [D]' }, { teks: `Setir ke kiri ${Math.abs(m.bengkok) > 12 * RAD ? 'setengah' : 'satu'} putaran`, papan: ['Setir ke kiri, ekor masuk ke kanan', 'Tahan [S] dan [A]'], tombol: 'Tahan [S] dan [A]' }].at(k) };
     } };
 }
 

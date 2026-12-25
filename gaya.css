@@ -57,30 +57,64 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .pedal{grid-area:3/2;justify-self:start;margin-left:116px;display:grid;grid-template-columns:120px 104px;gap:12px;height:var(--bawah)}
 .pedal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:20px;line-height:1}.pedal button.tekan{background:var(--arang);color:var(--latar);border-color:var(--arang)}
 .arah.tekan{background:var(--arang);color:var(--latar)}.arah{margin:0 -4px}
-body.auto .hp,body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi button{cursor:default}
+body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi button{cursor:default}
 /* yang harus dipakai sekarang */
 #main .sorot{box-shadow:0 0 0 4px #F5C518}
 #pesan{grid-area:2/2;align-self:end;justify-self:center;padding:10px 18px;font:700 17px/1.4 Nunito,sans-serif;opacity:0;transition:opacity .15s}#pesan.ada{opacity:1}
 
-/* ---------- HP: kiri dan kanan dua kolom yang sama lebar, tinggi dihitung dari tinggi layar */
+/* ---------- HP: pedal di kiri bawah, setir di kanan bawah, persneling di kanan atas. Semuanya gambar dan tulisan langsung di atas jalan, tanpa kartu.
+   --k = garis tengah setir, --s = satu satuan gambar (1px di layar setinggi 390) */
 @media (pointer:coarse){
- :root{--tepi:12px}
- #main{--k:clamp(148px,48vh,196px);--atas:clamp(44px,13vh,52px);grid-template:auto 1fr auto/var(--k) 1fr var(--k);gap:10px 12px}
- .denah,.perintah p,#main kbd{display:none}
- .laju{grid-area:1/1;justify-self:end;width:calc(var(--k)/2 - 5px);height:var(--atas);flex-direction:row;align-items:baseline;gap:4px;line-height:var(--atas)}.laju b{font-size:24px;line-height:calc(var(--atas) - 2px)}.laju span{margin:0;font-size:12px}
- #menu{grid-area:1/1;height:var(--atas);justify-self:start;width:calc(var(--k)/2 - 5px);font-size:16px;padding:0}
- .perintah{align-self:start;width:auto;justify-self:stretch;min-height:var(--atas);padding:7px 14px 9px}.perintah h2{font-size:clamp(15px,4.6vh,18px)}#fase{margin-top:6px}#fase i{height:4px}
- .pedal{grid-area:3/1;justify-self:stretch;margin:0;align-self:end;display:grid;grid-template-columns:1fr 1fr;gap:10px;height:calc(var(--k)*.86)}
- .pedal button{font-size:19px;touch-action:none}
- .kemudi{grid-area:1/3/4/4;width:auto;justify-self:stretch;flex-direction:column;justify-content:space-between;align-items:stretch}#main .kemudi{pointer-events:none}.kemudi>*{pointer-events:auto}
- .gigi{height:var(--atas);flex:none;padding:5px;gap:3px}.gigi button{font-size:19px;background:none}
- .setir{width:var(--k);height:var(--k)}
+ :root{--tepi:12px;--t:100vh}
+ #main{--k:clamp(120px,min(calc(var(--t)*.48),calc(var(--t) - 164px)),250px);--s:clamp(.84px,calc(var(--t)/390),1.4px);--atas:clamp(44px,calc(var(--t)*.125),52px);--sisi:150px;--sp:clamp(112px,calc(var(--t)*.36),220px);--garisgelap:0 0 1px #0A0B0A,1px 0 1px #0A0B0AE6,-1px 0 1px #0A0B0AE6,0 1px 1px #0A0B0AE6,0 -1px 1px #0A0B0AE6,0 1px 3px #0A0B0A99;--lg:calc(64px + (var(--s) - 1px)*14);--kiri:max(var(--tepi),env(safe-area-inset-left));--kanan:max(var(--tepi),env(safe-area-inset-right));--dasar:max(var(--tepi),env(safe-area-inset-bottom));grid-template:auto 1fr auto/var(--sisi) 1fr var(--sisi);gap:10px 12px}
+ .denah,.perintah p,#main kbd,.pedal .pc,#lingkar .lama{display:none}
+ /* tulisan putih bertepi gelap tipis: terbaca di langit terang maupun aspal gelap */
+ #main .kartu:not(.gigi){border:0;border-radius:0;background:none;color:#FFF;text-shadow:var(--garisgelap)}#menu .kata{display:none}
+ #menu{grid-area:1/1;height:var(--atas);justify-self:start;width:48px;padding:0}.garistiga{display:block;width:30px;height:26px;overflow:visible;fill:none;stroke:#FFF;stroke-width:3;stroke-linecap:round}.garistiga path:first-child{stroke:#0A0B0A;stroke-opacity:.8;stroke-width:5.2}#menu:active{opacity:.6}
+ .laju{grid-area:1/1;justify-self:start;margin-left:52px;width:98px;height:var(--atas);flex-direction:row;align-items:baseline;justify-content:flex-start;gap:4px;line-height:var(--atas)}.laju b{font-size:25px;line-height:calc(var(--atas) - 2px)}.laju span{margin:0;font-size:13px;font-weight:600;color:inherit}
+ .perintah{align-self:start;width:min(460px,100%);min-height:var(--atas);padding:6px 0 0}.perintah h2{font-size:clamp(17px,calc(var(--t)*.05),20px);line-height:1.2;text-wrap:balance}
+ #fase{width:min(240px,100%);margin:7px auto 0;gap:4px}#fase i{height:3px;background:#FFFFFF52;box-shadow:0 0 0 .5px #0A0B0A4D}#fase i.sudah{background:#9AD0BA;box-shadow:0 0 0 1px #0A0B0A8C}
+ #pesan{max-width:calc(100vw - 2*(var(--kanan) + var(--k) + 8px));padding:0 0 4px;font-size:18px;text-align:center;text-wrap:balance}
+
+ /* pedal: gambarnya kecil, daerah sentuhnya sampai ke tepi layar */
+ .pedal{position:absolute;grid-area:auto;left:0;bottom:0;margin:0;height:auto;display:flex;align-items:flex-end;gap:0}
+ .pedal button,.pedal button.tekan{display:block;flex:none;padding:0 9px var(--dasar);border:0;border-radius:0;background:none;touch-action:none;perspective:340px}
+ #rem{padding-left:var(--kiri);height:calc(104*var(--s) + var(--dasar))}#gas{height:calc(116*var(--s) + var(--dasar));padding-right:20px}
+ .gbr{position:relative;display:block;overflow:visible;transform-origin:50% 0;transform:translateY(calc(var(--dalam,0)*-3px)) rotateX(calc(var(--dalam,0)*var(--miring,-30deg))) scale(calc(1 - var(--dalam,0)*.06));transition:transform .07s linear}
+ #rem .gbr{width:calc(84*var(--s));height:calc(60*var(--s));margin-top:calc(44*var(--s))}#gas .gbr{--miring:-21deg;width:calc(52*var(--s));height:calc(100*var(--s));margin-top:calc(16*var(--s))}
+ .bayang{fill:none;stroke:#0A0B0A;stroke-opacity:.18;stroke-width:4}.gelap{fill:#0A0B0A;fill-opacity:calc(var(--dalam,0)*.34)}
+
+ /* persneling: gerbang tuas matic. --no 0 sampai 3, tiap gigi seperempat tinggi */
+ .kemudi{grid-area:1/3/4/4;width:auto;justify-self:stretch;flex-direction:column;justify-content:space-between;align-items:flex-end;gap:8px}#main .kemudi{pointer-events:none}.kemudi>*{pointer-events:auto}
+ .gigi{--jalur:calc(var(--lg) - 22px);position:relative;width:var(--lg);height:auto;min-height:128px;flex:0 1 calc(168*var(--s));flex-direction:column;gap:0;padding:0;border:0;border-radius:18px;background:linear-gradient(100deg,#3A3B38F2,#1C1D1BF2 45%,#141513F2);box-shadow:inset 0 0 0 1.5px #A9AAA4,inset 0 0 0 3px #0D0E0C,0 0 0 1px #0D0E0C66,0 2px 8px #0D0E0C40;touch-action:none}
+ .gigi::before{content:"";position:absolute;left:calc(var(--jalur) - 5px);width:10px;top:calc(12.5% - 6px);bottom:calc(12.5% - 6px);border-radius:5px;background:#050605;box-shadow:inset 0 2px 3px #000,0 0 0 1.5px #6E6F6A}
+ .gigi button,.gigi button[aria-checked=true]{position:relative;flex:1;display:block;padding:0 calc(var(--lg) - 23px) 0 4px;text-align:center;font-size:calc(14px + 2*var(--s));line-height:1;color:#A3A49E;background:none;border-radius:0}
+ .gigi button[aria-checked=true]{color:#FFF;font-size:calc(18px + 2*var(--s))}
+ .tuas{position:absolute;inset:0 0 auto;height:25%;pointer-events:none;transform:translateY(calc(var(--no,0)*100%));transition:transform .17s cubic-bezier(.3,.8,.4,1)}
+ .tuas svg{position:absolute;left:var(--jalur);top:50%;width:37px;height:37px;margin:-18.5px;overflow:visible}
+ .batang{position:absolute;left:calc(var(--jalur) - 3.5px);width:7px;top:50%;height:150%;transform-origin:50% 0;transform:scaleY(calc((1.5 - var(--no,0))/1.5));transition:inherit;background:linear-gradient(#0000 35%,#050605 96%),linear-gradient(90deg,#5E5F5A,#FAFAF7 38%,#B9BAB4 60%,#4A4B47)}
+ .gigi.seret .tuas,.gigi.seret .batang{transition:none}
+
+ .setir{flex:none;width:var(--k);height:var(--k);border:0;padding:0;background:none}.setir svg{overflow:visible}#lingkar{will-change:transform}
+
+ /* yang harus dipakai sekarang: tepi gambarnya yang menyala oker */
+ #main .sorot{box-shadow:none}.cahaya{fill:none;stroke:#F5C518;stroke-opacity:.38;stroke-width:11;stroke-linejoin:round;opacity:0}.cahaya.inti{stroke-opacity:1;stroke-width:5}
+ #main .sorot .cahaya{opacity:1}.setir .cahaya{stroke-width:5}.setir .cahaya.inti{stroke-width:2}
+ #main .gigi.sorot{box-shadow:inset 0 0 0 1.5px #F5C518,inset 0 0 0 3px #0D0E0C,0 0 0 2px #F5C518,0 0 10px 2px #F5C51899}
+ .gigi button.sorot{color:#F5C518;text-shadow:0 0 9px #F5C518}.gigi button.sorot::after{content:"";box-sizing:border-box;position:absolute;left:calc(var(--jalur) - 15px);top:calc(50% - 15px);width:30px;height:30px;border-radius:50%;border:3px solid #F5C518;background:#F5C51833;box-shadow:0 0 9px 1px #F5C518B0}
+ #main #kabar{flex-direction:column;gap:0;margin-top:34px;padding:0;max-width:min(360px,calc(100vw - 2*(var(--kanan) + var(--lg) + var(--sp) + 16px)));text-align:center;font-weight:600;text-wrap:balance}#main #kabar .tombol{border:0;background:none;text-shadow:inherit;text-decoration:underline;text-underline-offset:4px}
 }
+/* Safari: tinggi yang sungguh kelihatan, sesudah dikurangi bilahnya */
+@supports (height:1dvh){@media (pointer:coarse){:root{--t:100dvh}}}
 
 /* ---------- truk: dua spion dan sudut bengkok. Isinya digambar truk-dunia.js tepat di dalam bingkai ini */
 #main .spion{position:absolute;top:76px;width:min(240px,19vw);aspect-ratio:8/5;border:2px solid var(--arang);border-radius:12px;pointer-events:none}#spionkiri{left:var(--tepi)}#spionkanan{right:var(--tepi)}
 #main .bengkok{grid-area:2/1/3/4;align-self:start;justify-self:center;display:flex;align-items:center;gap:9px;padding:5px 13px;pointer-events:none;font-size:14px;color:var(--isi)}.bengkok svg{width:44px;height:30px;overflow:visible}.bengkok b{font:600 17px Mono,monospace;color:var(--teks);min-width:34px;text-align:right}#main .bengkok.awas{background:#F5C518;color:var(--teks)}
-@media (pointer:coarse){#main .spion{top:calc(max(var(--tepi),env(safe-area-inset-top)) + var(--atas) + 8px);width:var(--k);aspect-ratio:auto;height:min(26vh,calc(100vh - var(--k)*1.86 - 110px));min-height:64px}#spionkiri{left:max(var(--tepi),env(safe-area-inset-left))}#spionkanan{right:max(var(--tepi),env(safe-area-inset-right))}#main .bengkok{padding:2px 11px;font-size:13px}.bengkok svg{height:24px}}
+/* spion HP: yang kanan di sebelah kiri persneling, yang kiri di bawah menu dengan jarak tepi sama dengan tingginya */
+@media (pointer:coarse){#main .spion{top:calc(max(var(--tepi),env(safe-area-inset-top)) + var(--atas) + 8px);width:var(--sp);aspect-ratio:auto;height:clamp(76px,calc(var(--t)*.255),156px)}#spionkiri{left:var(--kiri)}#spionkanan{right:calc(var(--kanan) + var(--lg) + 8px)}#main .bengkok{padding:0;gap:7px;font-size:14px;font-weight:600}.bengkok svg{height:24px}.bengkok rect{fill:#FFF;stroke:#0A0B0A;stroke-opacity:.8}#ekor rect{fill:#CFCFC8}.bengkok b{color:inherit}#main .bengkok.awas{background:none;color:#FFF}.bengkok.awas b{color:#F5C518}}
+
+/* layar sempit: perintah truk bisa dua baris, jadi spionnya turun sedikit supaya tidak tertindih */
+@media (pointer:coarse) and (max-width:800px){#main .spion{top:calc(max(var(--tepi),env(safe-area-inset-top)) + 72px);height:calc(var(--t)*.225)}}
 
 /* ---------- dialog */
 #tirai{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:flex-end;padding:max(12px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-right)) 12px}
@@ -112,6 +146,24 @@ body.auto .hp,body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.au
  .laju{width:92px;height:var(--bawah);order:3}.laju b{font-size:34px}.laju span{font-size:13px;margin-top:2px}
  #pesan{grid-area:1/1/4/4;margin-bottom:96px}
  .setir{padding:3px}.kartu{border-color:#DADAD3B0}
+ .gbr,.tuas,.garistiga,#lingkar .baru,#lingkar~.baru{display:none}
+}
+/* ---------- laptop: tanpa panel putih, tulisan langsung di atas pemandangan seperti di HP */
+@media (pointer:fine){
+ #main{--garisgelap:0 0 1px #0A0B0A,1px 0 1px #0A0B0AE6,-1px 0 1px #0A0B0AE6,0 1px 1px #0A0B0AE6,0 -1px 1px #0A0B0AE6,0 1px 3px #0A0B0A99;--isi:#FFF;--redup:#FFF}
+ #main .kartu:not(.denah){border:0;border-radius:0;background:none;color:#FFF;text-shadow:var(--garisgelap)}
+ #main kbd{border:1.5px solid #FFFFFFD9;border-bottom-width:3px;background:#1C1D1BA6;color:#FFF;text-shadow:none;box-shadow:0 0 0 1px #0A0B0A66}
+ .perintah{width:min(680px,calc(100% - 200px));padding:4px 0 0}.perintah h2{font-size:25px;text-wrap:balance}.perintah p{font-size:16px;font-weight:600}
+ #fase{width:min(300px,70%);margin:9px auto 0}#fase i{height:3px;background:#FFFFFF66;box-shadow:0 0 0 .5px #0A0B0A80}#fase i.sudah{background:#A9D3C4}
+ #menu .kata{display:none}#menu{width:48px;padding:0;display:grid;place-items:center}#menu .garistiga{display:block;width:30px;height:26px;overflow:visible;fill:none;stroke:#FFF;stroke-width:3;stroke-linecap:round}
+ .laju span{font-weight:600}.laju b{font-size:38px}
+ #main .gigi button,#main .gigi button[aria-checked=true]{background:none;color:#FFF;font-size:34px}
+ .pedal .pc{font-weight:700}#main .tekan kbd,#main .arah.tekan{background:#FFF;color:#1C1D1B;border-color:#FFF}
+ .setir{background:none;border:0;padding:0}#lingkar .lama{display:none}#lingkar .baru,#lingkar~.baru{display:block}
+ .bengkok b{color:inherit}.bengkok rect{fill:#FFF;stroke:#0A0B0A;stroke-opacity:.8}#ekor rect{fill:#CFCFC8}#main .bengkok.awas{background:none;color:#FFF}#main .bengkok.awas b{color:#F5C518}
+ .denah{border:1.5px solid #FFFFFFB3;background:#2B2C29}
+ #menu .garistiga path:first-child{stroke:#0A0B0A;stroke-opacity:.8;stroke-width:5.2}#menu:hover{opacity:.75}
+ #main .sorot{box-shadow:none}#main .sorot kbd,#main kbd.sorot{border-color:#F5C518;color:#F5C518;box-shadow:0 0 0 1px #F5C518}#main .gigi.sorot button{color:#F5C518}.setir.sorot .cahaya{opacity:1}
 }
 @media (pointer:coarse){.bawah{display:contents}}
 @media (pointer:fine) and (max-width:900px){.denah{width:150px;height:126px}.kemudi .arah,.setir{display:none}}

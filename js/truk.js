@@ -1,6 +1,6 @@
 // Gerak truk: satu kepala 4x2 dan satu ekor peti kemas, dua benda padat yang disatukan king pin. Satuan, arah, dan antarmukanya sama dengan Mobil di gerak.js.
 // Titik acuan kepala = tengah gandar belakangnya. Titik acuan ekor = king pin, jadi semua yang di belakangnya bernilai negatif.
-import { buatTepi } from './tabrak.js';
+import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan } from './gerak.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), dekati = (v, t, d) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), d), G = 9.81;
 
 // ---------- ukuran (bentuk.md) dan berat. Berat, titik berat, pegas, dan cengkeram adalah perkiraan
@@ -67,7 +67,7 @@ export class Truk {
     this.kepala.tepi = TEPI_KEPALA; this.ekor.tepi = buatTepi(E.depan, -E.belakang, E.W / 2, .08); this.kepala.jauh = 6; this.ekor.jauh = E.P / 2 + 3; this.kepala.kolong = K.kolong; this.ekor.kolong = .45;
     for (const b of [this.kepala, this.ekor]) b.roda = this.roda.filter(r => r.b === b).map(r => [r.f, r.w, r.f > 0 ? -1 : 1]);
     this.ban = this.roda.map(() => 0); this.beban = this.roda.map(r => r.N); this.angkat = this.roda.map(() => 0); this.naikRoda = this.roda.map(() => false);
-    Object.assign(this, { gigi, s: 0, vs: 0, gas: 0, rem: 0, kaki: 0, tekanan: gigi === 'P' ? 1 : 0, parkir: gigi === 'P' ? 1 : 0, a: 0, aSamping: 0, k: 0, naik: 0, selip: 0, no: 1, jedaGigi: 0, rpm: A.langsam, terguling: false, terangkat: false, melipat: false, desis: 0, bantu: true, lamaSetir: 0, jeda: 0, batas: 0, jejak: Array(40).fill([0, gigi === 'P' ? 1 : 0]).flat() });
+    Object.assign(this, { gigi, s: 0, vs: 0, tLepas: 0, vPulang: 0, gas: 0, rem: 0, kaki: 0, tekanan: gigi === 'P' ? 1 : 0, parkir: gigi === 'P' ? 1 : 0, a: 0, aSamping: 0, k: 0, naik: 0, selip: 0, no: 1, jedaGigi: 0, rpm: A.langsam, terguling: false, terangkat: false, melipat: false, desis: 0, bantu: true, lamaSetir: 0, jeda: 0, batas: 0, jejak: Array(40).fill([0, gigi === 'P' ? 1 : 0]).flat() });
     this.letak(x, y, t, t - bengkok);
   }
   // ---------- antarmuka yang sama dengan Mobil
@@ -152,10 +152,12 @@ export class Truk {
   // Ban menggesek di tanah, setinggi b.h di bawah titik berat. Jadi badan yang bergoyang ikut menggeser bannya, dan gaya ban ikut menahan goyangannya. Tanpa ini gaya ban memutar badan tanpa keluar tenaga, dan truk terguling hanya karena menyenggol pohon
   goyang(r, b, c, s) { r.sisi = r.ny * c - r.nx * s; r.lengan = r.sisi * b.h * Math.cos(b.miring); r.b = b; b.im2 = 1 / b.Im; r.k += r.lengan ** 2 * b.im2; }
   tangan(h, i) {
+    this.jari = !!i.jari;  // dibaca juga oleh garis bantu di truk-dunia.js
     const mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0);
-    if (i.setir != null) { this.vs = 0; this.s = dekati(this.s, i.setir, (i.laju || A.lajuPompa) * h); }
+    if (i.jari) { this.vs = 0; this.s = i.setir; this.tLepas = PULANG.tunggu; }  // jari di setir HP: dipakai apa adanya
+    else if (i.setir != null) { this.vs = 0; this.s = dekati(this.s, i.setir, (i.laju || A.lajuPompa) * h); }
     else if (mau) { if (this.vs * mau < 0) this.vs = 0; this.vs = dekati(this.vs, mau * A.lajuTangan, 4 * h); this.s += this.vs * h; }
-    else { this.vs = 0; if (this.v > .5) this.s = dekati(this.s, 0, Math.min(.83, this.v * .165) * h); }  // setir truk hanya balik sendiri waktu maju, dan pelan
+    else { this.vs = 0; this.s = pulangkan(this, h, A.putaran, i.tuju ?? 0, i.tuju != null ? 1 : this.v > 0 ? undefined : 0); }  // dilepas: ke lurus, atau ke arah yang menjaga jalurnya. Mundur tanpa bantuan: tinggal di tempat
     this.s = jepit(this.s, -A.putaran, A.putaran);
   }
   // rem angin: perintah kaki sampai ke ruang rem dengan jeda, lalu tekanannya naik
@@ -237,8 +239,8 @@ export function setirTahan(m) {
   // latihan boleh memberi m.tujuan = bengkok yang diinginkan. Kalau sudah dekat, setir yang dilepas pelan-pelan ke sana; kalau masih jauh cuma ditahan, karena itu tugas sopirnya
   if (m.tujuan == null) return tahan(m, m.bengkok / 8); const e = m.bengkok - m.tujuan; return tahan(m, jepit(e / 3, -DORONG, DORONG) * jepit((.42 - Math.abs(e)) / .2, 0, 1));
 }
-// HP: jari menggeser setir dari posisi menahan. Di latihan yang punya tujuan, jari ke arah yang benar dibantu, dan ke arah yang salah atau kelewatan makin berat
-function setirJari(m, geser) {
+// Keyboard: A dan D menggeser setir dari posisi menahan. Di latihan yang punya tujuan, tombol ke arah yang benar dibantu, dan ke arah yang salah atau kelewatan makin berat
+function setirGeser(m, geser) {
   if (m.tujuan == null) return tahan(m, 0) + geser; const kurang = m.tujuan - m.bengkok, q = Math.abs(kurang); if (geser * kurang >= 0) return tahan(m, 0) + geser * jepit(1 - q / .14, 0, 1);
   const p = Math.min(1, Math.abs(geser) / .3); return tahan(m, -Math.sign(kurang) * .1 * Math.min(1, q / .2) * p) + geser * Math.min(1, q / .15);
 }
@@ -249,7 +251,7 @@ export function otomatisTruk(m, i, h) {
   else if (mundur) {
     // makin lama ditahan makin dalam setirnya, jadi ketukan pendek hanya menggeser bengkoknya sedikit
     m.lamaSetir = mau ? (m.lamaSetir || 0) + h : 0; const bantu = m.bantu !== false, dasar = bantu ? setirTahan(m) : 0;
-    const geser = mau * A.putaran * (stik ? 1 : KETUK.awal + (1 - KETUK.awal) * jepit((m.lamaSetir - KETUK.tunggu) / KETUK.lama, 0, 1)); o.setir = jepit(bantu && mau && m.tujuan != null ? setirJari(m, geser) : dasar + geser, -A.putaran, A.putaran); o.laju = bantu ? 2.4 : 1.5;
+    const geser = mau * A.putaran * (stik ? 1 : KETUK.awal + (1 - KETUK.awal) * jepit((m.lamaSetir - KETUK.tunggu) / KETUK.lama, 0, 1)); o.setir = jepit(bantu && mau && m.tujuan != null ? setirGeser(m, geser) : dasar + geser, -A.putaran, A.putaran); o.laju = bantu ? 2.4 : 1.5;
   } else { m.lamaSetir = 0; const tuntun = Math.abs(m.v) > .03 || i.gas ? m.tuntun?.(m, mau) : null; if (tuntun != null) { o.setir = tuntun; o.laju = 1.35; } else if (mau) { o.setir = mau * setirMaksTruk(m.v); o.laju = mau * m.s < 0 ? 1.6 : 1.35; } else { o.setir = Math.abs(m.v) < .03 && !i.gas ? m.s : 0; o.laju = 3.2; } }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (Math.abs(m.v) < .01) m.jeda = (m.jeda || 0) + h;
   if (i.rem) { if (m.v > .05) o.rem = (m.v > 1.4 ? 1 : .45) * pijak; else { m.gigi = 'R'; const s = sisaMundur(m); o.gas = jepit(.12 + s * 1.6, 0, .9) * pijak; if (s < -.12) o.tahan = .5; } }
@@ -258,14 +260,14 @@ export function otomatisTruk(m, i, h) {
   if (i.diam) { o.gas = 0; if (!i.rem) o.tahan = .01; }  // tuas parkir saja: ban belakang kepala dan ban ekor
   return o;
 }
-// HP: laju mundur dan laju latihannya dibatasi sama dengan keyboard. Setir dilepas waktu mundur = setirnya menahan bengkok. Waktu jari memegang setir, jari itu menggeser dari posisi menahan tadi,
-// jadi ekornya bergerak rata dan tidak makin lama makin cepat
+// HP: selama jari memegang setir, putarannya dipakai apa adanya, maju atau mundur. Yang dijaga cuma lajunya: batas mundur dan batas latihan sama dengan keyboard, dan gas yang diinjak dangkal lebih pelan.
+// Setir dilepas: mundur = setirnya menahan bengkok, maju = pulang ke lurus atau menjaga jalur latihannya
 function kendaliHP(m, i) {
-  const o = { ...i }, jalan = Math.abs(m.v) > .03;
+  const o = { ...i }, jalan = Math.abs(m.v) > .03, lepas = !i.jari && m.tLepas <= 0;
   if (m.gigi === 'R') {
-    if (i.gas) { const s = sisaMundur(m); o.gas = jepit(.12 + s * 1.6, 0, .9); if (s < -.12 && !i.rem) o.tahan = .5; }
-    if (m.bantu !== false) { if (i.setir == null) { m.jari = null; if (jalan) { o.setir = setirTahan(m); o.laju = 2.4; } } else { m.jari ??= m.s; o.setir = jepit(setirJari(m, i.setir - m.jari), -A.putaran, A.putaran); } }
-  } else { m.jari = null; if (m.gigi === 'D' && i.gas) o.gas = gasMaju(m); if (jalan) { const s = m.tuntun?.(m, 0, i.setir ?? null); if (s != null) { o.setir = s; o.laju = 1.35; } } }
+    if (i.gas) { const s = sisaMundur(m) - MUNDUR_TRUK * .6 * (1 - i.gas) - .3 * jepit(Math.abs(m.s - setirTahan(m)) / 1.5 - .3, 0, 1); o.gas = jepit(.12 + s * 1.6, 0, .9); if (s < -.12 && !i.rem) o.tahan = .5; }
+    if (lepas && jalan && m.bantu !== false) { o.setir = setirTahan(m); o.laju = 3; }
+  } else { if (m.gigi === 'D' && i.gas) o.gas = i.gas * gasMaju(m); if (lepas && jalan) o.tuju = m.tuntun?.(m, 0) ?? null; }
   return o;
 }
 export const kendaliTruk = (m, i, h) => m.auto ? otomatisTruk(m, i, h) : kendaliHP(m, i);
