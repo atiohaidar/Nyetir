@@ -98,6 +98,18 @@ Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobi
 | `js/peta-luas.js` | Memuat ubin di sekitar mobil dan menjadikan garis pembatas padat |
 | `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, beton dengan papan belang dan kerucut di ujung jalan |
 
+Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutnya di x = -700 + 40a dan z = -260 + 40b, baris demi baris menurut z):
+
+| Bagian | Ukuran | Isi |
+| --- | --- | --- |
+| Jenis petak | 400 x 400 byte, petak 10 cm | 0 lantai, 1 permukaan naik seperti kanstin, 2 tertutup, 3 tidak ada lantai |
+| Tinggi jalan | 40 x 40 byte, per meter | Tinggi lantai dalam cm (byte bertanda, 127 = tidak ada) |
+| Tinggi permukaan | 400 x 400 byte, petak 10 cm | Tinggi puncak petak berjenis 1, dalam 5 mm (byte bertanda) |
+
+Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru, misalnya jenis tanah, harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`.
+
+Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `node uji/batas.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
+
 Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 
 ## Kredit
