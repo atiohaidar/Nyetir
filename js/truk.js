@@ -73,7 +73,7 @@ export class Truk {
     this.kepala.tepi = TEPI_KEPALA; this.ekor.tepi = buatTepi(E.depan, -E.belakang, E.W / 2, .08); this.kepala.jauh = 6; this.ekor.jauh = E.P / 2 + 3; this.kepala.kolong = K.kolong; this.ekor.kolong = .45;
     for (const b of [this.kepala, this.ekor]) b.roda = this.roda.filter(r => r.b === b).map(r => [r.f, r.w, r.f > 0 ? -1 : 1]);
     this.ban = this.roda.map(() => 0); this.beban = this.roda.map(r => r.N); this.angkat = this.roda.map(() => 0); this.naikRoda = this.roda.map(() => false);
-    Object.assign(this, { gigi, s: 0, vs: 0, vTangan: 0, dorong: 0, tBentur: 0, tLepas: 0, vPulang: 0, gas: 0, rem: 0, kaki: 0, tekanan: gigi === 'P' ? 1 : 0, parkir: gigi === 'P' ? 1 : 0, a: 0, aSamping: 0, k: 0, naik: 0, selip: 0, no: 1, jedaGigi: 0, rpm: A.langsam, terguling: false, terangkat: false, melipat: false, desis: 0, bantu: true, lamaSetir: 0, jeda: 0, batas: 0, jejak: Array(40).fill([0, gigi === 'P' ? 1 : 0]).flat() });
+    Object.assign(this, { gigi, s: 0, vs: 0, vTangan: 0, dorong: 0, tBentur: 0, tLepas: 0, vPulang: 0, gas: 0, rem: 0, kaki: 0, tekanan: gigi === 'P' ? 1 : 0, parkir: gigi === 'P' ? 1 : 0, a: 0, aSamping: 0, k: 0, naik: 0, selip: 0, no: 1, jedaGigi: 0, rpm: A.langsam, terguling: false, terangkat: false, melipat: false, desis: 0, bantu: true, lamaSetir: 0, gigiTadi: gigi, gigit: true, membalik: false, jeda: 0, batas: 0, jejak: Array(40).fill([0, gigi === 'P' ? 1 : 0]).flat() });
     this.letak(x, y, t, t - bengkok);
   }
   // ---------- antarmuka yang sama dengan Mobil
@@ -169,7 +169,9 @@ export class Truk {
   }
   // rem angin: perintah kaki sampai ke ruang rem dengan jeda, lalu tekanannya naik
   kakiRem(h, i) {
-    const mau = typeof i.rem === 'number' ? jepit(i.rem, 0, 1) : i.rem ? (Math.abs(this.v) > 1.4 ? 1 : Math.max(A.remPelan, this.kaki > .99 ? 1 : 0)) : (i.tahan || 0) / A.rem; this.rem = mau;
+    // tuas dipindah ke arah lain selagi jalan: remnya diinjak sendiri sampai hampir berhenti, lalu giginya masuk
+    const lawan = this.v * (this.gigi === 'R' ? 1 : this.gigi === 'D' ? -1 : 0); if (lawan < .3) this.membalik = false; else if (this.gigi !== this.gigiTadi) this.membalik = true;
+    const mau = Math.max(this.membalik ? i.gas ? .7 : .45 : 0, typeof i.rem === 'number' ? jepit(i.rem, 0, 1) : i.rem ? (Math.abs(this.v) > 1.4 ? 1 : Math.max(A.remPelan, this.kaki > .99 ? 1 : 0)) : (i.tahan || 0) / A.rem); this.rem = mau;
     this.kaki = dekati(this.kaki, mau, h / (mau > this.kaki ? .12 : .08)); const J = this.jejak; J.push(this.kaki, this.gigi === 'P' || i.tangan || i.diam ? 1 : 0); const lama = [Math.round(A.mati / h) * 2, Math.round(A.matiParkir / h) * 2], baru = Math.round(A.lepasMati / h) * 2; while (J.length > lama[1] + 2) J.shift();
     const ambil = (n, o) => J[Math.max(0, J.length - 2 - n) + o], ikut = (v, o) => { const a = ambil(lama[o], o), b = ambil(baru, o); return b < v ? dekati(v, b, h / A.lepas) : a > v ? dekati(v, a, h / (o ? A.naikParkir : A.naik)) : v; };
     const t0 = this.tekanan + this.parkir; this.tekanan = ikut(this.tekanan, 0); this.parkir = ikut(this.parkir, 1); this.desis = Math.max(0, (t0 - this.tekanan - this.parkir) / h);
@@ -178,7 +180,9 @@ export class Truk {
   mesin(h, i) {
     this.gas = dekati(this.gas, +(i.gas || 0), h / (this.gas < +(i.gas || 0) ? .5 : .15)); const arah = this.gigi === 'R' ? -1 : this.gigi === 'D' ? 1 : 0, M = K.massa + this.E.massa, u = this.v * arah;
     const putar = r => Math.abs(this.v) / A.guling * r * A.akhir * 60 / (2 * Math.PI); this.jedaGigi = Math.max(0, this.jedaGigi - h);
-    if (!arah) { this.no = 1; this.rpm = dekati(this.rpm, A.langsam + this.gas * 1200, 2500 * h); return 0; }
+    // tuas dipindah selagi masih jalan ke arah lain: giginya baru menggigit waktu hampir berhenti, sampai saat itu seperti N
+    if (this.gigi !== this.gigiTadi) { this.gigiTadi = this.gigi; this.gigit = false; } this.gigit ||= u > -.3;
+    if (!arah || !this.gigit) { this.no = 1; this.rpm = dekati(this.rpm, A.langsam + this.gas * 1200, 2500 * h); return 0; }
     if (arah > 0 && !this.jedaGigi) { const r = putar(A.gigi[this.no]); if (r > A.naikGigi && this.gas > .3 && this.no < A.gigi.length - 1) { this.no++; this.jedaGigi = A.jeda; } else if (r < A.turunGigi && this.no > 1) { this.no--; this.jedaGigi = this.gas > .3 ? A.jeda * .6 : .1; } }
     const nisbah = arah < 0 ? A.gigiMundur : A.gigi[this.no], r = putar(nisbah), mau = Math.max(A.langsam + this.gas * 450, r); this.rpm = dekati(this.rpm, this.jedaGigi ? Math.max(A.langsam, r * .8) : mau, 3000 * h);
     const torsi = r < 1100 ? 640 + 184 * r / 1100 : r < 1700 ? 824 : Math.max(0, 824 - (r - 1700) * .2 - Math.max(0, r - 2300) * 3), kuat = Math.min(arah < 0 ? A.tarikMundur : A.tarik, torsi * nisbah * A.akhir * .88 / A.guling) * jepit((A.laju - u) / .8, 0, 1);
@@ -273,7 +277,7 @@ function kendaliHP(m, i) {
   const o = { ...i }, jalan = Math.abs(m.v) > .03, lepas = !i.jari && m.tLepas <= 0;
   if (m.gigi === 'R') {
     if (i.gas) { const s = sisaMundur(m) - MUNDUR_TRUK * .6 * (1 - i.gas) - .3 * jepit(Math.abs(m.s - setirTahan(m)) / 1.5 - .3, 0, 1); o.gas = jepit(.12 + s * 1.6, 0, .9); if (s < -.12 && !i.rem) o.tahan = .5; }
-    if (lepas && jalan && m.bantu !== false) { o.setir = setirTahan(m); o.laju = 3; }
+    if (lepas && jalan && m.v < 0 && m.bantu !== false) { o.setir = setirTahan(m); o.laju = 3; }
   } else { if (m.gigi === 'D' && i.gas) o.gas = i.gas * gasMaju(m); if (lepas && jalan) o.tuju = m.tuntun?.(m, 0) ?? null; }
   return o;
 }

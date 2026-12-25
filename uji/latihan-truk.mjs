@@ -1,15 +1,15 @@
 // Pemain tiruan menyelesaikan latihan truk hanya dengan membaca petunjuk di layar: tombol yang disebut petunjuk ditekan, terlambat 0,35 detik. Jalankan: node uji/latihan-truk.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib';
-import { Truk, KEPALA as K, ATUR_TRUK as A, kendaliTruk, setirTahan } from '../js/truk.js'; import { LANGKAH as H } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN_TRUK } from '../js/latihan-truk.js'; import { untukPapan } from '../js/latihan.js';
+import { Truk, KEPALA as K, ATUR_TRUK as A, kendaliTruk, setirTahan } from '../js/truk.js'; import { LANGKAH as H } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN_TRUK } from '../js/latihan-truk.js'; import { untukPapan, untukBebas } from '../js/latihan.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
 const { PARKED } = await import('../maps/tult/cars.js'), PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
 export const acak = n => { let s = n * 7919 + 13; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; };
 // sopir(m, L, h, t) mengembalikan tombol; h = petunjuk yang dilihatnya
-export function main(id, sopir, { reaksi = .35, lama = 240, geser = null, papan = true, rekam = null, bantu = true } = {}) {
+export function main(id, sopir, { reaksi = .35, lama = 240, geser = null, papan = true, bebas = false, rekam = null, bantu = true } = {}) {
   const L = LATIHAN_TRUK.find(l => l.id === id).buat(), P = new Tabrakan(D, B); P.pasang([...PARKIR, ...(L.mobil || [])], L.kerucut); const m = new Truk(...L.mulai, L.gigi, { bengkok: L.bengkok || 0 }); m.batas = L.batas || 0; m.auto = papan; m.bantu = bantu; if (geser) m.letak(m.x + geser[0], m.y + geser[1], m.t + geser[2], m.ekor.t + geser[2]);
   const awal = P.cek(m); if (awal) return { ok: false, isi: 'mulai sudah kena ' + awal }; let t = 0, h = L.perbarui(m, 0, P), n = 0, ganti = 0, dulu = ''; const lihat = [];
   while (t < lama) {
-    lihat.push(papan ? untukPapan(h) : h); const q = lihat[Math.max(0, lihat.length - 1 - Math.round(reaksi / H))], i = sopir(m, L, q, t) || {}, k = JSON.stringify(i); if (k !== dulu) { ganti++; dulu = k; }
+    lihat.push(papan ? untukPapan(h) : bebas ? untukBebas(h) : h); const q = lihat[Math.max(0, lihat.length - 1 - Math.round(reaksi / H))], i = sopir(m, L, q, t) || {}, k = JSON.stringify(i); if (k !== dulu) { ganti++; dulu = k; }
     m.satu(H, kendaliTruk(m, i, H), P); const c = P.tumbuk(m, H); if (c) return { ok: false, m, t, isi: `kena ${c.jenis} dengan ${c.bagian} di ${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${t.toFixed(0)} detik: ${h.teks}` }; for (const _ of P.senggol(m)) L.senggol?.(); P.gerakkan(H); t += H; if (rekam && n++ % 20 === 0) rekam.push([m.pojok(), m.pojokEkor()]);
     h = L.perbarui(m, t, P); if (h.selesai) return { ok: h.selesai.lulus, m, t, ganti, h: h.selesai, isi: h.selesai.judul + ' | ' + h.selesai.baris.map(b => b.join(' ')).join(', ') + ' | ' + h.selesai.saran }; }
   return { ok: false, m, t, isi: `waktu habis: ${h.teks} | ${untukPapan(h).tombol} ${m.tempat().map(v => v.toFixed(2))}` };
@@ -26,8 +26,8 @@ const nekat = () => { let i = 5; return (m, L, h, t) => { const J = L.rute, [x, 
 export const SOPIR = { 'truk-belok': () => patuh, 'truk-lurus': () => patuh, 'truk-petak': () => patuh, 'truk-keliling': () => { let f; return (m, L, h, t) => (f ||= kejar(L.rute, 3.2, ujungRute))(m, L, h, t); } };
 // HP: tangan orang di layar. Petunjuk dibaca, jari memegang setir dan memutarnya sekian putaran per detik ke arah yang disebut sebanyak `dalam` putaran, atau kira-kira sebanyak yang disebut kalimatnya (meleset sampai 30 persen). Kalau sesudah sedetik kalimatnya belum berubah, diputar pelan-pelan lagi. Jarinya dilepas waktu petunjuknya berganti.
 // Yang diputar jari = setirnya, tanpa bantuan. Waktu disuruh pindah gigi, rem diinjak dulu. laju = km/jam waktu kaki berhenti menambah gas
-export const SOPIR_HP = (cepat = 1.2, dalam = .5, laju = 2) => { let s = 0, dulu = 0, p = 0, t = 0; return (m, L, h) => { const f = h.teks, g = f.match(/pindah ke ([PRD])/i)?.[1]; if (g || /^Berhenti/.test(f)) { if (g && m.v === 0) m.gigi = g; return { rem: true }; }
-  const mau = /^Maju|maju dulu/i.test(f) ? 'D' : 'R'; if (m.gigi !== mau) { if (m.v === 0) m.gigi = mau; return { rem: true }; }
+export const SOPIR_HP = (cepat = 1.2, dalam = .5, laju = 2, bebas = false, tahu = true /* false = giginya hanya dipindah kalau petunjuknya menyebut */) => { let s = 0, dulu = 0, p = 0, t = 0; return (m, L, h) => { const f = h.teks, g = f.match(/pindah ke ([PRD])/i)?.[1]; if (g && bebas && (g !== 'P' || Math.abs(m.v) < .6)) { m.gigi = g; return {}; } if (g || /^Berhenti/.test(f)) { if (g && m.v === 0) m.gigi = g; return { rem: true }; }
+  const mau = /^Maju|maju dulu/i.test(f) ? 'D' : 'R'; if (tahu && m.gigi !== mau) { if (m.v === 0 || bebas) m.gigi = mau; return { rem: true }; }
   const a = /([Pp]utar|[Ss]etir|sambil) ke kiri/.test(f) ? 1 : /([Pp]utar|[Ss]etir|sambil) ke kanan/.test(f) ? -1 : 0; if (a !== dulu) { dulu = a; s = m.s; p = t = 0; } if (a) { const n = /(satu|setengah) putaran/.test(f) ? (/satu/.test(f) ? 1 : .5) * jepit(dalam / .6, .75, 1.3) : dalam, d = p < n ? cepat * H : (t += H) > 1 ? .4 * H : 0; p += d; s = jepit(s + a * d, -A.putaran, A.putaran); } return { ...(a ? { setir: s, jari: true } : {}), gas: Math.abs(m.v) < laju / 3.6 }; }; };
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   let gagal = 0; const lapor = (n, ok, isi) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', isi); };

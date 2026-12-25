@@ -5,7 +5,7 @@ import { mekarkan } from '../maps/tult/jaring.js';
 import { rapatkan } from '../maps/tult/jarak.js';
 import { UKURAN as U } from './gerak.js';
 import { putaranBelakang } from './rem-tangan.js';
-import { mutuKini } from './gambar.js';
+import { buatCermin, buatPemotret, buatBingkai } from './spion.js';
 import { pasangDetail } from './ertiga-detail.js';
 import { bahanPelat } from './pelat.js';
 const V = new URL(import.meta.url).search; // nomor versi ikut ke berkas model
@@ -79,9 +79,9 @@ function buatBahan(aniso) {
 	#endif`); }; B[n].customProgramCacheKey = () => 'kabin'; }
   // kaca gelap: matahari tetap satu kilap kecil yang tajam, tapi pohon dan langitnya lembut. Gambar pantulannya diambil dari satu titik, jadi kalau dibuat tajam daun jadi goresan yang meloncat
   B.glass_tint.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', 'material.roughness = max( material.roughness, .17 );\n#include <lights_fragment_maps>'); }; B.glass_tint.customProgramCacheKey = () => 'gelap';
-  // lampu mundur: mika bening di belakang ikut terang di sekitar bohlamnya, supaya terbaca dari kamera belakang
+  // lampu mundur: seluruh ruang mika bening di belakang menyala putih hangat, paling terang di bohlamnya. Bohlamnya sendiri cuma 4 cm, dari kamera belakang di HP tinggal satu titik
   B.lens_clear.userData.mundur = { value: 0 }; B.lens_clear.onBeforeCompile = s => { s.uniforms.mundur = B.lens_clear.userData.mundur; s.vertexShader = 'varying vec3 vLensa;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLensa = position;');
-    s.fragmentShader = 'varying vec3 vLensa; uniform float mundur;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tif ( mundur > 0.0 && vLensa.x < 0.0 ) { vec2 q = vec2( vLensa.y - .955, abs( vLensa.z ) - .640 ); float d = dot( q, q ); totalEmissiveRadiance += vec3( 1.0, .97, .90 ) * mundur * ( exp( - d / .0012 ) + .35 * exp( - d / .0060 ) ); }'); }; B.lens_clear.customProgramCacheKey = () => 'mundur';
+    s.fragmentShader = 'varying vec3 vLensa; uniform float mundur;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tif ( mundur > 0.0 && vLensa.x < 0.0 ) { vec2 q = vec2( abs( vLensa.z ) - .640, vLensa.y - .955 ), e = ( q - vec2( .045, .010 ) ) / vec2( .092, .062 ); float isi = mundur * ( 1.0 - smoothstep( .45, 1.10, dot( e, e ) ) ); totalEmissiveRadiance += vec3( 1.0, .92, .78 ) * isi * ( 1.5 - .6 * dot( e, e ) + 4.0 * exp( - dot( q, q ) / .0009 ) ); diffuseColor.a = mix( diffuseColor.a, .90, isi ); }'); }; B.lens_clear.customProgramCacheKey = () => 'mundur';
   // celah yang gelap tidak memantulkan langit: di cat lewat lapisan beningnya, di plastik dan karet lewat kilapnya
   B.trim.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\t{ float celah = smoothstep( .0, .60, vColor.r ); reflectedLight.directSpecular *= celah; reflectedLight.indirectSpecular *= celah; }'); }; B.trim.customProgramCacheKey = () => 'celah';
   // serpih metalik di cat berukuran 0,8 mm, cuma terlihat dari dekat sekali; di mutu ringan tidak ada
@@ -110,7 +110,7 @@ function haluskan(g, nomor) {
   return g;
 }
 
-// kaca spion di mutu ringan tidak digambar ulang, cukup memantulkan gambar sekitar yang diam. Arah permukaannya diputar supaya yang terlihat dari mata sopir jalan dan langit di belakang, bukan paving di sampingnya
+// kaca spion di mutu ringan sebelum gambar cerminnya jadi: memantulkan gambar sekitar yang diam. Arah permukaannya diputar supaya yang terlihat dari mata sopir jalan dan langit di belakang, bukan paving di sampingnya
 function arahkanSpion(g, tengah) {
   const { position: P, normal: N, uv: W } = g.attributes, p = new T.Vector3(), a = new T.Vector3(), mata = new T.Vector3(...MATA); let ada = 0;
   for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const z = Math.abs(p.z), k = Math.sign(p.z);
@@ -127,7 +127,7 @@ function tanpaBaut(g) { const I = g.index.array, P = g.attributes.position, W = 
 const BOHLAM = { lamp_brake: [1.085, .685, .085], lamp_reverse: [.955, .640, .024] };
 const siapkan = (nama, g) => { if (nama === 'glass_clear' || nama === 'glass_tint') return haluskan(g); if (nama === 'trim') return haluskan(tanpaBaut(g), 9); if (nama === 'lens_red') return pisah(g); if (nama === 'kabin' || nama === 'steering_wheel') return beriSerat(g); const b = BOHLAM[nama]; if (b) { const P = g.attributes.position, W = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { W[i * 2] = .5 + (Math.abs(P.getZ(i)) - b[1]) / b[2] / 2; W[i * 2 + 1] = .5 + (P.getY(i) - b[0]) / b[2] / 2; } g.setAttribute('uv', new T.BufferAttribute(W, 2)); } return g; };
 
-export async function buatErtiga({ renderer: r, scene, mutu }) {
+export async function buatErtiga({ renderer: r, scene, map, mutu }) {
   const [F, B] = await Promise.all([buka('./mobil/ertiga-ringan.bin' + V), buatBahan(mutu === 'ringan' ? 4 : 8)]);
   const mobil = new T.Group(), bodi = new T.Group(), setir = new T.Group(), roda = [], isi = new Map(); mobil.add(bodi); mobil.name = 'ertiga';
   const taruh = (nama, induk, g) => { const m = new T.Mesh(siapkan(nama, g), nama === 'lens_red' ? [B.lens_red, B.reflektor] : B[nama] || (nama === 'steering_wheel' ? B.kabin : B.trim)); m.name = nama; m.receiveShadow = true; m.userData.tanpaBayangan = nama !== 'wheel'; induk.add(m); (isi.get(nama) || isi.set(nama, []).get(nama)).push(m); return m; };
@@ -159,9 +159,9 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
   const lampu = (n, ya) => { B[n].emissiveIntensity = ya ? LAMPU[n][3] : 0; };
   // tiap gambar: setir, lampu rem, dan lampu mundur menurut keadaan mobil. lamp_low, lamp_tail, lamp_turn, dan lamp_fog siap dipakai lewat lampu()
   function langkah(m) {
-    toleh += (+(m.gigi === 'R' && (m.sisi === 1 || !m.sisi && m.s > .5)) - toleh) * .1; mundur = m.gigi === 'R';
+    mundur = m.gigi === 'R';
     if (!menyusul) { menyusul = true; setTimeout(lengkapi, 300); }
-    setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? .38 : 0; lampu('lamp_reverse', m.gigi === 'R'); B.lens_clear.userData.mundur.value = m.gigi === 'R' ? 9 : 0;
+    setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? .38 : 0; lampu('lamp_reverse', mundur); B.lens_clear.userData.mundur.value = +mundur;
     // tiap roda berputar menurut jaraknya sendiri: waktu belok penuh roda depan luar menempuh jauh lebih panjang dari roda belakang dalam
     const t = mobil.rotation.y, c = Math.cos(t), s = Math.sin(t); for (const [i, w] of roda.entries()) { const { x, z } = w.p.position, X = mobil.position.x + x * c + z * s, Z = mobil.position.z - x * s + z * c, a = t + w.p.rotation.y, d = (X - w.x) * Math.cos(a) - (Z - w.z) * Math.sin(a); if (Math.abs(d) < 2) w.putar = (w.putar - d * (i < 2 ? 1 : putaranBelakang(m)) / U.rodaR) % (2 * Math.PI); w.x = X; w.z = Z; w.q.rotation.z = w.putar; }
     roda.forEach(({ p }, i) => tapak.setMatrixAt(i, M.makeTranslation(p.position.x, p.position.y - U.rodaR + .014, p.position.z))); tapak.instanceMatrix.needsUpdate = true;
@@ -169,34 +169,44 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
   }
 
   // ---------- mata sopir (setir kanan): duduk di badan mobil, tapi kaki langit tetap datar
-  const v = new T.Vector3(); let toleh = 0, mundur = false;  // mundur ke kiri: kepala menoleh supaya spion kiri kelihatan
+  const v = new T.Vector3(); let mundur = false;
   function mata(tuju, lihat, geser) {
     bodi.updateWorldMatrix(true, false); tuju.set(MATA[0] + GANDAR, MATA[1], MATA[2]).applyMatrix4(bodi.matrixWorld);
-    const a = geser.a + toleh * .6, b = -.270 - geser.b - toleh * .06; v.set(Math.cos(a), 0, -Math.sin(a)).transformDirection(mobil.matrixWorld).multiplyScalar(Math.cos(b)); lihat.set(tuju.x + v.x * 10, tuju.y + Math.sin(b) * 10, tuju.z + v.z * 10);
+    const a = geser.a, b = -.270 - geser.b; v.set(Math.cos(a), 0, -Math.sin(a)).transformDirection(mobil.matrixWorld).multiplyScalar(Math.cos(b)); lihat.set(tuju.x + v.x * 10, tuju.y + Math.sin(b) * 10, tuju.z + v.z * 10);
   }
-  // ---------- kaca spion: gambar kecil dari arah belakang, cuma di pandangan sopir dan bukan di mutu ringan. Bergantian, satu cermin tiap tiga gambar
-  const cermin = []; let giliran = 0;
-  function buatCermin() {
-    const satu = (P, w, h, letak, arah, fov) => { const x = P.map(p => p[2]), y = P.map(p => p[1]), x0 = Math.min(...x), y0 = Math.min(...y), dx = Math.max(...x) - x0, dy = Math.max(...y) - y0, rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 }), g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.flatMap(p => [1 - (p[2] - x0) / dx, (p[1] - y0) / dy]), 2)); g.setIndex(T.ShapeUtils.triangulateShape(P.map(p => new T.Vector2(p[2], p[1])), []).flat());
-      const q = new T.Mesh(g, new T.MeshBasicMaterial({ map: rt.texture, color: 0xd8dcda, side: T.DoubleSide, fog: false })), k = new T.PerspectiveCamera(fov, dx / dy, .12, 1200); q.position.x = GANDAR; q.visible = false; bodi.add(q); k.position.set(letak[0] + GANDAR, letak[1], letak[2]); k.lookAt(k.position.x + arah[0], k.position.y + arah[1], k.position.z + arah[2]); bodi.add(k); cermin.push({ q, k, rt }); };
+  // ---------- kaca spion: hidup di semua mutu, cuma di pandangan sopir. 0 = kanan, 1 = tengah, 2 = kiri. Mundur: spion kiri dan kanan juga tampil di bingkai .spion di layar, karena dari kursi sopir kacanya kecil, tertutup setir, atau di luar pandangan
+  const cermin = [], potret = buatPemotret({ renderer: r, scene, map }), tuan = new T.Vector3(); let bingkai = null, no = 0, sela = 0, jam = 0;
+  function pasangCermin() {
+    const satu = (P, w, h, letak, arah, fov) => { const x = P.map(p => p[2]), y = P.map(p => p[1]), x0 = Math.min(...x), y0 = Math.min(...y), dx = Math.max(...x) - x0, dy = Math.max(...y) - y0, g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.flatMap(p => [1 - (p[2] - x0) / dx, (p[1] - y0) / dy]), 2)); g.setIndex(T.ShapeUtils.triangulateShape(P.map(p => new T.Vector2(p[2], p[1])), []).flat()); g.computeBoundingSphere();
+      const k = new T.PerspectiveCamera(fov, dx / dy, .12, 1200), c = Object.assign(buatCermin(map, k, 4), { w, h, umur: 0, dari: new T.Matrix4() }), q = c.q = new T.Mesh(g); q.name = 'spion'; q.position.x = GANDAR; q.visible = false; bodi.add(q); k.position.set(letak[0] + GANDAR, letak[1], letak[2]); k.lookAt(k.position.x + arah[0], k.position.y + arah[1], k.position.z + arah[2]); bodi.add(k); cermin.push(c); };
     // spion pintu kanan: garis tepi kacanya di bidang x = .610 - .30 (z - .785)
     const R = [[.7985, 1.1715], [.825, 1.181], [.862, 1.185], [.90, 1.181], [.935, 1.166], [.960, 1.141], [.9705, 1.110], [.968, 1.075], [.957, 1.050], [.945, 1.0395], [.905, 1.0345], [.865, 1.034], [.838, 1.038], [.826, 1.045], [.793, 1.087], [.786, 1.105], [.7855, 1.1555]].map(([z, y]) => [.878 + (z - .878) * .93, 1.110 + (y - 1.110) * .93]).map(([z, y]) => [.610 - (z - .785) * .30 + .0075, y, z]);
     satu(R, 288, 240, [.56, 1.11, .90], [-1, -.09, .15], 26);
     const n = new T.Vector3(-.60, -.10, .22).normalize(), X = new T.Vector3(0, 1, 0).cross(n).normalize(), Y = n.clone().cross(X), D = [[-.0985, .0215], [-.093, .0243], [.0945, .0268], [.1002, .0240], [.1035, -.0190], [.0985, -.0255], [-.0925, -.0258], [-.0982, -.0235], [-.1008, .0140]].map(([a, b]) => v.set(.462, 1.380, .036).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(n, .0062).toArray());
     satu(D, 448, 128, [.42, 1.37, .036], [-1, -.055, 0], 10);
-    satu(R.map(([x, y, z]) => [x, y, -z]), 288, 240, [.56, 1.11, -.90], [-1, -.09, -.15], 26);
+    satu(R.map(([x, y, z]) => [x, y, -z]), 288, 240, [.56, 1.11, -.90], [-1, -.09, -.15], 26); sesuaikan();
+    bingkai = buatBingkai(r, [cermin[2], cermin[0]], { nisbah: cermin[0].k.aspect, kabin: true });
   }
-  // program bahan untuk gambar cermin disusun waktu layar muat masih menutup, supaya pindah ke pandangan sopir tidak tersendat
-  function panaskan() { if (mutu === 'ringan') return; if (!cermin.length) buatCermin(); const lama = r.getRenderTarget(); r.setRenderTarget(cermin[0].rt); r.compile(mobil, cermin[0].k, scene); r.setRenderTarget(lama); }
-  function spion(ada, map) {
+  // mutu yang dipakai sekarang, bukan waktu dimuat: turun ke Ringan di tengah jalan langsung meringankan cerminnya
+  const sesuaikan = () => { const u = map.cahaya.pasca ? 1 : .625; for (const c of cermin) { c.siap(c.w * u, c.h * u); c.q.material = c.kaca; const far = u < 1 ? 75 : 1200; if (c.k.far !== far) { c.k.far = far; c.k.updateProjectionMatrix(); } } return u < 1; };
+  // program bahan untuk gambar cermin disusun waktu layar muat masih menutup, supaya pindah ke pandangan sopir dan mundur pertama tidak tersendat
+  function panaskan() { if (!cermin.length) pasangCermin(); const lama = r.getRenderTarget(); r.setRenderTarget(cermin[0].rt); r.compile(mobil, cermin[0].k, scene); r.setRenderTarget(lama); bingkai.panaskan(); if (!map.cahaya.pasca) for (const s of [1, -1]) sisi(s); }
+  // cermin yang memang kelihatan, dan yang gambarnya sudah berubah: mobil diam cukup sekali sedetik
+  const tampak = (c, kam) => { tuan.copy(c.q.geometry.boundingSphere.center).applyMatrix4(c.q.matrixWorld).applyMatrix4(kam.matrixWorldInverse); if (tuan.z > -.1) return false; tuan.applyMatrix4(kam.projectionMatrix); return Math.abs(tuan.x) < 1.12 && Math.abs(tuan.y) < 1.15; };
+  const usang = c => !c.jadi || jam - c.umur > 1 || c.dari.elements.some((e, i) => Math.abs(e - mobil.matrixWorld.elements[i]) > .002);
+  function spion(ada, kam, dt = 0) {
     ada &&= mobil.visible; for (const { k } of jarum) k.visible = ada; if (diLuar === ada) { diLuar = !ada; for (const f of luar) f(diLuar); }
-    // mutu yang dipakai sekarang, bukan waktu dimuat: memilih Ringan di tengah jalan langsung meringankan
-    if ((mutuKini().dipakai || mutu) === 'ringan') ada = false; if (ada && !cermin.length) buatCermin(); if (!ada) { giliran = 0; cermin.forEach(c => { c.q.visible = false; }); return; }
-    // dua gambar pertama dilewati: peta bayangannya belum jadi. Mundur: spion pintu lebih sering, karena itu yang dilihat sopir. Spion kiri cuma kalau kepala menoleh
-    const n = giliran++ - 2, pintu = toleh > .5 ? 2 : 0, daftar = mundur ? [pintu, pintu, 1, pintu] : [pintu, 1], selang = mundur ? 2 : 3; if (n < 0) return; const i = n < 3 ? [1, 2, 0][n] : n % selang ? -1 : daftar[n / selang % daftar.length]; if (i < 0) return;
-    const { q, k, rt } = cermin[i], lama = r.getRenderTarget(), tadi = cermin.map(c => c.q.visible), dalam = i === 1; cermin.forEach(c => { c.q.visible = false; }); mobil.visible = !dalam;
-    k.updateWorldMatrix(true, false); k.matrixWorldInverse.copy(k.matrixWorld).invert(); map.susun(k); r.setRenderTarget(rt); r.render(scene, k); r.setRenderTarget(lama); mobil.visible = true; cermin.forEach((c, j) => { c.q.visible = tadi[j] || j === i; });
+    if (ada && !cermin.length) pasangCermin(); if (!cermin.length) return;
+    if (!ada) { if (no) { no = 0; bingkai.tampil(false); for (const c of cermin) c.q.visible = c.jadi = false; } return; }
+    const ringan = sesuaikan(); bingkai.tampil(mundur && cermin[0].jadi && cermin[2].jadi); if (mundur) bingkai.tata(); if (!mundur) cermin[2].jadi &&= tampak(cermin[2], kam); for (const c of cermin) c.q.visible = c.jadi;
+    // satu cermin tiap beberapa gambar, bergantian menurut lamanya menunggu; mundur lebih sering, dan spion pintu didahulukan. Dua gambar pertama dilewati: peta bayangannya belum jadi
+    jam += dt; sela += dt; if (++no < 3 || no % 2 || sela < (ringan ? mundur ? .06 : .12 : mundur ? .03 : .045)) return; let i = -1, lama = 0; cermin.forEach((c, j) => { if (!(mundur && j !== 1 || tampak(c, kam)) || !usang(c)) return; const t = c.jadi ? (jam - c.umur) * (mundur && j !== 1 ? 2 : 1) : 1e3 - j; if (t > lama) { lama = t; i = j; } }); if (i < 0) return;
+    const c = cermin[i]; sela = 0; c.umur = jam; c.dari.copy(mobil.matrixWorld); const samping = i !== 1 && ringan ? sisi(1 - i) : []; for (const q of samping) q.visible = true; potret(c, [...cermin.map(c => c.q), ...(i === 1 ? [mobil] : ringan ? jeroan : [])], ringan ? 4 : 2); for (const q of samping) q.visible = false;
   }
-  scene.add(mobil); return { mobil, bodi, roda, bahan: new Set(Object.values(B)), langkah, lampu, mata, spion, panaskan };
+  // mutu ringan: dari spion pintu cuma sisi badan di sebelahnya yang kelihatan, jadi yang digambar potongan bentuk sisi itu saja (s = 1 kanan, -1 kiri), bukan seluruh mobil
+  const potongan = {}, sisi = s => potongan[s] ||= ['paint', 'trim', 'glass_tint'].map(n => { const m = isi.get(n)[0], { position: P, normal: N } = m.geometry.attributes, I = m.geometry.index.array, J = [], g = new T.BufferGeometry(); for (let i = 0; i < I.length; i += 3) { const V = [I[i], I[i + 1], I[i + 2]]; if (V.every(v => P.getZ(v) * s > .5 && P.getX(v) < .5) && V.reduce((a, v) => a + N.getZ(v) * s, 0) > .3) J.push(...V); }
+    for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(J); g.computeBoundingSphere(); const q = new T.Mesh(g, m.material); q.name = 'sisi_' + n; q.position.x = GANDAR; q.receiveShadow = true; q.userData.tanpaBayangan = true; q.visible = false; bodi.add(q); return q; });
+  const jeroan = [...[...isi.values()].flat(), tapak, ...jarum.map(j => j.k)];
+  scene.add(mobil); return { mobil, bodi, roda, bahan: new Set(Object.values(B)), langkah, lampu, mata, spion, bingkai: () => bingkai?.gambar(), panaskan };
 }

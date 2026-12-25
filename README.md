@@ -12,6 +12,8 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 | Zigzag | Lajur kosong parkiran |
 | Keliling TULT | Jalan lingkar |
 
+Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya hidup. Spion kiri dan kanan juga tampil lebih besar di layar. Untuk melihat ke belakang di laptop, tahan `C`.
+
 ### Truk trailer
 
 Pilih **Truk** di layar awal: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
@@ -40,7 +42,7 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Ulangi, atau taruh lagi di jalan (Jalan bebas) | `R` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
-Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Mulai 50 km/jam, tombol yang ditahan membelokkan mobil sekuat bannya (sekitar 0,7 g), dan `S` di tengah tikungan mempertajamnya. Di jalan kampus yang pelan beloknya lebih kalem. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya atau diseret tuasnya, sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
+Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Mulai 50 km/jam, tombol yang ditahan membelokkan mobil sekuat bannya (sekitar 0,7 g), dan `S` di tengah tikungan mempertajamnya. Di jalan kampus yang pelan beloknya lebih kalem. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Waktu mundur pulangnya sedikit lebih pelan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya, diseret tuasnya, atau dijentik ke atas dan ke bawah (D ke R, R ke D). Tidak perlu injak rem, dan boleh selagi masih jalan: D menahan mobil yang mundur, dan R waktu masih maju membuat mobil mengerem sendiri lalu langsung mundur. Truk juga begitu, ke dua arah. Yang mau seperti mobil asli bisa memilih Injak rem dulu di Menu, Pindah gigi. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
 ## Pelat nomor
 
@@ -78,6 +80,7 @@ node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung berger
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
+node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk

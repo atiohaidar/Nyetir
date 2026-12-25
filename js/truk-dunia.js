@@ -5,8 +5,9 @@ import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';
 import { pegasArah, pegasKritis } from './kejar.js'; import { buatTenang, AYUN_TRUK, tinggiTruk } from './tenang.js';
 import { mutuKini, pilihMutu } from './gambar.js';
+import { buatCermin, buatPemotret, buatBingkai } from './spion.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
-const sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), LANGIT = new T.Color(.62, .74, .9);
+const sudut = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih, hijau, geser, disentuh, guncangan, tenang }) {
   const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp, halus: (mutuKini().dipakai || pilihMutu(hp).mutu) !== 'ringan' && !hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
@@ -89,19 +90,13 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
     return Math.round(jepit(Math.min(d - .8, jalan * .94), .1, 40) * 5) / 5 || .1; }
 
   // ---------- spion: tiap bingkai hanya satu sisi yang digambar ulang, lalu ditaruh di bingkai .spion di layar
-  const kiri = document.getElementById('spionkiri'), kanan = document.getElementById('spionkanan'), sS = new T.Scene(), oS = new T.OrthographicCamera(0, 1, 1, 0, -1, 1); let nyala = false, giliran = 0, jeda = 0, ukuranTadi = '', baru = 0;
-  const spion = [[kiri, 'kiri'], [kanan, 'kanan']].map(([el, sisi]) => { const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: hp ? 0 : 4 }), q = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false })); q.frustumCulled = false; sS.add(q); return { el, sisi, rt, q, biasa: q.material, olah: null, kam: new T.PerspectiveCamera(30, 1.6, 1.2, 110) }; });
-  function pasangSpion(v, m) { if (v !== nyala) { nyala = v; kiri.hidden = kanan.hidden = !v; ukuranTadi = ''; baru = 2; } if (!v) return;
-    for (const s of spion) { const f = m.spion(s.sisi), [x, y] = m.titik(2.7, s.sisi === 'kiri' ? 1.55 : -1.55), h = 2.2; /* sejajar belakang kabin, supaya yang kelihatan ekornya dan bukan pintu sendiri */ s.kam.position.set(x - P.dx, P.z + h, -(y - P.dy)); const a = f.arah; s.kam.lookAt(x - P.dx + Math.cos(a) * 10, P.z + h - 1.75, -(y - P.dy + Math.sin(a) * 10)); } }
-  function tata() { const kunci = innerWidth + 'x' + innerHeight + r.getPixelRatio(); if (kunci === ukuranTadi) return; const R = spion.map(s => s.el.getBoundingClientRect()); if (!R[0].width) return; ukuranTadi = kunci; oS.right = innerWidth; oS.top = innerHeight; oS.updateProjectionMatrix();
-    spion.forEach((s, i) => { const b = R[i], w = b.width - 4, h = b.height - 4, x = b.left + 2, y = innerHeight - b.bottom + 2, u = 10, S = new T.Shape(); S.moveTo(x + u, y); S.lineTo(x + w - u, y); S.quadraticCurveTo(x + w, y, x + w, y + u); S.lineTo(x + w, y + h - u); S.quadraticCurveTo(x + w, y + h, x + w - u, y + h); S.lineTo(x + u, y + h); S.quadraticCurveTo(x, y + h, x, y + h - u); S.lineTo(x, y + u); S.quadraticCurveTo(x, y, x + u, y);
-      const g = new T.ShapeGeometry(S, 6), p = g.attributes.position, v = g.attributes.uv; for (let j = 0; j < p.count; j++) v.setXY(j, 1 - (p.getX(j) - x) / w, (p.getY(j) - y) / h); s.q.geometry.dispose(); s.q.geometry = g; const q = Math.min(r.getPixelRatio(), hp ? 1 : 1.5); s.rt.setSize(Math.round(w * q), Math.round(h * q)); s.kam.aspect = w / h; s.kam.updateProjectionMatrix(); }); baru = 2; }
-  // yang tidak kelihatan di cermin sekecil ini tidak digambar: serasah, semak, benda kecil, dan kabinnya sendiri
-  const KECIL = /^(serasah|tikar|perdu|perdulingkar|kecildekat|keciljauh|gelang|menjari\d*|pohonjauh|bunga\w*)$/, lewati = () => { const O = [kepala]; if (map.cahaya.rumput) O.push(map.cahaya.rumput.mesh); map.akar.traverse(o => { if (o.isMesh && KECIL.test(o.name)) O.push(o); }); return O; };
-  const warna = new T.Color(); let kecil = [], hitung = 0; function satu(s) { if (hitung++ % 120 === 0) kecil = lewati(); const l = r.getRenderTarget(), al = r.getClearAlpha(); r.getClearColor(warna); r.setClearColor(LANGIT, 1); s.kam.updateMatrixWorld(true); map.susun(s.kam, 2); const v = kecil.map(o => o.visible); for (const o of kecil) o.visible = false; r.setRenderTarget(s.rt); map.cahaya.senada(s.rt, () => r.render(scene, s.kam)); kecil.forEach((o, i) => { o.visible = v[i]; }); r.setRenderTarget(l); r.setClearColor(warna, al); }
+  let nyala = false, giliran = 0, jeda = 0, baru = 0; const spion = ['kiri', 'kanan'].map(sisi => Object.assign(buatCermin(map, new T.PerspectiveCamera(30, 1.6, 1.2, 110), hp ? 0 : 4), { sisi })), potret = buatPemotret({ renderer: r, scene, map }), satu = s => potret(s, [kepala]);
+  const bingkai = buatBingkai(r, spion, { ukur(i, w, h) { const s = spion[i], q = Math.min(r.getPixelRatio(), hp ? 1 : 1.5); s.siap(Math.round(w * q), Math.round(h * q)); s.k.aspect = w / h; s.k.updateProjectionMatrix(); baru = 2; } });
+  function pasangSpion(v, m) { if (v !== nyala) { nyala = v; bingkai.tampil(v); baru = 2; } if (!v) return;
+    for (const s of spion) { const f = m.spion(s.sisi), [x, y] = m.titik(2.7, s.sisi === 'kiri' ? 1.55 : -1.55), h = 2.2; /* sejajar belakang kabin, supaya yang kelihatan ekornya dan bukan pintu sendiri */ s.k.position.set(x - P.dx, P.z + h, -(y - P.dy)); const a = f.arah; s.k.lookAt(x - P.dx + Math.cos(a) * 10, P.z + h - 1.75, -(y - P.dy + Math.sin(a) * 10)); } }
   return { M, akar, bahan, gambarMobil, gambarJalur, pandu, kamera, bantu: v => { bantu = v; if (!v) garis.visible = false; }, get posisi() { return P; }, kotak: [-.7, 2, 5.7, 2.1, 1.5], segar() { mulai = true; tadi = null; },
-    nyala(v) { pakai = v; akar.visible = v; map.bayangan.bergerak(akar, v); if (!v) { garis.visible = false; nyala = false; kiri.hidden = kanan.hidden = true; kam.near = .1; kam.updateProjectionMatrix(); } },
-    sebelum(dt) { if (!nyala) return; tata(); if (!ukuranTadi) return; if (baru) { for (const s of spion) satu(s); baru = 0; return; } jeda += dt; if (jeda < (hp ? .06 : .012)) return; jeda = 0; satu(spion[giliran ^= 1]); },
+    nyala(v) { pakai = v; akar.visible = v; map.bayangan.bergerak(akar, v); if (!v) { garis.visible = false; nyala = false; bingkai.tampil(false); kam.near = .1; kam.updateProjectionMatrix(); } },
+    sebelum(dt) { if (!nyala || !bingkai.tata()) return; for (const s of spion) s.siap(s.rt.width, s.rt.height); if (baru) { for (const s of spion) satu(s); baru = 0; return; } jeda += dt; if (jeda < (hp ? .06 : .012)) return; jeda = 0; satu(spion[giliran ^= 1]); },
     // cermin ditaruh di atas gambar yang sudah jadi, dengan nada warna yang sama dengan gambarnya
-    sesudah() { if (!nyala || !ukuranTadi) return; const P = map.cahaya.pasca, a = r.autoClear; for (const s of spion) if (s.olah !== P) { s.olah = P; s.q.material = P ? P.bahanLayar(s.rt.texture) : s.biasa; } r.autoClear = false; r.setRenderTarget(null); r.render(sS, oS); r.autoClear = a; } };
+    sesudah() { if (nyala) bingkai.gambar(); } };
 }

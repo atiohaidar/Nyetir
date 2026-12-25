@@ -57,7 +57,7 @@ function rapikan(akar, bahan, hp) {
   const sisip = (b, ...a) => { const k = a.pop(); b.onBeforeCompile = s => { for (const [x, y] of a) s.fragmentShader = s.fragmentShader.replace(x, y); }; b.customProgramCacheKey = () => k; }; if (bahan.kaca) bahan.kaca.roughness = .09; // pantulan pohon di kaca lengkung yang berdebu, bukan cermin
   for (const b of Object.values(bahan)) { if (b === bahan.kaca) sisip(b, ['#include <opaque_fragment>', KACA], 'trukkaca'); else sisip(b, ['#include <aomap_fragment>', KILAP], ['#include <shadowmap_pars_fragment>', TEDUH], 'truk'); for (const t of hp ? [bahan.trailer?.map] : [b.map, b.normalMap, b.roughnessMap]) if (t) t.anisotropy = hp ? 2 : 8; }
   if (bahan.trailer) { bahan.trailer.color.setScalar(1.34); bahan.trailer.roughness = 1.25; } // cat berkapur: kilapnya lebar dan lemah
-  bahan.cat?.color.setRGB(.78, .79, .80);
+  bahan.cat?.color.setRGB(.78, .79, .80); bahan.lampu_mundur?.color.setRGB(.15, .155, .15); // mika bening di atas ruang gelap: kelabu waktu mati, supaya yang menyala kelihatan bedanya
   const m = 32, d = new Uint8Array(m * m * 4); for (let i = 0; i < m * m; i++) { const x = (i % m + .5) / m * 2 - 1, y = ((i / m | 0) + .5) / m * 2 - 1; d.fill(255 * (.24 + .76 * Math.exp(-3.4 * (x * x + y * y))), i * 4, i * 4 + 4); } const t = new T.DataTexture(d, m, m); t.magFilter = t.minFilter = T.LinearFilter; t.channel = 1; t.needsUpdate = true; for (const n of ['lampu_rem', 'lampu_mundur']) if (bahan[n]) bahan[n].emissiveMap = t;
 }
 
@@ -101,5 +101,5 @@ export function siapkanTruk(gltf, { hp = false, halus = !hp } = {}) {
     // belok: [kiri, kanan] rad; putar: sudut gelinding (rad) roda depan, belakang kiri, belakang kanan, ekor; setirRad: putaran setir, + = ke kiri
     roda({ belok = [0, 0], depan = 0, belakang = [0, 0], ekor = 0, setirRad = 0 }) { rd.forEach((r, i) => r.rotation.set(0, belok[i], -depan)); rb.forEach((r, i) => { r.rotation.z = -belakang[i]; }); for (const r of re) r.rotation.z = -ekor; setir.rotation.z = setirRad; },
     // lampu: depan, rem 0..2 (1 = senja, 2 = rem), kiri, kanan, mundur
-    lampu({ depan = 0, rem = 0, kiri = 0, kanan = 0, mundur = 0 }) { const E = (n, v) => { if (bahan[n]) bahan[n].emissiveIntensity = v; }; E('lampu_depan', depan * 6); E('lampu_rem', rem === 2 ? 1.7 : rem ? .5 : 0); E('lampu_sein_kiri', kiri * 2.2); E('lampu_sein_kanan', kanan * 2.2); E('lampu_mundur', mundur * 2.5); } };
+    lampu({ depan = 0, rem = 0, kiri = 0, kanan = 0, mundur = 0 }) { const E = (n, v) => { if (bahan[n]) bahan[n].emissiveIntensity = v; }; E('lampu_depan', depan * 6); E('lampu_rem', rem === 2 ? 1.7 : rem ? .5 : 0); E('lampu_sein_kiri', kiri * 2.2); E('lampu_sein_kanan', kanan * 2.2); E('lampu_mundur', mundur * 4); } };
 }

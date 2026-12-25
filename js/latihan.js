@@ -33,7 +33,7 @@ function jalan() {
       const q = setempat(R, m), hidung = q.x + U.L + U.depan; cepat = Math.max(cepat, m.v);
       if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && q.x > 4) f = 2;
       // petunjuk rem mengikuti laju: jarak selama orang membaca (sepertiga sampai setengah detik) ditambah jarak rem. Kalau datang terlalu awal, yang menurut malah berhenti jauh dari garis
-      const vn = m.v + jepit(m.a, 0, 4) * .45, perlu = .8 + (m.v + vn) * .28 + vn * vn / 9; if (f === 2 && GARIS - hidung < perlu) f = 3;
+      const vn = m.v + jepit(m.a, 0, 4) * .45, perlu = (m.auto ? .8 : 1.4) + (m.v + vn) * .28 + vn * vn / 9; if (f === 2 && GARIS - hidung < perlu) f = 3;
       if (f === 3 && diam(m) && hidung < GARIS - 2) lagi = true; else if (lagi && GARIS - hidung < perlu) lagi = false;
       if (m.v > 4.1) cukup = true; else if (m.v < 2.5) cukup = false;
       if (f === 2 && cukup) return { fase: 3, teks: 'Cukup, lepas gas', tombol: 'Lepas [W], biarkan mobil meluncur' }; if (lagi) return { fase: 4, teks: 'Maju sedikit lagi', tombol: 'Tekan [W] pelan' };
@@ -158,6 +158,9 @@ const PAPAN = [
   [/^Mundur lurus/, null, 'Tahan [S], lepas untuk berhenti'], [/^Mundur pelan sampai/, null, 'Tahan [D] dan [S]'], [/^Luruskan setir, lalu/, 'Luruskan, lalu berhenti', 'Lepas semua tombol'], [/^Pindah ke P/, 'Berhenti sebentar', 'Lepas semua tombol'],
   [/^Belum lurus/, 'Belum lurus. Maju sedikit, lalu rapikan', '[W] maju, [S] mundur'], [/^Pojok/, null, '[W] maju, [S] mundur, lalu rapikan'], [/^Lewat/, null, '[W] maju, [A] kiri, [D] kanan'], [/^Lurus sampai/, null, 'Tahan [W]'], [/^Pelan/, null, '[W] pelan, [A] kiri'],
 ];
+// HP, pindah gigi bebas: tidak perlu injak rem dulu. Mobil matic merayap begitu tuasnya masuk, jadi waktu setirnya harus diputar sambil diam, remnya yang disebut. Dipakai latihan mobil dan truk
+const BEBAS = [[/^Injak rem, lalu pindah ke/, 'Pindah ke'], [/^Lepas rem, mobil jalan sendiri/, 'Mobil jalan sendiri, tanpa gas'], [/^Putar setir penuh/, 'Tahan rem, putar setir penuh']];
+export const untukBebas = h => { const p = BEBAS.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: h.teks.replace(...p), tombol: '' } : h; };
 export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], tombol: h.papan[1] }; const p = PAPAN.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: p[1] || h.teks, tombol: p[2] } : h; };
 
 export const LATIHAN = [
