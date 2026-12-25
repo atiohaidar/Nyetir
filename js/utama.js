@@ -73,8 +73,22 @@ async function siapkan() {
   L = daftar()[pilih].buat(S.tingkat); m = buatMobil(...L.mulai, L.gigi, L.bengkok); suara.setVehicleType(truk() ? 'trailer' : 'mpv'); m.batas = L.batas || 0; m.parkiran = !!L.parkiran; m.tunggu = L.tunggu || 0; m.sisi = L.sisi; jejak = []; macet = 0; kamera = HP ? L.kamera : pilihanKamera().includes(S.kamera) ? S.kamera : 'belakang'; waktu = sisa = 0; lalu = kini = potret(m); hentiDi = lajuTadi = 0; hentak = buatHentak(); nabrak = null; bunyi = -1;
   el('tahap').textContent = L.balap ? 'Memuat sekitar garis start…' : 'Memuat sekitar tempat latihan…'; el('muat').hidden = false; el('awal').hidden = true; tutup(); await new Promise(f => setTimeout(f, 30));
   dunia.fokus(0); await dunia.kendaraan(S.kendaraan); if (L.balap) { await dunia.siapkanBalap(); await dunia.K.luas.siap(m.x, -m.y, 130); } layarBalap.pasang(L.balap ? L : null); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 90000))]);
-  if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; }
+  if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; await gladi(); }
   el('muat').hidden = true; el('main').hidden = false; document.body.classList.add('main'); el('menu').hidden = false; terakhir = ''; kendali.nyala(true); suara.isCrashed = false; main = true; akhir = performance.now(); tampil(L.perbarui(m, 0, dunia.K)); lanjut();
+}
+// Gladi di balik layar muat. Browser baru mempercepat kode yang sudah sering dijalankan, jadi tanpa ini 10 sampai 15 detik pertama di HP murah tersendat, persis waktu balapan mulai.
+// Balapan tiruan dijalankan dengan gambar kecil sampai waktu per gambarnya tidak turun lagi (sedetik di perangkat cepat, paling lama 8 detik), lalu dibuang: mobil, lawan, dan petanya dipasang lagi dari awal
+async function gladi() {
+  el('tahap').textContent = 'Memanaskan mesin…'; const Lg = daftar()[pilih].buat(S.tingkat), g = buatMobil(...Lg.mulai, Lg.gigi, Lg.bengkok), K = dunia.K, langkah = Math.round(1 / 30 / LANGKAH), dt = langkah * LANGKAH; g.auto = true; g.batas = Lg.batas || 0; g.parkiran = !!Lg.parkiran;
+  const sopir = Lg.balap && new (await import('./bot.js')).Sopir(Lg.lintasan, { grip: .4, rem: 4, gas: 1, goyah: .2 }, 9), mulaiDi = performance.now(), piksel = new Uint8Array(4), gl = dunia.renderer.getContext(); let i = { rem: 1, setir: 0 }, jeda = mulaiDi, w = 0, lalu40 = 1e9, tetap = 0; const lama = [];
+  const fisika = n => { while (n--) { if (sopir && !(n % 4)) i = sopir.pikir(g, Lg.aku, Lg.lawan, LANGKAH * 4); g.satu(LANGKAH, Lg.balap ? Lg.masukan(g, i) : i, K); K.tumbuk(g, LANGKAH); K.gerakkan(LANGKAH); if (Lg.balap) Lg.langkah(g, LANGKAH, K); w += LANGKAH; } };
+  try {
+    dunia.pasang(Lg); dunia.segar(); dunia.olah.kecil(true); if (Lg.balap) while (Lg.t < 0) fisika(langkah);
+    for (let n = 0; n < 480 && tetap < 2 && performance.now() - mulaiDi < 8000; n++) { const a = performance.now(); fisika(langkah); const s = { a: 1, ...potret(g) }; Lg.perbarui(g, w, K); dunia.gambarMobil(g, s, dt); dunia.kamera(kamera, g, s, Lg, dt); dunia.gambar(dt); lama.push(performance.now() - a);
+      if (lama.length === 40) { const t = lama.sort((a, b) => a - b)[20]; tetap = t > lalu40 * .93 ? tetap + 1 : 0; lalu40 = Math.min(lalu40, t); lama.length = 0; }
+      if (n % 10 === 9) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, piksel); /* kartu grafisnya jangan sampai menumpuk */ if (performance.now() - jeda > 80) { await new Promise(f => setTimeout(f, 0)); jeda = performance.now(); } }
+  } catch (e) { console.warn('gladi gagal, dilewati:', e); }
+  dunia.olah.kecil(false); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); for (let n = 0; n < 4; n++) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); }
 }
 function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
 let jamPesan = 0; const pesan = (t, lama = 1800) => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), lama); };

@@ -81,7 +81,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     k.digambar = true;
   }
   // balapan: rutenya sudah diketahui, jadi bagian kampus yang didatangi 4,5 dan 9 detik lagi dimuat dari sekarang
-  const rute = () => { if (!L1?.balap) return null; const J = L1.lintasan, v = Math.max(8, L1.aku.v); return [4.5, 9].map(d => { const [x, y] = J.titik(L1.aku.f + v * d / J.d, 0); return [x, -y]; }); };
+  const rute = () => { if (!L1?.balap) return null; const J = L1.lintasan, v = Math.max(8, L1.aku.v), n = Math.ceil(map.depan / 4.5); return Array.from({ length: n }, (_, i) => { const d = map.depan * (i + 1) / n; const [x, y] = J.titik(L1.aku.f + v * d / J.d, 0); return [x, -y]; }); };
   let L1 = null, fokusNo = 0; const asli = new Set(); { const ada = new Set(); for (const m of map.benda.mobil.children) if (!ada.has(m.name)) { ada.add(m.name); asli.add(m); } }
   const tenangkan = buatTenang(AYUN_MOBIL); let badan = null;  // badan = letak badan tanpa getaran jalan, dipakai waktu dilihat dari kursi sopir
   const asap = buatAsap(scene, r, hp || !map.cahaya.pasca);
