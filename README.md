@@ -84,7 +84,7 @@ node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult && node alat/ubin.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
+Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult && node alat/ubin.mjs && node alat/hp.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Yang terakhir mencatat benda yang tidak digambar di HP, supaya di sana tidak ada yang bisa ditabrak tanpa terlihat. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
 
 ## Mutu gambar
 

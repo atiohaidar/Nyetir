@@ -116,7 +116,9 @@ export class Tabrakan {
   // jarak lurus ke belakang dari bumper, untuk bunyi sensor parkir
   belakang(m, maks = 2) { for (let d = 0; d < maks; d += .05) for (const w of [-.65, 0, .65]) { const [x, y] = m.ujung ? m.ujung(d, w) : m.titik(-U.belakang - d, w); if (this.petak(x, y) === 2 || this.dalamMobil(x, y)) return d; } return Infinity; }
 }
-export async function muatTabrakan(alamat, versi = new URL(import.meta.url).search) {
+// map versi HP menggambar lebih sedikit benda (alat/hp.mjs): ekor petanya memuat petak yang berbeda, supaya yang ditabrak selalu sama dengan yang tampak. n = banyak petaknya
+export function pakaiHP(isi, n) { const m = isi.length - n; for (let k = 0; k < n; k++) if (isi[m + k]) isi[k] = isi[m + k] - 1; return isi; }
+export async function muatTabrakan(alamat, hp = false, versi = new URL(import.meta.url).search) {
   const [D, B] = await Promise.all([fetch(alamat + 'mobil.json' + versi).then(r => r.json()), fetch(alamat + 'mobil.bin' + versi).then(async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))]);
-  kekasaran(0, 0); return new Tabrakan(D, B);
+  kekasaran(0, 0); if (hp) pakaiHP(B, D.lebar * D.tinggi); return new Tabrakan(D, B);
 }

@@ -2,7 +2,7 @@
 // dan dibuang lagi waktu jauh. Pertanyaannya tetap lewat Tabrakan yang sama (petak, tinggi, puncak), jadi fisikanya tidak berubah.
 // Jenis permukaan (aspal, paving, rumput, tanah) ada di ekor tiap ubin, per setengah meter; ubin tanpa ekor itu dianggap rata.
 // Garis pembatas dari daftar.json ikut dipadatkan di sini, persis di tempat js/pembatas.js menggambarnya.
-import { JENIS } from './tanah.js';
+import { JENIS } from './tanah.js'; import { pakaiHP } from './tabrak.js';
 export const TEBAL = { pagar: .16, beton: .5, rel: .18 };  // meter
 const MUAT = 130, BUANG = 230;
 
@@ -36,7 +36,7 @@ export function luaskan(K, daftar, ambil) {
     siap: (x, z, r = 60) => Promise.all(sekitar(x, z, r)) };
   K.luas = luas; return luas;
 }
-export async function muatLuas(K, alamat, versi = new URL(import.meta.url).search) {
-  const ambil = async n => new Uint8Array(await new Response((await fetch(alamat + 'mobil/' + n + '.bin' + versi)).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+export async function muatLuas(K, alamat, hp = false, versi = new URL(import.meta.url).search) {
+  const siapkan = hp ? isi => pakaiHP(isi, 160000) : isi => isi, ambil = async n => siapkan(new Uint8Array(await new Response((await fetch(alamat + 'mobil/' + n + '.bin' + versi)).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()));  // satu ubin = 400 x 400 petak
   return luaskan(K, await (await fetch(alamat + 'mobil/daftar.json' + versi)).json(), ambil);
 }

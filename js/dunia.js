@@ -24,8 +24,8 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const ulang = o => o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0; r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || ulang(a.object) - ulang(b.object) || a.z - b.z || a.id - b.id);
   const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap });
   tahap('Menyiapkan mobil…');
-  const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/'), buatErtiga({ renderer: r, scene, mutu }), map.bentukMobil()]);
-  const luas = await muatLuas(K, './maps/tult/jalur/'); await luas.siap(0, 0);
+  const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/', hp), buatErtiga({ renderer: r, scene, mutu }), map.bentukMobil()]);
+  const luas = await muatLuas(K, './maps/tult/jalur/', hp); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   const { mobil, bodi, roda, bahan } = ertiga; map.bayangan.sentuh(mobil); map.bayangan.bergerak(mobil);
 
