@@ -66,7 +66,8 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .gigi{height:var(--bawah);display:flex;gap:4px;padding:8px;flex:1}
 .gigi button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:8px;font-size:22px;line-height:1;color:var(--redup);background:var(--kedua)}.gigi button[aria-checked=true]{background:var(--arang);color:var(--latar)}
 .setir{width:var(--bawah);height:var(--bawah);border-radius:50%;background:#FCFCFAE6;border:1px solid var(--garis);padding:4px;touch-action:none}.setir svg{width:100%;height:100%;display:block}
-#lingkar{transform-origin:50px 50px}
+/* yang berputar itu gambarnya sendiri di lapisan kartu grafis, bukan isi SVG: isi SVG yang berputar dihitung letaknya dan dilukis ulang tiap bingkai */
+.setir{position:relative}#lingkar{transform-origin:50% 50%}#lingkar~.baru{position:absolute;inset:0;padding:inherit}.laju{contain:layout style}
 .pedal{grid-area:3/2;justify-self:start;margin-left:116px;display:grid;grid-template-columns:120px 104px;gap:12px;height:var(--bawah)}
 .pedal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:20px;line-height:1}.pedal button.tekan{background:var(--arang);color:var(--latar);border-color:var(--arang)}
 .arah.tekan{background:var(--arang);color:var(--latar)}.arah{margin:0 -4px}
@@ -93,7 +94,7 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  .pedal{position:absolute;grid-area:auto;left:0;bottom:0;margin:0;height:auto;display:flex;align-items:flex-end;gap:0}
  .pedal button,.pedal button.tekan{display:block;flex:none;padding:0 9px var(--dasar);border:0;border-radius:0;background:none;touch-action:none;perspective:340px}
  #rem{padding-left:var(--kiri);height:calc(104*var(--s) + var(--dasar))}#gas{height:calc(116*var(--s) + var(--dasar));padding-right:20px}
- .gbr{position:relative;display:block;overflow:visible;transform-origin:50% 0;transform:translateY(calc(var(--dalam,0)*-3px)) rotateX(calc(var(--dalam,0)*var(--miring,-30deg))) scale(calc(1 - var(--dalam,0)*.06));transition:transform .07s linear}
+ .gbr{position:relative;display:block;overflow:visible;transform-origin:50% 0;transform:translateY(calc(var(--dalam,0)*-3px)) rotateX(calc(var(--dalam,0)*var(--miring,-30deg))) scale(calc(1 - var(--dalam,0)*.06));transition:transform .07s linear;will-change:transform}
  #rem .gbr{width:calc(84*var(--s));height:calc(60*var(--s));margin-top:calc(44*var(--s))}#gas .gbr{--miring:-21deg;width:calc(52*var(--s));height:calc(100*var(--s));margin-top:calc(16*var(--s))}
  .bayang{fill:none;stroke:#0A0B0A;stroke-opacity:.18;stroke-width:4}.gelap{fill:#0A0B0A;fill-opacity:calc(var(--dalam,0)*.34)}
 
@@ -108,7 +109,7 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  .batang{position:absolute;left:calc(var(--jalur) - 3.5px);width:7px;top:50%;height:150%;transform-origin:50% 0;transform:scaleY(calc((1.5 - var(--no,0))/1.5));transition:inherit;background:linear-gradient(#0000 35%,#050605 96%),linear-gradient(90deg,#5E5F5A,#FAFAF7 38%,#B9BAB4 60%,#4A4B47)}
  .gigi.seret .tuas,.gigi.seret .batang{transition:none}
 
- .setir{flex:none;width:var(--k);height:var(--k);border:0;padding:0;background:none}.setir svg{overflow:visible}#lingkar{will-change:transform}
+ .setir{flex:none;width:var(--k);height:var(--k);border:0;padding:0;background:none}.setir svg{overflow:visible}#lingkar{will-change:transform}.pedal{z-index:1}
 
  /* yang harus dipakai sekarang: tepi gambarnya yang menyala oker */
  #main .sorot{box-shadow:none}.cahaya{fill:none;stroke:#F5C518;stroke-opacity:.38;stroke-width:11;stroke-linejoin:round;opacity:0}.cahaya.inti{stroke-opacity:1;stroke-width:5}

@@ -2,6 +2,7 @@
 // Sumbu model: +X depan, +Y atas, +Z kanan (sisi sopir). Bentuk ringan dipasang dulu; di komputer bentuk lengkap menyusul, satu bagian tiap gambar.
 import * as T from 'three';
 import { mekarkan } from '../maps/tult/jaring.js';
+import { rapatkan } from '../maps/tult/jarak.js';
 import { UKURAN as U } from './gerak.js';
 import { mutuKini } from './gambar.js';
 import { pasangDetail } from './ertiga-detail.js';
@@ -141,6 +142,9 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
   // kaca menutup isi kabin, lensa menutup lampunya
   for (const n of ['glass_clear', 'glass_tint', 'lens_clear', 'lens_red']) isi.get(n)[0].renderOrder = 6;
 
+  // mutu ringan, dilihat dari luar: isi kabin di balik kaca gelap memakai bentuk yang dirapatkan, dan yang tertutup bodi tidak digambar. Dari kursi sopir semuanya lengkap
+  const luar = []; if (mutu === 'ringan') { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
+
   // gelap sentuh di bawah keempat ban: 1 gambar
   const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n * 2 - 1), y = Math.abs(((i / n | 0) + .5) / n * 2 - 1), q = Math.hypot(Math.max(0, x - .22), Math.max(0, y - .34)) / .66; d[i * 4 + 3] = 235 * Math.max(0, 1 - q) ** 2.2; }
   const tx = new T.DataTexture(d, n, n); tx.magFilter = tx.minFilter = T.LinearFilter; tx.needsUpdate = true; const tapak = new T.InstancedMesh(new T.PlaneGeometry(.72, .46).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }), 4); tapak.name = 'tapak'; tapak.renderOrder = 3; tapak.frustumCulled = false; mobil.add(tapak); const M = new T.Matrix4();
@@ -185,7 +189,7 @@ export async function buatErtiga({ renderer: r, scene, mutu }) {
   // program bahan untuk gambar cermin disusun waktu layar muat masih menutup, supaya pindah ke pandangan sopir tidak tersendat
   function panaskan() { if (mutu === 'ringan') return; if (!cermin.length) buatCermin(); const lama = r.getRenderTarget(); r.setRenderTarget(cermin[0].rt); r.compile(mobil, cermin[0].k, scene); r.setRenderTarget(lama); }
   function spion(ada, map) {
-    ada &&= mobil.visible; for (const { k } of jarum) k.visible = ada;
+    ada &&= mobil.visible; for (const { k } of jarum) k.visible = ada; if (diLuar === ada) { diLuar = !ada; for (const f of luar) f(diLuar); }
     // mutu yang dipakai sekarang, bukan waktu dimuat: memilih Ringan di tengah jalan langsung meringankan
     if ((mutuKini().dipakai || mutu) === 'ringan') ada = false; if (ada && !cermin.length) buatCermin(); if (!ada) { giliran = 0; cermin.forEach(c => { c.q.visible = false; }); return; }
     // dua gambar pertama dilewati: peta bayangannya belum jadi. Mundur: spion pintu lebih sering, karena itu yang dilihat sopir. Spion kiri cuma kalau kepala menoleh

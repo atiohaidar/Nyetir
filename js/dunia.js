@@ -19,9 +19,12 @@ const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(awai
 export async function buatDunia({ kanvas, hp, tahap }) {
   const pilihan = pilihMutu(hp), mutu = pilihan.mutu; // tepi halus diurus pengolahan akhir map kalau ada, jadi kanvasnya tidak perlu antialias lagi
   const r = new T.WebGLRenderer({ canvas: kanvas, antialias: !pilihan.Q.pasca, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .15, 3200);
+  r.debug.checkShaderErrors = new URLSearchParams(location.search).has('uji'); // memeriksa kesalahan shader memaksa halaman menunggu kartu grafis
+  // urutan bawaan Three.js, ditambah satu hal: di bahan yang sama, benda berulang dan benda tunggal tidak berselang-seling. Tiap selingan memaksa Three.js mencari ulang program bahannya
+  const ulang = o => o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0; r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || ulang(a.object) - ulang(b.object) || a.z - b.z || a.id - b.id);
   const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap });
   tahap('Menyiapkan mobil…');
-  const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/'), buatErtiga({ renderer: r, scene, mutu }), ambil('./maps/tult/cars.bin')]);
+  const [K, ertiga, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/'), buatErtiga({ renderer: r, scene, mutu }), map.bentukMobil()]);
   const luas = await muatLuas(K, './maps/tult/jalur/'); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   const { mobil, bodi, roda, bahan } = ertiga; map.bayangan.sentuh(mobil); map.bayangan.bergerak(mobil);
@@ -125,15 +128,19 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   for (const t of ['pointerup', 'pointercancel']) kanvas.addEventListener(t, e => { jari.delete(e.pointerId); jepitan = 0; });
   kanvas.addEventListener('wheel', e => { e.preventDefault(); geser.z = Math.max(.6, Math.min(1.8, geser.z * Math.exp(e.deltaY * .001))); }, { passive: false });
 
+  // selagi layar muat menutup: daerah di sekitar tempat latihan, lalu semua shader dan unggahan. Pantulan di cat diambil dulu, karena sesudah itu bahan mobil berganti shader
+  const siapDaerah = map.siap; let dipantulkan = 0;
+  map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); };
+
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
-  return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan, get truk() { return truk; },
+  return { K, map, renderer: r, scene, kam, mobil, pasang, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : [1.35, .9, 2.4, .92, 1.05])); },
     gambarMobil(m, s, dt) { if (!pakaiTruk) return gambarMobil(m, s, dt); truk.gambarMobil(m, s); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), bantu: v => { garisJalur.visible = v && !pakaiTruk; truk?.bantu(v); },
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
     segar() { geser.a = geser.b = 0; geser.z = 1; mulai = true; truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
-    hemat: G.hemat, setMutu: G.setMutu, olah: G,
+    hemat: G.hemat, giliran: G.giliran, catat: G.catat, setMutu: G.setMutu, olah: G,
     gambar(dt) { cermin?.langkah(mobil.position); if (pakaiTruk) truk.sebelum(dt); else ertiga.spion(sopir, map); map.ikut(kam, dt, mobil.position); luas.ikut(mobil.position.x, mobil.position.z); batas.langkah(kam.position.x, kam.position.z); G.gambar(dt); if (pakaiTruk) truk.sesudah(); },
     // latar kabur lembut untuk layar hasil: fokus(1) sesudah permainan berhenti, fokus(0) waktu mulai lagi
     fokus(v) { if (!G.fokus(v)) return; const no = fokusNo = (fokusNo || 0) + 1; if (!v) return; let t0 = performance.now(), n = 0; const satu = t => { if (no !== fokusNo || n++ > 70) return; const dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t; this.gambar(dt); requestAnimationFrame(satu); }; requestAnimationFrame(satu); },

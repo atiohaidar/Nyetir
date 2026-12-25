@@ -72,6 +72,7 @@ node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera
 node uji/lepas.mjs         # setir mobil yang dilepas: langsung bergerak, laju pulangnya, selip, J-turn
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
+node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
@@ -86,7 +87,9 @@ Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada tiga mutu: Ringan, T
 
 Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat **Ubah gambar** di layar awal atau Menu.
 
-Kalau tersendat, ketajaman diturunkan dulu, lalu mutunya. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
+Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
+
+Di laptop, kalau tersendat, ketajaman diturunkan dulu, lalu mutunya. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
 
 | Berkas | Isi |
 | --- | --- |

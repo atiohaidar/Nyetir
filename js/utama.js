@@ -57,7 +57,7 @@ async function mulai() {
 async function siapkan() {
   L = daftar()[pilih].buat(); m = buatMobil(...L.mulai, L.gigi, L.bengkok); suara.setVehicleType(truk() ? 'trailer' : 'mpv'); m.batas = L.batas || 0; m.parkiran = !!L.parkiran; m.tunggu = L.tunggu || 0; m.sisi = L.sisi; jejak = []; macet = 0; kamera = HP ? L.kamera : pilihanKamera().includes(S.kamera) ? S.kamera : 'belakang'; waktu = sisa = 0; lalu = kini = potret(m); hentiDi = lajuTadi = naik0 = 0; nabrak = null; bunyi = -1;
   el('tahap').textContent = 'Memuat sekitar tempat latihan…'; el('muat').hidden = false; el('awal').hidden = true; tutup(); await new Promise(f => setTimeout(f, 30));
-  dunia.fokus(0); await dunia.kendaraan(S.kendaraan); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 6000))]);
+  dunia.fokus(0); await dunia.kendaraan(S.kendaraan); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 90000))]);
   if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; }
   el('muat').hidden = true; el('main').hidden = false; document.body.classList.add('main'); el('menu').hidden = false; terakhir = ''; kendali.nyala(true); suara.isCrashed = false; main = true; akhir = performance.now(); tampil(L.perbarui(m, 0, dunia.K)); lanjut();
 }
@@ -76,7 +76,8 @@ function ulangi() {
 function gantiKamera() { const k = pilihanKamera(); kamera = k[(k.indexOf(kamera) + 1) % k.length]; S.kamera = kamera; simpan.tulis(S); dunia.segar(); pesan('Kamera ' + namaKamera(kamera).toLowerCase()); }
 
 function putaran(kiniMs) {
-  if (!main) return; kendali.baca(); if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += dt; let h = null;
+  if (!main) return; if (!dunia.giliran(kiniMs)) return lanjut(); const mulaiKerja = performance.now(); // HP: dunianya digambar dengan irama rata, gambar setir tetap ikut jari di tiap gambar layar
+  kendali.baca(); if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += dt; let h = null;
   while (sisa >= LANGKAH && main) {
     const g0 = m.gigi, K = dunia.K; m.auto = kendali.i.auto;
     // sesudah tabrakan kaki langsung ke rem, dan hukum fisika yang menyelesaikan sisanya
@@ -95,20 +96,22 @@ function putaran(kiniMs) {
   h = nabrak ? { fase: 0, teks: gagal(nabrak.jenis)[0], tombol: '' } : L.perbarui(m, waktu, dunia.K); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu) dunia.gambarJalur(m); dunia.hemat(dt); dunia.kamera(kamera === 'dalam' && m.gigi === 'R' && G.mutuKini().dipakai === 'ringan' ? 'belakang' : kamera, m, s, L, dt, kendali.i.belakang); dunia.gambar(dt);
   if (truk()) aman(() => suara.angin(m.desis)); aman(() => suara.update(dt, { ...(truk() ? { rpm: m.rpm, idleRpm: 650, maxRpm: 2300 } : { rpm: m.rpm, idleRpm: 780, maxRpm: 6000 }), throttleAmount: m.gas, isCrashed: false, gear: m.gigi }, m.gigi === 'R' && !truk() ? dunia.K.belakang(m) : Infinity)); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0)));
   if (nabrak && (waktu - nabrak.t > 1.3 && m.v === 0 && !dunia.K.mobil.some(k => k.bangun) || waktu - nabrak.t > 3.5)) { const b = nabrak.benda, d = b ? Math.hypot(b.x - b.x0, b.y - b.y0) : 0, [judul, umum] = gagal(nabrak.jenis), saran = truk() ? saranTruk(nabrak) : umum; return tunjukkan({ lulus: false, judul, baris: [[nabrak.jenis === 'terguling' ? 'Kecepatan waktu terguling' : 'Kecepatan waktu kena', (nabrak.laju * 3.6).toFixed(0) + ' km/jam'], ...(d > .01 ? [['Mobil itu terdorong', Math.round(d * 100) + ' cm']] : [])], saran }); }
-  if (h.selesai) return tunjukkan(h.selesai); tampil(h); lanjut();
+  if (h.selesai) return tunjukkan(h.selesai); tampil(h); dunia.catat(performance.now() - mulaiKerja); lanjut();
 }
 
 // ---------- panel
 let terakhir = ''; el('fase').innerHTML = '<i></i>'.repeat(4);
+// DOM hanya disentuh kalau isinya berubah: menulis angka yang sama pun membuat browser menghitung letak dan melukis ulang, tiap bingkai
+const papan = {}, kalauBeda = (n, v, f) => { if (papan[n] !== v) { papan[n] = v; f(v); } }, Papan = { laju: el('laju'), bengkok: el('bengkok'), derajat: el('derajat'), ekor: el('ekor'), fase: el('fase'), perintah: document.querySelector('.perintah') };
 function tampil(h) {
   if (kendali.i.auto) h = untukPapan(h);
   // dari kursi sopir garis dan tanda hijaunya tertutup kap mesin, jadi jaraknya ditulis
   if (kamera === 'dalam' && L.jarak && /^Maju, ban|^Rem, ber/.test(h.teks)) { const d = L.jarak(m), j = d < 3 ? (Math.round(d * 2) / 2).toString().replace('.', ',') : Math.round(d); if (d > -.3 && d < 15) h = { ...h, teks: d < .4 ? 'Berhenti sekarang' : /^Rem/.test(h.teks) ? `Rem, garisnya ${j} m lagi` : `Maju ${j} m lagi, lalu berhenti` }; }
   if (kendali.i.arah != null && h.tombol) h = { ...h, tombol: h.tombol.replace(/\[A\] \[D\]/g, '[Stik]').replace(/\[(\w)\]/g, (a, k) => ({ W: '[RT]', S: '[LT]', A: '[Stik kiri]', D: '[Stik kanan]' })[k] || a) };
-  el('laju').textContent = Math.round(Math.abs(m.v) * 3.6); gambarSetir(kendali.i.jari ? kendali.i.setir : m.s);
-  { const b = truk() && m.gigi === 'R', d = m.bengkok * 180 / Math.PI, r = Math.round(Math.abs(d)); el('bengkok').hidden = !b; if (b) { el('derajat').textContent = r + '°'; el('bengkok').classList.toggle('awas', r > 48); el('ekor').setAttribute('transform', `rotate(${d.toFixed(1)} 22 15)`); } }
+  kalauBeda('laju', Math.round(Math.abs(m.v) * 3.6), v => { Papan.laju.textContent = v; }); gambarSetir(kendali.i.jari ? kendali.i.setir : m.s);
+  { const b = truk() && m.gigi === 'R'; kalauBeda('bengkok', b, v => { Papan.bengkok.hidden = !v; }); if (b) { const d = m.bengkok * 180 / Math.PI, r = Math.round(Math.abs(d)); kalauBeda('derajat', r, v => { Papan.derajat.textContent = v + '°'; Papan.bengkok.classList.toggle('awas', v > 48); }); kalauBeda('ekor', Math.round(d * 5) / 5, v => { Papan.ekor.setAttribute('transform', `rotate(${v.toFixed(1)} 22 15)`); }); } }
   const k = h.fase + h.teks + h.tombol + m.gigi; if (k !== terakhir) { terakhir = k; el('teks').textContent = h.teks; el('tombolan').innerHTML = (h.tombol || '').replace(/\[([\w ]+)\]/g, '<kbd>$1</kbd>'); [...el('fase').children].forEach((q, i) => q.classList.toggle('sudah', i < h.fase)); document.querySelectorAll('#gigi button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.g === m.gigi); }); kendali.tuas(); }
-  document.querySelector('.perintah').classList.toggle('sepi', !!h.sepi); el('fase').hidden = !L.total; sorot(h); if (!HP) denah();
+  kalauBeda('sepi', !!h.sepi, v => Papan.perintah.classList.toggle('sepi', v)); kalauBeda('fase', !L.total, v => { Papan.fase.hidden = v; }); kalauBeda('sorot', h.teks + '|' + (h.tombol || '') + '|' + !!kendali.i.rem + kendali.i.auto + truk(), () => sorot(h)); if (!HP) denah();
 }
 // tombol yang diminta perintah menyala kuning; kalau rem sudah diinjak, giginya yang menyala
 let nyala = [];

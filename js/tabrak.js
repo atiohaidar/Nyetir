@@ -19,18 +19,33 @@ const laju = ({ a, o, ax, ay, ox, oy }) => [a.vx - a.w * ay - (o ? o.vx - o.w * 
 // kendaraan bersambung (truk): badan yang punya .sambungan membagi dorongannya ke semua badan lewat sendinya
 const dorong = ({ a, o, ax, ay, ox, oy }, x, y) => { if (a.sambungan) a.sambungan.dorong(a, ax, ay, x, y); else { a.vx += x * a.im; a.vy += y * a.im; a.w += (ax * y - ay * x) * a.ii; } if (o) { o.vx -= x * o.im; o.vy -= y * o.im; o.w -= (ox * y - oy * x) * o.ii; } };
 
+// ringkasan peta per 8 x 8 petak, dihitung waktu pertama kali dilewati: puncak kanstin tertingginya, Infinity kalau ada tembok, jurang, atau tepi peta, -Infinity kalau rata.
+// Di jalan yang kosong ratusan titik bodi dan ban tidak perlu diperiksa satu per satu, dan hasilnya tetap sama persis
+const BLOK = 8, luasTepi = new WeakMap(), luas = L => { let q = luasTepi.get(L); if (!q) luasTepi.set(L, q = L.reduce((a, [f, w]) => [Math.min(a[0], f), Math.max(a[1], f), Math.min(a[2], w), Math.max(a[3], w)], [1e9, -1e9, 1e9, -1e9])); return q; };
 export class Tabrakan {
-  constructor(info, isi) { this.D = info; this.isi = isi; this.mobil = []; this.kerucut = []; }
+  constructor(info, isi) { this.D = info; this.isi = isi; this.mobil = []; this.kerucut = []; this.W = Math.round(info.lebar * info.petak); this.H = Math.round(info.tinggi * info.petak); this.awal = info.lebar * info.tinggi; this.lebarBlok = Math.ceil(info.lebar / BLOK); this.blok = new Float32Array(this.lebarBlok * Math.ceil(info.tinggi / BLOK)).fill(NaN); }
   pasang(mobil, kerucut = []) { this.mobil = mobil.map(kotak); this.kerucut = kerucut.map(([x, y]) => ({ x, y, r: .14, vx: 0, vy: 0, jatuh: false, rebah: 0, ax: 1, ay: 0 })); }
   petak(x, y) { const D = this.D, i = Math.floor((x - D.x) / D.petak), j = Math.floor((-y - D.z) / D.petak); return i < 0 || j < 0 || i >= D.lebar || j >= D.tinggi ? 3 : this.isi[j * D.lebar + i]; }
   // tinggi jalan (m) dari petak 1 m, dihaluskan
-  tinggi(x, y) { const D = this.D, W = Math.round(D.lebar * D.petak), H = Math.round(D.tinggi * D.petak), o = D.lebar * D.tinggi, u = x - D.x - .5, v = -y - D.z - .5, i = Math.floor(u), j = Math.floor(v); let a = 0, b = 0; for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const I = i + p, J = j + q; if (I < 0 || J < 0 || I >= W || J >= H) continue; const h = this.isi[o + J * W + I]; if (h === 127) continue; const k = (p ? u - i : 1 - u + i) * (q ? v - j : 1 - v + j); a += k * (h > 127 ? h - 256 : h); b += k; } return b > .01 ? a / b / 100 : 0; }
+  tinggi(x, y) { const D = this.D, { W, H, awal: o, isi } = this, u = x - D.x - .5, v = -y - D.z - .5, i = Math.floor(u), j = Math.floor(v); let a = 0, b = 0; for (let n = 0; n < 4; n++) { const p = n & 1, q = n >> 1, I = i + p, J = j + q; if (I < 0 || J < 0 || I >= W || J >= H) continue; const h = isi[o + J * W + I]; if (h === 127) continue; const k = (p ? u - i : 1 - u + i) * (q ? v - j : 1 - v + j); a += k * (h > 127 ? h - 256 : h); b += k; } return b > .01 ? a / b / 100 : 0; }
+  // yang tertinggi di petak i0..i1, j0..j1, dibulatkan ke luar sampai batas bloknya
+  tertinggi(i0, i1, j0, j1) {
+    const { lebar, tinggi } = this.D; if (i0 < 0 || j0 < 0 || i1 >= lebar || j1 >= tinggi) return Infinity; let t = -Infinity;
+    for (let b = j0 >> 3; b <= j1 >> 3; b++) for (let a = i0 >> 3; a <= i1 >> 3; a++) { const n = b * this.lebarBlok + a; let q = this.blok[n];
+      if (q !== q) { q = -Infinity; const o = this.awal + this.W * this.H; for (let j = b * BLOK; j < Math.min(tinggi, (b + 1) * BLOK) && q < Infinity; j++) for (let i = a * BLOK; i < Math.min(lebar, (a + 1) * BLOK); i++) { const c = j * lebar + i, p = this.isi[c]; if (p > 1) { q = Infinity; break; } if (p === 1) { const h = this.isi[o + c]; q = Math.max(q, (h > 127 ? h - 256 : h) / 200); } } this.blok[n] = q; }
+      if (q > t) t = q; if (t === Infinity) return t; }
+    return t;
+  }
+  // true = tidak ada satu titik tepi pun yang bisa menyentuh tembok, kanstin tinggi, atau jurang
+  bebas(x, y, c, s, tepi, z, kolong) { const D = this.D, [f0, f1, w0, w1] = luas(tepi), f = (f0 + f1) / 2, w = (w0 + w1) / 2, p = (f1 - f0) / 2, l = (w1 - w0) / 2, X = x + f * c - w * s, Y = y + f * s + w * c, dx = Math.abs(c) * p + Math.abs(s) * l + .05, dy = Math.abs(s) * p + Math.abs(c) * l + .05;
+    return this.tertinggi(Math.floor((X - dx - D.x) / D.petak), Math.floor((X + dx - D.x) / D.petak), Math.floor((-Y - dy - D.z) / D.petak), Math.floor((-Y + dy - D.z) / D.petak)) - z <= kolong - .01; } // sesenti lebih ketat: peta bloknya cuma 32 bit
   dalamMobil(x, y) { for (const k of this.mobil) { const dx = x - k.x, dy = y - k.y; if (Math.abs(dx * k.c + dy * k.s) < k.p && Math.abs(dy * k.c - dx * k.s) < k.l) return true; } return false; }
   // tinggi permukaan persis di satu petak (m); null kalau bukan kanstin atau tanah tinggi
-  puncak(i, j) { const D = this.D; if (i < 0 || j < 0 || i >= D.lebar || j >= D.tinggi) return null; const c = j * D.lebar + i; if (this.isi[c] !== 1) return null; const o = D.lebar * D.tinggi + Math.round(D.lebar * D.petak) * Math.round(D.tinggi * D.petak), h = this.isi[o + c]; return (h > 127 ? h - 256 : h) / 200; }
+  puncak(i, j) { const D = this.D; if (i < 0 || j < 0 || i >= D.lebar || j >= D.tinggi) return null; const c = j * D.lebar + i; if (this.isi[c] !== 1) return null; const h = this.isi[this.awal + this.W * this.H + c]; return (h > 127 ? h - 256 : h) / 200; }
   // ban bundar menggelinding di permukaan: tinggi titik bawah ban dan kemiringannya. Pinggir kanstin jadi lengkungan seukuran ban
   ban(x, y, c, s, r = U.rodaR, bahu = .08, maks = .24) {
     const D = this.D, R = Math.ceil(r / .1 - .2), z0 = this.tinggi(x, y), o = { z: z0, x: (this.tinggi(x + .1, y) - z0) / .1, y: (this.tinggi(x, y + .1) - z0) / .1, naik: false }, I = Math.floor((x - D.x) / D.petak), J = Math.floor((-y - D.z) / D.petak);
+    if (this.tertinggi(I - R, I + R, J - R, J + R) === -Infinity) return o;
     for (let j = J - R; j <= J + R; j++) for (let i = I - R; i <= I + R; i++) {
       const h = this.puncak(i, j); if (h === null || h - z0 > maks) continue;
       const px = jepit(x, D.x + i * D.petak, D.x + (i + 1) * D.petak) - x, py = -jepit(-y, D.z + j * D.petak, D.z + (j + 1) * D.petak) - y, f = px * c + py * s, w0 = py * c - px * s, w = Math.sign(w0) * Math.max(0, Math.abs(w0) - bahu) * 3, d2 = f * f + w * w; if (d2 >= r * r * .98) continue;
@@ -49,9 +64,9 @@ export class Tabrakan {
     const luar = (x, y, nx, ny, uji) => { let d = 0; while (d < .3 && uji(x + nx * d, y + ny * d)) d += LANGKAH_KELUAR; return d; };
     const diam = (x, y, bx, by, uji, a) => { const [nx, ny] = this.normal(x, y, bx, by, uji); S.push({ a, o: null, x, y, nx, ny, d: luar(x, y, nx, ny, uji), jenis: 'benda' }); }, T = m.tumbukan?.();
     if (T) this.sentuhRangkaian(T, S, diam); else {
-    const uji = (x, y) => this.padat(x, y, m.z || 0), jurang = (x, y) => this.petak(x, y) === 3, dekat = this.mobil.filter(k => (k.x - E.x) ** 2 + (k.y - E.y) ** 2 < 36);
-    for (const [f, w, nf, nw] of TEPI) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, bx = -(nf * c - nw * s), by = -(nf * s + nw * c); if (uji(x, y)) diam(x, y, bx, by, uji, E); for (const k of dekat) { const q = dalamKotak(k, x, y); if (q) S.push({ a: E, o: k, x, y, ...q, jenis: 'mobil' }); } }
-    for (const [f, w] of RODA) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, a = f ? -1 : 1; if (jurang(x, y)) diam(x, y, a * c, a * s, jurang, E); }
+    const uji = (x, y) => this.padat(x, y, m.z || 0), jurang = (x, y) => this.petak(x, y) === 3, dekat = this.mobil.filter(k => (k.x - E.x) ** 2 + (k.y - E.y) ** 2 < 36), bebas = this.bebas(m.x, m.y, c, s, TEPI, m.z || 0, .24);
+    if (!bebas || dekat.length) for (const [f, w, nf, nw] of TEPI) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, bx = -(nf * c - nw * s), by = -(nf * s + nw * c); if (!bebas && uji(x, y)) diam(x, y, bx, by, uji, E); for (const k of dekat) { const q = dalamKotak(k, x, y); if (q) S.push({ a: E, o: k, x, y, ...q, jenis: 'mobil' }); } }
+    if (!bebas) for (const [f, w] of RODA) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, a = f ? -1 : 1; if (jurang(x, y)) diam(x, y, a * c, a * s, jurang, E); }
     // pojok mobil parkir yang masuk ke badan kita
     const aku = { x: m.x + (U.L + U.depan - U.belakang) / 2 * c, y: m.y + (U.L + U.depan - U.belakang) / 2 * s, c, s, p: U.P / 2, l: U.W / 2 };
     for (const k of dekat) for (const [x, y] of pojok(k)) { const q = dalamKotak(aku, x, y, .12); if (q) S.push({ a: E, o: k, x, y, nx: -q.nx, ny: -q.ny, d: q.d, jenis: 'mobil' }); }
@@ -75,9 +90,9 @@ export class Tabrakan {
   // titik sentuh kendaraan bersambung: tiap badan punya tepi, roda, dan kotaknya sendiri
   sentuhRangkaian(T, S, diam) {
     for (const E of T) {
-      const { c, s } = E, uji = (x, y) => this.padat(x, y, E.z, E.kolong), jurang = (x, y) => this.petak(x, y) === 3, dekat = this.mobil.filter(k => (k.x - E.kotak.x) ** 2 + (k.y - E.kotak.y) ** 2 < E.jauh ** 2);
-      for (const [f, w, nf, nw] of E.tepi) { const x = E.ox + f * c - w * s, y = E.oy + f * s + w * c, bx = -(nf * c - nw * s), by = -(nf * s + nw * c); if (uji(x, y)) diam(x, y, bx, by, uji, E); for (const k of dekat) { const q = dalamKotak(k, x, y); if (q) S.push({ a: E, o: k, x, y, ...q, jenis: 'mobil' }); } }
-      for (const [f, w, a] of E.roda) { const x = E.ox + f * c - w * s, y = E.oy + f * s + w * c; if (jurang(x, y)) diam(x, y, a * c, a * s, jurang, E); }
+      const { c, s } = E, uji = (x, y) => this.padat(x, y, E.z, E.kolong), jurang = (x, y) => this.petak(x, y) === 3, dekat = this.mobil.filter(k => (k.x - E.kotak.x) ** 2 + (k.y - E.kotak.y) ** 2 < E.jauh ** 2), bebas = this.bebas(E.ox, E.oy, c, s, E.tepi, E.z, E.kolong) && this.bebas(E.ox, E.oy, c, s, E.roda, 1e9, 0);
+      if (!bebas || dekat.length) for (const [f, w, nf, nw] of E.tepi) { const x = E.ox + f * c - w * s, y = E.oy + f * s + w * c, bx = -(nf * c - nw * s), by = -(nf * s + nw * c); if (!bebas && uji(x, y)) diam(x, y, bx, by, uji, E); for (const k of dekat) { const q = dalamKotak(k, x, y); if (q) S.push({ a: E, o: k, x, y, ...q, jenis: 'mobil' }); } }
+      if (!bebas) for (const [f, w, a] of E.roda) { const x = E.ox + f * c - w * s, y = E.oy + f * s + w * c; if (jurang(x, y)) diam(x, y, a * c, a * s, jurang, E); }
       for (const k of dekat) for (const [x, y] of pojok(k)) { const q = dalamKotak(E.kotak, x, y, .12); if (q) S.push({ a: E, o: k, x, y, nx: -q.nx, ny: -q.ny, d: q.d, jenis: 'mobil' }); }
     }
   }

@@ -3,7 +3,7 @@ import { Pegangan } from './gerak.js';
 export const HP = matchMedia('(pointer:coarse)').matches;
 const el = id => document.getElementById(id);
 // Papan tik: W A S D atau panah, Spasi rem tangan, V kamera, C lihat belakang, E klakson, R ulangi, Esc menu. Stik game: picu gas dan rem, tuas kiri setir.
-export const gambarSetir = s => { el('lingkar').style.transform = `rotate(${-s * 360}deg)`; };
+const lingkar = el('lingkar'); let sTadi = NaN; export const gambarSetir = s => { if (s !== sTadi) lingkar.style.transform = `rotate(${-(sTadi = s) * 360}deg)`; };
 export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang, saatKlakson }) {
   const tekan = new Set(), i = { gas: false, rem: false, kiri: false, kanan: false, setir: null, jari: false, diam: false, belakang: false, auto: !HP }, KIRI = ['KeyA', 'ArrowLeft'], KANAN = ['KeyD', 'ArrowRight'], GAS = ['KeyW', 'ArrowUp'], REM = ['KeyS', 'ArrowDown'];
   const papan = v => { if (i.auto === v) return; i.auto = v; document.body.classList.toggle('auto', v); }; document.body.classList.toggle('auto', i.auto);
@@ -15,7 +15,7 @@ export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang
   // HP: jari yang digeser masuk ke gambar pedal sebelah langsung menginjak pedal itu, tidak perlu diangkat dulu. Di celahnya atau di luar keduanya tetap pedal yang terakhir
   const pedalDi = (n, e) => { const { gas, rem } = letak; return n === 'gas' ? e.clientX <= rem.kanan && e.clientY >= rem.atas ? 'rem' : n : e.clientX >= gas.kiri && e.clientX <= gas.kanan && e.clientY >= gas.atas ? 'gas' : n; };
   const dalam = ({ y, h }, e) => { const naik = y - e.clientY; return Math.min(1, Math.max(.25, .75 + (naik > 0 ? .25 * naik / Math.max(36, h) : .5 * naik / Math.max(48, h * 1.3)))); }, injakan = n => Math.max(0, ...[...kaki.values()].filter(k => k.n === n).map(k => k.d));
-  const hitung = () => { const j = akhir(GAS, REM), k = akhir(KIRI, KANAN); i.rem = j < 0 || injakan('rem') || false; i.gas = !i.rem && (j > 0 || injakan('gas') || false); i.diam = tekan.has('Space'); i.belakang = tekan.has('KeyC'); i.kiri = k > 0; i.kanan = k < 0; for (const [n, v] of [['gas', i.gas], ['rem', i.rem], ['kiri', i.kiri], ['kanan', i.kanan]]) el(n).classList.toggle('tekan', !!v); for (const n of ['gas', 'rem']) { const d = injakan(n); if (d) el(n).classList.add('tekan'); el(n).style.setProperty('--dalam', (d || +i[n]).toFixed(3)); } };
+  const dalamTadi = {}, hitung = () => { const j = akhir(GAS, REM), k = akhir(KIRI, KANAN); i.rem = j < 0 || injakan('rem') || false; i.gas = !i.rem && (j > 0 || injakan('gas') || false); i.diam = tekan.has('Space'); i.belakang = tekan.has('KeyC'); i.kiri = k > 0; i.kanan = k < 0; for (const [n, v] of [['gas', i.gas], ['rem', i.rem], ['kiri', i.kiri], ['kanan', i.kanan]]) el(n).classList.toggle('tekan', !!v); for (const n of ['gas', 'rem']) { const d = injakan(n); if (d) el(n).classList.add('tekan'); const v = (d || +i[n]).toFixed(2); if (v !== dalamTadi[n]) el(n).style.setProperty('--dalam', dalamTadi[n] = v); } };
   let tadi = [], stik = false;
   const lepas = () => { if (tekan.has('KeyE')) saatKlakson(false); tekan.clear(); kaki.clear(); jari.clear(); lepasTangan(); batalGigi(); hitung(); };
   addEventListener('keydown', e => {
