@@ -13,7 +13,8 @@ const el = id => document.getElementById(id), aman = f => { try { return f(); } 
 const simpan = { baca: () => aman(() => JSON.parse(localStorage.getItem('nyetir') || '{}')) || {}, tulis: d => aman(() => localStorage.setItem('nyetir', JSON.stringify(d))) }, S = { selesai: {}, suara: true, bantu: true, remDulu: false, /* pindah gigi harus injak rem */ kendaraan: 'mobil', tingkat: 'sedang', /* lawan balapan */ rekor: {}, ...simpan.baca() };
 // kendaraan yang dipilih menentukan daftar latihan, rumus gerak, dan teksnya
 const truk = () => S.kendaraan === 'truk', daftar = () => truk() ? LATIHAN_TRUK : LATIHAN, gagal = k => (truk() ? GAGAL_TRUK : GAGAL)[k], buatMobil = (x, y, t, gigi, bengkok = 0) => truk() ? new Truk(x, y, t, gigi, { bengkok }) : new Mobil(x, y, t, gigi), potret = m => m.potret ? m.potret() : { x: m.x, y: m.y, t: m.t };
-const belum = () => Math.max(0, daftar().findIndex(l => !S.selesai[l.id])); let pilih = belum(), dunia = null, m = new Mobil(), L = null, kamera = 'belakang', main = false, waktu = 0, sisa = 0, lalu = null, kini = null, akhir = 0, hentiDi = 0, nabrak = null, bunyi = -1, hentak = buatHentak(), lajuTadi = 0, jejak = [], macet = 0, memuat = false, bingkai = 0;
+// yang terpilih waktu dibuka: pilihan terakhir, kalau belum ada balapan (truk tidak punya balapan: latihan pertama yang belum selesai)
+const belum = () => { const d = daftar(), t = d.findIndex(l => l.id === S.terakhir); return t >= 0 ? t : Math.max(0, d.findIndex(l => l.balap || !S.selesai[l.id])); }; let pilih = belum(), dunia = null, m = new Mobil(), L = null, kamera = 'belakang', main = false, waktu = 0, sisa = 0, lalu = null, kini = null, akhir = 0, hentiDi = 0, nabrak = null, bunyi = -1, hentak = buatHentak(), lajuTadi = 0, jejak = [], macet = 0, memuat = false, bingkai = 0;
 const lanjut = () => { cancelAnimationFrame(bingkai); bingkai = requestAnimationFrame(putaran); };
 const suara = new CarSound(), layarBalap = buatLayarBalap(([f, lama]) => aman(() => suara.triggerSingleBeep(f, lama, .2)));
 // pilihan lawan: di layar awal waktu balapan dipilih, dan di kartu hasilnya
@@ -45,7 +46,7 @@ function letakPeta() {
   letak(truk() ? Math.max(w / 1200, h / 1000, Math.min(w / 720, (h - kaki - 60) / (Math.max(...Y) - Math.min(...Y)))) : Math.max(w / 720, h / 690), 330, truk() ? (Math.max(...Y) + Math.min(...Y)) / 2 : 345);
 }
 addEventListener('resize', letakPeta);
-el('awal').addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) { setTingkat(t); return awal(); } const b = e.target.closest('[data-l]'); if (b) { pilih = +b.dataset.l; tandai(); letakPeta(); } const k = e.target.closest('[data-k]')?.dataset.k; if (k && k !== S.kendaraan) { S.kendaraan = k; simpan.tulis(S); pilih = belum(); awal(); } });
+el('awal').addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) { setTingkat(t); return awal(); } const b = e.target.closest('[data-l]'); if (b) { pilih = +b.dataset.l; S.terakhir = daftar()[pilih].id; simpan.tulis(S); tandai(); letakPeta(); } const k = e.target.closest('[data-k]')?.dataset.k; if (k && k !== S.kendaraan) { S.kendaraan = k; simpan.tulis(S); pilih = belum(); awal(); } });
 el('mulai').addEventListener('click', async () => {
   if (memuat || !el('muat').hidden) return;
   suara.init(); suara.setMuted(!S.suara);

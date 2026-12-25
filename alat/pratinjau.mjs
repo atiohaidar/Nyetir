@@ -15,7 +15,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 for (const mutu of process.argv[2] ? [process.argv[2]] : ['ringan', 'tinggi', 'ultra']) {
   terpakai = new Set(); const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage(); p.setDefaultTimeout(600000); p.on('pageerror', e => console.log('galat', e.message));
   await p.goto(`http://localhost:${P}/?uji&mutu=${mutu}`);
-  if (GAME) { await p.waitForSelector('#daftar button', { state: 'attached' }); await p.evaluate(n => { document.querySelectorAll('#daftar button')[n].click(); document.getElementById('mulai').click(); }, +process.env.LATIHAN || 0); await p.waitForFunction('window.UJI?.main');
+  if (GAME) { await p.waitForSelector('#daftar button', { state: 'attached' }); await p.evaluate(n => { document.querySelectorAll('#daftar button')[n].click(); document.getElementById('mulai').click(); }, +(process.env.LATIHAN ?? 2)); await p.waitForFunction('window.UJI?.main');
     await p.waitForTimeout(400); await p.evaluate(() => document.getElementById('menu').click()); } // berhenti dulu, supaya ketajamannya tidak diturunkan di komputer yang lambat
   else await p.waitForFunction('!document.getElementById("pesan")');
   // berkas besar (langit dan mobil lengkap) menyusul beberapa detik sesudah gambar pertama
