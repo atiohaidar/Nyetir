@@ -30,7 +30,7 @@ export function buatKejar(K, tenang = false) {
     [Q.potong, V.potong] = mulai ? [potong, 0] : pegasKritis(Q.potong, V.potong, potong, potong > Q.potong ? 13 : 2.6, dt); let E = D - Q.potong / C;
     if (K.petak) for (const isi = q => [[q, 0], [-q, 0], [0, q], [0, -q]].filter(([u, v]) => K.petak(x - Math.cos(A0) * C * E + u, y - Math.sin(A0) * C * E + v) === 2).length; E > 1 && isi(.2) === 4 && isi(.5) > 1;) E -= .15;  // jaga-jaga: jangan pernah di dalam bangunan. Batang pohon dan tiang tidak dihitung: dari dalamnya tidak kelihatan apa-apa, sedangkan lompatannya kelihatan
     const h = tinggi + 1.05;
-    const X = x - Math.cos(A0) * C * E, Y = y - Math.sin(A0) * C * E; let H = h + Math.sin(B) * D + Q.potong * .3; H += (Math.min(H, h + Math.max(1.25, C * E * (.6 + 2 * Math.max(0, geser.b)))) - H) * rendah; const lantai = K.tinggi(X, Y) + .5; if (H < lantai) H = lantai;
+    const X = x - Math.cos(A0) * C * E, Y = y - Math.sin(A0) * C * E; let H = h + Math.sin(B) * D + Q.potong * .3; H += (Math.min(H, h + Math.max(1.25, C * E * (.6 + 2 * Math.max(0, geser.b)))) - H) * rendah; const lantai = K.tinggi(X, Y) + .5, atap = K.atap ? K.atap(X, Y) : 1e9; if (H > atap) H = atap; if (H < lantai) H = lantai;
     const lc = Math.cos(lirik), ls = Math.sin(lirik), dx = x - X, dy = y - Y; return { mata: [X, Y, H], lihat: [X + dx * lc - dy * ls, Y + dx * ls + dy * lc, h], fov: 50 + (tenang ? 0 : 12 * lembut(laju / 17)), arah: A0, jauh: E, lirik };
   }
   return { langkah, Q };

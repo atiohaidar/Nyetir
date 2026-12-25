@@ -102,7 +102,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const Q = { arah: 0, fov: 50 }, kapTinggi = tinggiKap(), kapAngguk = anggukKap(), tenang = matchMedia('(prefers-reduced-motion: reduce)').matches, kejar = buatKejar(K, tenang); K.tenang = tenang; let mulai = true, guncang = 0, jenisTadi = '', sopir = false;
   function kamera(jenis, m, s, L, dt, belakang = false) {
     const c = Math.cos(s.t), n = Math.sin(s.t), laju = Math.abs(m.v), aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), sudutLebar = Math.min(1, laju / 25);
-    if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
+    if ((belakang || K.gelap(s.x, s.y) > 0) && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; /* di basemen tidak ada tempat untuk kamera tinggi */ if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
     // sesudah digeser, pandangan kembali sendiri begitu mobil jalan lagi
     geser.t += dt; if (!jari.size && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
     let fov = 50, tepat = false; sopir = jenis === 'dalam' && !belakang;
@@ -126,7 +126,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   // ---------- truk: dimuat waktu pertama kali dipilih. Kalau truk yang dipakai, gambar, garis, dan kameranya dari truk-dunia.js
   async function kendaraan(jenis) {
     if (jenis === 'truk' && !truk) { tahap('Menyiapkan truk…'); const { buatTruk } = await import('./truk-dunia.js'); truk = await buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih: PUTIH, hijau: HIJAU, geser, tenang, disentuh: () => jari.size > 0, guncangan: dt => { const g = guncang; guncang *= Math.exp(-dt * 7); return g; } }); tersembunyi.push(truk.akar); for (const b of truk.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } }
-    pakaiTruk = jenis === 'truk'; mobil.visible = !pakaiTruk; ertiga.spion(false); map.bayangan.bergerak(mobil, !pakaiTruk); truk?.nyala(pakaiTruk); if (pakaiTruk) garisJalur.visible = false;
+    pakaiTruk = jenis === 'truk'; K.ambang(pakaiTruk); mobil.visible = !pakaiTruk; ertiga.spion(false); map.bayangan.bergerak(mobil, !pakaiTruk); truk?.nyala(pakaiTruk); if (pakaiTruk) garisJalur.visible = false;
   }
   // balapan: mobil lawan, pembatas, dan garis balapnya dimuat waktu pertama kali dipilih
   async function siapkanBalap() { if (lawan) return; tahap('Menyiapkan lawan…'); const { buatLawan } = await import('./lawan.js'); lawan = await buatLawan({ scene, map, K, hp, mutu, bahan, pantulan: () => cermin?.peta }); tersembunyi.push(lawan.akar); }

@@ -1,7 +1,7 @@
 // Lima latihan, jalan bebas, dan dua balapan (balap.js). Semua angka dalam meter di koordinat gerak (x = utara, y = -Z map). Tidak bergantung pada Three.js, jadi bisa diuji di Node.
 import { buatBalapan } from './balap.js';
 import { UKURAN as U, ATUR as A, RB } from './gerak.js';
-const RUTE = [[52.2,29],[55,30.4],[57.8,31.7],[60.6,33],[63.4,35.1],[65.8,37.4],[68,39.8],[69.9,42.2],[71.8,45],[73.3,47.8],[74.7,50.6],[75.9,53.4],[77,56.6],[77.8,59.8],[78.6,63],[78.8,66.2],[79.5,69.4],[79.8,72.6],[79.4,75.8],[78.9,79],[78.3,82.2],[77.5,85.4],[76.6,88.6],[75.5,91.8],[74.3,94.6],[72.8,97.4],[71.5,100.2],[70.9,103.4],[69.4,106.2],[67,108.6],[64.6,110.9],[61.4,111.8],[58.6,113.4],[56.2,115.4],[53,115.8],[49.8,116],[46.6,116.5],[43.4,116.9],[40.2,117],[37.1,117],[33.8,116],[30.6,114.8],[27.8,113.3],[25.5,111],[23.4,108.6],[21,106.2],[18.6,103.8],[16.2,101.4],[14.1,99.2],[11.8,96.6],[10.3,93.8],[10.2,90.6],[10.2,87.4],[9.6,84.2],[9.1,81],[8.7,77.8]];
+const RUTE = [[55,30.4],[57.8,31.7],[60.6,33],[63.4,35.1],[65.8,37.4],[68,39.8],[69.9,42.2],[71.8,45],[73.3,47.8],[74.7,50.6],[75.9,53.4],[77,56.6],[77.8,59.8],[78.6,63],[78.8,66.2],[79.5,69.4],[79.8,72.6],[79.4,75.8],[78.9,79],[78.3,82.2],[77.5,85.4],[76.6,88.6],[75.5,91.8],[74.3,94.6],[72.8,97.4],[71.5,100.2],[70.9,103.4],[69.4,106.2],[67,108.6],[64.6,110.9],[61.4,111.8],[58.6,113.4],[56.2,115.4],[53,115.8],[49.8,116],[46.6,116.5],[43.4,116.9],[40.2,117],[37.1,117],[33.8,116],[30.6,114.8],[27.8,113.3],[25.5,111],[23.4,108.6],[21,106.2],[18.6,103.8],[16.2,101.4],[14.1,99.2],[11.8,96.6],[10.3,93.8],[10.2,90.6],[10.2,87.4],[9.6,84.2],[9.1,81],[8.7,77.8]];
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), RAD = Math.PI / 180, sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), cm = v => Math.round(Math.abs(v) * 100) + ' cm';
 // kerangka setempat: titik asal dan arah; ke() = setempat ke dunia, dari() = dunia ke setempat
 const rangka = (ox, oy, t0) => { const c = Math.cos(t0), s = Math.sin(t0); return { t0, ke: (x, y) => [ox + x * c - y * s, oy + x * s + y * c], dari: (x, y) => [(x - ox) * c + (y - oy) * s, (y - oy) * c - (x - ox) * s] }; };
@@ -127,14 +127,15 @@ function zigzag() {
     } };
 }
 
-// ---------- 5. keliling TULT: dari pembatas di timur, memutari menara, berhenti di depan tangga
+export const panjangRute = J => Math.round(J.reduce((t, q, i) => i ? t + Math.hypot(q[0] - J[i - 1][0], q[1] - J[i - 1][1]) : 0, 0)) + ' m';
+// ---------- 5. keliling TULT: dari depan ramp naik basemen di timur, memutari menara, berhenti di depan tangga
 function keliling() {
   const n = RUTE.length, a = RUTE[n - 2], b = RUTE[n - 1], t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), R = rangka(...b, t1), laju = penjagaLaju(6.4, 4.6), tikung = penjagaLaju(4.6, 3.2); let i = 0, cepat = 0, rem = false;
   return { tunggu: 1.5, mulai: [...RUTE[1], Math.atan2(RUTE[2][1] - RUTE[1][1], RUTE[2][0] - RUTE[1][0])], gigi: 'P', kamera: 'belakang', total: 4, rute: RUTE, garis: [[R.ke(0, -1.9), R.ke(0, 1.9)]],
     perbarui(m, t) {
       const [x, y] = m.titik(U.L, 0); cepat = Math.max(cepat, m.v); while (i < n - 1 && Math.hypot(RUTE[i][0] - x, RUTE[i][1] - y) < 6) i++;
       const [d] = R.dari(...m.titik(U.L + U.depan, 0));
-      if (i === n - 1 && diam(m) && d > -2.5) return { fase: 4, selesai: { lulus: d <= 0, judul: d <= 0 ? 'Sampai di depan tangga' : 'Kelewatan garis', baris: [['Jarak', '175 m'], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal sebelum garis.' : cepat * 3.6 > 25 ? 'Di kampus cukup 20 km/jam. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } };
+      if (i === n - 1 && diam(m) && d > -2.5) return { fase: 4, selesai: { lulus: d <= 0, judul: d <= 0 ? 'Sampai di depan tangga' : 'Kelewatan garis', baris: [['Jarak', panjangRute(RUTE.slice(1))], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal sebelum garis.' : cepat * 3.6 > 25 ? 'Di kampus cukup 20 km/jam. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } };
       if (m.gigi === 'P') return { fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' };
       const vn = m.v + jepit(m.a, 0, 4) * .45; rem = i > n * .8 && (d > -(1.2 + (m.v + vn) * .28 + vn * vn / 9) || rem && !diam(m));  // sekali muncul, "Berhenti" tetap sampai mobilnya diam
       const h = !rem && (i < n * .58 ? laju : tikung)(m, i < n * .38 ? 1 : i < n * .62 ? 2 : i < n * .8 ? 3 : 4); if (h) return h;

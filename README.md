@@ -99,6 +99,7 @@ node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung bergerak, laju pulangnya, selip, J-turn
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
+node uji/basemen.mjs       # basemen TULT: lantai gambar = lantai fisika, mobil turun, memutar, dan naik sendiri, jalan atas tertutup pembatas
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
 node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak bolak-balik
@@ -137,6 +138,7 @@ Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobi
 
 | Berkas | Isi |
 | --- | --- |
+| `maps/tult/basemen.js` | Basemen TULT: denahnya satu, dibaca bersama oleh gambar, tabrakan (`js/tabrak.js`), kamera, dan jalan kaki (`jelajah.js`) |
 | `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
 | `js/peta-luas.js` | Memuat ubin di sekitar mobil dan menjadikan garis pembatas padat |
 | `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, beton dengan papan belang dan kerucut di ujung jalan |

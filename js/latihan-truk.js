@@ -1,6 +1,6 @@
 // Latihan truk: belok siku, mundur lurus, mundur masuk petak, keliling TULT, dan jalan bebas. Bentuk isinya sama dengan latihan.js, jadi bisa diuji di Node.
 // Letaknya dipilih dari peta tabrakan 10 cm (alat/jalur-truk.mjs): cuma simpang di timur parkiran yang cukup lapang untuk mundur menyiku.
-import { LATIHAN, rangka, setempat, kotak, cm, detik, derajat } from './latihan.js';
+import { LATIHAN, panjangRute, rangka, setempat, kotak, cm, detik, derajat } from './latihan.js';
 import { KEPALA as K, setirTahan } from './truk.js';
 const RAD = Math.PI / 180, sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), jepit = (v, a, b) => Math.min(b, Math.max(a, v)), diam = m => m.v === 0;
 const HIDUNG = K.L + K.depan, km = v => Math.round(v * 3.6) + ' km/jam';
@@ -117,11 +117,11 @@ function mundurMasuk() {
 // ---------- 4. keliling TULT dengan truk. Rutenya sama dengan mobil
 const asal = id => LATIHAN.find(l => l.id === id).buat();
 function keliling() {
-  const L = asal('keliling'), J = L.rute, n = J.length, a = J[n - 2], b = J[n - 1], R = rangka(...b, Math.atan2(b[1] - a[1], b[0] - a[0])), c = catatan(), terlaluCepat = lajuAman(J), rem = waktunyaRem(); let i = 0;
-  return { mulai: L.mulai, gigi: 'P', kamera: 'belakang', total: 4, rute: J, garis: L.garis,
+  const L = asal('keliling'), J = L.rute.slice(4) /* ekornya 12 m, jadi mulainya lebih jauh dari pembatas di depan basemen */, n = J.length, a = J[n - 2], b = J[n - 1], R = rangka(...b, Math.atan2(b[1] - a[1], b[0] - a[0])), c = catatan(), terlaluCepat = lajuAman(J), rem = waktunyaRem(); let i = 0;
+  return { mulai: [...J[0], Math.atan2(J[1][1] - J[0][1], J[1][0] - J[0][0])], gigi: 'P', kamera: 'belakang', total: 4, rute: J, garis: L.garis,
     perbarui(m, t) {
       c.lihat(m); const [x, y] = m.titik(K.L, 0), [d] = R.dari(...m.titik(HIDUNG, 0)); while (i < n - 1 && Math.hypot(J[i][0] - x, J[i][1] - y) < 7) i++;
-      if (i === n - 1 && diam(m) && d > -3) { const ok = d <= 0 && !c.naik; return { fase: 4, selesai: { lulus: ok, judul: d > 0 ? 'Kelewatan garis' : c.naik ? 'Sampai, tapi ban naik kanstin' : 'Sampai di depan tangga', baris: [['Jarak', '175 m'], ['Ban naik kanstin', c.naik + ' kali'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal. Rem truk terlambat hampir setengah detik.' : c.naik ? 'Lewat agak ke luar waktu menikung, karena ekornya memotong ke dalam.' : c.cepat * 3.6 > 22 ? 'Truk bermuatan cukup 20 km/jam di kampus. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } }; }
+      if (i === n - 1 && diam(m) && d > -3) { const ok = d <= 0 && !c.naik; return { fase: 4, selesai: { lulus: ok, judul: d > 0 ? 'Kelewatan garis' : c.naik ? 'Sampai, tapi ban naik kanstin' : 'Sampai di depan tangga', baris: [['Jarak', panjangRute(J)], ['Ban naik kanstin', c.naik + ' kali'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal. Rem truk terlambat hampir setengah detik.' : c.naik ? 'Lewat agak ke luar waktu menikung, karena ekornya memotong ke dalam.' : c.cepat * 3.6 > 22 ? 'Truk bermuatan cukup 20 km/jam di kampus. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } }; }
       if (m.gigi === 'P') return { fase: 1, ...KE_D };
       if (i > n * .9 && d > -40) { if (d > -3 && m.v < .35) return DI_SINI; if (diam(m)) return { fase: 4, teks: 'Maju sedikit lagi', tombol: 'Tahan [W]' }; if (rem(m, d)) return { fase: 4, teks: 'Berhenti di garis kuning', tombol: 'Tahan [S]' }; }
       if (terlaluCepat(i, m.v)) return { fase: Math.min(4, 1 + Math.floor(i / n * 4)), teks: 'Terlalu cepat, rem sebelum menikung', tombol: 'Tahan [S] sebentar' };
