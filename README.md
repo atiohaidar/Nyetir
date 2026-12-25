@@ -138,9 +138,12 @@ Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobi
 | Berkas | Isi |
 | --- | --- |
 | `maps/tult/basemen.js` | Basemen TULT: denahnya satu, dibaca bersama oleh gambar, tabrakan (`js/tabrak.js`), kamera, dan jalan kaki (`jelajah.js`) |
+| `maps/tult/basemen-gambar.js`, `basemen-bahan.js` | Bentuk basemen, dan bahannya: beton, cat, lantai mengilap, juga cahaya lampu basemen di mobil yang lewat (`kenaCahaya`) |
+| `alat/basemen.mjs` | Menghitung cahaya lampu basemen dengan jejak sinar dan menyimpannya di `maps/tult/panggang/basemen.webp`. Jalankan lagi kalau denah atau lampunya berubah; `cepat` untuk mencoba |
+| `maps/tult/pembatasair.js` | Pembatas jalan plastik merah putih, satu bentuk untuk mulut basemen, lintasan balapan, dan ujung jalan |
 | `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
 | `js/peta-luas.js` | Memuat ubin di sekitar mobil dan menjadikan garis pembatas padat |
-| `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, beton dengan papan belang dan kerucut di ujung jalan |
+| `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, pembatas plastik dengan papan belang dan kerucut di ujung jalan |
 
 Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutnya di x = -700 + 40a dan z = -260 + 40b, baris demi baris menurut z):
 
