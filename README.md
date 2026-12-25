@@ -40,7 +40,7 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Ulangi, atau taruh lagi di jalan (Jalan bebas) | `R` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
-Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Pedal makin dalam kalau jari digeser ke atas. Persneling diketuk hurufnya atau diseret tuasnya, sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
+Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem tanpa diangkat. Persneling diketuk hurufnya atau diseret tuasnya, sambil menginjak rem dan berhenti. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
 ## Hitungannya
 

@@ -100,6 +100,8 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  /* yang harus dipakai sekarang: tepi gambarnya yang menyala oker */
  #main .sorot{box-shadow:none}.cahaya{fill:none;stroke:#F5C518;stroke-opacity:.38;stroke-width:11;stroke-linejoin:round;opacity:0}.cahaya.inti{stroke-opacity:1;stroke-width:5}
  #main .sorot .cahaya{opacity:1}.setir .cahaya{stroke-width:5}.setir .cahaya.inti{stroke-width:2}
+ .panah{display:none;stroke:#0A0B0A;stroke-opacity:.75;stroke-width:6.4;stroke-linejoin:round;transform-origin:50px 50px}.panah.inti{stroke:#F5C518;stroke-opacity:1;stroke-width:3.6}.panah.kepala{fill:#F5C518;stroke-width:2}
+ .sorot:is(.kekiri,.kekanan) .panah{display:inline}.sorot.kekiri .panah{transform:scaleX(-1)}#main .sorot:is(.kekiri,.kekanan) .cahaya{opacity:0}
  #main .gigi.sorot{box-shadow:inset 0 0 0 1.5px #F5C518,inset 0 0 0 3px #0D0E0C,0 0 0 2px #F5C518,0 0 10px 2px #F5C51899}
  .gigi button.sorot{color:#F5C518;text-shadow:0 0 9px #F5C518}.gigi button.sorot::after{content:"";box-sizing:border-box;position:absolute;left:calc(var(--jalur) - 15px);top:calc(50% - 15px);width:30px;height:30px;border-radius:50%;border:3px solid #F5C518;background:#F5C51833;box-shadow:0 0 9px 1px #F5C518B0}
  #main #kabar{flex-direction:column;gap:0;margin-top:34px;padding:0;max-width:min(360px,calc(100vw - 2*(var(--kanan) + var(--lg) + var(--sp) + 16px)));text-align:center;font-weight:600;text-wrap:balance}#main #kabar .tombol{border:0;background:none;text-shadow:inherit;text-decoration:underline;text-underline-offset:4px}
