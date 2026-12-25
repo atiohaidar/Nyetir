@@ -70,7 +70,7 @@ export class Tabrakan {
     const t = m.t + pt, C = Math.cos(t), D = Math.sin(t); m.x = E.x + px - b * C; m.y = E.y + py - b * D; m.t = t; m.v = E.vx * C + E.vy * D; m.w = E.w; m.vl = E.vy * C - E.vx * D - E.w * b; if (Math.abs(m.v) < 1e-5) m.v = 0;
     // badan ikut terangguk dan miring karena hentakan setinggi bumper
     const dx = (E.vx - X0) * C + (E.vy - Y0) * D, dy = (E.vy - Y0) * C - (E.vx - X0) * D; m.vAngguk += dx * A.massa * .12 / BADAN.angguk; m.vMiring += dy * A.massa * .12 / BADAN.miring;
-    if (kuat) kuat.hentak = Math.hypot(E.vx - X0, E.vy - Y0); return kuat;
+    if (kuat) { kuat.hentak = Math.hypot(E.vx - X0, E.vy - Y0); if (kuat.laju > .25 || m.tBentur > 0) m.tBentur = 1; } return kuat;  // tBentur: lihat lepasSetir di gerak.js
   }
   // titik sentuh kendaraan bersambung: tiap badan punya tepi, roda, dan kotaknya sendiri
   sentuhRangkaian(T, S, diam) {

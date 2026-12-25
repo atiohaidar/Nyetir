@@ -90,7 +90,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
 
   // ---------- kamera. belakang = kamera kejar seperti GTA dan Need For Speed, depan = dari kap mesin, dalam = mata sopir, samping = tempat latihan tetap di layar, atas
   const tuju = new T.Vector3(), lihat = new T.Vector3(), geser = { a: 0, b: 0, z: 1, t: 0 }, halus = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), putarKe = (v, t, r, dt) => v + Math.atan2(Math.sin(t - v), Math.cos(t - v)) * (1 - Math.exp(-r * dt));
-  const Q = { arah: 0, fov: 50 }, tenang = matchMedia('(prefers-reduced-motion: reduce)').matches, kejar = buatKejar(K, tenang); let mulai = true, guncang = 0, jenisTadi = '', sopir = false;
+  const Q = { arah: 0, fov: 50, z: 0, angguk: 0 }, tenang = matchMedia('(prefers-reduced-motion: reduce)').matches, kejar = buatKejar(K, tenang); let mulai = true, guncang = 0, jenisTadi = '', sopir = false;
   function kamera(jenis, m, s, L, dt, belakang = false) {
     const c = Math.cos(s.t), n = Math.sin(s.t), laju = Math.abs(m.v), aspek = Math.min(1.25, Math.max(1, 1.5 / kam.aspect)), sudutLebar = Math.min(1, laju / 25);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
@@ -99,8 +99,8 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     let fov = 50, tepat = false; sopir = jenis === 'dalam' && !belakang;
     if (sopir) { ertiga.mata(tuju, lihat, geser); fov = 69; tepat = true; }
     else if (jenis === 'depan' || jenis === 'dalam') {
-      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = mobil.position.y; fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
-      tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + (m.angguk || 0) * 5, -(Y + Math.sin(a) * 10));
+      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = Q.z = mulai ? mobil.position.y : halus(Q.z, mobil.position.y, 2.5 + 40 * Math.max(0, Math.abs(mobil.position.y - Q.z) - .05), dt);  Q.angguk = mulai ? 0 : halus(Q.angguk, m.angguk || 0, 3, dt); fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
+      tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + Q.angguk * 5, -(Y + Math.sin(a) * 10));
     } else if (jenis === 'belakang') {
       const p = kejar.langkah(m, s, dt, { mulai, parkir: !!L.petak, z: mobil.position.y, belakang, geser, aspek }); tuju.set(p.mata[0], p.mata[2], -p.mata[1]); lihat.set(p.lihat[0], p.lihat[2], -p.lihat[1]); fov = p.fov; tepat = true;
     } else {
