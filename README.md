@@ -82,6 +82,7 @@ node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung berger
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
+node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
