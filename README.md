@@ -125,7 +125,7 @@ Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutny
 
 Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`. Jenis permukaan dibaca dari bahan lantainya di `alat/lantai.mjs`, dipakai keduanya.
 
-Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `node uji/batas.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
+Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
 
 Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 
