@@ -27,12 +27,12 @@ const lebih = (c, e, d) => { if (J[e] + d < J[c]) { J[c] = J[e] + d; O[c] = O[e]
 for (let j = 1; j < h; j++) for (let i = 1; i < w - 1; i++) { const c = j * w + i; lebih(c, c - 1, 1); lebih(c, c - w, 1); lebih(c, c - w - 1, R2); lebih(c, c - w + 1, R2); }
 for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i > 0; i--) { const c = j * w + i; lebih(c, c + 1, 1); lebih(c, c + w, 1); lebih(c, c + w + 1, R2); lebih(c, c + w - 1, R2); }
 const cakram = r => { const o = [], n = Math.ceil(r / s); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= (r / s) ** 2) o.push(j * w + i); return o; };
-const sesak = new Uint8Array(w * h), Q = cakram(.9); for (let j = 8; j < h - 8; j++) for (let i = 8; i < w - 8; i++) { const c = j * w + i; if (B[c]) for (const e of Q) sesak[c + e] = 1; }
+const sesak = new Uint8Array(w * h), Q = cakram(.7); for (let j = 8; j < h - 8; j++) for (let i = 8; i < w - 8; i++) { const c = j * w + i; if (B[c]) for (const e of Q) sesak[c + e] = 1; }
 const capai = new Uint8Array(w * h), antre = [Math.round(-z0 / s) * w + Math.round(-x0 / s)]; capai[antre[0]] = 1;
-while (antre.length) { const c = antre.pop(); for (const d of [1, -1, w, -w]) { const e = c + d; if (capai[e] || sesak[e] || Math.abs(L[e] - L[c]) > .24) continue; capai[e] = 1; antre.push(e); } }
+while (antre.length) { const c = antre.pop(); for (const d of [1, -1, w, -w]) { const e = c + d; if (capai[e] || sesak[e] || Math.abs(L[e] - L[c]) > .3) continue; capai[e] = 1; antre.push(e); } }
 
 // ---------- garis pembatas: garis tinggi (marching squares) sejauh TEPI dari lantai yang habis, hanya di dekat tempat yang tercapai
-const TEPI = 1.3, dekat = new Uint8Array(w * h), Q2 = cakram(.9 + .45 + TEPI * s); for (let c = 0; c < w * h; c++) if (capai[c] && J[c] < 14) for (const e of Q2) dekat[c + e] = 1;
+const TEPI = 1.3, dekat = new Uint8Array(w * h), Q2 = cakram(3 + TEPI * s); for (let c = 0; c < w * h; c++) if (capai[c] && J[c] < 14) for (const e of Q2) dekat[c + e] = 1;
 const ruas = new Map(), kunci = p => Math.round(p[0] * 100) + '_' + Math.round(p[1] * 100), tambah = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const k = kunci(p); if (!ruas.has(k)) ruas.set(k, { p, q: [] }); ruas.get(k).q.push(kunci(q)); } };
 for (let j = 1; j < h - 2; j++) for (let i = 1; i < w - 2; i++) { const c = j * w + i; if (!dekat[c]) continue; const v = [J[c], J[c + 1], J[c + w + 1], J[c + w]].map(d => d - TEPI), P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], X = []; for (let k = 0; k < 4; k++) { const a = v[k], b = v[(k + 1) % 4]; if (a > 0 !== b > 0) { const t = a / (a - b), p = P[k], q = P[(k + 1) % 4]; X.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } for (let k = 0; k + 1 < X.length; k += 2) if (kunci(X[k]) !== kunci(X[k + 1])) tambah(X[k], X[k + 1]); }
 const rantai = []; { const pakai = new Set(), jalan = k0 => { const o = [ruas.get(k0).p]; let k = k0; for (;;) { const t = ruas.get(k).q.find(e => !pakai.has(k + '|' + e)); if (!t) break; pakai.add(k + '|' + t); pakai.add(t + '|' + k); o.push(ruas.get(t).p); k = t; } return o; };
