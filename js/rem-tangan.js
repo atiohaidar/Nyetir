@@ -24,7 +24,7 @@ export function gandarBelakang(m, h, { D, kaku, luncur, dorong = 0, kaki = 0, te
   if (kunci) { // diam: menahan sampai batas geseknya atau sampai teromolnya selip. Meluncur: melawan arah luncur, sebesar gesek luncur
     if (Math.abs(v) < 1e-6) return { maju: 0, tahan: Math.min(D, Math.max(0, rem - Math.abs(dorong))), kunci, lentur: null, sisa: D };
     const g = luncur * D, maju = -Math.sign(v) * g * (u > .05 ? Math.abs(v) / u : 1); return { maju, tahan: 0, kunci, lentur: null, sisa: u < .5 ? Math.sqrt(D * D - maju * maju) : g * Math.abs(vl) / u + 40 }; }  // hampir berhenti: bannya mulai memegang lagi, sebatas sisa lingkaran geseknya
-  const s = Math.hypot(v - q, vl), maju = s ? gaya(s / dasar(q)) * (q - v) / s : 0; return { maju, tahan: 0, kunci, lentur: 1 / (K * h), sisa: Math.sqrt(Math.max(0, D * D - maju * maju)) };  // dibaca dari lengkungnya di laju roda yang jadi, bukan dari K tebakan terakhir, jadi tidak pernah melebihi D
+  const s = Math.hypot(v - q, vl), maju = s ? gaya(s / dasar(q)) * (q - v) / s : 0; return { maju, tahan: 0, kunci, lentur: 1 / (Math.max(K, 1) * h), /* kedua ban terangkat dari tanah: K nol, dan tanpa batas ini hitungannya jadi tak hingga lalu mobilnya hilang */ sisa: Math.sqrt(Math.max(0, D * D - maju * maju)) };  // dibaca dari lengkungnya di laju roda yang jadi, bukan dari K tebakan terakhir, jadi tidak pernah melebihi D
 }
 
 // untuk gambar: putaran roda belakang dibanding jalan yang ditempuhnya. 1 = menggelinding, 0 = terkunci

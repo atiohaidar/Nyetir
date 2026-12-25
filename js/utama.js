@@ -75,6 +75,13 @@ function ulangi() {
 }
 function gantiKamera() { const k = pilihanKamera(); kamera = k[(k.indexOf(kamera) + 1) % k.length]; S.kamera = kamera; simpan.tulis(S); dunia.segar(); pesan('Kamera ' + namaKamera(kamera).toLowerCase()); }
 
+// pengaman: kalau hitungannya sampai rusak (bukan angka), kendaraan ditaruh lagi di tempat terakhir yang masih benar, bukan jadi layar hitam. Mestinya tidak pernah kejadian, jadi dicatat
+const wajar = m => Number.isFinite(m.x + m.y + m.t + m.v + m.vl + m.w + m.s + (m.z || 0) + (m.angguk || 0) + (m.miring || 0)) && dunia.K.mobil.every(k => !k.bangun || Number.isFinite(k.x + k.y + k.t));
+function pulihkan() {
+  console.warn('hitungan kendaraan rusak, ditaruh lagi di', kini.x, kini.y); for (const k of dunia.K.mobil) if (!Number.isFinite(k.x + k.y + k.t + k.vx + k.vy + k.w)) Object.assign(k, { x: k.x0, y: k.y0, vx: 0, vy: 0, w: 0, angguk: 0, miring: 0, vAngguk: 0, vMiring: 0, bangun: false, ...(!Number.isFinite(k.t) && { t: 0, c: 1, s: 0 }) });
+  const g = buatMobil(kini.x, kini.y, kini.t); g.gigi = m.gigi; g.batas = m.batas; g.parkiran = m.parkiran; m = g; kini = potret(m); lajuTadi = macet = 0; hentak = buatHentak();
+}
+
 function putaran(kiniMs) {
   if (!main) return; if (!dunia.giliran(kiniMs)) return lanjut(); const mulaiKerja = performance.now(); // HP: dunianya digambar dengan irama rata, gambar setir tetap ikut jari di tiap gambar layar
   kendali.baca(); if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += dt; let h = null;
@@ -82,7 +89,7 @@ function putaran(kiniMs) {
     const g0 = m.gigi, K = dunia.K; m.auto = kendali.i.auto;
     // sesudah tabrakan kaki langsung ke rem, dan hukum fisika yang menyelesaikan sisanya
     m.satu(LANGKAH, nabrak ? { rem: waktu - nabrak.t > .25, setir: kendali.i.jari ? kendali.i.setir : m.s, jari: kendali.i.jari } : truk() ? kendaliTruk(m, kendali.i, LANGKAH) : m.auto ? otomatis(m, kendali.i, LANGKAH) : kendali.i, K); if (m.auto && g0 !== m.gigi && g0 !== 'P' && (kendali.i.gas || kendali.i.rem)) aman(() => suara.playGearShift());
-    const kena = K.tumbuk(m, LANGKAH); K.gerakkan(LANGKAH);
+    let kena = K.tumbuk(m, LANGKAH); K.gerakkan(LANGKAH); if (!wajar(m)) { kena = null; pulihkan(); }
     if (kena && (kena.laju > .25 || !nabrak && !L.bebas)) { if (waktu - bunyi > .15) { bunyi = waktu; aman(() => suara.playCollisionSound(kena.laju > 1.5 ? 'crash' : 'scrape')); dunia.guncangkan(kena.laju * .025); } if (!nabrak && !L.bebas) { nabrak = { t: waktu, jenis: kena.jenis, laju: Math.abs(lajuTadi), mundur: lajuTadi < 0, bagian: kena.bagian, benda: kena.benda }; pesan(gagal(kena.jenis)[0]); } }
     if (kena && kena.bagian) m.sentuhan = { bagian: kena.bagian, t: waktu };
     if (m.terguling && !nabrak) { nabrak = { t: waktu, jenis: 'terguling', laju: Math.abs(lajuTadi) }; pesan(gagal('terguling')[0]); aman(() => suara.playCollisionSound('crash')); }
