@@ -10,8 +10,19 @@ const sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), LANGIT = new T.Color(.6
 export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih, hijau, geser, disentuh, guncangan, tenang }) {
   const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
   akar.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /kaca|lampu|spion|selang/.test(o.name + o.material.name) || o.material.transparent; } });
-  map.bayangan.sentuh(kepala, { gelap: .7 }); map.bayangan.sentuh(ekor, { gelap: .55 });
-  const bahan = Object.values(M.bahan).filter(b => !b.transparent && !/^lampu/.test(b.name)); M.bahan.trailer?.color.setRGB(.82, 1.28, 1.24); // cat peti yang lama dijemur: merah bata kusam
+  const gelap = [map.bayangan.sentuh(kepala, { gelap: .7 }), map.bayangan.sentuh(ekor, { gelap: .55 })];
+  const bahan = Object.values(M.bahan).filter(b => (!b.transparent || !hp) && !/^lampu/.test(b.name));
+
+  // gelap di tapak tiap ban: 1 gambar untuk kedelapan tapaknya. Mutu ringan cukup dengan gelap di bawah badannya
+  let tapak = null; const M4 = new T.Matrix4(); if (!hp) { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n * 2 - 1), y = Math.abs(((i / n | 0) + .5) / n * 2 - 1), q = Math.hypot(Math.max(0, x - .2), Math.max(0, y - .5)) / .6; d[i * 4 + 3] = 225 * Math.max(0, 1 - q) ** 2; }
+    const t = new T.DataTexture(d, n, n); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; tapak = new T.InstancedMesh(new T.PlaneGeometry(1.25, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }), 8); tapak.name = 'gelapsentuh'; tapak.renderOrder = 3; tapak.frustumCulled = false; akar.add(tapak); }
+  // [bagian, roda, samping, lebar]: ban depan tunggal, yang lain ganda
+  const TAPAK = [...M.rodaDepan.map(q => [kepala, q, q.position.z, .5]), ...M.rodaBelakang.map(q => [kepala, q, q.position.z, .86]), ...M.rodaEkor.flatMap(q => [[ekor, q, -.93, .86], [ekor, q, .93, .86]])];
+  // gelap di bawah badan mengikuti tanah di kaki bannya, bukan badannya: waktu mengerem badan menunduk dan ujung lembarannya tenggelam di aspal
+  function gelapkan(pinY) { const rata = Q => (Q[0].position.y + Q[1].position.y) / 2 - U.rodaR, a = rata(M.rodaBelakang), b = rata(M.rodaDepan), c = rata(M.rodaEkor), xe = (M.rodaEkor[0].position.x + M.rodaEkor[1].position.x) / 2;
+    for (const [q, y0, y1, x1] of [[gelap[0], a, b, U.L], [gelap[1], pinY, c, xe]]) { const k = (y1 - y0) / x1; q.position.y = y0 + k * q.position.x + .022; q.rotation.z = Math.atan(k); }
+    if (!tapak) return; kepala.updateMatrix(); ekor.updateMatrix(); TAPAK.forEach(([g, q, z, w], i) => tapak.setMatrixAt(i, M4.makeTranslation(q.position.x, q.position.y - U.rodaR + .016, z).premultiply(g.matrix).scale(skalaTapak.set(1, 1, w)))); tapak.instanceMatrix.needsUpdate = true; }
+  const skalaTapak = new T.Vector3();
 
   // ---------- letak badan, roda, lampu
   const putar = [0, 0, 0, 0]; let pakai = false, tadi = null; const P = { x: 0, y: 0, t: 0, te: 0, z: 0, dx: 0, dy: 0 };
@@ -24,7 +35,7 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
     titik.forEach(([x, y, t], i) => { if (tadi) { const d = (x - tadi[i][0]) * Math.cos(t) + (y - tadi[i][1]) * Math.sin(t); if (Math.abs(d) < 2) putar[i] += d / U.rodaR; } }); tadi = titik;
     M.roda({ belok: m.sudutRoda(), depan: putar[0], belakang: [putar[1], putar[2]], ekor: putar[3], setirRad: m.s * 2 * Math.PI });
     const naik = (j, b, y0) => U.rodaR + m.ban[j] - y0 - m.roda[j].f * b.angguk - m.roda[j].w * b.miring; M.rodaDepan.forEach((q, i) => { q.position.y = naik(i, a, ya); }); M.rodaBelakang.forEach((q, i) => { q.position.y = naik(2 + i, a, ya); }); M.rodaEkor.forEach((q, i) => { q.position.y = (naik(4 + 2 * i, e, ye) + naik(5 + 2 * i, e, ye)) / 2; });
-    M.lampu({ rem: m.kaki > .05 || m.tekanan > .15 ? 2 : 0, mundur: m.gigi === 'R' ? 1 : 0 }); Object.assign(P, { x: s.x, y: s.y, t: s.t, te, z: ya, dx: m.x - s.x, dy: m.y - s.y });
+    gelapkan((m.ban[2] + m.ban[3]) / 2 - ye); M.lampu({ rem: m.kaki > .05 || m.tekanan > .15 ? 2 : 0, mundur: m.gigi === 'R' ? 1 : 0 }); Object.assign(P, { x: s.x, y: s.y, t: s.t, te, z: ya, dx: m.x - s.x, dy: m.y - s.y });
   }
 
   // ---------- jalur ban: maju = ban kepala kalau setirnya ditahan. Mundur = ban ekor kalau tombolnya dilepas, dengan bantuan setir yang sama dengan di permainan

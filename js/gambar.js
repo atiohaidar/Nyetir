@@ -60,17 +60,23 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
 }
 
 // Pantulan di sekitar mobil diambil satu sisi kubus per bingkai supaya tidak tersendat, lalu disaring sekali. Diulang tiap mobil pindah JARAK meter.
-const JARAK = { ultra: 14, tinggi: 30, ringan: 1e9 };
+// Yang baru dicampur pelan ke gambar yang sedang dipakai selama ALIH bingkai, jadi pantulannya tidak melompat dan bahannya tidak perlu disusun ulang.
+const ALIH = 30, JARAK = { ultra: 14, tinggi: 30, ringan: 1e9 };
 export function buatPantulan({ renderer: r, scene, map, mutu, bahan, sembunyi }) {
-  const pm = new T.PMREMGenerator(r), cc = new T.WebGLCubeRenderTarget(mutu === 'ringan' ? 128 : 256, { type: T.HalfFloatType }), cu = new T.CubeCamera(.3, 260, cc), kini = new T.Vector3(1e9, 0, 0); let sisi = -1, hasil = null, tunda = 0;
+  const pm = new T.PMREMGenerator(r), cc = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, minFilter: T.LinearMipmapLinearFilter }), cu = new T.CubeCamera(.3, 260, cc), kini = new T.Vector3(1e9, 0, 0); let sisi = -1, hasil = null, baru = null, campur = null, tunda = 0;
   cu.coordinateSystem = r.coordinateSystem; cu.updateCoordinateSystem();
-  function satu(i) { const k = cu.children[i], tutup = [...sembunyi, map.cahaya.rumput?.mesh, map.akar.getObjectByName('kota'), map.cahaya.langit].filter(o => o?.visible), l = { t: r.getRenderTarget(), n: r.toneMapping, b: scene.background }; scene.background = map.cahaya.env; /* langit untuk pantulan sama dengan yang menerangi benda lain */ tutup.forEach(o => { o.visible = false; }); cu.updateMatrixWorld(true); map.susun(k, 3); r.toneMapping = T.NoToneMapping; r.setRenderTarget(cc, i); r.render(scene, k); r.setRenderTarget(l.t); r.toneMapping = l.n; scene.background = l.b; tutup.forEach(o => { o.visible = true; }); }
-  function selesai() { cc.texture.mapping = T.CubeReflectionMapping; hasil = pm.fromCubemap(cc.texture, hasil); for (const b of bahan()) if (b.envMap !== hasil.texture) { b.envMap = hasil.texture; b.needsUpdate = true; } }
+  function satu(i) { const k = cu.children[i], tutup = [...sembunyi, map.cahaya.rumput?.mesh, map.akar.getObjectByName('kota'), map.cahaya.langit].filter(o => o?.visible), l = { t: r.getRenderTarget(), n: r.toneMapping, b: scene.background }; scene.background = map.cahaya.env; /* langit untuk pantulan sama dengan yang menerangi benda lain */ tutup.forEach(o => { o.visible = false; }); cu.updateMatrixWorld(true); map.susun(k, 3); cc.texture.generateMipmaps = i === 5; r.toneMapping = T.NoToneMapping; r.setRenderTarget(cc, i); r.render(scene, k); r.setRenderTarget(l.t); r.toneMapping = l.n; scene.background = l.b; tutup.forEach(o => { o.visible = true; }); }
+  // digambar 256, disaring jadi 128: daun yang lebih kecil dari satu titik pantulan jadi teduh yang halus, bukan goresan hitam putih di kaca. PMREM membaca ukurannya dari image[0]
+  function saring() { const t = cc.texture, w = t.image[0].width; t.mapping = T.CubeReflectionMapping; t.image[0].width = 128; const h = pm.fromCubemap(t, hasil ? baru : null); t.image[0].width = w; if (hasil) { baru = h; return; }
+    hasil = h; hasil.scissorTest = false; for (const b of bahan()) if (b.envMap !== hasil.texture) { b.envMap = hasil.texture; b.needsUpdate = true; } }
+  // k = bagian gambar baru yang ditambahkan; 1/n, 1/(n-1), ... 1 memberi peralihan yang rata
+  function alih(k) { if (!campur) { campur = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { a: { value: null }, k: { value: 1 } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', fragmentShader: 'uniform sampler2D a; uniform float k; varying vec2 v; void main() { gl_FragColor = vec4( texture2D( a, v ).rgb, k ); }', transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); campur.frustumCulled = false; campur.kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
+    campur.material.uniforms.a.value = baru.texture; campur.material.uniforms.k.value = k; const lama = r.getRenderTarget(), ac = r.autoClear; r.autoClear = false; r.setRenderTarget(hasil); r.render(campur, campur.kam); r.setRenderTarget(lama); r.autoClear = ac; }
   return {
     get peta() { return hasil?.texture || null; },
     // sekaligus: dipakai waktu layar muat masih menutup
-    penuh(p) { kini.copy(p); cu.position.copy(p).setY(p.y + 1.1); for (let i = 0; i < 6; i++) satu(i); selesai(); sisi = -1; },
+    penuh(p) { kini.copy(p); cu.position.copy(p).setY(p.y + 1.1); for (let i = 0; i < 6; i++) satu(i); saring(); if (baru) alih(1); sisi = -1; },
     // tiap bingkai, sebelum map.ikut(kamera)
-    langkah(p) { if (sisi < 0) { if (!hasil || kini.distanceTo(p) < JARAK[mutu]) return; kini.copy(p); cu.position.copy(p).setY(p.y + 1.1); sisi = 0; } if (map.bayangan.biaya().segitiga > 0 && tunda++ < 9) return; /* bergantian dengan bayangan */ tunda = 0; if (sisi < 6) satu(sisi++); else { selesai(); sisi = -1; } },
+    langkah(p) { if (sisi < 0) { if (!hasil || kini.distanceTo(p) < JARAK[mutu]) return; kini.copy(p); cu.position.copy(p).setY(p.y + 1.1); sisi = 0; } if (sisi > 6) { alih(1 / (7 + ALIH - sisi)); if (++sisi === 7 + ALIH) sisi = -1; return; } if (map.bayangan.biaya().segitiga > 0 && tunda++ < 9) return; /* bergantian dengan bayangan */ tunda = 0; if (sisi < 6) satu(sisi++); else { saring(); sisi = 7; } },
   };
 }

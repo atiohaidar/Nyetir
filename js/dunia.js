@@ -58,12 +58,16 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     K.pasang([...parkir, ...(L.mobil || [])], L.kerucut);
   }
   // mobil parkir yang terdorong: gambarnya mengikuti hitungan benturan
-  const O = new T.Object3D(), BENTUK = new T.Vector3(1, 1, 1); let bayang = 0;
+  const O = new T.Object3D(), BENTUK = new T.Vector3(1, 1, 1), KOSONG = new T.Matrix4().makeScale(0, 0, 0); let bayang = 0;
   function pindahkan(k, i) {
     const map1 = i < PARKED.length, daftar = map1 ? PARKED : L1.mobil, d = daftar[map1 ? i : i - PARKED.length], jenis = map1 ? d.type : d.tipe, no = daftar.slice(0, map1 ? i : i - PARKED.length).filter(q => (q.type || q.tipe) === jenis).length, G = map1 ? map.benda.mobil : isiLatihan, dasar = map1 ? d.y || 0 : K.tinggi(k.x, k.y);
     const pasangkan = (m, n) => { if (!map.geser(m, n, O.matrix)) { m.setMatrixAt(n, O.matrix); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); } };
     for (const m of [...G.children]) {
-      if (m.name === 'mobil_bayangan') { O.position.set(k.x + NOL[0], dasar + .012, NOL[1] - k.y); O.rotation.set(0, k.t + Math.PI / 2, 0); O.scale.set(k.l * 2 / 1.72, 1, k.p * 2 / 4.3); O.updateMatrix(); pasangkan(m, map1 ? i : i - PARKED.length); }
+      if (m.name === 'mobil_bayangan') {
+        // gelap di bawah mobil parkir sudah ada di cahaya panggang, jadi mobil_bayangan disembunyikan; hanya yang bergeser dari petaknya yang digambar
+        if (map1 && !m.visible) { m.visible = m.userData.geser = true; for (let n = 0; n < m.count; n++) m.setMatrixAt(n, KOSONG); }
+        if (m.userData.geser && Math.hypot(k.x - parkir[i].x, k.y - parkir[i].y) < .05) { m.setMatrixAt(i, KOSONG); m.instanceMatrix.needsUpdate = true; continue; }
+        O.position.set(k.x + NOL[0], dasar + .012, NOL[1] - k.y); O.rotation.set(0, k.t + Math.PI / 2, 0); O.scale.set(k.l * 2 / 1.72, 1, k.p * 2 / 4.3); O.updateMatrix(); pasangkan(m, map1 ? i : i - PARKED.length); }
       else if ((m.name === 'mobil_' + jenis || m.name === 'mobil_' + jenis + '_kaca') && (!map1 || m.count !== undefined && asli.has(m))) { O.position.set(k.x + NOL[0], dasar, NOL[1] - k.y); O.rotation.set(-k.angguk, k.t + Math.PI / 2, -k.miring, 'YXZ'); O.scale.set(...(map1 && d.skala || BENTUK.toArray())); O.updateMatrix(); pasangkan(m, no); }
     }
     k.digambar = true;
