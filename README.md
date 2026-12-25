@@ -60,6 +60,7 @@ node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, da
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya
 node uji/truk.mjs          # rumus gerak truk
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
+node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
