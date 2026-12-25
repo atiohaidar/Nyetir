@@ -18,12 +18,9 @@ Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya h
 
 Tiga lawan bot di jalan kampus yang asli, dengan tiga tingkat: Santai, Sedang, dan Jago. Ini pilihan bawaan waktu game dibuka. Kamu start paling depan, ketiga lawan di belakangmu.
 
-| Lintasan | Panjang |
-| --- | --- |
-| Balapan TULT | 518 m, 3 putaran |
-| Balapan kampus | 2,6 km, 1 putaran |
+Satu putaran, 3,4 km. Start di parkiran depan TULT: turun ke basemen, mengitari ruang liftnya, naik lagi lewat ramp di sebelahnya, lalu memutari TULT. Sesudah itu keliling kampus: jalan timur, jalan miring di depan gedung kuliah, jalan tengah, bundaran, boulevard gerbang, lalu jalan luar di selatan dan barat sampai kembali ke TULT. Tidak ada jalan yang dilewati dua kali, supaya mobil tidak pernah berpapasan.
 
-Keduanya start di parkiran depan TULT: turun ke basemen, mengitari ruang liftnya, naik lagi lewat ramp di sebelahnya, lalu memutari TULT. Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
+Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
 
 Mobil lawan sama persis dengan mobilmu: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
 
@@ -108,7 +105,7 @@ node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak 
 node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
-node uji/balap.mjs         # enam balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
+node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
