@@ -27,10 +27,15 @@ const dorong = ({ a, o, ax, ay, ox, oy }, x, y) => { if (a.sambungan) a.sambunga
 // ringkasan peta per 8 x 8 petak, dihitung waktu pertama kali dilewati: puncak kanstin tertingginya, Infinity kalau ada tembok, jurang, atau tepi peta, -Infinity kalau rata.
 // Di jalan yang kosong ratusan titik bodi dan ban tidak perlu diperiksa satu per satu, dan hasilnya tetap sama persis
 const BLOK = 8, luasTepi = new WeakMap(), luas = L => { let q = luasTepi.get(L); if (!q) luasTepi.set(L, q = L.reduce((a, [f, w]) => [Math.min(a[0], f), Math.max(a[1], f), Math.min(a[2], w), Math.max(a[3], w)], [1e9, -1e9, 1e9, -1e9])); return q; };
+// motor dan mobil parkir di dalam peta (nilai 5 dan 6, lihat alat/lantai.mjs): biasanya tertutup seperti tembok, waktu balapan petaknya kembali jadi jalan. Hasil: nomor petak -> isi di bawahnya
+export const pisahkanParkir = (isi, n) => { const P = new Map(); for (let c = 0; c < n; c++) if (isi[c] > 4) { P.set(c, isi[c] - 5); isi[c] = 2; } return P; };
+export const bukaParkir = (isi, P, ya) => { for (const [c, v] of P) isi[c] = ya ? v : 2; };
 export class Tabrakan {
-  constructor(info, isi) { this.D = info; this.isi = isi; this.mobil = []; this.kerucut = []; this.W = Math.round(info.lebar * info.petak); this.H = Math.round(info.tinggi * info.petak); this.awal = info.lebar * info.tinggi; this.lebarBlok = Math.ceil(info.lebar / BLOK); this.blok = new Float32Array(this.lebarBlok * Math.ceil(info.tinggi / BLOK)).fill(NaN); if (info.basemen) this.gali(info.basemen); }
+  constructor(info, isi) { this.D = info; this.isi = isi; this.mobil = []; this.kerucut = []; this.W = Math.round(info.lebar * info.petak); this.H = Math.round(info.tinggi * info.petak); this.awal = info.lebar * info.tinggi; this.parkir = pisahkanParkir(isi, this.awal); this.sepi = false; this.lebarBlok = Math.ceil(info.lebar / BLOK); this.blok = new Float32Array(this.lebarBlok * Math.ceil(info.tinggi / BLOK)).fill(NaN); if (info.basemen) this.gali(info.basemen); }
   // basemen TULT: lantai dan temboknya dihitung dari denahnya (maps/tult/basemen.js), karena peta ini hanya menyimpan tinggi sampai 1,27 m. nol = titik nol game di denah
   gali(nol) { const D = this.D, [u, v] = this.bawah = nol, s = D.petak, W2 = this.W * 2, G = this.awal * 2 + this.W * this.H; for (let j = Math.floor((KOTAK[1] - v - D.z) / s); j <= (KOTAK[3] - v - D.z) / s; j++) for (let i = Math.floor((KOTAK[0] - u - D.x) / s); i <= (KOTAK[2] - u - D.x) / s; i++) { const h = bawah(D.x + (i + .5) * s + u, D.z + (j + .5) * s + v); if (h === undefined) continue; this.isi[j * D.lebar + i] = h === null ? 2 : 0; this.isi[G + (j / 5 | 0) * W2 + (i / 5 | 0)] = 0; } }
+  // balapan: motor dan mobil parkir di peta tidak ada. Mobil di pasang() diatur pemanggilnya
+  tanpaParkir(ya) { if (this.sepi === ya) return; this.sepi = ya; bukaParkir(this.isi, this.parkir, ya); this.blok.fill(NaN); this.luas?.tanpaParkir(ya); }
   // tinggi langit-langit untuk kamera, dan seberapa gelap (0 sampai 1) di situ
   atap(x, y) { return this.bawah ? batasKamera(x + this.bawah[0], this.bawah[1] - y) : Infinity; }
   gelap(x, y) { return this.bawah ? teduh(x + this.bawah[0], this.bawah[1] - y) : 0; }

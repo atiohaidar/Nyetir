@@ -167,8 +167,8 @@ export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], t
 
 // balapan paling atas: itu yang terpilih waktu pertama dibuka
 export const LATIHAN = [
-  { id: 'balap-gku', nama: 'Balapan GKU', tempat: '3 putaran, lawan 3 mobil', pin: [-212, -150], balap: 'gku', buat: tingkat => buatBalapan('gku', tingkat) },
-  { id: 'balap-kampus', nama: 'Balapan kampus', tempat: '1,9 km, lawan 3 mobil', pin: [-212, -110], balap: 'kampus', buat: tingkat => buatBalapan('kampus', tingkat) },
+  { id: 'balap-tult', nama: 'Balapan TULT', tempat: '3 putaran, lewat basemen', pin: [-3, 22], balap: 'tult', buat: tingkat => buatBalapan('tult', tingkat) },
+  { id: 'balap-kampus', nama: 'Balapan kampus', tempat: '2,6 km, mulai dari basemen TULT', pin: [-3, 22], balap: 'kampus', buat: tingkat => buatBalapan('kampus', tingkat) },
   { id: 'jalan', nama: 'Jalan dan berhenti', tempat: 'Lajur barat parkiran', pin: [-28, 30], buat: jalan },
   { id: 'mundur', nama: 'Parkir mundur', tempat: 'Petak parkiran TULT', pin: [-6, -.5], buat: mundur },
   { id: 'paralel', nama: 'Parkir paralel', tempat: 'Tepi jalan asrama', pin: [-46, -13], buat: paralel },

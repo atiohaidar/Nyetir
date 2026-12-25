@@ -23,8 +23,9 @@ export class Lintasan {
     return { f, w };
   }
   // laju tercepat di tiap titik garis balap kalau ban dipakai sampai grip (g) dan remnya sekian (m/s2): dihitung mundur dari tiap tikungan
+  // Di tikungan patah (jari-jari di bawah 12 m) setirnya hampir mentok dan ban depan yang menyudut besar kehilangan sebagian gigitannya: yang dipakai turun sampai separuhnya di jari-jari 5 m
   laju(grip, rem, puncak = 50) {
-    const { n, k, ds } = this, V = new Float32Array(n); for (let i = 0; i < n; i++) V[i] = Math.min(puncak, Math.sqrt(grip * G / (Math.abs(k[i]) + 1e-5)));
+    const { n, k, ds } = this, V = new Float32Array(n); for (let i = 0; i < n; i++) { const q = Math.abs(k[i]); V[i] = Math.min(puncak, Math.sqrt(grip * (1 - .5 * lembut((q - .08) / .12)) * G / (q + 1e-5))); }
     for (let z = 2 * n; z-- > 0;) { const i = z % n, b = V[(i + 1) % n], pakai = Math.min(1, b * b * Math.abs(k[i]) / (grip * G)); V[i] = Math.min(V[i], Math.sqrt(b * b + 2 * rem * Math.sqrt(1 - pakai * pakai) * ds[i])); } return V;
   }
 }
@@ -40,10 +41,12 @@ export class Sopir {
     let tajam = 0, pelan = 99; for (let j = 0; j <= 6; j++) { const q = aku.f + (DEPAN + v * .11 * j) / J.d; tajam = Math.max(tajam, Math.abs(J.di(J.k, q))); if (j < 4) pelan = Math.min(pelan, J.di(this.V, q)); }
     const jauhLihat = Math.min(3.6 + .46 * v, Math.max(4.4, .9 / (tajam + .01))), ft = aku.f + (jauhLihat - DEPAN) / J.d, batasKiri = J.di(J.kiri, ft) - .95, batasKanan = -(J.di(J.kanan, ft) - .95);
     let mau = J.di(J.garis, ft) + watak.goyah * Math.sin(aku.f * .11 + this.benih * 2.1) * Math.sin(aku.f * .037 + this.benih), vt = pelan * semangat, sisi = 0;
+    // ruang di satu detik ke depan: kalau menyempit sampai cuma muat satu mobil (ramp basemen), jangan menyalip, dan yang hidungnya di belakang mengalah
+    let kiri = 9, kanan = 9; for (let j = 0; j <= 5; j++) { const q = aku.f + (DEPAN + (5 + v) * j / 5) / J.d; kiri = Math.min(kiri, J.di(J.kiri, q)); kanan = Math.min(kanan, J.di(J.kanan, q)); } const muatDua = kiri + kanan - 1.9 >= LEBAR;
     // mobil lain di depan atau di samping: cari sisi yang muat. Tidak muat = mengikuti dari belakang
     for (const q of lain) { const d = beda(q.f) * J.d, dekat = 6 + v * .35 + Math.max(0, v - q.v) * 1.5; if (d < -PANJANG || d > dekat) continue; if (Math.abs(mau - q.w) < LEBAR || Math.abs(aku.w - q.w) < LEBAR - .25) {
-        const a = q.w + LEBAR, b = q.w - LEBAR, bisaA = a <= batasKiri + .12, bisaB = b >= batasKanan - .12, samping = Math.abs(d) < PANJANG; let s = this.sisi && (this.sisi > 0 ? bisaA : bisaB) ? this.sisi : samping ? Math.sign(aku.w - q.w) || 1 : bisaA && bisaB ? Math.abs(a - aku.w) + Math.abs(a - mau) * .5 < Math.abs(b - aku.w) + Math.abs(b - mau) * .5 ? 1 : -1 : bisaA ? 1 : bisaB ? -1 : 0;
-        if (s) { sisi = s; mau = s > 0 ? Math.max(mau, a) : Math.min(mau, b); } if (d > 0 && Math.abs(aku.w - q.w) < LEBAR - .2) vt = Math.min(vt, Math.max(0, q.v + (d - PANJANG - .4) * (s ? 1.5 : .8))); } }
+        const a = q.w + LEBAR, b = q.w - LEBAR, bisaA = muatDua && a <= batasKiri + .12, bisaB = muatDua && b >= batasKanan - .12, samping = Math.abs(d) < PANJANG; let s = this.sisi && (this.sisi > 0 ? bisaA : bisaB) ? this.sisi : samping ? Math.sign(aku.w - q.w) || 1 : bisaA && bisaB ? Math.abs(a - aku.w) + Math.abs(a - mau) * .5 < Math.abs(b - aku.w) + Math.abs(b - mau) * .5 ? 1 : -1 : bisaA ? 1 : bisaB ? -1 : 0;
+        if (s) { sisi = s; mau = s > 0 ? Math.max(mau, a) : Math.min(mau, b); } if (d > 0 && Math.abs(aku.w - q.w) < LEBAR - .2) vt = Math.min(vt, Math.max(0, q.v + (d - PANJANG - .4) * (s ? 1.5 : .8))); if (samping && !muatDua && d > .4) vt = Math.min(vt, Math.max(0, q.v - 2)); } }
     this.sisi = sisi; mau = jepit(mau, batasKanan, batasKiri);
     // setir: menuju titik di depan (pure pursuit), ditambah selip ban depan dan koreksi kalau mobilnya berputar kurang atau lebih dari yang diminta
     const [x, y] = J.titik(ft, mau), dx = x - m.x, dy = y - m.y, l = Math.hypot(dx, dy), a = putar(Math.atan2(dy, dx) - m.t), selisih = sisi ? 0 : J.di(J.garis, aku.f) - aku.w, k = 2 * Math.sin(a) / Math.max(2, l) + jepit(selisih * 1.1 / (jauhLihat * jauhLihat), -.05, .05), g = v * v * k / G, gesek = m.gesek ? (m.gesek[0] + m.gesek[1]) / 2 : 1;

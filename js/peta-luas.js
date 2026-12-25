@@ -2,7 +2,7 @@
 // dan dibuang lagi waktu jauh. Pertanyaannya tetap lewat Tabrakan yang sama (petak, tinggi, puncak), jadi fisikanya tidak berubah.
 // Jenis permukaan (aspal, paving, rumput, tanah) ada di ekor tiap ubin, per setengah meter; ubin tanpa ekor itu dianggap rata.
 // Garis pembatas dari daftar.json ikut dipadatkan di sini, persis di tempat js/pembatas.js menggambarnya.
-import { JENIS } from './tanah.js'; import { pakaiHP } from './tabrak.js';
+import { JENIS } from './tanah.js'; import { pakaiHP, pisahkanParkir, bukaParkir } from './tabrak.js';
 export const TEBAL = { pagar: .16, beton: .5, rel: .18 };  // meter
 const MUAT = 130, BUANG = 230;
 
@@ -15,7 +15,7 @@ function cap([x0, z0], [x1, z1], tebal, ox, oz, s, W, H, f) {
 export function luaskan(K, daftar, ambil) {
   const D = K.D, U = daftar.ubin, s = daftar.petak, N = Math.round(U / s), ada = new Set(daftar.ada), ubin = new Map(), janji = new Map(), ruas = daftar.pembatas.flatMap(p => p.titik.slice(1).map((q, i) => [p.titik[i], q, TEBAL[p.jenis]]));
   const LX = Math.round((D.x - daftar.x) / s), LZ = Math.round((D.z - daftar.z) / s), W = D.lebar, H = D.tinggi, W1 = Math.round(W * s), H1 = Math.round(H * s), inti = K.isi, puncakInti = K.puncak.bind(K), tinggiInti = K.tinggi.bind(K), jenisInti = K.jenis.bind(K);
-  for (const [a, b, t] of ruas) cap(a, b, t, D.x, D.z, s, W, H, (i, j) => { inti[j * W + i] = 2; });
+  for (const [a, b, t] of ruas) cap(a, b, t, D.x, D.z, s, W, H, (i, j) => { inti[j * W + i] = 2; K.parkir.delete(j * W + i); });
   let akhir = null, kunci = -1; const cari = (a, b) => { const k = a * 1000 + b; if (k !== kunci) { kunci = k; akhir = ubin.get(k) || null; } return akhir; };
   // i, j dihitung dari sudut peta inti, boleh di luarnya
   const jenis = (i, j) => { if (i >= 0 && j >= 0 && i < W && j < H) return inti[j * W + i]; const I = i + LX, J = j + LZ, a = Math.floor(I / N), b = Math.floor(J / N), q = cari(a, b); return q ? q[(J - b * N) * N + I - a * N] : ada.has(a + '_' + b) ? 0 : 3; };
@@ -28,9 +28,9 @@ export function luaskan(K, daftar, ambil) {
   const meter = (u, v) => { if (u >= 0 && v >= 0 && u < W1 && v < H1) return inti[W * H + v * W1 + u]; const I = u + D.x - daftar.x, J = v + D.z - daftar.z, a = Math.floor(I / U), b = Math.floor(J / U), q = cari(a, b); return q ? q[N * N + (J - b * U) * U + I - a * U] : 127; };
   K.tinggi = (x, y) => { const u = x - D.x - .5, v = -y - D.z - .5, i = Math.floor(u), j = Math.floor(v); if (i >= 0 && j >= 0 && i < W1 - 1 && j < H1 - 1) return tinggiInti(x, y); let a = 0, b = 0; for (let k = 0; k < 4; k++) { const p = k & 1, q = k >> 1, h = meter(i + p, j + q); if (h === 127) continue; const n = (p ? u - i : 1 - u + i) * (q ? v - j : 1 - v + j); a += n * (h > 127 ? h - 256 : h); b += n; } return b > .01 ? a / b / 100 : 0; };
 
-  const muat = (a, b) => { const n = a + '_' + b, k = a * 1000 + b; if (!ada.has(n) || ubin.has(k)) return null; if (janji.has(k)) return janji.get(k); const p = ambil(n).then(isi => { const x = daftar.x + a * U, z = daftar.z + b * U; for (const [p, q, t] of ruas) cap(p, q, t, x, z, s, N, N, (i, j) => { isi[j * N + i] = 2; }); ubin.set(k, isi); kunci = -1; }).catch(e => { console.warn('ubin gagal dimuat:', n, e); }).finally(() => janji.delete(k)); janji.set(k, p); return p; };
+  const muat = (a, b) => { const n = a + '_' + b, k = a * 1000 + b; if (!ada.has(n) || ubin.has(k)) return null; if (janji.has(k)) return janji.get(k); const p = ambil(n).then(isi => { const x = daftar.x + a * U, z = daftar.z + b * U, P = isi.parkir = pisahkanParkir(isi, N * N); for (const [p, q, t] of ruas) cap(p, q, t, x, z, s, N, N, (i, j) => { isi[j * N + i] = 2; P.delete(j * N + i); }); if (K.sepi) bukaParkir(isi, P, true); ubin.set(k, isi); kunci = -1; }).catch(e => { console.warn('ubin gagal dimuat:', n, e); }).finally(() => janji.delete(k)); janji.set(k, p); return p; };
   const sekitar = (x, z, r) => { const o = []; for (let a = Math.floor((x - r - daftar.x) / U); a <= Math.floor((x + r - daftar.x) / U); a++) for (let b = Math.floor((z - r - daftar.z) / U); b <= Math.floor((z + r - daftar.z) / U); b++) { const p = muat(a, b); if (p) o.push(p); } return o; };
-  let lalu = null; const luas = { daftar, ubin, mentah,
+  let lalu = null; const luas = { daftar, ubin, mentah, tanpaParkir(ya) { for (const isi of ubin.values()) bukaParkir(isi, isi.parkir, ya); },
     // dipanggil tiap gambar; bekerja hanya kalau sudah pindah 10 m
     ikut(x, z) { if (lalu && Math.hypot(x - lalu[0], z - lalu[1]) < 10) return; lalu = [x, z]; sekitar(x, z, MUAT); for (const k of ubin.keys()) { const a = Math.floor(k / 1000), b = k - a * 1000; if (Math.hypot(daftar.x + (a + .5) * U - x, daftar.z + (b + .5) * U - z) > BUANG) { ubin.delete(k); kunci = -1; } } },
     siap: (x, z, r = 60) => Promise.all(sekitar(x, z, r)) };

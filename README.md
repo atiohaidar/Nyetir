@@ -20,8 +20,10 @@ Tiga lawan bot di jalan kampus yang asli, dengan tiga tingkat: Santai, Sedang, d
 
 | Lintasan | Panjang |
 | --- | --- |
-| Balapan GKU | 748 m, 3 putaran |
-| Balapan kampus | 1,9 km, 1 putaran |
+| Balapan TULT | 518 m, 3 putaran |
+| Balapan kampus | 2,6 km, 1 putaran |
+
+Keduanya start di parkiran depan TULT: turun ke basemen, mengitari ruang liftnya, naik lagi lewat ramp di sebelahnya, lalu memutari TULT. Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
 
 Mobil lawan sama persis dengan mobilmu: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
 

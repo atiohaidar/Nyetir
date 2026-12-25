@@ -4,6 +4,10 @@ const LANTAI = [1, 1, 1, 1, 3, 2, 0, 0, 1, 1, 0, 1, 1];
 import { KOTAK, bawah } from '../maps/tult/basemen.js';
 const NOL = [11.85, 4.6];
 export const jenisLantai = (o, I) => { const a = o.geometry.attributes.aS; return a ? LANTAI[Math.floor(a.getZ(I[0]) + .001)] || 0 : o.name === 'lahandekat' ? 3 : /^(rumput|atapkebun)$/.test(o.name) ? 2 : 0; };
+// Kendaraan parkir (motor, mobil) disimpan terpisah dari tembok, karena balapan menyingkirkannya: 5 = menutup petak rata, 6 = menutup petak naik (tingginya ikut disimpan).
+// Selain di berkasnya, petak itu dihitung tertutup (2). Dibaca js/tabrak.js
+export const kendaraan = o => /^(skuter$|mobil_)/.test(o.name), diTubuh = (a, b) => b > .07 && a < 1.8;
+export const lapisParkir = (A, parkir) => { const B = A.slice(); for (let c = 0; c < A.length; c++) if (parkir[c] && A[c] < 2) { B[c] = 5 + A[c]; A[c] = 2; } return B; };
 // Per setengah meter, satu bait: dua bit untuk petak yang rata, dua bit untuk petak yang naik (kanstin memisahkan keduanya, jadi batasnya tetap setajam 10 cm). Tempat tertutup meneruskan tetangganya.
 // A = jenis petak 10 cm (0 rata, 1 naik, sisanya tertutup), jenis = jenis permukaan tiap petak. Hasil: petanya dan luas tiap jenis (m2)
 export function rapatkan(A, jenis, W, H) {
