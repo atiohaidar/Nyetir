@@ -1,6 +1,6 @@
 // Gerak truk: satu kepala 4x2 dan satu ekor peti kemas, dua benda padat yang disatukan king pin. Satuan, arah, dan antarmukanya sama dengan Mobil di gerak.js.
 // Titik acuan kepala = tengah gandar belakangnya. Titik acuan ekor = king pin, jadi semua yang di belakangnya bernilai negatif.
-import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan } from './gerak.js';
+import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan, lepasSetir } from './gerak.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), dekati = (v, t, d) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), d), G = 9.81;
 
 // ---------- ukuran (bentuk.md) dan berat. Berat, titik berat, pegas, dan cengkeram adalah perkiraan
@@ -20,6 +20,12 @@ export const ATUR_TRUK = {
   gigi: [9.647, 6.993, 5.021, 3.636, 2.653, 1.923, 1.38, 1], gigiMundur: 13.636, akhir: 5.428, guling: .5126, langsam: 650, naikGigi: 1700, turunGigi: 1000, jeda: .45,
 };
 const K = KEPALA, A = ATUR_TRUK;
+// Setir truk yang dilepas waktu maju: rumusnya sama dengan mobil (lepasSetir di gerak.js), langsung bergerak dan makin kencang makin cepat. Setirnya lebih besar dan berat, bannya lebih lebar, dan minyak power steering menahan lebih kuat, jadi pulangnya lebih tenang daripada mobil.
+// Perkiraan, bukan data pabrik
+export const SETIR_TRUK = {
+  J: .16, jejakBan: .03, habis: .3, jejakKaster: .025, kingpin: .12, lengan: .05, puntir: 900, gelinding: .5,
+  gesek: .8, redam: 2.6, redamLaju: .8, batasMotor: 9, redamMotor: .6, pusat: 9, pusatLaju: .4, pusatMaks: 16, sekitar: .3, tangan: .04, terus: 1,
+};
 // pegas per sisi gandar (N/m), peredam, dan pasangan ban. bahu = setengah lebar tapak
 const PEGAS = { depan: [260000, 14000], belakang: [520000, 24000], ekor: [620000, 26000] }, PIRING = { w: .42, k: 5e6, c: 9e4 }, TURUN = .09;
 
@@ -67,7 +73,7 @@ export class Truk {
     this.kepala.tepi = TEPI_KEPALA; this.ekor.tepi = buatTepi(E.depan, -E.belakang, E.W / 2, .08); this.kepala.jauh = 6; this.ekor.jauh = E.P / 2 + 3; this.kepala.kolong = K.kolong; this.ekor.kolong = .45;
     for (const b of [this.kepala, this.ekor]) b.roda = this.roda.filter(r => r.b === b).map(r => [r.f, r.w, r.f > 0 ? -1 : 1]);
     this.ban = this.roda.map(() => 0); this.beban = this.roda.map(r => r.N); this.angkat = this.roda.map(() => 0); this.naikRoda = this.roda.map(() => false);
-    Object.assign(this, { gigi, s: 0, vs: 0, tLepas: 0, vPulang: 0, gas: 0, rem: 0, kaki: 0, tekanan: gigi === 'P' ? 1 : 0, parkir: gigi === 'P' ? 1 : 0, a: 0, aSamping: 0, k: 0, naik: 0, selip: 0, no: 1, jedaGigi: 0, rpm: A.langsam, terguling: false, terangkat: false, melipat: false, desis: 0, bantu: true, lamaSetir: 0, jeda: 0, batas: 0, jejak: Array(40).fill([0, gigi === 'P' ? 1 : 0]).flat() });
+    Object.assign(this, { gigi, s: 0, vs: 0, vTangan: 0, dorong: 0, tBentur: 0, tLepas: 0, vPulang: 0, gas: 0, rem: 0, kaki: 0, tekanan: gigi === 'P' ? 1 : 0, parkir: gigi === 'P' ? 1 : 0, a: 0, aSamping: 0, k: 0, naik: 0, selip: 0, no: 1, jedaGigi: 0, rpm: A.langsam, terguling: false, terangkat: false, melipat: false, desis: 0, bantu: true, lamaSetir: 0, jeda: 0, batas: 0, jejak: Array(40).fill([0, gigi === 'P' ? 1 : 0]).flat() });
     this.letak(x, y, t, t - bengkok);
   }
   // ---------- antarmuka yang sama dengan Mobil
@@ -88,7 +94,7 @@ export class Truk {
   get delta() { return Math.atan(Math.tan(A.kunci) * this.s / A.putaran); }
   letak(x, y, t, te) { const p = this.kepala, e = this.ekor, px = x + K.pin * Math.cos(t), py = y + K.pin * Math.sin(t); p.t = t; e.t = te; p.x = x + K.b * Math.cos(t); p.y = y + K.b * Math.sin(t); e.x = px - this.E.b * Math.cos(te); e.y = py - this.E.b * Math.sin(te); }
   tempat() { return [this.x, this.y, this.t, this.ekor.t]; }
-  kembali([x, y, t, te = t]) { this.letak(x, y, t, te); for (const b of [this.kepala, this.ekor]) { b.vx = b.vy = b.w = b.vz = b.vAngguk = b.vMiring = b.angguk = b.miring = 0; b.z = null; } }
+  kembali([x, y, t, te = t]) { this.letak(x, y, t, te); for (const b of [this.kepala, this.ekor]) { b.vx = b.vy = b.w = b.vz = b.vAngguk = b.vMiring = b.angguk = b.miring = 0; b.z = null; } this.vTangan = this.dorong = this.tBentur = 0; }
   titik(f, w) { const c = Math.cos(this.t), s = Math.sin(this.t); return [this.x + f * c - w * s, this.y + f * s + w * c]; }
   pin() { return this.titik(K.pin, 0); }
   titikEkor(f, w) { const c = Math.cos(this.ekor.t), s = Math.sin(this.ekor.t), [x, y] = this.pin(); return [x + f * c - w * s, y + f * s + w * c]; }  // f dari king pin, ke belakang negatif
@@ -154,10 +160,11 @@ export class Truk {
   tangan(h, i) {
     this.jari = !!i.jari;  // dibaca juga oleh garis bantu di truk-dunia.js
     const mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0);
-    if (i.jari) { this.vs = 0; this.s = i.setir; this.tLepas = PULANG.tunggu; }  // jari di setir HP: dipakai apa adanya
+    this.tBentur = Math.max(0, this.tBentur - h); this.dorong += (this.gandar[0].jl / h - this.dorong) * Math.min(1, h * (Math.abs(this.v) + 1) / .5);  // ban depan butuh menggelinding setengah meter sampai gayanya berubah
+    if (i.jari) { const T = SETIR_TRUK; this.vTangan = Math.abs(i.setir) >= A.putaran ? 0 : jepit(this.vTangan + ((i.setir - this.s) / h - this.vTangan) * Math.min(1, h / T.tangan), -T.terus, T.terus); this.vs = 0; this.s = i.setir; this.tLepas = this.gigi === 'R' ? PULANG.tunggu : 0; this.vPulang = 0; }  // jari di setir HP: dipakai apa adanya
     else if (i.setir != null) { this.vs = 0; this.s = dekati(this.s, i.setir, (i.laju || A.lajuPompa) * h); }
     else if (mau) { if (this.vs * mau < 0) this.vs = 0; this.vs = dekati(this.vs, mau * A.lajuTangan, 4 * h); this.s += this.vs * h; }
-    else { this.vs = 0; this.s = pulangkan(this, h, A.putaran, i.tuju ?? 0, i.tuju != null ? 1 : this.v > 0 ? undefined : 0); }  // dilepas: ke lurus, atau ke arah yang menjaga jalurnya. Mundur tanpa bantuan: tinggal di tempat
+    else { this.vs = 0; if (i.tuju == null && this.v > 0) { this.tLepas = 0; this.s = lepasSetir(this, h, SETIR_TRUK, A.putaran, A.kunci, K.L); } else this.s = pulangkan(this, h, A.putaran, i.tuju ?? 0, i.tuju != null ? 1 : 0); }  // dilepas: ban yang memutar setirnya, atau ke arah yang menjaga jalur latihan. Mundur tanpa bantuan: tinggal di tempat
     this.s = jepit(this.s, -A.putaran, A.putaran);
   }
   // rem angin: perintah kaki sampai ke ruang rem dengan jeda, lalu tekanannya naik

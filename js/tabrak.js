@@ -81,7 +81,7 @@ export class Tabrakan {
     let px = 0, py = 0, pt = 0; const dalam = [...S].sort((p, q) => q.d - p.d).slice(0, 4);
     for (const q of dalam) { const d = Math.max(0, q.d - .012) * .5 / dalam.length / q.kn, geser = (e, x, y, r) => { if (e.sambungan) e.sambungan.geser(e, q.ax, q.ay, d * x, d * y); else if (e.aku) { px += d * x * e.im; py += d * y * e.im; pt += r * d * e.ii; } else { e.x += d * x * e.im; e.y += d * y * e.im; e.t += r * d * e.ii; e.c = Math.cos(e.t); e.s = Math.sin(e.t); } }; geser(q.a, q.nx, q.ny, q.ax * q.ny - q.ay * q.nx); if (q.o) geser(q.o, -q.nx, -q.ny, -(q.ox * q.ny - q.oy * q.nx)); }
     for (const q of S) if (q.o && q.jn > 0) q.o.bangun = true;
-    if (T) { const hentak = m.sesudahTumbuk(T); if (kuat) kuat.hentak = hentak; return kuat; }
+    if (T) { const hentak = m.sesudahTumbuk(T); if (kuat) { kuat.hentak = hentak; if (kuat.laju > .25 || m.tBentur > 0) m.tBentur = 1; } return kuat; }
     const t = m.t + pt, C = Math.cos(t), D = Math.sin(t); m.x = E.x + px - b * C; m.y = E.y + py - b * D; m.t = t; m.v = E.vx * C + E.vy * D; m.w = E.w; m.vl = E.vy * C - E.vx * D - E.w * b; if (Math.abs(m.v) < 1e-5) m.v = 0;
     // badan ikut terangguk dan miring karena hentakan setinggi bumper
     const dx = (E.vx - X0) * C + (E.vy - Y0) * D, dy = (E.vy - Y0) * C - (E.vx - X0) * D; m.vAngguk += dx * A.massa * .12 / BADAN.angguk; m.vMiring += dy * A.massa * .12 / BADAN.miring;

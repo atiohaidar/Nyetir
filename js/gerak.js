@@ -50,7 +50,7 @@ export class Pegangan {
     return this.s = jepit(this.s - d / (2 * Math.PI), -this.maks, this.maks);  // mentok: putaran lebihnya dibuang, jadi jari berbalik = setir langsung berbalik
   }
 }
-// TRUK dilepas (mobil memakai lepasSetir di bawah): diam sebentar (tangan pindah pegangan), lalu pulang ke lurus. Dari mentok sekitar 1 detik di 20 km/jam ke atas, malas waktu pelan, diam waktu berhenti
+// Setir yang dituntun ke satu arah: truk yang menjaga jalur latihannya waktu dilepas. Mundur menunggu sebentar (tangan pindah pegangan). Yang bebas memakai lepasSetir di bawah, mobil dan truk
 export const PULANG = { tunggu: .2, laju: 1.4, kejar: 6.5 };  // laju = bagian dari putaran penuh per detik
 export function pulangkan(m, h, putaran, tuju = 0, kuat = lembut(Math.abs(m.v) / 5.6)) {
   if ((m.tLepas -= h) > 0) { m.vPulang = 0; return m.s; } const kurang = Math.abs(tuju - m.s); m.vPulang += (Math.min(PULANG.laju * putaran, kurang * PULANG.kejar + .1) * kuat - m.vPulang) * Math.min(1, h / .06); return dekati(m.s, tuju, m.vPulang * h);
@@ -69,16 +69,17 @@ export const SETIR = {
   tangan: .04, terus: 1,                                  // roda kemudi yang dilepas selagi diputar meneruskan putarannya: laju jari dihaluskan sekian detik, paling cepat sekian putaran per detik (lebih dari itu lewatnya dari lurus terasa meleset)
 };
 // Papan tik dan stik tidak lewat sini: tombol dilepas = tangan sopirnya masih di setir dan meluruskan (setirTombol), memang tidak pernah ada jedanya. Dengan momen ini di sana pemain tiruan jadi menyenggol kerucut zigzag
-export function lepasSetir(m, h) {
+// Truk memakai rumus yang sama dengan angkanya sendiri: S = SETIR_TRUK, lalu putaran penuh setirnya, sudut roda mentok, dan jarak gandarnya
+export function lepasSetir(m, h, S = SETIR, maks = A.putaran, kunci = MENTOK, L = U.L) {
   if (Math.hypot(m.v, m.vl) < .02) { m.vTangan = 0; return m.s; }  // berhenti: gesekan ban dengan aspal menahan setir di tempat
-  const S = SETIR, P2 = 2 * Math.PI, d = m.delta, sd = Math.sin(d), cd = Math.cos(d), n = Math.tan(MENTOK) * cd * cd / (A.putaran * P2);  // n = roda berbelok sekian rad tiap rad setir, jadi juga pembagi momennya
-  const Y = m.vl + m.w * U.L, u = cd * m.v + sd * Y, y = cd * Y - sd * m.v, V = Math.hypot(u, y), jalan = V / (V + 1), cepat = Math.max(0, Math.abs(m.v) - 8);  // laju roda depan sepanjang dan melintang bidangnya
+  const P2 = 2 * Math.PI, d = m.delta, sd = Math.sin(d), cd = Math.cos(d), n = Math.tan(kunci) * cd * cd / (maks * P2);  // n = roda berbelok sekian rad tiap rad setir, jadi juga pembagi momennya
+  const Y = m.vl + m.w * L, u = cd * m.v + sd * Y, y = cd * Y - sd * m.v, V = Math.hypot(u, y), jalan = V / (V + 1), cepat = Math.max(0, Math.abs(m.v) - 8);  // laju roda depan sepanjang dan melintang bidangnya
   const lekat = Math.max(0, 1 - Math.atan2(Math.abs(y), Math.abs(u) + .3) / S.habis), jejak = S.jejakKaster + S.jejakBan * u / (Math.abs(u) + .3) * lekat, sudut = m.s * P2;  // lekat: 1 = tapak menggigit, 0 = seluruhnya menggesek
   const lepas = S.gelinding * (.2 + .8 * lekat), puntir = S.puntir * lepas / Math.hypot(V, lepas * (m.w + m.vTangan * P2 * n), 1e-3);  // Nm per rad/s putaran tapak terhadap aspal
   const M = n * (-m.dorong * jejak - (m.beban[0] + m.beban[1]) * Math.sin(S.kingpin) * S.lengan * sd - puntir * m.w) - Math.min(S.pusatMaks, S.pusat + S.pusatLaju * cepat) * Math.tanh(sudut / S.sekitar) * jalan, c = S.redam + S.redamLaju * cepat + S.redamMotor * Math.max(0, Math.abs(m.vTangan) * P2 - S.batasMotor) + n * n * puntir;
   const w = (m.vTangan * P2 + M * h / S.J) / (1 + c * h / S.J); m.vTangan = dekati(w, 0, S.gesek * h / S.J / (1 + c * h / S.J)) / P2; let s = m.s + m.vTangan * h;
   if (m.tBentur > 0) s = m.s > 0 ? jepit(s, 0, m.s) : jepit(s, m.s, 0);  // baru menabrak: sopir mencengkeram setirnya, jadi boleh pulang tetapi tidak terlempar
-  if (Math.abs(s) >= A.putaran || m.tBentur > 0 && (s === m.s || !s)) m.vTangan = 0; return jepit(s, -A.putaran, A.putaran);
+  if (Math.abs(s) >= maks || m.tBentur > 0 && (s === m.s || !s)) m.vTangan = 0; return jepit(s, -maks, maks);
 }
 
 // ---------- Keyboard dan stik, seperti game mobil: W maju, S mengerem lalu mundur, giginya pindah sendiri, Spasi rem tangan.
