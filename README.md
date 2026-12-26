@@ -129,6 +129,7 @@ node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung bergerak, laju pulangnya, selip, J-turn
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
+node uji/benda.mjs         # bangku, rambu, pohon kecil, dan perdu: terdorong, roboh, atau diterobos menurut beratnya, tidak seperti dinding
 node uji/basemen.mjs       # basemen TULT: lantai gambar = lantai fisika, mobil turun, memutar, dan naik sendiri, jalan atas tertutup pembatas
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
@@ -143,7 +144,7 @@ node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult && node alat/ubin.mjs && node alat/hp.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Yang terakhir mencatat benda yang tidak digambar di HP, supaya di sana tidak ada yang bisa ditabrak tanpa terlihat. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
+Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult && node alat/ubin.mjs && node alat/benda.mjs && node alat/hp.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Yang terakhir mencatat benda yang tidak digambar di HP, supaya di sana tidak ada yang bisa ditabrak tanpa terlihat. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
 
 ## Mutu gambar
 
@@ -173,6 +174,7 @@ Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobi
 | `maps/tult/basemen-gambar.js`, `basemen-bahan.js` | Bentuk basemen, dan bahannya: beton, cat, lantai mengilap, juga cahaya lampu basemen di mobil yang lewat (`kenaCahaya`) |
 | `alat/basemen.mjs` | Menghitung cahaya lampu basemen dengan jejak sinar dan menyimpannya di `maps/tult/panggang/basemen.webp`. Jalankan lagi kalau denah atau lampunya berubah; `cepat` untuk mencoba |
 | `maps/tult/pembatasair.js` | Pembatas jalan plastik merah putih, satu bentuk untuk mulut basemen, lintasan balapan, dan ujung jalan |
+| `alat/benda.mjs` | Memilih benda ringan yang bisa terdorong atau roboh (`maps/tult/jalur/mobil/benda.json`), dibaca `js/benda.js` dan digambar `js/benda-gambar.js` |
 | `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
 | `js/peta-luas.js` | Memuat ubin di sekitar mobil dan menjadikan garis pembatas padat |
 | `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, pembatas plastik dengan papan belang dan kerucut di ujung jalan |

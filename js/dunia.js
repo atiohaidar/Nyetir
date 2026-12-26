@@ -7,7 +7,7 @@ import { cars, PARKED } from '../maps/tult/cars.js';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { UKURAN as U, BADAN } from './gerak.js';
 import { muatTabrakan } from './tabrak.js';
-import { muatLuas } from './peta-luas.js';
+import { muatLuas } from './peta-luas.js'; import { gambarBenda } from './benda-gambar.js';
 import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
 import { buatErtiga } from './ertiga.js';
@@ -51,9 +51,9 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   const buatKerucut = (x, y) => { const g = new T.Group(), a = new T.Mesh(new T.CylinderGeometry(.03, .14, .66, 20), bahanKerucut[0]), b = new T.Mesh(new T.CylinderGeometry(.075, .1, .15, 20), bahanKerucut[1]), c = new T.Mesh(new T.BoxGeometry(.36, .035, .36), bahanKerucut[2]); a.position.y = .36; b.position.y = .4; c.position.y = .018; b.scale.setScalar(1.02); g.add(a, b, c); g.traverse(o => { o.castShadow = o.receiveShadow = true; }); g.position.set(x, K.tinggi(x, y), -y); return g; };
 
   // balapan tidak memakai mobil dan motor parkir, supaya jalannya lega dan gambarnya ringan
-  let banyakParkir = 0;
+  let banyakParkir = 0; const ringan = gambarBenda(T, { K, map });
   function pasang(L) {
-    K.mobil.forEach((k, i) => { if (k.digambar && i < banyakParkir) { const p = parkir[i]; Object.assign(k, { x: p.x, y: p.y, t: p.t, miring: 0, angguk: 0 }); pindahkan(k, i); } }); L1 = L; banyakParkir = L.balap ? 0 : parkir.length; map.sederhana(!!L.balap); K.tanpaParkir(!!L.balap);
+    K.mobil.forEach((k, i) => { if (k.digambar && i < banyakParkir) { const p = parkir[i]; Object.assign(k, { x: p.x, y: p.y, t: p.t, miring: 0, angguk: 0 }); pindahkan(k, i); } }); L1 = L; K.benda.ulang(); banyakParkir = L.balap ? 0 : parkir.length; map.sederhana(!!L.balap); K.tanpaParkir(!!L.balap);
     if (tetap) { lapis.remove(tetap); tetap.traverse(o => o.geometry?.dispose()); } lepasBayang?.(); if (isiLatihan) { map.akar.remove(isiLatihan); isiLatihan.traverse(o => { o.geometry?.dispose(); o.isInstancedMesh && o.dispose(); if (o.name === 'mobil_bayangan') o.material.map.dispose(); }); isiLatihan = null; }
     tetap = new T.Group(); lapis.add(tetap); kerucut = [];
     if (L.petak) { const [a, b, c, d] = L.petak; for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) tetap.add(pita(p, q, .1, KUNING)); }
@@ -92,7 +92,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   }
   // mobil parkir yang terdorong dan kerucut yang jatuh, untuk semua kendaraan
   function sekitar(dt) {
-    let gerak = false; K.mobil.forEach((k, i) => { if (k.bangun) { pindahkan(k, i); gerak = true; } }); if (gerak) bayang = .2; else if (bayang > 0 && (bayang -= dt) <= 0) map.bayangan.goyang(); // bayangan pohon dan mobil dihitung ulang sesudah semuanya diam
+    let gerak = ringan.langkah(kam.position.x, -kam.position.z); K.mobil.forEach((k, i) => { if (k.bangun) { pindahkan(k, i); gerak = true; } }); if (gerak) bayang = .2; else if (bayang > 0 && (bayang -= dt) <= 0) map.bayangan.goyang(); // bayangan pohon dan mobil dihitung ulang sesudah semuanya diam
     K.kerucut.forEach((k, i) => { const g = kerucut[i]; if (!g || !k.jatuh) return; const q = k.rebah * Math.PI / 2 * .93, tanda = k.x + k.y * 7 + q; if (tanda !== g.userData.tanda) { g.userData.tanda = tanda; map.bayangan.goyang(); } g.position.set(k.x, K.tinggi(k.x, k.y) + Math.sin(q) * .13, -k.y); g.quaternion.setFromAxisAngle(new T.Vector3(-k.ay, 0, -k.ax).normalize(), -q); });
   }
 
@@ -138,7 +138,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
 
   // selagi layar muat menutup: daerah di sekitar tempat latihan, lalu semua shader dan unggahan. Pantulan di cat diambil dulu, karena sesudah itu bahan mobil berganti shader
   const siapDaerah = map.siap; let dipantulkan = 0;
-  map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); };
+  map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); ringan.siap(); };
 
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
   return { K, map, renderer: r, scene, kam, mobil, asap, pasang, siapkanBalap, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },

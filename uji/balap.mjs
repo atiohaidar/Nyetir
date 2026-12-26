@@ -1,12 +1,12 @@
 // Balapan melawan bot: tiap sirkuit dan tiap tingkat lawan dijalankan sampai garis akhir, dengan sopir tiruan di mobil pemain. Lawan harus bisa finis sendiri dengan mobil dan fisika yang sama, tanpa dorongan tersembunyi.
 // Jalankan: node uji/balap.mjs (6 balapan sekaligus dibagi ke beberapa proses, ditambah dua di map versi HP)
 import fs from 'node:fs'; import zlib from 'node:zlib'; import os from 'node:os'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { Mobil, LANGKAH as H, ATUR } from '../js/gerak.js'; import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { buatBalapan, jam, TINGKAT } from '../js/balap.js'; import { Sopir } from '../js/bot.js'; import { SIRKUIT } from '../js/sirkuit.js'; import { tinggiLantai } from '../maps/tult/basemen.js';
+import { Mobil, LANGKAH as H, ATUR } from '../js/gerak.js'; import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { pasangBenda } from '../js/benda.js'; import { buatBalapan, jam, TINGKAT } from '../js/balap.js'; import { Sopir } from '../js/bot.js'; import { SIRKUIT } from '../js/sirkuit.js'; import { tinggiLantai } from '../maps/tult/basemen.js';
 const [, , satu, id, ting, hp] = process.argv; let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
 
 async function petaBalap(hp) {
   const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), c = hp ? pakaiHP : isi => isi, K = new Tabrakan(D, c(buka('mobil.bin'), D.lebar * D.tinggi));
-  luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => c(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 220, 900); return K;
+  pasangBenda(K, JSON.parse(fs.readFileSync(p('mobil/benda.json')))); luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => c(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 220, 900); return K;
 }
 const siap = (K, L) => { K.tanpaParkir(true); K.pasang(L.pembatas); K.mobil.push(...L.lawan.map(q => q.k)); };
 // kaki = pemain(m, L, n) tiap langkah. Yang dicatat: kapan tiap mobil finis, berapa lama diam, di luar aspal, dipindahkan paksa, dan gaya terbesarnya

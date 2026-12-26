@@ -140,6 +140,7 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
     gambar: (adegan, kamera, opsi) => { const t = diBawah(kamera); for (const o of t) o.visible = false; try { return L ? L.gambar(adegan, kamera, opsi) : renderer.render(adegan, kamera); } finally { for (const o of t) o.visible = true; } }, // opsi: kabur gerak dan latar lembut (grafis/lensa.js), boleh dikosongkan
     susun: (kamera, kasar = 1) => D?.ikut(kamera, kasar), // susunan benda menurut kamera lain, misalnya kamera pantulan; kasar > 1 = bentuk lebih ringan
     // satu benda berulang (mobil parkir) dipindah ke matriks letak; false kalau meshnya harus diubah sendiri lewat setMatrixAt
+    berulang: () => D?.berulang || [], // benda berulang yang letaknya bisa dipindah lewat geser(): { n, dari: [matriks], L: [{ m }], daun }
     geser: (m, i, letak) => { const ya = D?.geser(m, i, letak) || false; L?.bayang.goyang(); return ya; },
     // sederhana(true) = lebih ringan untuk balapan: tanpa kendaraan parkir, daun gugur, dan rumput yang berdiri, dan daun pohonnya lebih cepat berkurang
     sederhana: ya => { if (!D || D.tanpa === ya) return; D.sederhana(ya); L?.rumput?.matikan(ya); L?.segarkan(); },
