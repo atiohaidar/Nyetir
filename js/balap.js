@@ -4,7 +4,8 @@ import { Mobil, UKURAN as U } from './gerak.js'; import { Lintasan, Sopir } from
 // grip = g yang berani dipakai di tikungan (lawan paling belakang sampai paling depan), rem dalam m/s2, puncak dalam m/s, kejar = seberapa santai kalau sudah jauh di depanmu dan seberapa ngotot kalau tertinggal. Yang diubah cuma sopirnya
 export const TINGKAT = { santai: { nama: 'Santai', grip: [.23, .26, .29], rem: 2.5, gas: .5, puncak: 13.5, goyah: .3, kejar: .12 }, sedang: { nama: 'Sedang', grip: [.35, .39, .43], rem: 3.6, gas: .78, puncak: 18, goyah: .22, kejar: .1 }, jago: { nama: 'Jago', grip: [.64, .68, .72], rem: 6, gas: 1, puncak: 50, goyah: .08, kejar: 0 } };
 export const LAWAN = [{ nama: 'Merah', cat: [.30, .012, .016] }, { nama: 'Putih', cat: [.80, .80, .78] }, { nama: 'Hitam', cat: [.012, .013, .015] }];
-const HITUNG = 4, DEPAN = (U.L + U.depan - U.belakang) / 2, HIDUNG = U.L + U.depan - DEPAN;
+const HITUNG = 5,  /* dua detik pertama untuk kamera pembuka (pembuka.js) */
+   DEPAN = (U.L + U.depan - U.belakang) / 2, HIDUNG = U.L + U.depan - DEPAN;
 export const jam = t => { const s = Math.floor(t * 10 + 1e-6); return `${Math.floor(s / 600)}:${String(Math.floor(s / 10) % 60).padStart(2, '0')},${s % 10}`; };
 
 export function buatBalapan(id, tingkat = 'sedang') {

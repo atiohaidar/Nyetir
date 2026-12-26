@@ -9,7 +9,8 @@ import { CarSound } from './suara.js'; import { buatHentak, lunak } from './tana
 import { I, ubah, kabari, muatUlang, namaMutu } from './pilihan.js';
 import { BAWAAN, pasangPelat, pelatKini } from './pelat.js';
 import { contoh, isiPelat } from './isi-pelat.js';
-import { TINGKAT, jam } from './balap.js'; import { SIRKUIT } from './sirkuit.js'; import { buatLayarBalap } from './balap-layar.js';
+import { TINGKAT, jam } from './balap.js'; import { SIRKUIT } from './sirkuit.js'; import { SAMPAI } from './pembuka.js';
+import { buatLayarBalap } from './balap-layar.js';
 const el = id => document.getElementById(id), aman = f => { try { return f(); } catch { return null; } };
 const simpan = { baca: () => aman(() => JSON.parse(localStorage.getItem('nyetir') || '{}')) || {}, tulis: d => aman(() => localStorage.setItem('nyetir', JSON.stringify(d))) }, S = { selesai: {}, suara: true, bantu: true, remDulu: false, /* pindah gigi harus injak rem */ kendaraan: 'mobil', tingkat: 'sedang', /* lawan balapan */ rekor: {}, ...simpan.baca() };
 // kendaraan yang dipilih menentukan daftar latihan, rumus gerak, dan teksnya
@@ -75,6 +76,8 @@ async function siapkan() {
   el('tahap').textContent = L.balap ? 'Memuat sekitar garis start…' : 'Memuat sekitar tempat latihan…'; el('muat').hidden = false; el('awal').hidden = true; tutup(); await new Promise(f => setTimeout(f, 30));
   dunia.fokus(0); await dunia.kendaraan(S.kendaraan); if (L.balap) { await dunia.siapkanBalap(); await dunia.K.luas.siap(m.x, -m.y, 130); } layarBalap.pasang(L.balap ? L : null); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); await Promise.race([dunia.map.siap(m.x, -m.y), new Promise(f => setTimeout(f, 90000))]);
   if (!mulai.sudah) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); dunia.pantulan(); mulai.sudah = true; await gladi(); }
+  // sudut-sudut kamera pembuka digambar sekali di balik layar muat, supaya perjalanannya tidak tersendat
+  if (L.balap) { for (const t of [-4.9, -3.6, -3, -2.3, -1.6]) { dunia.kamera('belakang', m, kini, L, 0); dunia.pembuka(m, kini, t); dunia.gambar(0); await new Promise(f => setTimeout(f, 0)); } dunia.segar(); }
   el('muat').hidden = true; el('main').hidden = false; document.body.classList.add('main'); el('menu').hidden = false; terakhir = ''; kendali.nyala(true); suara.isCrashed = false; main = true; akhir = performance.now(); tampil(L.perbarui(m, 0, dunia.K)); lanjut();
 }
 // Gladi di balik layar muat. Browser baru mempercepat kode yang sudah sering dijalankan, jadi tanpa ini 10 sampai 15 detik pertama di HP murah tersendat, persis waktu balapan mulai.
@@ -91,6 +94,7 @@ async function gladi() {
   } catch (e) { console.warn('gladi gagal, dilewati:', e); }
   dunia.olah.kecil(false); dunia.pasang(L); dunia.segar(); dunia.gambarMobil(m, kini, 0); for (let n = 0; n < 4; n++) { dunia.kamera(kamera, m, kini, L, 0); dunia.gambar(0); }
 }
+let dengar = null;  // letak mobil dari kamera pembuka balapan: untuk nama di layar dan suara mesinnya
 function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
 let jamPesan = 0; const pesan = (t, lama = 1800) => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), lama); };
 // Bebas: tuasnya langsung pindah, juga selagi jalan, dan yang terjadi di roda urusan matic-nya (mesin() di gerak.js dan truk.js). Cuma P yang ditolak: selagi jalan gigi parkirnya cuma berderak. Injak rem dulu: seperti kunci tuas di mobil asli
@@ -138,8 +142,8 @@ function putaran(kiniMs) {
     lalu = kini; kini = potret(m); waktu += LANGKAH; sisa -= LANGKAH;
   }
   const a = sisa / LANGKAH, s = { a, x: lalu.x + (kini.x - lalu.x) * a, y: lalu.y + (kini.y - lalu.y) * a, t: lalu.t + (kini.t - lalu.t) * a, ...(truk() && { te: lalu.te + (kini.te - lalu.te) * a }) };
-  h = nabrak ? { fase: 0, teks: gagal(nabrak.jenis)[0], tombol: '' } : L.perbarui(m, waktu, dunia.K); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu && !L.balap) dunia.gambarJalur(m); dunia.hemat(dt); dunia.kamera(kamera, m, s, L, dt, kendali.i.belakang, kendali.i.tengok); dunia.gambar(dt);
-  if (truk()) aman(() => suara.angin(m.desis)); if (L.balap) { let d = 1e9, r = null; for (const q of L.lawan) { const e = Math.hypot(q.m.x - m.x, q.m.y - m.y); if (e < d) { d = e; r = q.m; } } aman(() => suara.lawan(d, r.rpm)); } aman(() => suara.setBasement(dunia.K.gelap(m.x, m.y))); aman(() => suara.update(dt, { ...(truk() ? { rpm: m.rpm, idleRpm: 650, maxRpm: 2300, shifting: m.jedaGigi > 0 } : { rpm: m.rpm, idleRpm: 780, maxRpm: 6000, shifting: m.tPindah > 0 }), throttleAmount: m.gas, speed: Math.abs(m.v), gearIndex: m.no, niat: m.niat || 0, isCrashed: false, gear: m.gigi }, m.gigi === 'R' && !truk() ? dunia.K.belakang(m) : Infinity)); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0), lunak(m)));
+  h = nabrak ? { fase: 0, teks: gagal(nabrak.jenis)[0], tombol: '' } : L.perbarui(m, waktu, dunia.K); dunia.gambarMobil(m, s, dt); dunia.bantu(S.bantu); if (S.bantu && !L.balap) dunia.gambarJalur(m); dunia.hemat(dt); { const t = L.balap ? L.t + sisa : 0, buka = t < SAMPAI; dunia.kamera(buka && kamera === 'dalam' ? 'belakang' : kamera, m, s, L, dt, !buka && kendali.i.belakang, buka ? 0 : kendali.i.tengok); dengar = buka ? dunia.pembuka(m, s, t) : null; if (L.balap) layarBalap.nama(dengar, t); } dunia.gambar(dt);
+  if (truk()) aman(() => suara.angin(m.desis)); if (L.balap) { let d = 1e9, r = null, sisi = 0; const D = dengar, k = D?.sisa ?? 0; /* selama kamera pembuka, telinganya di kamera itu */ L.lawan.forEach((q, i) => { let e = Math.hypot(q.m.x - m.x, q.m.y - m.y); if (D) e += (D[i + 1].jauh - e) * k; if (e < d) { d = e; r = q.m; sisi = D ? D[i + 1].sisi * k : 0; } }); aman(() => suara.lawan(d, r.rpm, sisi)); } aman(() => suara.jarak(dengar ? dengar[0].jauh : 1, dengar?.biasa, dengar ? dengar[0].sisi * dengar.sisa : 0)); aman(() => suara.setBasement(dunia.K.gelap(m.x, m.y))); aman(() => suara.update(dt, { ...(truk() ? { rpm: m.rpm, idleRpm: 650, maxRpm: 2300, shifting: m.jedaGigi > 0 } : { rpm: m.rpm, idleRpm: 780, maxRpm: 6000, shifting: m.tPindah > 0 }), throttleAmount: m.gas, speed: Math.abs(m.v), gearIndex: m.no, niat: m.niat || 0, isCrashed: false, gear: m.gigi }, m.gigi === 'R' && !truk() ? dunia.K.belakang(m) : Infinity)); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0), lunak(m)));
   if (nabrak && (waktu - nabrak.t > 1.3 && m.v === 0 && !dunia.K.mobil.some(k => k.bangun) || waktu - nabrak.t > 3.5)) { const b = nabrak.benda, d = b ? Math.hypot(b.x - b.x0, b.y - b.y0) : 0, [judul, umum] = gagal(nabrak.jenis), saran = truk() ? saranTruk(nabrak) : umum; return tunjukkan({ lulus: false, judul, baris: [[nabrak.jenis === 'terguling' ? 'Kecepatan waktu terguling' : 'Kecepatan waktu kena', (nabrak.laju * 3.6).toFixed(0) + ' km/jam'], ...(d > .01 ? [['Mobil itu terdorong', Math.round(d * 100) + ' cm']] : [])], saran }); }
   if (h.selesai) return tunjukkan(h.selesai); tampil(h); dunia.catat(performance.now() - mulaiKerja); lanjut();
 }

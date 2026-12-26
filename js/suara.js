@@ -252,7 +252,8 @@ export class CarSound {
         this.engineResEQ.connect(this.cabinFilter);
         this.cabinFilter.connect(this.engineMasterGain);
 
-        this.engineMasterGain.connect(this.masterGain);
+        this._setupJarak();
+        this.engineMasterGain.connect(this.jauhFilter);
         if (this.basementSend) this.engineMasterGain.connect(this.basementSend);
 
         this.osc1.start(0);
@@ -268,7 +269,7 @@ export class CarSound {
         this.kabinGain = c.createGain();
         this.kabinGain.gain.setValueAtTime(0, now);
         this.kabinFilter.connect(this.kabinGain);
-        this.kabinGain.connect(this.masterGain);
+        this.kabinGain.connect(this.jauhFilter);
     }
 
     _setupTurbo() {
@@ -469,8 +470,30 @@ export class CarSound {
         this.udara.g.gain.setTargetAtTime(this._stopped ? 0 : Math.min(0.22, k * 0.09), this.ctx.currentTime, k > 0.2 ? 0.015 : 0.09);
     }
 
+    // suara mobil pemain didengar dari kamera pembuka balapan. Keras suara turun sebanding jarak, nada tingginya diserap udara lebih dulu, dan sisi = kiri (-1) sampai kanan (1)
+    _setupJarak() {
+        const c = this.ctx;
+        this.jauhFilter = c.createBiquadFilter();
+        this.jauhFilter.type = 'lowpass';
+        this.jauhFilter.frequency.value = 20000;
+        this.jauhFilter.Q.value = 0;
+        this.jauhGain = c.createGain();
+        this.jauhSisi = c.createStereoPanner ? c.createStereoPanner() : null;
+        this.jauhFilter.connect(this.jauhGain);
+        if (this.jauhSisi) { this.jauhGain.connect(this.jauhSisi); this.jauhSisi.connect(this.masterGain); } else this.jauhGain.connect(this.masterGain);
+    }
+
+    // jarak dan biasa dalam meter; biasa = jarak kamera pemain, di situ suaranya persis seperti biasa
+    jarak(jarak, biasa = 1, sisi = 0) {
+        if (!this.isInitialized) return;
+        const now = this.ctx.currentTime, k = Math.max(1, jarak / Math.max(1, biasa));
+        this.jauhGain.gain.setTargetAtTime(1 / k, now, 0.04);
+        this.jauhFilter.frequency.setTargetAtTime(20000 / k ** 1.4, now, 0.04);
+        this.jauhSisi?.pan.setTargetAtTime(clamp(sisi, -1, 1) * 0.8, now, 0.04);
+    }
+
     // mesin lawan balapan yang paling dekat: dengung yang makin pelan menurut jaraknya
-    lawan(jarak, rpm = 800) {
+    lawan(jarak, rpm = 800, sisi = 0) {
         if (!this.isInitialized) return;
         const now = this.ctx.currentTime;
         if (!this.mesinLawan) {
@@ -484,11 +507,13 @@ export class CarSound {
             g.gain.value = 0;
             o.connect(f);
             f.connect(g);
-            g.connect(this.masterGain);
+            const p = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+            if (p) { g.connect(p); p.connect(this.masterGain); } else g.connect(this.masterGain);
             o.start();
-            this.mesinLawan = { o, f, g };
+            this.mesinLawan = { o, f, g, p };
         }
-        const { o, f, g } = this.mesinLawan;
+        const { o, f, g, p } = this.mesinLawan;
+        p?.pan.setTargetAtTime(clamp(sisi, -1, 1) * 0.8, now, 0.08);
         const q = clamp((rpm - 800) / 5200, 0, 1);
         o.frequency.setTargetAtTime(46 + q * 88, now, 0.08);
         f.frequency.setTargetAtTime(260 + q * 620, now, 0.1);

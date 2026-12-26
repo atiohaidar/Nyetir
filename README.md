@@ -20,6 +20,8 @@ Tiga lawan bot di jalan kampus yang asli, dengan tiga tingkat: Santai, Sedang, d
 
 Satu putaran, 3,4 km. Start di parkiran depan TULT: turun ke basemen, mengitari ruang liftnya, naik lagi lewat ramp di sebelahnya, lalu memutari TULT. Sesudah itu keliling kampus: jalan timur, jalan miring di depan gedung kuliah, jalan tengah, bundaran, boulevard gerbang, lalu jalan luar di selatan dan barat sampai kembali ke TULT. Tidak ada jalan yang dilewati dua kali, supaya mobil tidak pernah berpapasan.
 
+Sebelum start ada kamera pembuka 4 detik: dari atas asrama menghadap TULT, lalu di hitungan 3 turun ke belakang barisan start dengan TULT di depannya dan nama di atas tiap mobil, di hitungan 2 menyusuri samping mobil lawan, dan tepat di hitungan 1 sudah di kamera yang kamu pilih. Suara mesin ikut jarak dan arah kamera itu. Kalau perangkatmu diatur mengurangi gerakan, pembukanya dilewati.
+
 Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
 
 Mobil lawan sama persis dengan mobilmu: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
@@ -138,6 +140,7 @@ node uji/remote.mjs        # remote DJI tiruan: paket kabelnya, lalu menyetir di
 node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
+node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain
 node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk

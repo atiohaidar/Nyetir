@@ -12,6 +12,7 @@ import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
 import { buatErtiga } from './ertiga.js';
 import { buatAsap } from './asap.js';
+import { buatPembuka, SAMPAI } from './pembuka.js';
 import { buatKejar } from './kejar.js'; import { buatTenang, AYUN_MOBIL, tinggiKap, anggukKap } from './tenang.js';
 const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -138,6 +139,15 @@ export async function buatDunia({ kanvas, hp, tahap }) {
 
   // selagi layar muat menutup: daerah di sekitar tempat latihan, lalu semua shader dan unggahan. Pantulan di cat diambil dulu, karena sesudah itu bahan mobil berganti shader
   const siapDaerah = map.siap; let dipantulkan = 0;
+  // ---------- kamera pembuka balapan. Dipanggil sesudah kamera(): kamera pemain itulah tujuan akhirnya. t = detik ke start (minus). Hasil: letak nama tiap mobil di layar, atau null kalau sudah selesai
+  let pembuka = null; const titik = new T.Vector3(), mata = new T.Vector3(), NAMA_START = 1.4;
+  function bukaBalap(m, s, t) {
+    if (tenang || !L1?.balap || t >= SAMPAI) { pembuka = null; return null; }
+    const para = [{ nama: 'Kamu', x: s.x, y: s.y, t: s.t }, ...L1.lawan.map(q => ({ nama: q.nama, x: q.kini.x, y: q.kini.y, t: q.kini.t }))]; if (pembuka?.L !== L1) pembuka = { L: L1, jalan: buatPembuka(para.map(q => [q.x, q.y, q.t]), (x, y) => K.tinggi(x, y)) };
+    const p = pembuka.jalan(t, { mata: [kamera.p.x, -kamera.p.z, kamera.p.y], lihat: [kamera.l.x, -kamera.l.z, kamera.l.y], fov: Q.fov }); kam.position.set(p.mata[0], p.mata[2], -p.mata[1]); kam.lookAt(lihat.set(p.lihat[0], p.lihat[2], -p.lihat[1])); kam.fov = p.fov; kam.updateProjectionMatrix(); kam.updateMatrixWorld(); mata.copy(kam.position);
+    const kanan = new T.Vector3().setFromMatrixColumn(kam.matrixWorld, 0), N = para.map(q => { titik.set(q.x + NAMA_START * Math.cos(q.t), K.tinggi(q.x, q.y) + 2.05, -(q.y + NAMA_START * Math.sin(q.t))); const jauh = titik.distanceTo(mata), sisi = titik.clone().sub(mata).dot(kanan) / Math.max(1, jauh); titik.project(kam); return { nama: q.nama, x: (titik.x + 1) / 2, y: (1 - titik.y) / 2, ada: titik.z < 1 && Math.abs(titik.x) < .98 && Math.abs(titik.y) < .9, jauh, sisi }; });
+    N.sisa = p.sisa; N.biasa = Math.hypot(kamera.p.x - s.x - NAMA_START * Math.cos(s.t), kamera.p.z + s.y + NAMA_START * Math.sin(s.t), kamera.p.y - K.tinggi(s.x, s.y) - 2.05); /* jarak kamera pemain: patokan suara biasa */ return N;
+  }
   map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); ringan.siap(); };
 
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
@@ -145,6 +155,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : [1.35, .9, 2.4, .92, 1.05])); },
     gambarMobil(m, s, dt) { if (!pakaiTruk) { gambarMobil(m, s, dt); if (L1.balap) lawan.langkah(L1, s.a ?? 1, dt, kam, m); return; } truk.gambarMobil(m, s, dt); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), bantu: v => { garisJalur.visible = v && !pakaiTruk && !L1.balap; truk?.bantu(v); lawan?.bantu(v); },
+    pembuka: bukaBalap,
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
     segar() { geser.a = geser.b = geser.k = 0; geser.z = 1; mulai = true; asap.bersih(); truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
