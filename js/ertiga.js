@@ -192,19 +192,19 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
     bingkai = buatBingkai(r, [cermin[2], cermin[0]], { nisbah: cermin[0].k.aspect, kabin: true });
   }
   // mutu yang dipakai sekarang, bukan waktu dimuat: turun ke Ringan di tengah jalan langsung meringankan cerminnya
-  const sesuaikan = () => { const u = map.cahaya.pasca ? 1 : .625; for (const c of cermin) { c.siap(c.w * u, c.h * u); c.q.material = c.kaca; const far = u < 1 ? 75 : 1200; if (c.k.far !== far) { c.k.far = far; c.k.updateProjectionMatrix(); } } return u < 1; };
+  const sesuaikan = () => { const u = map.cahaya.pasca ? 1 : .625; for (const c of cermin) { c.siap(c.w * u, c.h * u); c.q.material = c.kaca; const far = u < 1 ? 75 : 260; if (c.k.far !== far) { c.k.far = far; c.k.updateProjectionMatrix(); } } return u < 1; };
   // program bahan untuk gambar cermin disusun waktu layar muat masih menutup, supaya pindah ke pandangan sopir dan mundur pertama tidak tersendat
   function panaskan() { if (!cermin.length) pasangCermin(); const lama = r.getRenderTarget(); r.setRenderTarget(cermin[0].rt); r.compile(mobil, cermin[0].k, scene); r.setRenderTarget(lama); bingkai.panaskan(); if (!map.cahaya.pasca) for (const s of [1, -1]) sisi(s); }
   // cermin yang memang kelihatan, dan yang gambarnya sudah berubah: mobil diam cukup sekali sedetik
   const tampak = (c, kam) => { tuan.copy(c.q.geometry.boundingSphere.center).applyMatrix4(c.q.matrixWorld).applyMatrix4(kam.matrixWorldInverse); if (tuan.z > -.1) return false; tuan.applyMatrix4(kam.projectionMatrix); return Math.abs(tuan.x) < 1.12 && Math.abs(tuan.y) < 1.15; };
-  const usang = c => !c.jadi || jam - c.umur > 1 || c.dari.elements.some((e, i) => Math.abs(e - mobil.matrixWorld.elements[i]) > .002);
+  const usang = c => !c.jadi || jam - c.umur > 1.5 || c.dari.elements.some((e, i) => Math.abs(e - mobil.matrixWorld.elements[i]) > .008);
   function spion(ada, kam, dt = 0) {
     ada &&= mobil.visible; for (const { k } of jarum) k.visible = ada; if (diLuar === ada) { diLuar = !ada; for (const f of luar) f(diLuar); }
     if (ada && !cermin.length) pasangCermin(); if (!cermin.length) return;
     if (!ada) { if (no) { no = 0; bingkai.tampil(false); for (const c of cermin) c.q.visible = c.jadi = false; } return; }
     const ringan = sesuaikan(); bingkai.tampil(mundur && cermin[0].jadi && cermin[2].jadi); if (mundur) bingkai.tata(); if (!mundur) cermin[2].jadi &&= tampak(cermin[2], kam); for (const c of cermin) c.q.visible = c.jadi;
     // satu cermin tiap beberapa gambar, bergantian menurut lamanya menunggu; mundur lebih sering, dan spion pintu didahulukan. Dua gambar pertama dilewati: peta bayangannya belum jadi
-    jam += dt; sela += dt; if (++no < 3 || no % 2 || sela < (ringan ? mundur ? .06 : .12 : mundur ? .03 : .045)) return; let i = -1, lama = 0; cermin.forEach((c, j) => { if (!(mundur && j !== 1 || tampak(c, kam)) || !usang(c)) return; const t = c.jadi ? (jam - c.umur) * (mundur && j !== 1 ? 2 : 1) : 1e3 - j; if (t > lama) { lama = t; i = j; } }); if (i < 0) return;
+    jam += dt; sela += dt; if (++no < 3 || no % 2 || sela < (ringan ? mundur ? .06 : .12 : mundur ? .05 : .075)) return; let i = -1, lama = 0; cermin.forEach((c, j) => { if (!(mundur && j !== 1 || tampak(c, kam)) || !usang(c)) return; const t = c.jadi ? (jam - c.umur) * (mundur && j !== 1 ? 2 : 1) : 1e3 - j; if (t > lama) { lama = t; i = j; } }); if (i < 0) return;
     const c = cermin[i]; sela = 0; c.umur = jam; c.dari.copy(mobil.matrixWorld); const samping = i !== 1 && ringan ? sisi(1 - i) : []; for (const q of samping) q.visible = true; potret(c, [...cermin.map(c => c.q), ...(i === 1 ? [mobil] : ringan ? jeroan : [])], ringan ? 4 : 2); for (const q of samping) q.visible = false;
   }
   // mutu ringan: dari spion pintu cuma sisi badan di sebelahnya yang kelihatan, jadi yang digambar potongan bentuk sisi itu saja (s = 1 kanan, -1 kiri), bukan seluruh mobil

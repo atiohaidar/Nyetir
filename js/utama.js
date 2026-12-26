@@ -167,10 +167,27 @@ function sorot({ teks: t, tombol = '' }) {
 }
 // denah kecil dari atas, dari data tabrakan yang sama dengan yang dipakai game
 const D = el('denah'), WARNA = ['#4B4D48', '#8C8674', '#232421', '#2B2C29'];
+const WARNA32 = new Uint32Array(WARNA.map(h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0));
+const DN = 3, DW = 208, DH = 174, DGW = Math.ceil(DW / DN), DGH = Math.ceil(DH / DN);
+const denahBuf = document.createElement('canvas'); denahBuf.width = DGW; denahBuf.height = DGH;
+const denahBufCtx = denahBuf.getContext('2d'), denahImg = denahBufCtx.createImageData(DGW, DGH), denahPix = new Uint32Array(denahImg.data.buffer);
+let denahCache = { cx: 1e9, cy: 1e9, t0: 1e9, k: 0, P: null, age: 99 };
 function denah() {
-  const w = 208, h = 174, q = 2, k = truk() ? 6.4 : 9, g = D.getContext('2d'); if (D.width !== w * q) { D.width = w * q; D.height = h * q; }
+  const w = DW, h = DH, q = 2, k = truk() ? 6.4 : 9, g = D.getContext('2d'); if (D.width !== w * q) { D.width = w * q; D.height = h * q; }
   const e = dunia.kam.matrixWorld.elements, t0 = kamera === 'dalam' || kamera === 'depan' ? m.t : Math.atan2(e[10], -e[8]), /* atasnya denah = depannya layar */ c = Math.cos(t0), s = Math.sin(t0), [cx, cy] = truk() ? m.tengah() : m.titik(1.4, 0), P = dunia.K, ke = (x, y) => { const a = x - cx, b = y - cy; return [w / 2 + (a * s - b * c) * k, h / 2 - (a * c + b * s) * k]; };
-  g.setTransform(q, 0, 0, q, 0, 0); const n = 3; for (let j = 0; j < h; j += n) for (let i = 0; i < w; i += n) { const a = -(j + n / 2 - h / 2) / k, b = (i + n / 2 - w / 2) / k; g.fillStyle = WARNA[P.petak(cx + a * c + b * s, cy + a * s - b * c)]; g.fillRect(i, j, n, n); }
+  if (denahCache.P !== P || denahCache.k !== k || Math.hypot(cx - denahCache.cx, cy - denahCache.cy) > .08 || Math.abs(Math.atan2(Math.sin(t0 - denahCache.t0), Math.cos(t0 - denahCache.t0))) > .005 || ++denahCache.age >= 15) {
+    denahCache = { cx, cy, t0, k, P, age: 0 };
+    const invK = 1 / k, ac = c * invK, as = s * invK, halfW = w / 2, halfH = h / 2;
+    for (let gy = 0, idx = 0; gy < DGH; gy++) {
+      const a = -(gy * DN + DN / 2 - halfH) * invK, ox = cx + a * c, oy = cy + a * s;
+      for (let gx = 0; gx < DGW; gx++, idx++) {
+        const b = gx * DN + DN / 2 - halfW;
+        denahPix[idx] = WARNA32[P.petak(ox + b * as, oy - b * ac)];
+      }
+    }
+    denahBufCtx.putImageData(denahImg, 0, 0);
+  }
+  g.setTransform(q, 0, 0, q, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(denahBuf, 0, 0, DGW * DN, DGH * DN);
   const poligon = (p, isi, garis, tebal = 2) => { g.beginPath(); p.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](...ke(...v))); g.closePath(); if (isi) { g.fillStyle = isi; g.fill(); } if (garis) { g.strokeStyle = garis; g.lineWidth = tebal; g.stroke(); } };
   if (L.zona) poligon(L.zona, '#7FB5A380'); if (L.petak) poligon(L.petak, '#7FB5A366', '#A9D3C4', 2.5); for (const [a, b] of L.garis || []) poligon([a, b], null, '#F5C518', 4);
   for (const o of P.mobil) if (Math.hypot(o.x - cx, o.y - cy) < 26) poligon([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [o.x + a * o.p * o.c - b * o.l * o.s, o.y + a * o.p * o.s + b * o.l * o.c]), '#9A988F');

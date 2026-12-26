@@ -87,7 +87,7 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
   const panggang = await pakai(T, { scene: akar, dunia: akar, hp, kuat: L ? .68 : 1 });
   const kotor = nyata(T, { scene: akar, root: akar, hp });
   lubangi(T, akar, [...DIBUANG, ...LUBANG]); // sesudah cahaya panggang dan noda, supaya datanya tetap cocok
-  const D = rinci ? null : jarak(T, { akar, hp, kali: Q.jarak, penuh: Q.daun, irit: Q.irit }), GB = D && !Q.pasca ? gabung(T, { scene, akar }) : null;
+  const D = rinci ? null : jarak(T, { akar, hp, kali: Q.jarak, penuh: Q.daun, irit: Q.irit }), GB = D ? gabung(T, { scene, akar }) : null;
 
   pasang('basemen', basemen(T, { aniso: miring(Q), hp, tS: benda.tanah.userData.bahan.tS, cahaya: await cahayaBasemen })); { const g = new T.Group(), m = pembatasBasemen(T, miring(Q)); g.add(m); pasang('pembatas', g); benda.basemen.userData.nol.set(akar.position.x, akar.position.z); benda.basemen.userData.kena(m.material); } // sesudah jarak() dan gabung(): cahayanya sudah dihitung sendiri
 
