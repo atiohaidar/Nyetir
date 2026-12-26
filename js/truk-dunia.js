@@ -62,7 +62,7 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
   const naikTruk = tinggiTruk(); function kamera(jenis, m, s, L, dt, belakang = false) {
     const { x, y, t, te, z } = P, c = Math.cos(t), n = Math.sin(t), ce = Math.cos(te), ne = Math.sin(te), laju = Math.abs(m.v), aspek = jepit(1.5 / kam.aspect, 1, 1.25), cepat = Math.min(1, laju / 9), px = x + U.pin * c, py = y + U.pin * n, tx = (x + (U.L + U.depan) * c + px - m.E.belakang * ce) / 2, ty = (y + (U.L + U.depan) * n + py - m.E.belakang * ne) / 2, bengkok = sudut(t - te);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
-    geser.t += dt; if (!disentuh() && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
+    geser.t += dt; if (!disentuh() && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, geser.k || 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
     if (mulai) Q.tMundur = Q.mundur = m.gigi === 'R' || L.mundur ? 1 : 0; Q.tMundur = m.v < -.12 ? Math.min(.6, Q.tMundur + dt) : m.v > .12 ? Math.max(0, Q.tMundur - dt * 2) : Q.tMundur; const pel = mulai ? 1e3 : 1, h = dt || .1; Q.mundur = halus(Q.mundur, Q.tMundur > .2 ? 1 : 0, 2.2 * pel, h); const k = Q.mundur * Q.mundur * (3 - 2 * Q.mundur);
     let fov = 50, tepat = true; kabin = jenis === 'depan';
     if (kabin) { // mata sopir di kursi kanan. C: menoleh ke jendela kanan

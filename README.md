@@ -65,6 +65,28 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Mulai 50 km/jam, tombol yang ditahan membelokkan mobil sekuat bannya (sekitar 0,7 g), dan `S` di tengah tikungan mempertajamnya. Di jalan kampus yang pelan beloknya lebih kalem. Tombol dan panah ditekan bareng = sopirnya mengerahkan tenaga: gas dan rem diinjak lebih cepat, matic menahan gigi sampai putaran tinggi, mesinnya diperas 30 persen lebih kuat (setelan permainan, bukan angka Ertiga: 0 ke 100 km/jam dari 14 jadi 10 detik), mundur bisa 46 km/jam, dan setir dibanting sampai batas ban. Berat mobil dan gesek bannya tetap, jadi di tikungan kencang tambahannya memang kecil, dan buntut lebih gampang dibuang untuk drift atau J-turn. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Waktu mundur pulangnya sedikit lebih pelan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya, diseret tuasnya, atau dijentik ke atas dan ke bawah (D ke R, R ke D). Tidak perlu injak rem, dan boleh selagi masih jalan: D menahan mobil yang mundur, dan R waktu masih maju membuat mobil mengerem sendiri lalu langsung mundur. Truk juga begitu, ke dua arah. Yang mau seperti mobil asli bisa memilih Injak rem dulu di Menu, Pindah gigi. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
+### Remote DJI
+
+| Di remote | Di mobil dan truk |
+| --- | --- |
+| Stik kiri ke atas | Gas, sedalam stiknya |
+| Stik kiri ke bawah | Rem, lalu mundur |
+| Stik kanan ke samping | Setir |
+| Roda | Menoleh, mentok = lihat belakang |
+| Foto (ditahan) | Rem tangan |
+| Rekam atau Fn | Ganti kamera |
+| Pulang | Ulangi, atau taruh lagi di jalan |
+| Jeda | Menu |
+| Sakelar C, N, S | Pelan untuk parkir (10 km/jam), biasa, ngebut |
+
+Di menu: stik ke atas dan bawah memilih, foto menekan, jeda atau rekam kembali.
+
+- **Laptop:** sambungkan dengan kabel USB, nyalakan remotenya, lalu tekan **Sambungkan remote DJI** di layar awal atau di Menu (Chrome atau Edge). Kunjungan berikutnya tersambung sendiri. Tutup dulu tab simulator drone, karena kabelnya hanya bisa dibaca satu tab.
+- **HP Android:** lewat aplikasi [Remote Kabel](https://github.com/atiohaidar/drone/tree/main/aplikasi) dari proyek drone, lalu buka Nyetir dari menu di dalamnya. Pedal dan setir di layar hilang selama remote dipakai, dan muncul lagi kalau layarnya disentuh. Sakelar dan tombol jeda mungkin tidak terbaca di HP.
+- **iPhone:** tidak bisa.
+
+Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke S. Remote yang tidak punya sakelar terbaca sama dengan S, jadi dianggap N. Kodenya di `js/remote.js`. Yang diuji baru remote tiruan (`uji/remote.mjs`).
+
 ## Pelat nomor
 
 Bawaannya `D 2021 THH`. Ubah lewat pelatnya di samping judul layar awal atau **Pelat** di Menu: huruf, angka, dan spasi, paling banyak 11 tanda. `D2021THH` dirapikan sendiri jadi `D 2021 THH`, dan kosong berarti kembali ke bawaan. Mobil memakai pelat hitam, truk memakai pelat kuning. Angka kecil di bawahnya bulan dan tahun waktu game dibuka. Tulisannya disimpan di browser itu saja, tidak dikirim ke mana pun.
@@ -105,6 +127,7 @@ node uji/basemen.mjs       # basemen TULT: lantai gambar = lantai fisika, mobil 
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
 node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak bolak-balik
+node uji/remote.mjs        # remote DJI tiruan: paket kabelnya, lalu menyetir di laptop dan HP (butuh playwright)
 node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
@@ -171,3 +194,11 @@ Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan 
 - Foto aspal, paving, rumput, tembok, dan atap, semuanya CC0 dari Poly Haven, disiapkan dengan `alat/bahan/bahan.py`: [Herringbone Pavement 03](https://polyhaven.com/a/herringbone_pavement_03) (Rob Tuytel), [Interlocking Concrete Pavers](https://polyhaven.com/a/interlocking_concrete_pavers) (Amal Kumar), [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) (Rob Tuytel), [Grass Ground](https://polyhaven.com/a/grass_ground) (Charlotte Baglioni), [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) (Dimitrios Savva), [Brushed Concrete 2](https://polyhaven.com/a/brushed_concrete_2) (Dario Barresi, Dimitrios Savva), [Painted Concrete](https://polyhaven.com/a/painted_concrete) (Dario Barresi, Dimitrios Savva), [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) (Amal Kumar), [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) (Jenelle van Heerden, Sergej Majboroda), [Clay Roof Tiles 03](https://polyhaven.com/a/clay_roof_tiles_03) (Amal Kumar).
 - Bentuk Suzuki Ertiga dibuat khusus untuk proyek ini dan dipadatkan dengan `alat/ertiga.mjs`. Acuan bentuknya foto di Wikimedia Commons oleh [Alex Neman](https://commons.wikimedia.org/wiki/User:Alex_Neman) dan オーバードライブ83, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), ditambah foto mobil sendiri. Fotonya cuma dilihat dan diukur, tidak ada yang ikut di dalam berkas. Baret, bercak bemper, dan tulisan tipe di belakang mengikuti foto mobil sendiri itu, digambar ulang. Logo merek tidak dipasang, dan proyek ini tidak terkait dengan Suzuki.
 - Three.js r170, MIT (`lib/LICENSE-three.txt`).
+
+## Log keputusan
+
+Terbaru di atas.
+
+| Waktu | Keputusan | Alasan |
+| --- | --- | --- |
+| 26 Des 2026, 18:34 WIB | Remote DJI bisa dipakai menyetir, dengan susunan tombol di bagian Remote DJI. | |

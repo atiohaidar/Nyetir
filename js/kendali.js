@@ -1,13 +1,14 @@
 // Kendali: papan tik, layar sentuh, dan mouse. Hasilnya satu objek i untuk Mobil.satu().
-import { Pegangan } from './gerak.js';
+import { Pegangan } from './gerak.js'; import { dariRemote } from './remote.js';
+const PELAN = 2.8;  // m/s, laju sakelar C di remote DJI (10 km/jam)
 export const HP = matchMedia('(pointer:coarse)').matches;
 const el = id => document.getElementById(id);
-// Papan tik: W A S D atau panah (tombol dan panah yang searah ditekan bareng = nyetir niat, lihat NIAT di gerak.js), Spasi rem tangan, V kamera, C lihat belakang, E klakson, R ulangi, Esc menu. Stik game: picu gas dan rem, tuas kiri setir.
+// Papan tik: W A S D atau panah (tombol dan panah yang searah ditekan bareng = nyetir niat, lihat NIAT di gerak.js), Spasi rem tangan, V kamera, C lihat belakang, E klakson, R ulangi, Esc menu. Stik game: picu gas dan rem, tuas kiri setir. Remote DJI: stik kiri gas dan rem, stik kanan setir (js/remote.js).
 const lingkar = el('lingkar'); let sTadi = NaN; export const gambarSetir = s => { if (s !== sTadi) lingkar.style.transform = `rotate(${-(sTadi = s) * 360}deg)`; };
 // rem tangan di layar: tuasnya terangkat dan tanda (!) menyala selama ditarik. saatUbah dipanggil sekali tiap ditarik atau dilepas
 let tuasTadi = false; export const gambarTuas = (v, saatUbah) => { if (v !== tuasTadi) { el('remtangan').classList.toggle('tekan', tuasTadi = v); saatUbah(v); } };
-export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang, saatKlakson }) {
-  const tekan = new Set(), i = { gas: false, rem: false, dua: 0, kiri: false, kanan: false, setir: null, jari: false, diam: false, belakang: false, niat: false, niatBelok: false, auto: !HP }, KIRI = ['KeyA', 'ArrowLeft'], KANAN = ['KeyD', 'ArrowRight'], GAS = ['KeyW', 'ArrowUp'], REM = ['KeyS', 'ArrowDown'];
+export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang, saatKlakson, remote }) {
+  const tekan = new Set(), i = { gas: false, rem: false, dua: 0, kiri: false, kanan: false, setir: null, jari: false, diam: false, belakang: false, tengok: 0, dji: false, niat: false, niatBelok: false, auto: !HP }, KIRI = ['KeyA', 'ArrowLeft'], KANAN = ['KeyD', 'ArrowRight'], GAS = ['KeyW', 'ArrowUp'], REM = ['KeyS', 'ArrowDown'];
   const papan = v => { if (i.auto === v) return; i.auto = v; document.body.classList.toggle('auto', v); }; document.body.classList.toggle('auto', i.auto);
   const kaki = new Map();  /* jari di pedal: { n: pedalnya, d: dalamnya } */ let aktif = false; const fisik = new Set();  // tombol yang sungguh sedang ditahan, juga waktu menu terbuka
   // dua tombol berlawanan ditekan bareng: yang terakhir ditekan yang menang, jadi pindah jari tidak bikin mobil diam
@@ -51,16 +52,24 @@ export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) S.addEventListener(t, e => { masih.delete(e.pointerId); if (!jari.delete(e.pointerId) || pemimpin !== e.pointerId) return; if (jari.size) pimpin([...jari.keys()].at(-1)); else lepasTangan(); });
   addEventListener('resize', () => { if (pemimpin !== null) pimpin(pemimpin); });
-  // stik game, dibaca tiap gambar
-  function bukanStik() { if (!stik) return; stik = false; delete i.arah; delete i.pijak; hitung(); }
+  // stik game dan remote DJI, dibaca tiap gambar. Keduanya dijadikan bentuk yang sama: tombol = rem tangan, lihat belakang, klakson, kamera, menu, ulangi. Remote yang tersambung didahulukan
+  function bukanStik() { if (!stik) return; stik = false; delete i.arah; delete i.pijak; i.tengok = 0; i.dji = false; document.body.classList.remove('dji'); hitung(); }
+  const dariStik = g => { const x = -(g.axes[0] || 0), t = n => !!g.buttons[n]?.pressed; return { setir: Math.sign(x) * (Math.max(0, Math.abs(x) - .12) / .88) ** 1.4, gas: g.buttons[7]?.value || 0, rem: g.buttons[6]?.value || 0, tengok: 0, pelan: false, niat: false, tombol: [0, 1, 2, 3, 9, 8].map(t), naik: t(12), turun: t(13) }; };
   function baca() {
-    const g = [...(navigator.getGamepads?.() || [])].find(g => g?.connected && g.mapping === 'standard'); if (!g) return bukanStik();
-    const x = -(g.axes[0] || 0), q = Math.max(0, Math.abs(x) - .12) / .88, gas = g.buttons[7]?.value || 0, rem = g.buttons[6]?.value || 0, b = [0, 1, 2, 3, 9, 8].map(n => !!g.buttons[n]?.pressed), baru = n => b[n] && !tadi[n];
-    if (!stik && (Math.abs(x) > .3 || gas > .1 || rem > .1 || b.some((v, n) => baru(n)))) { stik = true; if (aktif) papan(true); }
-    if (!aktif) { const k = [baru(4) || baru(1) ? 'batal' : '', baru(0) ? 'pilih' : '', g.buttons[13]?.pressed && !tadi.bawah ? 'bawah' : '', g.buttons[12]?.pressed && !tadi.atas ? 'atas' : '', baru(5) ? 'ulang' : ''].find(Boolean); tadi = b; tadi.bawah = g.buttons[13]?.pressed; tadi.atas = g.buttons[12]?.pressed; return k; }
-    if (stik) { i.niat = i.niatBelok = false; i.arah = Math.sign(x) * q ** 1.4; i.gas = gas > .04 && gas >= rem; i.rem = rem > .04 && rem > gas; i.pijak = Math.max(gas, rem); i.dua = gas > .5 && rem > .5 ? gas : 0; i.diam = b[0]; i.belakang = b[1]; }
-    const t = tadi; tadi = b; if (b[2] !== !!t[2]) saatKlakson(b[2]); if (b[3] && !t[3]) saatKamera(); if (b[5] && !t[5]) saatUlang(); else if (b[4] && !t[4]) saatMenu();
+    const dji = !!remote?.hidup, g = dji || [...(navigator.getGamepads?.() || [])].find(g => g?.connected && g.mapping === 'standard'); if (!g) { tadi = []; return bukanStik(); }
+    const q = dji ? dariRemote(remote) : dariStik(g), { gas, rem, tombol: b } = q, t = tadi, baru = n => b[n] && !t[n]; tadi = b; tadi.atas = q.naik; tadi.bawah = q.turun;
+    if (!stik && (Math.abs(q.setir) > .2 || gas > .1 || rem > .1 || b.some((v, n) => baru(n)))) { stik = true; if (aktif) papan(true); }
+    if (!aktif) return [baru(4) || baru(1) ? 'batal' : '', baru(0) ? 'pilih' : '', q.turun && !t.bawah ? 'bawah' : '', q.naik && !t.atas ? 'atas' : '', baru(5) ? 'ulang' : ''].find(Boolean);
+    if (stik) {
+      if (i.dji !== dji) document.body.classList.toggle('dji', i.dji = dji); papan(true);
+      i.arah = q.setir; i.gas = gas > .04 && gas >= rem; i.rem = rem > .04 && rem > gas; i.dua = gas > .5 && rem > .5 ? gas : 0; i.diam = b[0]; i.belakang = b[1]; i.tengok = q.tengok; i.niat = q.niat && (i.gas || i.rem); i.niatBelok = q.niat && Math.abs(q.setir) > .9;
+      // pelan: gasnya habis sendiri mendekati PELAN, maju dan mundur. Injakan yang mengerem (berlawanan dengan arah jalannya) tetap penuh
+      const v = mobil().v, menambah = i.gas ? v > -.05 : v <= .05; i.pijak = Math.max(gas, rem) * (q.pelan && menambah ? .5 * Math.min(1, Math.max(0, (PELAN - Math.abs(v)) / 1.2)) : 1);
+    }
+    if (b[2] !== !!t[2]) saatKlakson(b[2]); if (b[3] && !t[3]) saatKamera(); if (b[5] && !t[5]) saatUlang(); else if (b[4] && !t[4]) saatMenu();
   }
+  // di HP tombol layar disembunyikan selama remote dipakai (body.dji): menyentuh layar memunculkannya lagi
+  if (HP) addEventListener('pointerdown', () => { if (i.dji && aktif) bukanStik(); }, true);
   document.addEventListener('contextmenu', e => { if (aktif) e.preventDefault(); });
   return { i, lepas, baca, tuas() { if (!seret) tuas(); }, nyala(v) { aktif = v; lepas(); if (!v) gambarTuas(false, () => {}); if (v && HP) for (const e of [...masih.values()]) if (S.hasPointerCapture(e.pointerId)) sentuh(e); if (v && i.auto) { for (const k of [...GAS, ...REM, ...KIRI, ...KANAN, 'KeyC', 'Space']) if (fisik.has(k)) tekan.add(k); hitung(); } } };
 }
