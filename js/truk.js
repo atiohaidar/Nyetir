@@ -259,7 +259,7 @@ function setirGeser(m, geser) {
 const sisaMundur = m => MUNDUR_TRUK - .45 * jepit((Math.abs(m.bengkok) - .2) / .4, 0, 1) + m.v, gasMaju = m => m.batas ? jepit((m.batas - m.v) * 1.2, 0, 1) : 1;  // sisa laju sebelum batasnya, untuk keyboard dan HP
 export function otomatisTruk(m, i, h) {
   const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), stik = i.arah != null, pijak = i.pijak ?? 1, mundur = m.v < -.03 || i.rem && m.v < .05, o = { auto: true, tangan: !!i.diam }, cepat = i.niatBelok ? NIAT_TRUK.tangan : 1;
-  if (i.setir != null) { o.setir = i.setir; o.laju = A.lajuPompa; }
+  if (i.setir != null) { o.setir = i.setir; o.laju = A.lajuPompa; o.jari = !!i.langsung; }
   else if (mundur) {
     // makin lama ditahan makin dalam setirnya, jadi ketukan pendek hanya menggeser bengkoknya sedikit
     m.lamaSetir = mau ? (m.lamaSetir || 0) + h : 0; const bantu = m.bantu !== false, dasar = bantu ? setirTahan(m) : 0;

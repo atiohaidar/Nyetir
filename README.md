@@ -81,6 +81,12 @@ Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan un
 
 Di menu: stik ke atas dan bawah memilih, foto menekan, jeda atau rekam kembali.
 
+**Mode dua stik**, untuk melatih jempol menerbangkan drone. Nyalakan di Menu: **Setir remote**, pilih **Dua stik**.
+
+- Kiri dan kanan di kedua stik = setir, langsung mengikuti letak stik: mentok = belok penuh, di laju berapa pun. Tidak ada bantuan, jadi belok mentok sambil ngebut membuat bannya selip.
+- Atas dan bawah di kedua stik = gas dan rem. Dua-duanya ke atas = ngebut, seperti `W` + `↑`.
+- Kedua stik searah: dipakai yang paling dalam. Berlawanan: saling mengurangi, sisanya condong ke yang lebih besar.
+
 - **Laptop:** sambungkan dengan kabel USB, nyalakan remotenya, lalu tekan **Sambungkan remote DJI** di layar awal atau di Menu (Chrome atau Edge). Kunjungan berikutnya tersambung sendiri. Tutup dulu tab simulator drone, karena kabelnya hanya bisa dibaca satu tab.
 - **HP Android:** lewat aplikasi [Remote Kabel](https://github.com/atiohaidar/drone/tree/main/aplikasi) dari proyek drone, lalu buka Nyetir dari menu di dalamnya. Pedal dan setir di layar hilang selama remote dipakai, dan muncul lagi kalau layarnya disentuh. Sakelar dan tombol jeda mungkin tidak terbaca di HP.
 - **iPhone:** tidak bisa.
@@ -201,4 +207,5 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 26 Des 2026, 18:46 WIB | Ada mode kedua untuk remote: kedua stik bisa setir dan gas rem, setirnya instan mengikuti stik. Searah = yang paling besar, berlawanan = dikurangi. Dua-duanya ke atas = lebih ngebut. | Latihan supaya halus membelokkan drone. |
 | 26 Des 2026, 18:34 WIB | Remote DJI bisa dipakai menyetir, dengan susunan tombol di bagian Remote DJI. | |

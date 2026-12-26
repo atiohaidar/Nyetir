@@ -90,6 +90,7 @@ export function lepasSetir(m, h, S = SETIR, maks = A.putaran, kunci = MENTOK, L 
 
 // ---------- Keyboard dan stik, seperti game mobil: W maju, S mengerem lalu mundur, giginya pindah sendiri, Spasi rem tangan.
 // A dan D menggerakkan setir, bukan melompatkannya: mulai halus, makin lama ditahan makin dalam, dilepas = kembali sendiri karena mobilnya jalan (caster).
+// i.langsung = dua stik remote DJI: setirnya persis letak stik
 // i.arah = -1 sampai 1 dan i.pijak = 0 sampai 1 kalau dari stik. Disetel dengan uji/pemain.mjs dan uji/rasa.mjs
 // g: paling tajam yang diminta tombol. Di jalan kampus (sampai 40 km/jam) di bawah batas ban supaya gampang ditakar. Mulai 50 km/jam tombol yang ditahan memakai seluruh ban: roda depan berhenti di sudut selip sekitar 6 sampai 8 derajat,
 // tempat gaya sampingnya sudah 90 sampai 97 persen. Lebih dalam dari itu cuma menggesek dan memakan laju. Batasnya ikut turun di permukaan yang gesekannya kecil
@@ -132,7 +133,7 @@ function setirTombol(m, mau, stik, h, diam, niat) {
 }
 export function otomatis(m, i, h) {
   const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), o = { auto: true, tangan: !!i.diam, niat: !!i.niat }, pijak = i.pijak ?? 1, u = Math.abs(m.v);
-  if (i.setir != null) { o.setir = i.setir; o.laju = A.kembali; m.vTangan = 0; } else { o.setir = setirTombol(m, mau, i.arah != null, h, i.diam, i.niatBelok); o.laju = 99; }
+  if (i.setir != null) { o.setir = i.setir; o.laju = A.kembali; if (i.langsung) o.jari = true; else m.vTangan = 0; } else { o.setir = setirTombol(m, mau, i.arah != null, h, i.diam, i.niatBelok); o.laju = 99; }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (m.v === 0) m.jeda += h;
   // kaki mengendurkan pedal secukupnya supaya ban depan masih punya sisa untuk berbelok. Gas: dari pelan banyak (W + A berputar di tempat, bukan melebar), makin cepat makin sedikit karena tenaga mesin di roda makin kecil, dan mulai 75 km/jam penuh.
   // Rem: mulai 50 km/jam paling banyak KENDUR, menurut dalamnya setir. Bukan menurut g sampingnya: begitu direm g itu turun, remnya jadi penuh lagi, dan mobil malah melebar. Jadi S sambil A atau D mempertajam tikungan, dan setir lurus = rem penuh

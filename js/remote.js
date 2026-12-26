@@ -46,12 +46,18 @@ export function bacaDorong(p, r) {
 // Isi remote jadi masukan mobil. setir: kiri = positif, seperti di gerak.js. Sakelar C = pelan untuk parkir, S = nyetir niat.
 // Remote tanpa sakelar terbaca seperti S terus, jadi S baru dipercaya sesudah sakelarnya pernah terlihat di C atau N
 const lubang = (v, d) => Math.sign(v) * Math.max(0, Math.abs(v) - d) / (1 - d);
-export const dariRemote = r => ({ setir: -lubang(r.geser, .04), gas: Math.max(0, lubang(r.naik, .08)), rem: Math.max(0, -lubang(r.naik, .08)), tengok: lubang(r.gimbal, .1), pelan: r.mode === 0, niat: r.mode === 2 && r.saklar,
-  tombol: [r.foto, false, false, r.fn, r.rem, r.pulang].map(Boolean), naik: r.naik > .6 || r.maju > .6, turun: r.naik < -.6 || r.maju < -.6 });
+// Dua stik digabung: searah = yang paling dalam, berlawanan = saling mengurangi
+const gabung = (a, b) => a * b > 0 ? (Math.abs(a) > Math.abs(b) ? a : b) : a + b;
+// r.dua = mode dua stik, untuk melatih jempol: kedua stik bisa menyetir dan bisa gas atau rem. Setirnya persis letak stik (mentok = belok penuh, di laju berapa pun), tanpa bantuan. Dua-duanya didorong searah = nyetir niat
+export function dariRemote(r) {
+  const D = !!r.dua, x = -(D ? gabung(lubang(r.geser, .04), lubang(r.putar, .04)) : lubang(r.geser, .04)), kiri = lubang(r.naik, .08), kanan = lubang(r.maju, .08), y = D ? gabung(kiri, kanan) : kiri;
+  return { setir: x, langsung: D, gas: Math.max(0, y), rem: Math.max(0, -y), tengok: lubang(r.gimbal, .1), pelan: r.mode === 0, niat: r.mode === 2 && r.saklar || D && kiri * kanan > 0 && Math.min(Math.abs(kiri), Math.abs(kanan)) > .3,
+    tombol: [r.foto, false, false, r.fn, r.rem, r.pulang].map(Boolean), naik: r.naik > .6 || r.maju > .6, turun: r.naik < -.6 || r.maju < -.6 };
+}
 
 // padaUbah(tersambung) dipanggil tiap sambungan berubah, padaKabar(teks) kalau ada yang perlu diketahui pengguna
 export function pasangRemote(padaUbah, padaKabar) {
-  const r = { hidup: false, naik: 0, putar: 0, maju: 0, geser: 0, gimbal: 0, mode: 1, saklar: false, foto: 0, fn: 0, pulang: 0, rem: 0 }, serial = navigator.serial, kabel = window.RemoteKabel; let tAkhir = 0, port = null;
+  const r = { hidup: false, naik: 0, putar: 0, maju: 0, geser: 0, gimbal: 0, mode: 1, saklar: false, dua: false, foto: 0, fn: 0, pulang: 0, rem: 0 }, serial = navigator.serial, kabel = window.RemoteKabel; let tAkhir = 0, port = null;
   const setel = v => { if (v === r.hidup) return; r.hidup = v; if (!v) { r.naik = r.putar = r.maju = r.geser = r.gimbal = r.foto = r.fn = r.pulang = r.rem = 0; r.mode = 1; r.saklar = false; } padaUbah?.(v); }, segar = () => { tAkhir = performance.now(); setel(true); };
   async function langsung(p) {
     if (port) return; port = p;

@@ -53,7 +53,7 @@ export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) S.addEventListener(t, e => { masih.delete(e.pointerId); if (!jari.delete(e.pointerId) || pemimpin !== e.pointerId) return; if (jari.size) pimpin([...jari.keys()].at(-1)); else lepasTangan(); });
   addEventListener('resize', () => { if (pemimpin !== null) pimpin(pemimpin); });
   // stik game dan remote DJI, dibaca tiap gambar. Keduanya dijadikan bentuk yang sama: tombol = rem tangan, lihat belakang, klakson, kamera, menu, ulangi. Remote yang tersambung didahulukan
-  function bukanStik() { if (!stik) return; stik = false; delete i.arah; delete i.pijak; i.tengok = 0; i.dji = false; document.body.classList.remove('dji'); hitung(); }
+  function bukanStik() { if (!stik) return; stik = false; delete i.arah; delete i.pijak; if (i.langsung) { i.langsung = false; i.setir = null; } i.tengok = 0; i.dji = false; document.body.classList.remove('dji'); hitung(); }
   const dariStik = g => { const x = -(g.axes[0] || 0), t = n => !!g.buttons[n]?.pressed; return { setir: Math.sign(x) * (Math.max(0, Math.abs(x) - .12) / .88) ** 1.4, gas: g.buttons[7]?.value || 0, rem: g.buttons[6]?.value || 0, tengok: 0, pelan: false, niat: false, tombol: [0, 1, 2, 3, 9, 8].map(t), naik: t(12), turun: t(13) }; };
   function baca() {
     const dji = !!remote?.hidup, g = dji || [...(navigator.getGamepads?.() || [])].find(g => g?.connected && g.mapping === 'standard'); if (!g) { tadi = []; return bukanStik(); }
@@ -62,7 +62,7 @@ export function buatKendali({ mobil, pindahGigi, saatMenu, saatKamera, saatUlang
     if (!aktif) return [baru(4) || baru(1) ? 'batal' : '', baru(0) ? 'pilih' : '', q.turun && !t.bawah ? 'bawah' : '', q.naik && !t.atas ? 'atas' : '', baru(5) ? 'ulang' : ''].find(Boolean);
     if (stik) {
       if (i.dji !== dji) document.body.classList.toggle('dji', i.dji = dji); papan(true);
-      i.arah = q.setir; i.gas = gas > .04 && gas >= rem; i.rem = rem > .04 && rem > gas; i.dua = gas > .5 && rem > .5 ? gas : 0; i.diam = b[0]; i.belakang = b[1]; i.tengok = q.tengok; i.niat = q.niat && (i.gas || i.rem); i.niatBelok = q.niat && Math.abs(q.setir) > .9;
+      i.arah = q.setir; if (q.langsung) i.setir = q.setir * (mobil().putaran ?? 1.75); else if (i.langsung) i.setir = null; i.langsung = !!q.langsung; i.gas = gas > .04 && gas >= rem; i.rem = rem > .04 && rem > gas; i.dua = gas > .5 && rem > .5 ? gas : 0; i.diam = b[0]; i.belakang = b[1]; i.tengok = q.tengok; i.niat = q.niat && (i.gas || i.rem); i.niatBelok = q.niat && Math.abs(q.setir) > .9;
       // pelan: gasnya habis sendiri mendekati PELAN, maju dan mundur. Injakan yang mengerem (berlawanan dengan arah jalannya) tetap penuh
       const v = mobil().v, menambah = i.gas ? v > -.05 : v <= .05; i.pijak = Math.max(gas, rem) * (q.pelan && menambah ? .5 * Math.min(1, Math.max(0, (PELAN - Math.abs(v)) / 1.2)) : 1);
     }
