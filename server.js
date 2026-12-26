@@ -21,6 +21,10 @@ const MIME = {
     '.ico':  'image/x-icon',
     '.webp': 'image/webp',
     '.woff2': 'font/woff2',
+    '.mp3':  'audio/mpeg',
+    '.ogg':  'audio/ogg',
+    '.m4a':  'audio/mp4',
+    '.wav':  'audio/wav',
     '.bin':  'application/octet-stream',
     '.wasm': 'application/wasm'
 };

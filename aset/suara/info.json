@@ -1,0 +1,25 @@
+{
+  "pad": 0.25,
+  "sampleRate": 44100,
+  "loops": {
+    "diam": {
+      "file": "mesin-diam.mp3",
+      "dur": 2.929728,
+      "baseHz": 60.06
+    },
+    "sedang": {
+      "file": "mesin-sedang.mp3",
+      "dur": 0.885283,
+      "baseHz": 108.46
+    },
+    "gas": {
+      "file": "mesin-gas.mp3",
+      "dur": 0.924036,
+      "baseHz": 111.5
+    },
+    "kabin": {
+      "file": "kabin.mp3",
+      "dur": 2.800181
+    }
+  }
+}
