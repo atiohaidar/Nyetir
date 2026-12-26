@@ -184,7 +184,7 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
  #menu .kata{display:none}#menu{width:48px;padding:0;display:grid;place-items:center}#menu .garistiga{display:block;width:30px;height:26px;overflow:visible;fill:none;stroke:#FFF;stroke-width:3;stroke-linecap:round}
  .laju span{font-weight:600}.laju b{font-size:38px}
  #main .gigi button,#main .gigi button[aria-checked=true]{background:none;color:#FFF;font-size:34px}
- .pedal .pc{font-weight:700}#main .tekan kbd,#main .arah.tekan{background:#FFF;color:#1C1D1B;border-color:#FFF}
+ .pedal .pc{font-weight:700}#main .tekan kbd,#main .arah.tekan{background:#FFF;color:#1C1D1B;border-color:#FFF}#main .niat kbd,#main .arah.niat{box-shadow:0 0 0 4px #FFFFFF80}
  .setir{background:none;border:0;padding:0}#lingkar .lama{display:none}#lingkar .baru,#lingkar~.baru{display:block}
  .bengkok b{color:inherit}.bengkok rect{fill:#FFF;stroke:#0A0B0A;stroke-opacity:.8}#ekor rect{fill:#CFCFC8}#main .bengkok.awas{background:none;color:#FFF}#main .bengkok.awas b{color:#F5C518}
  .denah{border:1.5px solid #FFFFFFB3;background:#2B2C29}

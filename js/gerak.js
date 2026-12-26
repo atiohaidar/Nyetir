@@ -94,52 +94,58 @@ export function lepasSetir(m, h, S = SETIR, maks = A.putaran, kunci = MENTOK, L 
 // g: paling tajam yang diminta tombol. Di jalan kampus (sampai 40 km/jam) di bawah batas ban supaya gampang ditakar. Mulai 50 km/jam tombol yang ditahan memakai seluruh ban: roda depan berhenti di sudut selip sekitar 6 sampai 8 derajat,
 // tempat gaya sampingnya sudah 90 sampai 97 persen. Lebih dalam dari itu cuma menggesek dan memakan laju. Batasnya ikut turun di permukaan yang gesekannya kecil
 export const BELOK = .54, NGEBUT = .79, KENDUR = .45;  // KENDUR = bagian rem yang dilepas kaki waktu setirnya dibelokkan penuh sambil ngebut: sisanya dipakai ban depan untuk berbelok
-const kencang = v => lembut((v - 12) / 2.5), batasTombol = (v, gesek = 1, k = kencang(v)) => v < 0 ? BELOK * .5 : Math.min(BELOK + (NGEBUT - BELOK) * k, NGEBUT * gesek);
+const kencang = v => lembut((v - 12) / 2.5), batasTombol = (v, gesek = 1, k = kencang(v), niat = 0) => v < 0 ? BELOK * .5 + (NIAT.mundurG - BELOK * .5) * niat : Math.min(BELOK + (NGEBUT - BELOK) * k, NGEBUT * gesek);
 export const MUNDUR = 7;                                  // m/s: laju mundur waktu kaki sopir berhenti menambah gas (25 km/jam)
 export const HALUS = { maju: 2.8, mundur: .95, gas: .375, lepas: 1.25 }; // latihan parkir: kaki sopir ringan, jadi mobil menetap di sekitar laju ini (m/s) tanpa batas yang kaku, dan waktu dilepas kakinya sudah di atas rem (m/s2)
+// ---------- niat: W dan panah atas ditekan bareng, begitu juga S, A, dan D dengan panahnya. Sopirnya mengerahkan tenaga; ban, berat, dan lingkaran geseknya tetap yang sama, jadi mobil tetap bisa melebar atau melintir.
+// Pedal: kaki = detik sampai gas penuh, rem = detik sampai rem penuh, tekan = rem sedalam-dalamnya (m/s2, sampai batas gesek ban; ABS yang menahannya), kendur = bagian rem yang masih dilepas waktu belok,
+// tenaga = mesinnya diperas: tambahan dari mesin biasa (setelan permainan, bukan angka Ertiga), naik dan turun = putaran mesin waktu matic menaikkan dan menurunkan gigi, pindah = detik tiap pindah gigi, mundur = laju mundur waktu gasnya berhenti ditambah (m/s, 47 km/jam, putaran mesinnya sekitar 4000).
+// Setir: laju = secepat apa tangan membanting (kali sudut penuhnya tiap detik), dalam = sudut tambahan di atas batas tombol biasa (rad, roda depan sampai puncak gesek bannya), mundurG = batas belok waktu mundur, hampir mentok, untuk J-turn, buntut = sejauh apa buntut boleh keluar (rad) sebelum tangan membalas sendiri selama tombolnya ditahan
+export const NIAT = { kaki: .1, rem: .12, tekan: 9.7, kendur: .5, tenaga: .3, naik: 6100, turun: 4600, pindah: .13, mundur: 13, laju: 14, dalam: .08, mundurG: 3, buntut: .2, tahan: .1 };
 const keSetir = sudut => A.putaran * Math.tan(sudut) / Math.tan(MENTOK), selipUntuk = (g, kaku, D) => Math.tan(Math.asin(Math.min(.95, g / D)) / BAN.bentuk) * BAN.bentuk * D / kaku;
 const selisihSelip = g => selipUntuk(g, BAN.depan, A.cengkeram * BAN.samping[0]) - selipUntuk(g, BAN.belakang, A.cengkeram * BAN.samping[1]);  // ban depan selip sedikit lebih banyak dari ban belakang, jadi rodanya harus sedikit lebih dalam
 // mundur: roda yang berbelok ada di belakang arah jalan, jadi mobil mudah melintir. Batasnya separuh, seperti sopir yang mundur kencang hanya menggerakkan setir sedikit
-export const setirMaks = (v, gesek = 1, k = kencang(v)) => { const g = batasTombol(v, gesek, k); gesek = jepit(gesek, .05, 1); return keSetir(Math.min(MENTOK, g * A.g * U.L / (v * v + 1e-9) + (v < 0 ? 0 : selisihSelip(g / gesek) * gesek * lembut((v - 3) / 6)))); };
+export const setirMaks = (v, gesek = 1, k = kencang(v), niat = 0) => { const g = batasTombol(v, gesek, k, niat); gesek = jepit(gesek, .05, 1); return keSetir(Math.min(MENTOK, g * A.g * U.L / (v * v + 1e-9) + (v < 0 ? 0 : (selisihSelip(g / gesek) * gesek + niat * NIAT.dalam) * lembut((v - 3) / 6)))); };
 export const TANGAN = 2.6;                                // putaran per detik, secepat tangan orang
 // gerak setir dari tombol: laju setirnya punya percepatan, jadi ketukan pendek = koreksi kecil dan gerakannya tidak tersentak
-function setirTombol(m, mau, stik, h, diam) {
-  const u = Math.abs(m.v), tetap = mau && mau * m.arahTadi > 0, k = m.sigap = diam ? 0 : Math.max(kencang(m.v), Math.min((m.sigap || 0) - (tetap ? 0 : h / .8), lembut((m.v - 5) / 4)), 0);
+function setirTombol(m, mau, stik, h, diam, niat) {
+  const u = Math.abs(m.v), tetap = mau && mau * m.arahTadi > 0; m.sigap = diam ? 0 : Math.max(kencang(m.v), Math.min((m.sigap || 0) - (tetap ? 0 : h / .8), lembut((m.v - 5) / 4)), 0);
+  const n = m.niatBelok = dekati(m.niatBelok, mau && niat ? 1 : 0, h / .06), k = Math.max(m.sigap, n * lembut((m.v - 1) / 3));  // n: A dan panah kiri bareng
   // sigap: tikungan yang dimulai waktu ngebut tetap setajam itu selama tombolnya ditahan, jadi mengerem di tengahnya tidak membuat setir mengendur. Dilepas, lunturnya 0,8 detik, jadi melepas sebentar lalu menekan lagi juga tidak. Rem tangan ditarik = 0: ban belakang sudah meluncur, roda depan yang ikut tajam membuat mobil melintir
-  const maks = setirMaks(m.v, (m.gesek[0] + m.gesek[1]) / 2, k), bb = u > 1 ? Math.atan2(m.vl, u) : 0;
+  const maks = setirMaks(m.v, (m.gesek[0] + m.gesek[1]) / 2, k, n), bb = u > 1 ? Math.atan2(m.vl, u) : 0;
   // buntut meluncur lebih dari 4 derajat: roda depan ikut arah luncurnya (caster), jadi tinggal dibalas sedikit. Selama tombolnya searah belokan yang kencang, ban belakang memang selip 4 sampai 6 derajat, jadi baru dibalas sesudah 6
-  const lebih = m.v > 1 ? Math.sign(bb) * Math.max(0, Math.abs(bb) - .07 - (mau * bb < 0 ? .04 * k : 0)) * lembut((u - 1.5) / 3) : 0, balas = jepit(keSetir(jepit(lebih, -.4, .4)), -A.putaran, A.putaran);
+  const lebih = m.v > 1 ? Math.sign(bb) * Math.max(0, Math.abs(bb) - .07 - (mau * bb < 0 ? .04 * k + NIAT.buntut * n * (1 - .5 * lembut((u - 16) / 8)) : 0)) * lembut((u - 1.5) / 3) : 0, balas = jepit(keSetir(jepit(lebih, -.4, .4)), -A.putaran, A.putaran);
   m.tTahan = tetap ? m.tTahan + h : 0; m.arahTadi = mau;
   // tombol: 0,4 detik pertama berhenti di 60% (12 km/jam) sampai 90% (kencang) dari batasnya, terus ditahan baru penuh. Tikungan biasa jadi gampang ditakar. Waktu merayap dan parkir langsung penuh
-  const awal = 1 - .38 * lembut((u - 1.2) / 2) + .08 * lembut((u - 5) / 3) + .2 * lembut((u - 6) / 6), sampai = stik ? 1 : awal + (1 - awal) * lembut((m.tTahan - .35) / .4);
+  const awal = 1 - .38 * lembut((u - 1.2) / 2) + .08 * lembut((u - 5) / 3) + .2 * lembut((u - 6) / 6), sampai = stik ? 1 : awal + (1 - awal) * Math.max(n, lembut((m.tTahan - .35) / .4));
   // hidung yang berputar lebih cepat dari yang sanggup diikuti ban (setir baru masuk di laju tinggi) diredam, jadi masuknya cepat tanpa buntut ikut terayun. Buntut yang sudah dibuang (rem tangan) tidak ditahan di sini
-  const putarLebih = mau * m.w > 0 && m.v > 1 && !lebih ? Math.sign(m.w) * Math.max(0, Math.abs(m.w) - .82 * batasTombol(m.v, 1, k) * A.g / u) * k * (1 - lembut((m.tTahan - .5) / .4)) : 0;
+  const putarLebih = mau * m.w > 0 && m.v > 1 && !lebih ? Math.sign(m.w) * Math.max(0, Math.abs(m.w) - .82 * batasTombol(m.v, 1, k) * A.g / u) * k * (1 - n * (1 - .5 * lembut((u - 16) / 8))) * (1 - lembut((m.tTahan - .5) / .4)) : 0;
   // dilepas: rodanya sedikit melawan putaran mobil (peredam putar, seperti tangan yang meluruskan), jadi hidungnya berhenti berputar di arah yang dituju
   const tuju = jepit(mau * maks * sampai + balas - (mau ? 0 : keSetir(jepit(m.w * (.06 + .055 * k), -.08, .08)) * Math.sign(m.v) * lembut((u - 1.5) / 3)) - keSetir(jepit(putarLebih * 12 / Math.max(12, u), -.08, .08)), -A.putaran, A.putaran), kurang = tuju - m.s, balik = m.s * kurang < 0;
   // ditekan: 0,2 detik pertama halus untuk koreksi, sesudah itu makin cepat, belok penuh dalam sekitar setengah detik.
   // Di tengah tikungan yang ditahan, batas yang turun sedikit (gas dilepas) diikuti halus, tidak dilompati.
   // dilepas: cepat, karena sisa putaran sesudah jari diangkat itulah yang membuat pemain kelewatan dan berkelok-kelok. Lebih cepat dari tangan orang (5 putaran per detik), ini bantuan yang ada di semua game. Mulai 50 km/jam semuanya lebih sigap: ditahan lebih dari seperlima detik setirnya langsung melaju, sedangkan ketukan pendek tetap sehalus dulu. Waktu berhenti tetap malas
   const jalan = .4 + .6 * lembut(u / 1.5), dalam = Math.max(maks, .06), cepat = lembut((u - 5.5) / 5); let laju;
-  if (mau && !balik) laju = Math.min(Math.abs(kurang) * 12, dalam * (stik ? 5 : 2.6 - .7 * lembut((u - 5) / 4) + .5 * lembut((u - 12) / 4) + 1.8 * lembut((m.tTahan - .22) / .25) + k * (4 * lembut((m.tTahan - .11) / .2) - 1.1))); else if (mau) laju = Math.min(Math.max(dalam, Math.abs(m.s)) * (7.5 - 4 * cepat + 3 * k), k && mau * tuju > 0 && m.tTahan > .5 ? Math.abs(kurang) * 12 : 99); else laju = Math.min(Math.abs(kurang) * 16 + dalam * .2, Math.max(dalam, Math.abs(m.s)) * (13 - 7 * cepat + 2.5 * k)) * jalan;
+  if (mau && !balik) laju = Math.min(Math.abs(kurang) * 12, dalam * (stik ? 5 : 2.6 - .7 * lembut((u - 5) / 4) + .5 * lembut((u - 12) / 4) + 1.8 * lembut((m.tTahan - .22) / .25) + k * (4 * lembut((m.tTahan - .11) / .2) - 1.1) + n * NIAT.laju)); else if (mau) laju = Math.min(Math.max(dalam, Math.abs(m.s)) * (7.5 - 4 * cepat + 3 * k + n * NIAT.laju), k && !n && mau * tuju > 0 && m.tTahan > .5 ? Math.abs(kurang) * 12 : 99); else laju = Math.min(Math.abs(kurang) * 16 + dalam * .2, Math.max(dalam, Math.abs(m.s)) * (13 - 7 * cepat + 2.5 * k)) * jalan;
   if (lebih) laju = Math.max(laju, Math.min(Math.abs(kurang) * 9, 3)); laju = Math.min(laju, lebih ? 4 : TANGAN + (mau && !balik ? 2 * lembut(u / 3) : 1.2 * lembut(u / 3) + 4.8 * lembut((u - 2.8) / 1.5)));
-  m.vTangan += (laju * Math.sign(kurang) - m.vTangan) * Math.min(1, h / (mau && !balik ? .05 : .02)); const d = m.vTangan * h; return Math.abs(d) >= Math.abs(kurang) && d * kurang > 0 ? tuju : jepit(m.s + d, -A.putaran, A.putaran);
+  m.vTangan += (laju * Math.sign(kurang) - m.vTangan) * Math.min(1, h / (mau && !balik ? .05 - .03 * n : .02)); const d = m.vTangan * h; return Math.abs(d) >= Math.abs(kurang) && d * kurang > 0 ? tuju : jepit(m.s + d, -A.putaran, A.putaran);
 }
 export function otomatis(m, i, h) {
-  const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), o = { auto: true, tangan: !!i.diam }, pijak = i.pijak ?? 1, u = Math.abs(m.v);
-  if (i.setir != null) { o.setir = i.setir; o.laju = A.kembali; m.vTangan = 0; } else { o.setir = setirTombol(m, mau, i.arah != null, h, i.diam); o.laju = 99; }
+  const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), o = { auto: true, tangan: !!i.diam, niat: !!i.niat }, pijak = i.pijak ?? 1, u = Math.abs(m.v);
+  if (i.setir != null) { o.setir = i.setir; o.laju = A.kembali; m.vTangan = 0; } else { o.setir = setirTombol(m, mau, i.arah != null, h, i.diam, i.niatBelok); o.laju = 99; }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (m.v === 0) m.jeda += h;
   // kaki mengendurkan pedal secukupnya supaya ban depan masih punya sisa untuk berbelok. Gas: dari pelan banyak (W + A berputar di tempat, bukan melebar), makin cepat makin sedikit karena tenaga mesin di roda makin kecil, dan mulai 75 km/jam penuh.
   // Rem: mulai 50 km/jam paling banyak KENDUR, menurut dalamnya setir. Bukan menurut g sampingnya: begitu direm g itu turun, remnya jadi penuh lagi, dan mobil malah melebar. Jadi S sambil A atau D mempertajam tikungan, dan setir lurus = rem penuh
-  const k = i.setir != null || m.v < 0 ? 0 : m.sigap, sibuk = lembut((Math.abs(m.aSamping || 0) / A.g / batasTombol(u, 1, k) - .45) / .5), longgar = 1 - (.8 - .3 * lembut((u - 4.5) / 5) - .5 * lembut((u - 9.5) / 11.5)) * sibuk, remBelok = 1 - (mau && k ? KENDUR * k * lembut((Math.abs(m.s) / setirMaks(m.v, (m.gesek[0] + m.gesek[1]) / 2, k) - .3) / .5) : 0);
+  const k = i.setir != null || m.v < 0 ? 0 : m.sigap, sibuk = lembut((Math.abs(m.aSamping || 0) / A.g / batasTombol(u, 1, k) - .45) / .5), longgar = 1 - (.8 - .3 * lembut((u - 4.5) / 5) - (i.niat && i.niatBelok ? NIAT.tahan : .5) * lembut((u - 9.5) / 11.5)) * sibuk, remBelok = 1 - (mau && k ? (i.niat ? NIAT.kendur : KENDUR) * k * lembut((Math.abs(m.s) / setirMaks(m.v, (m.gesek[0] + m.gesek[1]) / 2, k) - .3) / .5) : 0);
   // kaki ringan di latihan parkir: gasnya berkurang sendiri mendekati laju itu. Di tempat lain gasnya penuh
-  const ringan = (laju, v) => jepit((laju - v) / laju * 1.5, 0, 1) * HALUS.gas;
+  const kali = i.niat ? 1.6 : 1, ringan = (laju, v) => jepit((laju * kali - v) / laju / kali * 1.5, 0, 1) * HALUS.gas * kali;
   if (!i.rem) m.tDiam = 0;
   if (i.dua && u < .5) { o.dua = 1; m.gigi = 'D'; m.tDiam = Math.max(m.tunggu, .3); }  // W dan S waktu berhenti: mesin meraung, mobil ditahan rem. S dilepas = melesat, W dilepas = sebentar kemudian mundur
   else if (i.rem) {
     if (m.v > .05) { o.rem = pijak * remBelok; m.tDiam = m.tunggu || .1; }
     else if ((m.tDiam -= h) > 0) o.tahan = 3;                      // baru saja berhenti: sepersepuluh detik, lalu mundur
-    else { m.gigi = 'R'; const v = Math.max(0, -m.v); o.gas = pijak * longgar * (m.parkiran ? ringan(HALUS.mundur, v) : .85 * jepit((MUNDUR - v) / 2, 0, 1)); if (m.parkiran && v > HALUS.mundur) o.tahan = Math.min(1, (v - HALUS.mundur) * 2); }
-  } else if (i.gas) { if (m.v < -.05) o.rem = pijak; else { m.gigi = 'D'; o.gas = pijak * longgar * (m.parkiran ? ringan(HALUS.maju, m.v) : 1); } }
+    else { m.gigi = 'R'; const v = Math.max(0, -m.v); o.gas = pijak * longgar * (m.parkiran ? ringan(HALUS.mundur, v) : i.niat ? jepit((NIAT.mundur - v) / 2, 0, 1) : .85 * jepit((MUNDUR - v) / 2, 0, 1)); if (m.parkiran && v > HALUS.mundur * kali) o.tahan = Math.min(1, (v - HALUS.mundur * kali) * 2); }
+  } else if (i.gas) { if (m.v < -.05 && !(i.niat && Math.abs(m.w) > 1)) o.rem = pijak;  /* mobilnya sedang berputar (J-turn): langsung ke D dan digas, tidak direm dulu */ else { m.gigi = 'D'; o.gas = pijak * longgar * (m.parkiran ? ringan(HALUS.maju, m.v) : 1); } }
   else if (i.diam) o.tahan = .01;  // tuas saja: kakinya tidak di pedal mana pun, lampu rem tidak menyala
   else { o.tahan = m.v === 0 ? 2.4 : m.parkiran ? HALUS.lepas : .42 + .9 * lembut((1.9 - u) / 1.3); if (m.jeda > 1.2) { if (m.parkiran) m.gigi = 'P'; else if (m.gigi === 'R') m.gigi = 'D'; } }  // dilepas: meluncur, lalu berhenti halus. P hanya kalau latihannya memang parkir
   return o;
@@ -148,7 +154,7 @@ export function otomatis(m, i, h) {
 export class Mobil {
   tuas = 0; putarB = null; putarD = null; panas = 0; gosok = 0;  // panas = karet ban depan 0 sampai 1, gosok = jarak yang diputar roda depan tanpa jalan (m), untuk gambarnya. rem tangan 0 sampai 1, dan laju tapak roda belakang dan depan (m/s) selama tidak menggelinding biasa: lihat rem-tangan.js
   // parkiran = latihan parkir (kaki ringan, selesai kalau ditinggal diam), tunggu = jeda dari mengerem ke mundur (detik), no = gigi matic 0 sampai 3, rpm = putaran mesin
-  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, jd: 0, dorong: 0, tBentur: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, kopel: 1, gigiTadi: gigi, membalik: false, rpm: MESIN.diam, gesek: [1, 1, 1, 1], gulir: 1, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0 }); }
+  constructor(x = 0, y = 0, t = 0, gigi = 'P') { Object.assign(this, { x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...BEBAN], naik: 0, selip: 0, jd: 0, dorong: 0, tBentur: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, kopel: 1, gigiTadi: gigi, membalik: false, rpm: MESIN.diam, gesek: [1, 1, 1, 1], gulir: 1, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0, niat: 0, niatBelok: 0 }); }
   get delta() { return Math.atan(Math.tan(MENTOK) * this.s / A.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
   // i: { gas, rem, kiri, kanan, setir }, gas dan rem boleh angka 0 sampai 1; setir = putaran yang dituju tangan, jari = setir itu putaran jari di layar HP dan dipakai apa adanya. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
   satu(h, i, K) {
@@ -164,9 +170,9 @@ export class Mobil {
     // kaki: gas penuh dalam seperempat detik. Rem naik cepat, dan mengendur waktu hampir berhenti supaya tidak menyentak. Kaki diangkat = rem lepas dalam sepersepuluh detik
     // tuas dipindah ke R selagi maju: remnya diinjak sendiri sampai hampir berhenti, lalu mobil langsung mundur. Jadi pemain tidak perlu mengerem dulu. Waktu berputar mundur (J-turn) tidak ikut, di sana arahnya memang sudah mundur
     if (this.gigi !== 'R' || this.v < .3 || i.auto) this.membalik = false; else if (this.gigi !== this.gigiTadi) this.membalik = true;
-    const v1 = Math.abs(this.v), tahan = i.dua && v1 < .5, gas = +(tahan ? i.dua : i.gas || 0), sendiri = this.membalik ? A.balik[gas ? 1 : 0] : 0, injak = Math.max(sendiri, tahan ? A.rem : i.rem ? +i.rem * (A.remPelan + (A.rem - A.remPelan) * jepit((v1 - .8) / 2.5, 0, 1)) : Math.max(0, i.tahan || 0));
-    this.gas = dekati(this.gas, gas, h / (gas > this.gas ? .24 : .12)); this.tRem = i.rem || sendiri ? this.tRem + h : 0;
-    this.rem = dekati(this.rem, injak, (injak > this.rem ? A.rem / A.remNaik : 70) * h);
+    this.niat = dekati(this.niat, i.niat ? 1 : 0, h / .1); const v1 = Math.abs(this.v), tahan = i.dua && v1 < .5, gas = +(tahan ? i.dua : i.gas || 0), sendiri = this.membalik ? A.balik[gas ? 1 : 0] : 0, injak = Math.max(sendiri, tahan ? A.rem : i.rem ? +i.rem * (A.remPelan + ((i.niat ? NIAT.tekan : A.rem) - A.remPelan) * jepit((v1 - .8) / 2.5, 0, 1)) : Math.max(0, i.tahan || 0));
+    this.gas = dekati(this.gas, gas, h / (gas > this.gas ? i.niat ? NIAT.kaki : .24 : .12)); this.tRem = i.rem || sendiri ? this.tRem + h : 0;
+    this.rem = dekati(this.rem, injak, (injak > this.rem ? A.rem / (i.niat ? NIAT.rem : A.remNaik) : 70) * h);
 
     // gaya dorong permukaan dari pegas dan bentuk tanah: kanstin, gundukan, dan jalan miring
     const F = this.pegas(h, K || RATA), N = this.beban; if (this.gas > .3 && v1 < 1.2 && F[0] * (this.gigi === 'R' ? -1 : 1) < 0) { F[0] *= .45; F[1] *= .45; F[2] *= .45; }  // ban yang digas ikut menarik dirinya naik ke kanstin
@@ -224,10 +230,10 @@ export class Mobil {
     if (!arah || tunggu) { this.no = 0; this.rpm += (E.diam + this.gas * 2600 - this.rpm) * Math.min(1, h * 6); return 0; }
     // injak = ingatan kaki: gas dilepas sebentar tidak langsung menaikkan gigi, jadi waktu digas lagi tenaganya sudah siap
     this.injak = Math.max(this.gas, this.injak - h / 4); if (arah < 0) this.no = 0;
-    else if (this.jedaPindah <= 0) { const no = this.no; if (no < 3 && putar(E.gigi[no]) > 1900 + 3800 * this.injak) this.no++; else if (no && putar(E.gigi[no - 1]) < 1300 + 2600 * this.gas) this.no--; if (no !== this.no) { this.tPindah = E.pindah; this.jedaPindah = .7; } }
+    else if (this.jedaPindah <= 0) { const no = this.no; if (no < 3 && putar(E.gigi[no]) > 1900 + (3800 + (NIAT.naik - 5700) * this.niat) * this.injak) this.no++; else if (no && putar(E.gigi[no - 1]) < 1300 + (2600 + (NIAT.turun - 3900) * this.niat) * this.gas) this.no--; if (no !== this.no) { this.lamaPindah = this.niat ? NIAT.pindah : E.pindah; this.tPindah = this.lamaPindah; this.jedaPindah = this.niat ? .35 : .7; } }
     const nisbah = (arah < 0 ? E.mundur : E.gigi[this.no]) * E.akhir, n = putar(nisbah / E.akhir), st = E.diam + E.selip * this.gas, e = (n ** 4 + st ** 4) ** .25;  // konverter: di bawah putaran selipnya mesin mendahului roda dan torsinya dikalikan
-    this.rpm += (e - this.rpm) * Math.min(1, h * 14); const kali = 1 + E.pengali * Math.max(0, 1 - n / (.85 * e)), putus = this.tPindah > 0 ? 1 - .65 * Math.sin(Math.PI * this.tPindah / E.pindah) : 1;
-    let F = this.gas * lengkung(E.torsi, e) * kali * nisbah * E.efisien / U.rodaR * putus / (1 + E.putar * nisbah * nisbah / (U.rodaR ** 2 * A.massa));  // sebagian tenaga habis untuk memutar mesinnya sendiri
+    this.rpm += (e - this.rpm) * Math.min(1, h * 14); const kali = 1 + E.pengali * Math.max(0, 1 - n / (.85 * e)), putus = this.tPindah > 0 ? 1 - .65 * Math.sin(Math.PI * this.tPindah / this.lamaPindah) : 1;
+    let F = this.gas * lengkung(E.torsi, e) * (1 + NIAT.tenaga * this.niat) * kali * nisbah * E.efisien / U.rodaR * putus / (1 + E.putar * nisbah * nisbah / (U.rodaR ** 2 * A.massa));  // sebagian tenaga habis untuk memutar mesinnya sendiri
     if (arah < 0 && !i.auto && this.parkiran) F *= .6;  /* latihan parkir: kaki ringan */ if (!i.rem && !i.tahan) F = Math.max(F, A.massa * A.tarikRayap * Math.min(1.5, 1 - u / A.merayap));  // roda masih berputar ke arah lain: torsi konverternya naik sedikit saja
     if (this.gas < .05 && u > A.merayap) F -= A.massa * (.12 + n * .00011) * nisbah / 12.6 * jepit((u - A.merayap) / 1.5, 0, 1); return F * lembut(this.kopel);
   }

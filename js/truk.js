@@ -242,7 +242,8 @@ const RATA = { ban: () => ({ z: 0, x: 0, y: 0, naik: false }), tinggi: () => 0 }
 export const MUNDUR_TRUK = 1.1;            // m/s, 4 km/jam. Makin bengkok makin pelan, sampai 2,3 km/jam
 export const KETUK = { awal: .15, tunggu: .3, lama: 2 };  // A dan D waktu mundur: ketukan memutar sebagian, ditahan makin dalam
 export const BELOK_TRUK = .22;             // batas dorongan ke samping dari keyboard (g). Peti baru terguling di atas 0,35 g
-export const setirMaksTruk = v => A.putaran * Math.min(1, Math.max(.05, BELOK_TRUK * G * K.L / (v * v * Math.tan(A.kunci) + 1e-9)));
+export const NIAT_TRUK = { belok: .27, tangan: 1.6, mundur: .7, lama: .8 };  // tombol dan panah ditekan bareng: batas belok (g, masih di bawah peti terguling), laju setir dibanding biasanya, tambahan laju mundur (m/s), dan detik sampai setir mundurnya penuh
+export const setirMaksTruk = (v, g = BELOK_TRUK) => A.putaran * Math.min(1, Math.max(.05, g * G * K.L / (v * v * Math.tan(A.kunci) + 1e-9)));
 const DORONG = .05;                        // paling cepat setir yang dilepas mengubah bengkok ke tujuan latihan (radian per meter)
 // Setir yang menahan bengkok ekor waktu mundur, dan pelan-pelan meluruskannya. Ini bantuan, dan tenaganya dibatasi
 const tahan = (m, luruskan) => { const g = m.bengkok, k = (Math.sin(g) / m.L2 + luruskan) / (1 - K.pin * Math.cos(g) / m.L2); return jepit(k * K.L / Math.tan(A.kunci), -.8, .8) * A.putaran; };  // luruskan = berkurangnya bengkok per meter
@@ -257,15 +258,15 @@ function setirGeser(m, geser) {
 }
 const sisaMundur = m => MUNDUR_TRUK - .45 * jepit((Math.abs(m.bengkok) - .2) / .4, 0, 1) + m.v, gasMaju = m => m.batas ? jepit((m.batas - m.v) * 1.2, 0, 1) : 1;  // sisa laju sebelum batasnya, untuk keyboard dan HP
 export function otomatisTruk(m, i, h) {
-  const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), stik = i.arah != null, pijak = i.pijak ?? 1, mundur = m.v < -.03 || i.rem && m.v < .05, o = { auto: true, tangan: !!i.diam };
+  const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), stik = i.arah != null, pijak = i.pijak ?? 1, mundur = m.v < -.03 || i.rem && m.v < .05, o = { auto: true, tangan: !!i.diam }, cepat = i.niatBelok ? NIAT_TRUK.tangan : 1;
   if (i.setir != null) { o.setir = i.setir; o.laju = A.lajuPompa; }
   else if (mundur) {
     // makin lama ditahan makin dalam setirnya, jadi ketukan pendek hanya menggeser bengkoknya sedikit
     m.lamaSetir = mau ? (m.lamaSetir || 0) + h : 0; const bantu = m.bantu !== false, dasar = bantu ? setirTahan(m) : 0;
-    const geser = mau * A.putaran * (stik ? 1 : KETUK.awal + (1 - KETUK.awal) * jepit((m.lamaSetir - KETUK.tunggu) / KETUK.lama, 0, 1)); o.setir = jepit(bantu && mau && m.tujuan != null ? setirGeser(m, geser) : dasar + geser, -A.putaran, A.putaran); o.laju = bantu ? 2.4 : 1.5;
-  } else { m.lamaSetir = 0; const tuntun = Math.abs(m.v) > .03 || i.gas ? m.tuntun?.(m, mau) : null; if (tuntun != null) { o.setir = tuntun; o.laju = 1.35; } else if (mau) { o.setir = mau * setirMaksTruk(m.v); o.laju = mau * m.s < 0 ? 1.6 : 1.35; } else { o.setir = Math.abs(m.v) < .03 && !i.gas ? m.s : 0; o.laju = 3.2; } }
+    const geser = mau * A.putaran * (stik ? 1 : KETUK.awal + (1 - KETUK.awal) * jepit((m.lamaSetir - KETUK.tunggu * (i.niatBelok ? .4 : 1)) / (i.niatBelok ? NIAT_TRUK.lama : KETUK.lama), 0, 1)); o.setir = jepit(bantu && mau && m.tujuan != null ? setirGeser(m, geser) : dasar + geser, -A.putaran, A.putaran); o.laju = (bantu ? 2.4 : 1.5) * cepat;
+  } else { m.lamaSetir = 0; const tuntun = Math.abs(m.v) > .03 || i.gas ? m.tuntun?.(m, mau) : null; if (tuntun != null) { o.setir = tuntun; o.laju = 1.35; } else if (mau) { o.setir = mau * setirMaksTruk(m.v, i.niatBelok ? NIAT_TRUK.belok : BELOK_TRUK); o.laju = (mau * m.s < 0 ? 1.6 : 1.35) * cepat; } else { o.setir = Math.abs(m.v) < .03 && !i.gas ? m.s : 0; o.laju = 3.2; } }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (Math.abs(m.v) < .01) m.jeda = (m.jeda || 0) + h;
-  if (i.rem) { if (m.v > .05) o.rem = (m.v > 1.4 ? 1 : .45) * pijak; else { m.gigi = 'R'; const s = sisaMundur(m); o.gas = jepit(.12 + s * 1.6, 0, .9) * pijak; if (s < -.12) o.tahan = .5; } }
+  if (i.rem) { if (m.v > .05) o.rem = (m.v > 1.4 ? 1 : .45) * pijak; else { m.gigi = 'R'; const s = sisaMundur(m) + (i.niat ? NIAT_TRUK.mundur : 0); o.gas = jepit(.12 + s * 1.6, 0, .9) * pijak; if (s < -.12) o.tahan = .5; } }
   else if (i.gas) { if (m.v < -.05) o.rem = .5; else { m.gigi = 'D'; o.gas = pijak * gasMaju(m); if (m.batas && m.v > m.batas + .3) o.tahan = .6; } }
   else { o.tahan = m.v > 3 ? .4 : 1.5; if (m.jeda > 1.2) m.gigi = 'P'; }
   if (i.diam) { o.gas = 0; if (!i.rem) o.tahan = .01; }  // tuas parkir saja: ban belakang kepala dan ban ekor

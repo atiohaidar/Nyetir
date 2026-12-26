@@ -52,6 +52,7 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Maju | `W` |  Tombol Gas |
 | Rem, lalu mundur | `S` | Tombol Rem, gigi R untuk mundur |
 | Setir | `A` dan `D` | Putar setir di kanan bawah |
+| Nyetir niat: lebih ngebut, rem lebih dalam, belok lebih cepat dan tajam | Tombol dan panah yang searah bareng: `W` + `↑`, `S` + `↓`, `A` + `←`, `D` + `→` | |
 | Gigi | Pindah sendiri | Persneling di kanan atas |
 | Rem tangan (ditahan) | `Spasi` | Tuas di kanan gas |
 | Ngegas ditahan rem (waktu berhenti) | `W` + `S` | Gas dan rem bareng |
@@ -62,7 +63,7 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 | Ulangi, atau taruh lagi di jalan (Jalan bebas dan balapan) | `R` | Menu |
 | Menu | `Esc` | Tombol Menu |
 
-Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Mulai 50 km/jam, tombol yang ditahan membelokkan mobil sekuat bannya (sekitar 0,7 g), dan `S` di tengah tikungan mempertajamnya. Di jalan kampus yang pelan beloknya lebih kalem. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Waktu mundur pulangnya sedikit lebih pelan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya, diseret tuasnya, atau dijentik ke atas dan ke bawah (D ke R, R ke D). Tidak perlu injak rem, dan boleh selagi masih jalan: D menahan mobil yang mundur, dan R waktu masih maju membuat mobil mengerem sendiri lalu langsung mundur. Truk juga begitu, ke dua arah. Yang mau seperti mobil asli bisa memilih Injak rem dulu di Menu, Pindah gigi. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
+Tata tombolnya mengikuti GTA V. Ketuk `A` atau `D` untuk koreksi kecil, tahan untuk belok penuh. Mulai 50 km/jam, tombol yang ditahan membelokkan mobil sekuat bannya (sekitar 0,7 g), dan `S` di tengah tikungan mempertajamnya. Di jalan kampus yang pelan beloknya lebih kalem. Tombol dan panah ditekan bareng = sopirnya mengerahkan tenaga: gas dan rem diinjak lebih cepat, matic menahan gigi sampai putaran tinggi, mesinnya diperas 30 persen lebih kuat (setelan permainan, bukan angka Ertiga: 0 ke 100 km/jam dari 14 jadi 10 detik), mundur bisa 46 km/jam, dan setir dibanting sampai batas ban. Berat mobil dan gesek bannya tetap, jadi di tikungan kencang tambahannya memang kecil, dan buntut lebih gampang dibuang untuk drift atau J-turn. Kalau buntut meluncur, setir laptop ikut membalas sendiri sedikit ke arah luncurnya, juga waktu rem tangan ditarik. Di HP tidak ada balasan itu: setirnya persis jari, jadi mobil lebih mudah berputar penuh. Lepas gas, mobil meluncur lalu berhenti sendiri. Stik game juga bisa: picu kanan gas, picu kiri rem. Di HP, setir mengikuti jari persis, tanpa ditahan, dan pulang ke lurus kalau dilepas waktu mobil jalan. Waktu mundur pulangnya sedikit lebih pelan. Pedal makin dalam kalau jari digeser ke atas, dan jempol boleh digeser dari gas ke rem atau ke tuas rem tangan tanpa diangkat. Persneling diketuk hurufnya, diseret tuasnya, atau dijentik ke atas dan ke bawah (D ke R, R ke D). Tidak perlu injak rem, dan boleh selagi masih jalan: D menahan mobil yang mundur, dan R waktu masih maju membuat mobil mengerem sendiri lalu langsung mundur. Truk juga begitu, ke dua arah. Yang mau seperti mobil asli bisa memilih Injak rem dulu di Menu, Pindah gigi. Lepas rem di D atau R, mobilnya merayap seperti mobil matic asli.
 
 ## Pelat nomor
 
@@ -93,6 +94,7 @@ node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, da
 node uji/tanah.mjs         # rumput, tanah, paving, aspal, dan kanstin: jenisnya di seluruh peta, cengkeram, getaran badan, dan kamera yang tenang
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya
 node uji/ngebut.mjs        # belok sambil ngebut dengan WASD: berapa persen batas ban, secepat apa masuknya, tikungan S dan slalom
+node uji/dobel.mjs         # tombol dan panah ditekan bareng: lebih cepat dan tajam, J-turn, drift, tidak pernah melebihi gesek ban
 node uji/truk.mjs          # rumus gerak truk
 node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
