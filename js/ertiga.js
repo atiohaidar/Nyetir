@@ -192,7 +192,7 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
     bingkai = buatBingkai(r, [cermin[2], cermin[0]], { nisbah: cermin[0].k.aspect, kabin: true });
   }
   // mutu yang dipakai sekarang, bukan waktu dimuat: turun ke Ringan di tengah jalan langsung meringankan cerminnya
-  const sesuaikan = () => { const u = map.cahaya.pasca ? 1 : .625; for (const c of cermin) { c.siap(c.w * u, c.h * u); c.q.material = c.kaca; const far = u < 1 ? 75 : 260; if (c.k.far !== far) { c.k.far = far; c.k.updateProjectionMatrix(); } } return u < 1; };
+  const sesuaikan = () => { const u = map.cahaya.pasca && !map.cahaya.ringkas ? 1 : .625; for (const c of cermin) { c.siap(c.w * u, c.h * u); c.q.material = c.kaca; const far = u < 1 ? 75 : 260; if (c.k.far !== far) { c.k.far = far; c.k.updateProjectionMatrix(); } } return u < 1; };
   // program bahan untuk gambar cermin disusun waktu layar muat masih menutup, supaya pindah ke pandangan sopir dan mundur pertama tidak tersendat
   function panaskan() { if (!cermin.length) pasangCermin(); const lama = r.getRenderTarget(); r.setRenderTarget(cermin[0].rt); r.compile(mobil, cermin[0].k, scene); r.setRenderTarget(lama); bingkai.panaskan(); if (!map.cahaya.pasca) for (const s of [1, -1]) sisi(s); }
   // cermin yang memang kelihatan, dan yang gambarnya sudah berubah: mobil diam cukup sekali sedetik
