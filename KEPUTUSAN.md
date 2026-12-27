@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Motor tidak boleh langsung jatuh cuma karena direm sambil belok, tetapi tetap realistis. | Menyusahkan pemain |
 | 27 Des 2026 | Log keputusan dipisah dari README ke file ini. | Biar jadi file sendiri |
 | 27 Des 2026 | Burnout W + ↑ dari diam dibuat realistis untuk mobil matic standar, menggantikan burnout 0,8 detik. | Disesuaikan sama realistisnya |
 | 27 Des 2026 | Tombol pilih motor disembunyikan dulu. Yang disembunyikan tombolnya saja, motornya tetap ada di kode. Lawan balapan juga tanpa motor dulu. | Masih aneh |

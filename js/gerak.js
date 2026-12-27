@@ -66,7 +66,8 @@ function setirTombol(m, mau, stik, h, diam, niat) {
   const S = m.spek, A = S.ATUR, NIAT = S.NIAT, u = Math.abs(m.v), tetap = mau && mau * m.arahTadi > 0; m.sigap = diam ? 0 : Math.max(kencang(m.v), Math.min((m.sigap || 0) - (tetap ? 0 : h / .8), lembut((m.v - 5) / 4)), 0);
   const n = m.niatBelok = dekati(m.niatBelok, mau && niat ? 1 : 0, h / .06), k = Math.max(m.sigap, n * lembut((m.v - 1) / 3));  // n: A dan panah kiri bareng
   // sigap: tikungan yang dimulai waktu ngebut tetap setajam itu selama tombolnya ditahan, jadi mengerem di tengahnya tidak membuat setir mengendur. Dilepas, lunturnya 0,8 detik, jadi melepas sebentar lalu menekan lagi juga tidak. Rem tangan ditarik = 0: ban belakang sudah meluncur, roda depan yang ikut tajam membuat mobil melintir
-  const maks = setirMaks(m.v, (m.gesek[0] + m.gesek[1]) / 2, k, n, S), bb = u > 1 ? Math.atan2(m.vl, u) : 0;
+  // motor direm di tikungan: pengendaranya menegakkan motornya sedikit, jadi bannya punya sisa untuk mengerem (trail braking)
+  const maks = setirMaks(m.v, (m.gesek[0] + m.gesek[1]) / 2, k, n, S) * (S.REBAH ? 1 - S.REBAH.tegakkan * lembut(m.tRem / .2) * lembut((u - 3) / 4) : 1), bb = u > 1 ? Math.atan2(m.vl, u) : 0;
   // buntut meluncur lebih dari 4 derajat: roda depan ikut arah luncurnya (caster), jadi tinggal dibalas sedikit. Selama tombolnya searah belokan yang kencang, ban belakang memang selip 4 sampai 6 derajat, jadi baru dibalas sesudah 6
   const lebih = m.v > 1 ? Math.sign(bb) * Math.max(0, Math.abs(bb) - .07 - (mau * bb < 0 ? .04 * k + NIAT.buntut * n * (1 - .5 * lembut((u - 16) / 8)) : 0)) * lembut((u - 1.5) / 3) : 0, balas = jepit(keSetir(jepit(lebih, -.4, .4), S), -A.putaran, A.putaran);
   m.tTahan = tetap ? m.tTahan + h : 0; m.arahTadi = mau;
@@ -104,7 +105,7 @@ export function otomatis(m, i, h) {
   else if (i.diam) o.tahan = .01;  // tuas saja: kakinya tidak di pedal mana pun, lampu rem tidak menyala
   else { o.tahan = m.v === 0 ? 2.4 : m.parkiran ? HALUS.lepas : .42 + .9 * lembut((1.9 - u) / 1.3); if (m.jeda > 1.2) { if (m.parkiran) m.gigi = 'P'; else if (m.gigi === 'R') m.gigi = 'D'; } }  // dilepas: meluncur, lalu berhenti halus. P hanya kalau latihannya memang parkir
   // penggerak belakang: buntut yang mulai geser selagi digas berarti ban belakangnya kehabisan pegangan, jadi kakinya mengendur sampai buntutnya kembali. Niat = pemainnya memang mau begitu
-  if (A.penggerak === 'belakang' && o.gas && !i.niat && i.setir == null && m.v > 2) o.gas *= 1 - .75 * lembut((Math.abs(Math.atan2(m.vl, m.v)) - .1) / .16);
+  if (A.penggerak === 'belakang' && o.gas && (!i.niat || S.REBAH && !m.sentak) && i.setir == null && m.v > 2) o.gas *= 1 - .75 * lembut((Math.abs(Math.atan2(m.vl, m.v)) - .1) / .16);
   return o;
 }
 
@@ -152,9 +153,9 @@ export class Mobil {
     const d = this.delta, sd = Math.sin(d), cd = Math.cos(d), selipD = Math.abs(cd * (this.vl + this.w * U.L) - sd * this.v) / Math.max(1, Math.abs(cd * this.v + sd * (this.vl + this.w * U.L)));  // tan sudut selip ban depan
     const sisa = (D, S, j, abs) => Math.max(abs, .97 * Math.sqrt(Math.max(0, 1 - (j / h / Math.max(1, S)) ** 2))) * D;
     const v0 = this.v, ub = Math.hypot(this.v, this.vl), lurus = ub > .05 ? v1 / ub : 1;
-    const mauRem = this.rem + (this.gigi === 'P' ? A.rem : 0), bagi = A.massa * mauRem / Math.max(1, Nd + Nb), remKakiD = Math.min(this.bakar ? A.massa * A.rem : bagi * Nd, .97 * Dd / Math.hypot(1, selipD / BAN.abs[0])) / A.massa, remKaki = this.bakar ? 0 : Math.min(bagi * 2 * Math.min(N[2], N[3]), sisa(Db, Sb, this.jb, BAN.abs[1])) / A.massa;
+    const mauRem = Math.min(this.rem + (this.gigi === 'P' ? A.rem : 0), spek.REBAH ? this.remRebah(spek.REBAH) : 1e9), bagi = A.massa * mauRem / Math.max(1, Nd + Nb), remKakiD = Math.min(this.bakar ? A.massa * A.rem : bagi * Nd, .97 * Dd / Math.hypot(1, selipD / BAN.abs[0])) / A.massa, remKaki = this.bakar ? 0 : Math.min(bagi * 2 * Math.min(N[2], N[3]), sisa(Db, Sb, this.jb, BAN.abs[1])) / A.massa;
     // roda belakang yang direm tangan atau digerakkan mesin: gayanya dari putaran roda itu sendiri (rem-tangan.js). Selain itu ia menggelinding, dan remnya apa adanya
-    tarikTuas(this, h, i); const kakuB = BAN.belakang * (kakuan(2) + kakuan(3)), T = gandar(this, h, { tuas: this.bakar ? 0 : this.tuas, berat: pb ? TUAS.roda + MESIN.berat : TUAS.roda, D: Db, kaku: kakuB, luncur: bakaran ? .97 : (A.luncur - PANAS.hilang * this.panasB) / A.cengkeram, dorong: pb && (this.bakar ? arah * tarik * pb : bakaran ? kaki(this.putarB, v0, G[2], G[3], TUAS.roda + MESIN.berat) : pijak(pb, G[2], G[3]) * A.massa), kaki: remKaki * A.massa, tetap: !!pb });
+    tarikTuas(this, h, i); const tuas = this.bakar ? 0 : this.tuas * (spek.REBAH ? this.kakiBelakang(spek.REBAH) : 1), kakuB = BAN.belakang * (kakuan(2) + kakuan(3)), T = gandar(this, h, { tuas, berat: pb ? TUAS.roda + MESIN.berat : TUAS.roda, D: Db, kaku: kakuB, luncur: bakaran ? .97 : (A.luncur - PANAS.hilang * this.panasB) / A.cengkeram, dorong: pb && (this.bakar ? arah * tarik * pb : bakaran ? kaki(this.putarB, v0, G[2], G[3], TUAS.roda + MESIN.berat) : pijak(pb, G[2], G[3]) * A.massa), kaki: remKaki * A.massa, tetap: !!pb });
     if (pb && T) { const geser = T.kunci ? 0 : Math.max(0, (this.putarB - v0) * arah) * arah; this.gosokB += geser * h; this.panasB = jepit(this.panasB + (Math.abs(T.maju) * Math.max(0, Math.abs(geser) - .5) /* selip kecil waktu menarik biasa tidak menghanguskan karet */ / PANAS.tenaga - this.panasB / PANAS.dingin) * h, 0, 1); }
     // penggerak belakang bergandar kaku tanpa diferensial selip terbatas: tenaga yang melebihi dua kali gesek ban yang ringan memutar ban itu di tempat, dan yang berputar hampir tidak menahan ke samping lagi. Jadi digas dalam waktu menikung tajam dan pelan, buntutnya yang geser, bukan hidungnya yang melebar
     const batasB = 1.94 * Math.min(G[2], G[3]), putarDalam = pb && B.kaku && !this.bakar ? B.kaku * Math.min(G[2], G[3]) / Math.max(1, Db) * lembut((Math.abs(tarik * pb) - batasB) / (.35 * batasB + 1)) : 0;
@@ -189,11 +190,26 @@ export class Mobil {
     this.v = X; this.vl = Y - w * b; this.w = w; if (Math.abs(this.vl) < 1e-7) this.vl = 0; if (Math.abs(this.w) < 1e-7) this.w = 0;
     this.a = (this.v - v0 - belok) / h; this.aSamping = ((Jb + cd * Jd) * M + tolak) / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
 
-    if (spek.REBAH) this.rebahkan(h, spek.REBAH);
+    if (spek.REBAH) { this.imbangkan(h, spek.REBAH); this.rebahkan(h, spek.REBAH); }
     // maju sepanjang busur yang persis
     const q = this.w * h, S = Math.abs(q) > 1e-9 ? Math.sin(q) / q : 1, C = Math.abs(q) > 1e-9 ? (1 - Math.cos(q)) / q : 0, fx = (this.v * S - this.vl * C) * h, fy = (this.v * C + this.vl * S) * h, c = Math.cos(this.t), n = Math.sin(this.t);
     this.x += fx * c - fy * n; this.y += fx * n + fy * c; this.t += q;
   }
+  // Motor, rem sambil rebah (seperti ABS menikung): rem paling besar (m/s2) yang masih menyisakan pegangan ban belakang untuk menahan rebahnya. Mengerem memindahkan beban ke depan, jadi ban belakang yang habis duluan.
+  // Dicari ax terbesar dengan: gaya samping bagian belakang <= beban belakang yang tersisa x sisa lingkaran geseknya. Makin tegak motornya, remnya makin penuh
+  remRebah(R) {
+    const { ATUR: A, UKURAN: U, BADAN: B } = this.spek, v = Math.abs(this.v), mu = A.cengkeram * (this.gesek[2] + this.gesek[3]) / 2, ay = Math.max(Math.abs(this.aSamping), Math.abs(this.v * this.w)) / A.g * R.sisa; if (v < 1.5 || ay < .04) return 1e9;
+    const s = 1 - B.b / U.L; let a = 0, b = mu; for (let n = 0; n < 8; n++) { const x = (a + b) / 2; if (ay * s <= Math.max(0, s - x * B.tinggi / U.L) * Math.sqrt(mu * mu - x * x)) a = x; else b = x; }
+    const buntut = 1 - .8 * lembut((Math.abs(Math.atan2(this.vl, v)) - .07) / .1);  // buntutnya mulai lari: remnya dikendurkan sampai kembali
+    return A.g * Math.max(R.remMin * mu, a) * buntut;
+  }
+  // Badan dan tangan pengendara menahan motornya supaya tidak melintir: putaran yang melebihi yang sanggup diikuti ban diredam. Bukan pegangan tambahan, motornya tetap melebar kalau terlalu cepat. Rem belakang yang sengaja ditahan waktu rebah menyisakan sebagian saja, jadi buntutnya masih bisa dibuang
+  imbangkan(h, R) {
+    const v = Math.abs(this.v); if (v < 3 || this.jatuh > 0) return; const batas = this.spek.ATUR.cengkeram * (this.gesek[2] + this.gesek[3]) / 2 * this.spek.ATUR.g / v * (1 - R.balas * lembut((-Math.sign(this.w) * Math.atan2(this.vl, v) - .06) / .2)) /* buntutnya sudah keluar: setangnya dibalas sampai lurus lagi */ * (1 - R.tegakRem * lembut(this.tRem / .3)) /* direm: motornya ditegakkan, juga waktu setangnya diputar jari */, lebih = Math.abs(this.w) - batas;
+    if (lebih > 0) { const d = Math.sign(this.w) * lebih * (1 - Math.exp(-R.imbang * (1 - R.buang * this.tuas) * lembut((v - 3) / 3) * h)); this.w -= d; this.vl += d * this.spek.BADAN.b; }  // momen murni di titik berat; vl diukur di roda belakang, jadi ikut berubah
+  }
+  // rem belakang (Spasi): tegak = boleh mengunci dan menggesek lurus. Rebah atau buntutnya mulai lari = kakinya mengendur, jadi buntut cuma geser sedikit
+  kakiBelakang(R) { const v = Math.abs(this.v); return v < 2 ? 1 : 1 - R.kendurB * lembut(Math.max(Math.abs(this.aSamping) / this.spek.ATUR.g / .3, Math.abs(Math.atan2(this.vl, v)) / .12)); }
   // Motor: rebahnya mengimbangi gaya samping, tan(rebah) = gaya samping / g, terlambat sedikit karena badan motor dan pengendaranya harus diayun dulu. Menabrak keras (tabrak.js) atau buntutnya terlanjur melintang waktu kencang = jatuh, lalu berdiri lagi sendiri
   rebahkan(h, R) {
     if (this.jatuh > 0) this.jatuh = Math.max(0, this.jatuh - h); else if (Math.abs(this.v) + Math.abs(this.vl) > R.laju && Math.abs(Math.atan2(this.vl, Math.abs(this.v))) > R.lintang) this.jatuhkan(-Math.sign(this.vl));

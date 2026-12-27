@@ -88,7 +88,8 @@ const MOTOR = rakit('motor', 'GSX-R150', {
   BADAN: { b: .65, tinggi: .55, tinggiSamping: 0, putar: 34, angguk: 36, miring: 16, pegas: 14000, redam: 900, penstabil: 0, stabilDepan: .5, mentok: .07, pegasMentok: 60000, kaku: 0 },
   SETIR: { ...SETIR, J: .16, pusat: 1.2, pusatLaju: .1, pusatMaks: 3, redam: 1.1, gesek: .15, redamMotor: 0 }, TUAS: { torsi: 1500, naik: .15, lepas: .08, roda: 6 },
   TOMBOL: { belok: .6, ngebut: .84, kendur: .4, mundur: 1.3 }, NIAT: { ...NIAT, tekan: 9.2, tenaga: .15, mundur: 1.6, dalam: .05, pindah: .1, buntut: .12, selip: 1.2, bakar: .35, hangat: 1.08, paling: 1, kopling: true }, HALUS: { ...HALUS, mundur: .7 },
-  REBAH: { maks: .84, sigap: 9, laju: 6, lintang: .85, benturan: 5, tergeletak: 1.3, lama: 2.4, bangun: .7, condong: .28, redam: 4.5, jengkang: 1.05 },
+  // tegakkan, sisa, remMin, kendurB, imbang, buang, balas, tegakRem: rem sambil rebah, lihat remRebah(), kakiBelakang(), dan imbangkan() di gerak.js
+  REBAH: { tegakkan: .75, sisa: 1.05, remMin: .35, kendurB: .95, imbang: 14, buang: .3, balas: .7, tegakRem: .5, maks: .84, sigap: 9, laju: 6, lintang: .85, benturan: 5, tergeletak: 1.3, lama: 2.4, bangun: .7, condong: .28, redam: 4.5, jengkang: 1.05 },
 });
 
 export const KENDARAAN = { ertiga: ERTIGA, avanza: AVANZA, motor: MOTOR }, JENIS_MOBIL = Object.keys(KENDARAAN);
