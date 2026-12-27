@@ -6,6 +6,7 @@
  * - Profil suara Suzuki Ertiga Diesel (mpv) & Truk Trailer Diesel Berat (trailer)
  * - Decit ban nyata (decit.mp3) dari rekaman ban ngepot, disusun alat/decit.py
  * - Tabrakan, senggolan, dan ban naik kanstin nyata (benturan.mp3) dari badan mobil yang dipukul, disusun alat/benturan.py
+ * - Rem tangan dan tuas gigi nyata, di berkas yang sama. Potongan yang belum dipakai ada di aset/suara/simpan/
  * - Suara interior kabin nyata (kabin.mp3) dari rekaman GoPro yang adaptif terhadap kamera
  * - Sub-harmonik diesel, spool turbo + lift-off sigh, torque-cut perpindahan gigi,
  *   gema beton basemen (ConvolverNode), dan fallback prosedural otomatis bila sampel gagal dimuat
@@ -371,7 +372,7 @@ export class CarSound {
         }
     }
 
-    // tabrakan, senggolan, kanstin: satu berkas berisi beberapa bunyi. Kalau gagal, yang buatan dipakai
+    // tabrakan, senggolan, kanstin, rem tangan, gigi: satu berkas berisi beberapa bunyi. Kalau gagal, yang buatan dipakai
     async _muatBenturan(info, baseUrl) {
         try {
             const res = await fetch(new URL(info.benturan.file, baseUrl));
@@ -651,6 +652,10 @@ export class CarSound {
 
     playGearShift() {
         if (!this.isInitialized || this.muted) return;
+        if (this._bentur('gigi', 0.85 + Math.random() * 0.3)) {
+            if (this._boost > 0.35) this._playTurboLiftSigh(this._boost);
+            return;
+        }
         const now = this.ctx.currentTime;
         const isTruck = this.vehicleType === 'trailer';
 
@@ -703,7 +708,7 @@ export class CarSound {
 
     // rem tangan: ditarik = gigi pengunci tuasnya berbunyi beruntun, dilepas = satu ketukan rendah
     tuas(ditarik) {
-        if (!this.isInitialized || this.muted) return;
+        if (!this.isInitialized || this.muted || this._bentur(ditarik ? 'remTarik' : 'remLepas', 1)) return;
         const c = this.ctx;
         const kini = c.currentTime;
         for (let n = 0; n < (ditarik ? 6 : 1); n++) {
