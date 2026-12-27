@@ -322,6 +322,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Di pilihan mobil, Ertiga diperlihatkan dari belakang, bukan depan. | |
 | 27 Des 2026 | Pilihan Ertiga atau Avanza dibuat lebih jelas: pilihan mobilnya muncul pertama. | Biar jelas mau memakai mobil apa. |
 | 27 Des 2026, 16:15 WIB | Kartu tips yang disederhanakan masuk ke `master`. | |
 | 27 Des 2026, 16:07 WIB | Kartu tips disederhanakan mengikuti contoh buatan sendiri (kotak pilihan setir, FWD dan RWD saja), semua kartu disesuaikan. Menggantikan gaya kartu 27 Des 10:21 dan 10:23 | Yang sekarang bikin bingung, terlalu banyak informasi |

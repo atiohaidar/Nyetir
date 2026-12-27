@@ -7,21 +7,21 @@ const W = 800, H = 420, MAKS = 55 * 1024, mau = process.argv[2] ? [process.argv[
 fs.mkdirSync(KE, { recursive: true }); const peta = fs.readFileSync(path.join(A, 'index.html'), 'utf8').match(/<script type="importmap">.*?<\/script>/s)[0], srv = spawn('node', [path.join(A, 'server.js'), P]); await new Promise(f => setTimeout(f, 900));
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-// jalan di halaman: satu mobil di studio, dipotret dari depan kiri. Digambar dua kali lebih besar, lalu dikecilkan supaya tepinya halus
+// jalan di halaman: satu mobil di studio, dipotret dari depan kiri, kecuali Ertiga dari belakang kiri. Digambar dua kali lebih besar, lalu dikecilkan supaya tepinya halus
 async function potret([jenis, W, H, MAKS]) {
   const T = await import('three'), { buatMobilPemain } = await import('./js/ertiga.js'), { Mobil } = await import('./js/gerak.js'), { spekMobil } = await import('./js/kendaraan.js');
   const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), U = spekMobil(jenis).UKURAN; r.setSize(W * 2, H * 2, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.setClearColor(0, 0);
   // studio: ruangan terang dengan dua lampu kotak panjang di atas dan lantai abu, dipakai sebagai pantulan dan cahaya sekitar
   const S = new T.Scene(), kotak = (w, h, d, x, y, z, k) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(k, k, k), side: T.DoubleSide })); m.position.set(x, y, z); S.add(m); };
   kotak(40, 16, 40, 0, 7, 0, .34); kotak(40, .1, 40, 0, -.6, 0, .3); kotak(12, .1, 2.2, 1, 8, -4.5, 7); kotak(12, .1, 2.2, 1, 8, 3.5, 5); kotak(.1, 3.2, 9, 14, 3.2, -4, 2.6); kotak(26, 2.2, .1, 0, 3.6, -14, 9); kotak(40, .05, 7, 0, -.5, -9.5, 1.5);
-  scene.environment = new T.PMREMGenerator(r).fromScene(S, .015, .1, 100).texture; const lampu = new T.DirectionalLight(0xffffff, 1.5); lampu.position.set(5, 9, -5); scene.add(lampu);
+  scene.environment = new T.PMREMGenerator(r).fromScene(S, .015, .1, 100).texture; const lampu = new T.DirectionalLight(0xffffff, 1.5); lampu.position.set(jenis === 'ertiga' ? -5 : 5, 9, -5); scene.add(lampu);
   const M = await buatMobilPemain({ jenis, renderer: r, scene, map: { cahaya: { pasca: true }, akar: scene }, mutu: 'ultra' }), m = new Mobil(0, 0, 0, 'P', jenis); m.s = .32; M.langkah(m); await M.mobil.userData.siap; M.mobil.updateMatrixWorld(true); M.spion?.(false);
   const [kiri, kanan] = m.sudutRoda(); M.roda[0].p.rotation.y = kiri; M.roda[1].p.rotation.y = kanan; M.mobil.traverse(o => { if (o.name === 'bayang' || o.name === 'tapak') o.visible = false; });
   // bayangan lembut di lantai: kotak bundar yang memudar ke tepi
   const n = 256, d = new Uint8Array(n * n * 4), PX = U.P + 1.6, PZ = U.W + 1.6; for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n - .5) * PX - U.P / 2 + .55, z = Math.abs(((i / n | 0) + .5) / n - .5) * PZ - U.W / 2 + .5, q = Math.hypot(Math.max(0, x), Math.max(0, z)) + Math.min(0, Math.max(x, z)); d[i * 4 + 3] = 205 * (1 - Math.min(1, Math.max(0, (q + .12) / .95))) ** 2.1; }
   const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.needsUpdate = true; const L = new T.Mesh(new T.PlaneGeometry(PX, PZ).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); L.position.set(U.P / 2 - U.belakang, .004, 0); L.renderOrder = -1; scene.add(M.mobil, L);
   // kedua mobil dipotret dari sudut dan jarak yang sama, jadi beda besarnya sungguhan
-  const k = new T.PerspectiveCamera(11, W / H, .5, 60), c = new T.Vector3(U.P / 2 - U.belakang, .76, 0), a = 36 * Math.PI / 180, D = 12.6; k.position.set(c.x + Math.cos(a) * D, 1.75, c.z - Math.sin(a) * D); k.lookAt(c); r.compile(scene, k); r.render(scene, k);
+  const k = new T.PerspectiveCamera(11, W / H, .5, 60), c = new T.Vector3(U.P / 2 - U.belakang, .76, 0), a = (jenis === 'ertiga' ? 146 : 36) * Math.PI / 180, D = 12.6; k.position.set(c.x + Math.cos(a) * D, 1.75, c.z - Math.sin(a) * D); k.lookAt(c); r.compile(scene, k); r.render(scene, k);
   const K = document.createElement('canvas'); K.width = W; K.height = H; const g = K.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, 0, 0, W, H); let u; for (let q = .9; q > .3; q -= .04) { u = K.toDataURL('image/webp', q); if (u.length * .75 < MAKS) break; } return u.split(',')[1];
 }
 try {
