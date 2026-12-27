@@ -1,0 +1,45 @@
+# Log keputusan Nyetir
+
+Terbaru di atas.
+
+| Waktu | Keputusan | Alasan |
+| --- | --- | --- |
+| 27 Des 2026 | Log keputusan dipisah dari README ke file ini. | Biar jadi file sendiri |
+| 27 Des 2026 | Burnout W + ↑ dari diam dibuat realistis untuk mobil matic standar, menggantikan burnout 0,8 detik. | Disesuaikan sama realistisnya |
+| 27 Des 2026 | Tombol pilih motor disembunyikan dulu. Yang disembunyikan tombolnya saja, motornya tetap ada di kode. Lawan balapan juga tanpa motor dulu. | Masih aneh |
+| 27 Des 2026 | Badan dan kaki pengendara motor menyesuaikan gerakannya, dengan teknik yang benar. | Biar sekalian belajar caranya |
+| 27 Des 2026, 20:08 WIB | W + ↑ dari diam jadi sentakan sesuai batas mobilnya: Ertiga burnout sebentar di roda depan, Avanza di roda belakang, motor bisa wheelie. Sesudah melaju, percepatannya menyesuaikan batas mesinnya. | Dorongan awalnya terasa kurang |
+| 27 Des 2026, 20:08 WIB | Wheelie mengikuti fisika: lebih susah dibelokkan, rem belakang menurunkannya, digas terus bisa terjengkang. Motor boleh jatuh, entah karena menabrak atau wheelie kelebihan. | |
+| 27 Des 2026, 20:08 WIB | Kualitas gambar bisa dipindah-pindah sambil main. Sebisanya tanpa loading; kalau perlu, dimuat ulang. | Sudah pilih Ultra tapi gambarnya masih Super ringan |
+| 27 Des 2026 | Motor (GSX-R150) masuk sebagai kendaraan: latihan sendiri, balapan, Bebas, dan Main bareng. Lawan balapan bawaannya Ertiga dan Avanza, kadang ada motor. Gambarnya di layar pilihan tanpa pengendara. | |
+| 27 Des 2026 | Latihan drift ditambahkan dan disesuaikan dengan mobilnya. | Belum ada. |
+| 27 Des 2026 | Truk jadi pilihan ketiga di layar pertama, di samping Ertiga dan Avanza. Tombol Truk di Belajar dan Bebas dihapus. | Biar konsisten, truknya tidak tiba-tiba muncul di Bebas. |
+| 27 Des 2026 | Lampu depan, lampu rem belakang, dan hidung Avanza dibenerin. | Masih kurang mirip. |
+| 27 Des 2026 | Di pilihan mobil, Ertiga diperlihatkan dari belakang, bukan depan. | |
+| 27 Des 2026 | Pilihan Ertiga atau Avanza dibuat lebih jelas: pilihan mobilnya muncul pertama. | Biar jelas mau memakai mobil apa. |
+| 27 Des 2026, 16:15 WIB | Kartu tips yang disederhanakan masuk ke `master`. | |
+| 27 Des 2026, 16:07 WIB | Kartu tips disederhanakan mengikuti contoh buatan sendiri (kotak pilihan setir, FWD dan RWD saja), semua kartu disesuaikan. Menggantikan gaya kartu 27 Des 10:21 dan 10:23 | Yang sekarang bikin bingung, terlalu banyak informasi |
+| 27 Des 2026, 13:32 WIB | Suara baru dari rekaman masuk ke `master`. | Yang penting suaranya sudah kepakai di game |
+| 27 Des 2026, 13:28 WIB | Rekaman pintu, rem, dan gigi dimasukkan; aset yang belum terpakai disimpan dulu. | Siapa tahu nanti kepakai |
+| 27 Des 2026, 13:26 WIB | Dua rekaman lagi (badan mobil dipukul) dicoba untuk menggantikan suara sintesis. | |
+| 27 Des 2026, 13:19 WIB | Suara roda waktu ngepot memakai rekaman sendiri, bukan sintesis lagi. | |
+| 27 Des 2026, 13:04 WIB | Perbaikan Super ringan dan Info kinerja masuk ke `master`. | |
+| 27 Des 2026, 12:59 WIB | Info kinerja juga menampilkan kuota yang dipakai, misalnya waktu online. Kalau tidak ada yang dipakai, tulis 0. | |
+| 27 Des 2026, 12:45 WIB | Di setelan ada tombol untuk melihat info lengkap langsung waktu main (CPU, fps, dan lainnya), hanya data yang memang ada, jangan dikarang. | Super ringan masih tersendat di HP yang dicoba. |
+| 27 Des 2026, 12:34 WIB | Super ringan masuk ke `master`. | Biar dicoba. |
+| 27 Des 2026, 11:35 WIB | Ada mode gambar yang lebih ringan dari Ringan, namanya Super ringan. | Ada laporan tersendat di vivo Y19s (dari game lain yang petanya sama). HP dengan spesifikasi seperti itu harus kuat menjalankan game ini. |
+| 27 Des 2026, 11:23 WIB | Kartu tips dan menu yang ditata ulang dimasukkan ke `master` | |
+| 27 Des 2026, 10:23 WIB | Kartu tips dipasang di layar muat: gaya kartu tikungan disetujui, ditambah masalah umum lain dan jurus di mode latihan (misalnya J-turn), masing-masing cara yang salah dan yang benar | |
+| 27 Des 2026, 10:23 WIB | Menu (jeda, pilih grafik, dan lainnya) ditata ulang: menarik, tetap simpel, tidak kebanyakan informasi, diuji buta ke agen yang berperan sebagai orang awam dan dibetulkan sampai paham | Kesan pertama harus "wah" |
+| 27 Des 2026, 10:21 WIB | Isi kartu disesuaikan konteks masalahnya, misalnya terlalu ngebut di tikungan lalu apa yang sebaiknya dilakukan. FWD dan RWD dipisah tab | |
+| 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
+| 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
+| 27 Des 2026, 10:13 WIB | Kartu rem tangan: dilihat dari dekat sampai arah rodanya kelihatan, keempat pilihan setir tampil sekaligus, nanti dibandingkan FWD dan RWD | Biar gampang membandingkan |
+| 27 Des 2026, 10:07 WIB | Suara Avanza memakai rekaman mesin dan stater mobil aslinya. Contohnya sudah oke. | |
+| 27 Des 2026, 10:05 WIB | Avanza hitam (dari foto) masuk sebagai mobil kedua, penggerak roda belakang, dengan bentuk 3D sendiri. | |
+| 27 Des 2026, 08:50 WIB | Layar muat diisi informasi mobil yang bermanfaat, dengan rumus dan sumbernya. Tampilan kartunya sudah bagus. Isinya juga cara mengendalikan mobil dan kesalahan fatal, misalnya ban belakang terkunci, pakai animasi. | Menunggu tetap bermanfaat, kesan pertama yang bagus. |
+| 27 Des 2026, 07:04 WIB | Main bareng dikerjakan semua sampai bisa tabrak-tabrakan, bukan bertahap menunggu persetujuan. Harus dites dan tidak ngelag. | |
+| 27 Des 2026, 07:04 WIB | Main bareng frontend saja, tanpa server sendiri. | Aman. |
+| 27 Des 2026, 07:04 WIB | Truk belum ikut main bareng. Fokus mobil biasa dulu. | |
+| 26 Des 2026, 18:46 WIB | Ada mode kedua untuk remote: kedua stik bisa setir dan gas rem, setirnya instan mengikuti stik. Searah = yang paling besar, berlawanan = dikurangi. Dua-duanya ke atas = lebih ngebut. | Latihan supaya halus membelokkan drone. |
+| 26 Des 2026, 18:34 WIB | Remote DJI bisa dipakai menyetir, dengan susunan tombol di bagian Remote DJI. | |

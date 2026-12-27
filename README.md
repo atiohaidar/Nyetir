@@ -225,7 +225,7 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 - **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Di Ertiga tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting kiri lalu kanan mulai membuang buntut di 70 km/jam (masih pulih sendiri), dan di 80 km/jam ke atas bisa melintir.
 - **Di luar jalan:** rumput dan tanah punya kekasaran sendiri (`js/tanah.js`), menurut jarak yang ditempuh: makin kencang makin terasa, berhenti berarti diam. Bannya juga lebih licin dan lebih berat menggelinding di sana. Badan mobil bergerak halus di atas pegasnya, tetapi kameranya tidak ikut bergetar di pandangan mana pun (`js/tenang.js`). Jenis permukaannya disimpan per 50 cm di peta tabrakan. Kelas kekasaran dan angka gesek rumput diambil dari ISO 8608 dan pengukuran, sisanya perkiraan.
 - **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Di Avanza gasnya memutar ban belakang, jadi ikut menahan buntut tetap keluar. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
-- **Melesat dari diam (`W` + `↑`):** seluruh tenaga mesin dilepas ke roda, jadi yang membatasi ban, bukan pengali tetap. Ban penggeraknya berputar di tempat sekitar 0,8 detik (Ertiga depan, Avanza belakang). 0-40 km/jam: Ertiga 3,5 jadi 2,5 detik, Avanza 3,8 jadi 2,3, motor 2,9 jadi 1,6. Dorongannya memudar sampai 58 km/jam.
+- **Melesat dari diam (`W` + `↑`):** gas dibuka penuh dalam sepersepuluh detik tanpa ditahan di batas ban. Dengan matic standar, ban depan Ertiga cuma berdecit sekitar 0,2 detik, dan Avanza hampir tidak selip karena bebannya pindah ke roda penggeraknya. 0-40 km/jam: Ertiga 3,5 jadi 2,8 detik, Avanza 3,8 jadi 2,9. Selama `W` + `↑` ditahan tenaga mesinnya 30% di atas mesin aslinya, jadi yang mendekati mobil asli itu `W` saja. Burnout panjang: `W` + `Spasi`. Motor memakai kopling, jadi seluruh tenaganya sampai ke roda.
 - **Wheelie:** motor berputar di tapak ban belakangnya. Percepatan mengangkat, berat menurunkan, dan makin mendongak makin sedikit gas yang perlu. Ditahan `W` + `↑` terus, terjengkang sekitar 2,6 detik sejak berangkat. Selama terangkat, roda depannya hampir tidak bisa membelokkan. Condongnya badan pengendara perkiraan.
 - **Badan dan kaki pengendara** (`js/teknik.js`): berhenti, kaki kiri turun dan kanan di rem belakang. Tikungan biasa, dua lutut menjepit tangki dan kepala melihat ke ujung tikungan. Rebah dalam (mulai sekitar 22 derajat), gaya sirkuit: pinggul ke dalam dan lutut dalam membuka. Putar balik pelan, badan ke sisi luar. Di latihan motor dan Jalan bebas, tiap teknik diterangkan sekali di layar. Ini gambar dan pelajaran saja, tidak mengubah hitungan geraknya.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
@@ -352,44 +352,4 @@ Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan 
 
 ## Log keputusan
 
-Terbaru di atas.
-
-| Waktu | Keputusan | Alasan |
-| --- | --- | --- |
-| 27 Des 2026 | Tombol pilih motor disembunyikan dulu. Yang disembunyikan tombolnya saja, motornya tetap ada di kode. Lawan balapan juga tanpa motor dulu. | Masih aneh |
-| 27 Des 2026 | Badan dan kaki pengendara motor menyesuaikan gerakannya, dengan teknik yang benar. | Biar sekalian belajar caranya |
-| 27 Des 2026, 20:08 WIB | W + ↑ dari diam jadi sentakan sesuai batas mobilnya: Ertiga burnout sebentar di roda depan, Avanza di roda belakang, motor bisa wheelie. Sesudah melaju, percepatannya menyesuaikan batas mesinnya. | Dorongan awalnya terasa kurang |
-| 27 Des 2026, 20:08 WIB | Wheelie mengikuti fisika: lebih susah dibelokkan, rem belakang menurunkannya, digas terus bisa terjengkang. Motor boleh jatuh, entah karena menabrak atau wheelie kelebihan. | |
-| 27 Des 2026, 20:08 WIB | Kualitas gambar bisa dipindah-pindah sambil main. Sebisanya tanpa loading; kalau perlu, dimuat ulang. | Sudah pilih Ultra tapi gambarnya masih Super ringan |
-| 27 Des 2026 | Motor (GSX-R150) masuk sebagai kendaraan: latihan sendiri, balapan, Bebas, dan Main bareng. Lawan balapan bawaannya Ertiga dan Avanza, kadang ada motor. Gambarnya di layar pilihan tanpa pengendara. | |
-| 27 Des 2026 | Latihan drift ditambahkan dan disesuaikan dengan mobilnya. | Belum ada. |
-| 27 Des 2026 | Truk jadi pilihan ketiga di layar pertama, di samping Ertiga dan Avanza. Tombol Truk di Belajar dan Bebas dihapus. | Biar konsisten, truknya tidak tiba-tiba muncul di Bebas. |
-| 27 Des 2026 | Lampu depan, lampu rem belakang, dan hidung Avanza dibenerin. | Masih kurang mirip. |
-| 27 Des 2026 | Di pilihan mobil, Ertiga diperlihatkan dari belakang, bukan depan. | |
-| 27 Des 2026 | Pilihan Ertiga atau Avanza dibuat lebih jelas: pilihan mobilnya muncul pertama. | Biar jelas mau memakai mobil apa. |
-| 27 Des 2026, 16:15 WIB | Kartu tips yang disederhanakan masuk ke `master`. | |
-| 27 Des 2026, 16:07 WIB | Kartu tips disederhanakan mengikuti contoh buatan sendiri (kotak pilihan setir, FWD dan RWD saja), semua kartu disesuaikan. Menggantikan gaya kartu 27 Des 10:21 dan 10:23 | Yang sekarang bikin bingung, terlalu banyak informasi |
-| 27 Des 2026, 13:32 WIB | Suara baru dari rekaman masuk ke `master`. | Yang penting suaranya sudah kepakai di game |
-| 27 Des 2026, 13:28 WIB | Rekaman pintu, rem, dan gigi dimasukkan; aset yang belum terpakai disimpan dulu. | Siapa tahu nanti kepakai |
-| 27 Des 2026, 13:26 WIB | Dua rekaman lagi (badan mobil dipukul) dicoba untuk menggantikan suara sintesis. | |
-| 27 Des 2026, 13:19 WIB | Suara roda waktu ngepot memakai rekaman sendiri, bukan sintesis lagi. | |
-| 27 Des 2026, 13:04 WIB | Perbaikan Super ringan dan Info kinerja masuk ke `master`. | |
-| 27 Des 2026, 12:59 WIB | Info kinerja juga menampilkan kuota yang dipakai, misalnya waktu online. Kalau tidak ada yang dipakai, tulis 0. | |
-| 27 Des 2026, 12:45 WIB | Di setelan ada tombol untuk melihat info lengkap langsung waktu main (CPU, fps, dan lainnya), hanya data yang memang ada, jangan dikarang. | Super ringan masih tersendat di HP yang dicoba. |
-| 27 Des 2026, 12:34 WIB | Super ringan masuk ke `master`. | Biar dicoba. |
-| 27 Des 2026, 11:35 WIB | Ada mode gambar yang lebih ringan dari Ringan, namanya Super ringan. | Ada laporan tersendat di vivo Y19s (dari game lain yang petanya sama). HP dengan spesifikasi seperti itu harus kuat menjalankan game ini. |
-| 27 Des 2026, 11:23 WIB | Kartu tips dan menu yang ditata ulang dimasukkan ke `master` | |
-| 27 Des 2026, 10:23 WIB | Kartu tips dipasang di layar muat: gaya kartu tikungan disetujui, ditambah masalah umum lain dan jurus di mode latihan (misalnya J-turn), masing-masing cara yang salah dan yang benar | |
-| 27 Des 2026, 10:23 WIB | Menu (jeda, pilih grafik, dan lainnya) ditata ulang: menarik, tetap simpel, tidak kebanyakan informasi, diuji buta ke agen yang berperan sebagai orang awam dan dibetulkan sampai paham | Kesan pertama harus "wah" |
-| 27 Des 2026, 10:21 WIB | Isi kartu disesuaikan konteks masalahnya, misalnya terlalu ngebut di tikungan lalu apa yang sebaiknya dilakukan. FWD dan RWD dipisah tab | |
-| 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
-| 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
-| 27 Des 2026, 10:13 WIB | Kartu rem tangan: dilihat dari dekat sampai arah rodanya kelihatan, keempat pilihan setir tampil sekaligus, nanti dibandingkan FWD dan RWD | Biar gampang membandingkan |
-| 27 Des 2026, 10:07 WIB | Suara Avanza memakai rekaman mesin dan stater mobil aslinya. Contohnya sudah oke. | |
-| 27 Des 2026, 10:05 WIB | Avanza hitam (dari foto) masuk sebagai mobil kedua, penggerak roda belakang, dengan bentuk 3D sendiri. | |
-| 27 Des 2026, 08:50 WIB | Layar muat diisi informasi mobil yang bermanfaat, dengan rumus dan sumbernya. Tampilan kartunya sudah bagus. Isinya juga cara mengendalikan mobil dan kesalahan fatal, misalnya ban belakang terkunci, pakai animasi. | Menunggu tetap bermanfaat, kesan pertama yang bagus. |
-| 27 Des 2026, 07:04 WIB | Main bareng dikerjakan semua sampai bisa tabrak-tabrakan, bukan bertahap menunggu persetujuan. Harus dites dan tidak ngelag. | |
-| 27 Des 2026, 07:04 WIB | Main bareng frontend saja, tanpa server sendiri. | Aman. |
-| 27 Des 2026, 07:04 WIB | Truk belum ikut main bareng. Fokus mobil biasa dulu. | |
-| 26 Des 2026, 18:46 WIB | Ada mode kedua untuk remote: kedua stik bisa setir dan gas rem, setirnya instan mengikuti stik. Searah = yang paling besar, berlawanan = dikurangi. Dua-duanya ke atas = lebih ngebut. | Latihan supaya halus membelokkan drone. |
-| 26 Des 2026, 18:34 WIB | Remote DJI bisa dipakai menyetir, dengan susunan tombol di bagian Remote DJI. | |
+Ada di [KEPUTUSAN.md](KEPUTUSAN.md).

@@ -51,9 +51,9 @@ export const HALUS = { maju: 2.8, mundur: .95, gas: .375, lepas: 1.25 }; // lati
 // tenaga = mesinnya diperas: tambahan dari mesin biasa (setelan permainan, bukan angka Ertiga), naik dan turun = putaran mesin waktu matic menaikkan dan menurunkan gigi, pindah = detik tiap pindah gigi, mundur = laju mundur waktu gasnya berhenti ditambah (m/s, 47 km/jam, putaran mesinnya sekitar 4000).
 // Setir: laju = secepat apa tangan membanting (kali sudut penuhnya tiap detik), dalam = sudut tambahan di atas batas tombol biasa (rad, roda depan sampai puncak gesek bannya), mundurG = batas belok waktu mundur, hampir mentok, untuk J-turn, buntut = sejauh apa buntut boleh keluar (rad) sebelum tangan membalas sendiri selama tombolnya ditahan
 export const NIAT = { kaki: .1, rem: .12, tekan: 9.7, kendur: .5, tenaga: .3, naik: 6100, turun: 4600, pindah: .13, mundur: 13, laju: 14, dalam: .08, mundurG: 3, buntut: .2, tahan: .1,
-  // sentakan dari diam (W + panah): kopling digigitkan di putaran tenaga puncak, jadi di roda tersedia seluruh tenaga mesinnya (daya / laju), jauh di atas yang sanggup dipijak ban. Ban penggeraknya berputar di tempat, lalu kaki sopirnya menahan putaran lebihnya
-  // selip = putaran lebih itu (m/s), bakar = lamanya (detik), hangat = gesek karet yang baru panas dibanding ban dingin (perkiraan), paling = percepatan paling besar yang diminta (g)
-  selip: 5, bakar: .9, hangat: 1.12, paling: 9 };
+  // sentakan dari diam (W + panah): gas dibuka penuh dalam sepersepuluh detik tanpa menahan di batas ban, jadi kalau dorongan mesinnya lebih besar dari gesek ban penggeraknya, ban itu berdecit sampai kaki sopirnya menahan lagi
+  // selip = putaran lebih paling besar yang dibiarkan (m/s), bakar = lamanya (detik), hangat = gesek waktu itu dibanding biasanya, paling = percepatan paling besar yang diminta (g), kopling = kopling manual yang bisa dilepas mendadak di putaran tenaga puncak (motor); matic tidak bisa
+  selip: 5, bakar: .3, hangat: 1, paling: 9, kopling: false };
 
 // ---------- satu mobil lengkap: yang diturunkan dari angkanya dihitung sekali di sini. Isinya selalu bernama dan berurutan sama, jadi mesin JavaScript membaca semua mobil secepat membaca satu mobil
 function rakit(id, nama, { UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, TOMBOL, NIAT, HALUS, REBAH = null }) {
@@ -87,7 +87,7 @@ const MOTOR = rakit('motor', 'GSX-R150', {
   BAN: { ...BAN, depan: 16, belakang: 19, endap: .2, peka: .08, samping: [.93, 1] }, PANAS: { ...PANAS, tenaga: 3000, hilang: .2 },
   BADAN: { b: .65, tinggi: .55, tinggiSamping: 0, putar: 34, angguk: 36, miring: 16, pegas: 14000, redam: 900, penstabil: 0, stabilDepan: .5, mentok: .07, pegasMentok: 60000, kaku: 0 },
   SETIR: { ...SETIR, J: .16, pusat: 1.2, pusatLaju: .1, pusatMaks: 3, redam: 1.1, gesek: .15, redamMotor: 0 }, TUAS: { torsi: 1500, naik: .15, lepas: .08, roda: 6 },
-  TOMBOL: { belok: .6, ngebut: .84, kendur: .4, mundur: 1.3 }, NIAT: { ...NIAT, tekan: 9.2, tenaga: .15, mundur: 1.6, dalam: .05, pindah: .1, buntut: .12, selip: 1.2, bakar: .35, hangat: 1.08, paling: 1 }, HALUS: { ...HALUS, mundur: .7 },
+  TOMBOL: { belok: .6, ngebut: .84, kendur: .4, mundur: 1.3 }, NIAT: { ...NIAT, tekan: 9.2, tenaga: .15, mundur: 1.6, dalam: .05, pindah: .1, buntut: .12, selip: 1.2, bakar: .35, hangat: 1.08, paling: 1, kopling: true }, HALUS: { ...HALUS, mundur: .7 },
   REBAH: { maks: .84, sigap: 9, laju: 6, lintang: .85, benturan: 5, tergeletak: 1.3, lama: 2.4, bangun: .7, condong: .28, redam: 4.5, jengkang: 1.05 },
 });
 
