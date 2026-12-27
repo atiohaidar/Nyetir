@@ -26,7 +26,7 @@ def susun(q, D, bagian='badan'):
     x, y, z = q.T; samping = D['S']-tonjol(q)
     atas = gabung(D['H']-punggung(q), D['T'], .02); r = rusuk(q); c = iris(atas, samping, r)
     # birai di bawah lampu: bidang miring yang menghadap langit, berlipat tajam di pertemuannya dengan muka bumper; makin ke sudut makin tegak
-    k = 1+.9*halus(.56, .74, z); lipat = .0045+.010*halus(.70, .80, z); birai = (y-.663+k*(x-XB(z)-.010*halus(.58, .72, z)))/np.sqrt(1+k*k); hidung = gabung(D['N']+.012*halus(.722, .690, y)*halus(.56, .70, z), iris(D['M']-.008*halus(.56, .70, z)*halus(.46, .60, y), birai, lipat), .006+.05*(1-halus(.18, .30, z)))+ceruk(q); c = iris(c, hidung, .055)
+    k = 1+.9*halus(.56, .74, z); lipat = .0045+.028*halus(.62, .78, z); birai = (y-.663+k*(x-XB(z)-.010*halus(.58, .72, z)))/np.sqrt(1+k*k); hidung = gabung(D['N']+.012*halus(.722, .690, y)*halus(.56, .70, z), iris(D['M']-.008*halus(.56, .70, z)*halus(.46, .60, y), birai, lipat), .006+.05*(1-halus(.02, .45, z)))+ceruk(q); c = iris(c, hidung, .055)
     bum = _bum(q, D); belakang = D['R']; belakang = belakang if bagian == 'bagasi' else gabung(iris(belakang, .555-y, .004), bum, .006); return iris(c, belakang, .045)
 BAK = dict(y=[.55, .65, .74, .84, .95], x=[-.790, -.757, -.733, -.717, -.712], yz=[.55, .62, .65, .68, .74, .84, .95], z=[.560, .582, .592, .598, .605, .613, .620])
 def bak_(x, y, z): return iris((z-lebar_bak(y)+1.15*np.maximum(x-np.interp(y, BAK['y'], BAK['x']), -.2))/1.52, (.584+.36*(x+.785)-y)/1.063, .028)
@@ -48,7 +48,7 @@ def punggung(q):
     return .0055*halus(2.45, 2.85, x)*(1-np.sqrt((d/.045)**2+.03))*(1-halus(.0, .045, np.abs(d)))
 def ceruk(q):
     """cekungan lampu kabut di bumper depan, terbuka ke mulut bumper"""
-    x, y, z = q.T; a = np.interp(z, [.30, .42, .60, .70, .76], [.521, .520, .519, .513, .495]); b = np.interp(z, [.30, .42, .52, .62, .70, .76], [.350, .358, .376, .400, .420, .440]); return .016*halus(a+.003, a-.007, y)*halus(b-.006, b+.024, y)*(1-halus(.735, .752, z))*halus(.335, .355, z)*(x > 2.6)
+    x, y, z = q.T; a = np.interp(z, [.30, .42, .60, .70, .76], [.521, .520, .519, .513, .495]); b = np.interp(z, [.30, .42, .52, .62, .70, .76], [.350, .358, .376, .400, .420, .440]); return .016*halus(a+.003, a-.007, y)*halus(b-.012, b+.034, y)*(1-halus(.735, .752, z))*halus(.335, .355, z)*(x > 2.6)
 def badan(P): q, D, _ = jarak(P); return susun(q, D)
 def _bum(q, D): # bahu bumper di bawah lampu belakang tidak boleh menonjol dari lampunya
     x, y, z = q.T; bahu = D['R']-.45*np.maximum(.842-y, 0)-.25*(1-halus(.52, .63, z)); return iris(iris(D['Q'], bahu, .015), -bak_(x, y, z), .020)

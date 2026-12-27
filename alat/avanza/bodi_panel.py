@@ -19,6 +19,11 @@ def dari_tengah(P):
 KISI = dari_tengah(halusi(K['kisi_luar'][::-1], .0010))
 ATAS_KISI = dari_tengah(halusi(K['kisi_atas'][::-1], .0010))
 LA = halusi(np.r_[[[3.2005, .7125, .3775]], K['lampu_depan_atas'][2:]], .0010); LB = halusi(np.r_[K['lampu_depan_bawah'][:-1], [[3.2005, .7125, .3775]]], .0010) # LA: ujung dalam bawah -> ujung belakang; LB: ujung belakang -> ujung dalam
+def _tumpul(r=.026):
+    """ujung luar lampu membulat: dua kurva tepinya disambung lengkung, bukan sudut"""
+    global LA, LB
+    a, b = np.linalg.norm(LA-LA[-1], axis=1), np.linalg.norm(LB-LB[0], axis=1); p, q = LA[a > r], LB[b > r]; t = np.linspace(0, 1, 15)[:, None]; u = (LA[-1]+LB[0])/2; k = Peta('sisi').kulit(f, ((1-t)**2*p[-1]+2*t*(1-t)*u+t*t*q[0])[:, :2]); k = k+(1-t)*(p[-1]-k[0])+t*(q[0]-k[-1]); LA, LB = np.r_[p, k[1:8]], np.r_[k[7:-1], q]
+_tumpul()
 CUT_A = halusi(np.r_[xy((2.157, 1.128)), K['potong_pintu_A'][2:], xy((2.165, .445), (2.160, .397))], .0008); CUT_B = halusi(np.r_[xy((1.153, 1.572), (1.166, 1.47), (1.180, 1.35), (1.193, 1.23)), K['potong_pintu_B'], xy((1.170, .45), (1.168, .400))], .0010)
 CUT_C = halusi(np.r_[xy((.318, 1.590), (.296, 1.50), (.268, 1.38), (.240, 1.27)), K['potong_pintu_C'], xy((.390, .53), (.400, .48), (.404, .402))], .0010, 140)
 BINGKAI = halusi(K['bingkai_atas_pintu'], .0010, 120)
@@ -52,7 +57,7 @@ MULUT = np.r_[MULUT[:4], halusi(MULUT[3:-2], .001, 40)[1:-1], MULUT[-2:]]
 CERUK = tutup(zyd(*sudut([[.408, .500], [.612, .500], [.600, .410], [.428, .394]], .016)))
 KABUT = (.674, .460); t_ = np.linspace(0, 2*np.pi, 60)
 LUB_KABUT = zyd(*np.c_[KABUT[0]+.053*np.cos(t_), KABUT[1]+.053*np.sin(t_)])
-LIP_DEPAN = xy(*LIP_D); SAMBUNG = xy((2.981, .781), (2.955, .766), (2.92, .746), (2.88, .723), (2.84, .700), (2.80, .678), (2.772, .660))
+TEPI['ceruk'] = (0, .0022, .010, 0); LIP_DEPAN = xy(*LIP_D); SAMBUNG = xy((2.981, .781), (2.955, .766), (2.92, .746), (2.88, .723), (2.84, .700), (2.80, .678), (2.772, .660))
 i_lip = bagi(LIP_D, (2.772, .660)); BAWAH_D = halusi(np.r_[K['bumper_dpn_bawah'][::-1], [[3.238, .299, 0]]], .001, 60); BAWAH_D[-1, 2] = 0
 def _rel():
     """pertemuan pintu bagasi dengan injakan bumper: dari tengah bawah ke sudut lampu (z, y)"""
@@ -70,6 +75,7 @@ def lipatan(M, dasar=9.):
         x, y, z = np.abs(P[:, 2])*0+P[:, 0], P[:, 1], np.abs(P[:, 2]); o = np.full(len(P), dasar)
         for xc, yc, a, b in ((-.045, .300, .50, .625), (2.650, .285, .495, .605)): r = np.hypot(x-xc, y-yc); o = np.where((r > a) & (r < b) & (z > .45) & (y > .30), k, o)
         o = np.where((x > 2.86) & (z > .30) & (np.abs(y-.663) < .022), k*.6, o) # lipatan birai di bawah lampu
+        o = np.where((x > 2.74) & (x < 3.03) & (z > .62) & (y > .62) & (y < .92), np.minimum(o, max(k*.3, .012)), o) # sudut bumper dan fender di ujung lampu: pantulannya patah-patah kalau segitiganya besar
         return np.where((x > 1.70) & (x < 2.42) & (y > 1.13) & (z > .5), k, o)
     return u
 def semua(M):
@@ -96,7 +102,7 @@ def semua(M):
     ta = halusi(K['talang_atap'], .001, 90)-[0, 0, .007]; ka = K['kaca_depan_atas'][3:-1][::-1]; ka[0, 2] = 0; sp_ = K['sambung_spoiler'][4:]
     O['atap'] = panel(f, ATAS, [(ka+[-.006, 0, 0], 'rapat'), (np.r_[ka[-1:]+[-.006, 0, 0], ta[1:]], 'rapat'), (np.r_[ta[-1:], sp_], 'rapat'), (A([sp_[-1]*[1, 1, 0], (ka+[-.006, 0, 0])[0]]), 'simetri')], M).dua()
     # bumper depan
-    O['bumper_depan'] = panel(f, DEPAN, [(KISI, 'rapat'), (np.r_[KISI[-1:], pojok, LA[iA:iA+1]], g), (LA[:iA+1][::-1], 'lampu'), (np.r_[LA[:1], LB[iB:][::-1]], 'lampu'), (np.r_[LB[iB:iB+1], SAMBUNG], g), (LIP_DEPAN[:i_lip+1][::-1], 'roda'), (np.r_[LIP_DEPAN[:1], BAWAH_D], 'bawah'), (A([BAWAH_D[-1], MULUT[-1]]), 'simetri'), (MULUT[::-1], 'bawah'), (A([MULUT[0], KISI[0]]), 'simetri')], M, [[(CERUK, 'bawah')], [(LUB_KABUT, 'jendela')]], kunci=lambda P: np.where((np.abs(P[:, 2]) > .32) & (np.abs(P[:, 2]) < .77) & (P[:, 1] < .53) & (P[:, 1] > .33), .035, lipatan(M)(P))).dua()
+    O['bumper_depan'] = panel(f, DEPAN, [(KISI, 'rapat'), (np.r_[KISI[-1:], pojok, LA[iA:iA+1]], g), (LA[:iA+1][::-1], 'lampu'), (np.r_[LA[:1], LB[iB:][::-1]], 'lampu'), (np.r_[LB[iB:iB+1], SAMBUNG], g), (LIP_DEPAN[:i_lip+1][::-1], 'roda'), (np.r_[LIP_DEPAN[:1], BAWAH_D], 'bawah'), (A([BAWAH_D[-1], MULUT[-1]]), 'simetri'), (MULUT[::-1], 'bawah'), (A([MULUT[0], KISI[0]]), 'simetri')], M, [[(CERUK, 'ceruk')], [(LUB_KABUT, 'jendela')]], kunci=lambda P: np.where((np.abs(P[:, 2]) > .32) & (np.abs(P[:, 2]) < .77) & (P[:, 1] < .53) & (P[:, 1] > .33), np.where(np.abs(P[:, 1]-np.interp(np.abs(P[:, 2]), [.30, .42, .52, .62, .70, .76], [.360, .368, .386, .410, .430, .450])) < .027, .012, .035), lipatan(M)(P))).dua()
     # bumper belakang
     lbw = K['lampu_blk_bawah']; bb_ = np.r_[xy((-.392, .43), (-.41, .385), (-.52, .390)), K['bumper_blk_bawah'][:-2], [[-.8055, .402, 0]]]; bb_ = halusi(bb_, .0015, 70); bb_[-1, 2] = 0; tg = np.r_[REL, [[-.717, .832, .610]]]
     O['bumper_belakang'] = panel(f, BLK, [(tg, g), (np.r_[tg[-1:], lbw], 'lampu'), (np.r_[lbw[-1:], SEAM_B[1:]], 'rapat'), (lb[ib:], 'roda'), (np.r_[lb[-1:], bb_], 'bawah'), (A([bb_[-1], tg[0]]), 'simetri')], M, kunci=lipatan(M)).dua()

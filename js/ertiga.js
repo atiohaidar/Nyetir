@@ -148,8 +148,8 @@ export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, ma
   // kaca menutup isi kabin, lensa menutup lampunya
   for (const n of ['glass_clear', 'glass_tint', 'lens_clear', 'lens_red']) isi.get(n)[0].renderOrder = 6;
 
-  // mutu ringan, dilihat dari luar: isi kabin di balik kaca gelap memakai bentuk yang dirapatkan, dan yang tertutup bodi tidak digambar. Dari kursi sopir semuanya lengkap
-  const luar = []; if (MUTU[mutu].enteng) for (const [nama, sel] of [['paint', .012], ['trim', .03], ['wheel', .03], ['chrome', .02]]) { const D = isi.get(nama), dekat = D[0].geometry, jauh = rapatkan(T, dekat, sel); luar.push(ya => { for (const m of D) m.geometry = ya ? jauh : dekat; }); }
+  // mutu ringan, dilihat dari luar: isi kabin di balik kaca gelap memakai bentuk yang dirapatkan (ukuran selnya R.rapat), dan yang tertutup bodi tidak digambar. Dari kursi sopir semuanya lengkap
+  const luar = []; if (MUTU[mutu].enteng) for (const [nama, sel] of Object.entries(R.rapat)) { const D = isi.get(nama), dekat = D[0].geometry, jauh = rapatkan(T, dekat, sel); luar.push(ya => { for (const m of D) m.geometry = ya ? jauh : dekat; }); }
   if (hematkah(mutu)) { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
 
   // gelap sentuh di bawah keempat ban: 1 gambar
@@ -168,7 +168,7 @@ export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, ma
   function langkah(m) {
     mundur = m.gigi === 'R';
     if (!menyusul) { menyusul = true; setTimeout(lengkapi, 300); }
-    setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? R.nyala?.lens_red ?? .38 : 0; lampu('lamp_reverse', mundur); B.lens_clear.userData.mundur.value = +mundur;
+    setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? R.nyala?.lens_red ?? .38 : 0; lampu('lamp_reverse', mundur); B.lens_clear.userData.mundur.value = mundur ? R.mundur.kuat ?? 1 : 0;
     // tiap roda berputar menurut jaraknya sendiri: waktu belok penuh roda depan luar menempuh jauh lebih panjang dari roda belakang dalam
     const t = mobil.rotation.y, c = Math.cos(t), s = Math.sin(t), gosok = m.gosok - (gosokTadi ?? m.gosok); gosokTadi = m.gosok; const belakang = m.spek?.ATUR.penggerak === 'belakang', gosokB = m.gosokB - (gosokBTadi ?? m.gosokB); gosokBTadi = m.gosokB; // roda yang diputar mesin melebihi jarak tempuhnya waktu selip: depan di Ertiga, belakang di Avanza
     for (const [i, w] of roda.entries()) { const { x, z } = w.p.position, X = mobil.position.x + x * c + z * s, Z = mobil.position.z - x * s + z * c, a = t + w.p.rotation.y, d = (X - w.x) * Math.cos(a) - (Z - w.z) * Math.sin(a); if (Math.abs(d) < 2) w.putar = (w.putar - (i < 2 ? d + gosok : belakang ? d * Math.min(1, putaranBelakang(m)) + gosokB : d * putaranBelakang(m)) / U.rodaR) % (2 * Math.PI); w.x = X; w.z = Z; w.q.rotation.z = w.putar; }

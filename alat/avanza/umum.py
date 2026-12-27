@@ -228,7 +228,10 @@ def panel(f, peta, tepi, M, lubang=(), kunci=None, W=0):
         for k, (K, jenis) in enumerate(garis):
             K = A(K, float); K = rapat(K, jarak=.004) if len(K) > 1 else K; P = peta.kulit(f, peta.ke(K))
             if jenis == 'simetri': P[:, 2] = 0; P = rapat(P, jarak=.004)
-            i = ringkas(P, M.tepi, M.ruas); R.append(P[i][:-1]); J += [jenis]*(len(i)-1)
+            i = ringkas(P, M.tepi, M.ruas)
+            if kunci is not None: # tepi yang lebih jarang dari isinya membuat pantulan patah-patah: ruas panjang dibagi menurut kunci
+                i = np.unique(np.concatenate([np.linspace(a, b, 1+max(1, int(np.ceil(np.linalg.norm(P[b]-P[a])/(1.5*kunci(P[(a+b)//2][None])[0]))))).round().astype(int) for a, b in zip(i[:-1], i[1:])]))
+            R.append(P[i][:-1]); J += [jenis]*(len(i)-1)
         R = np.concatenate(R); n = len(R); pj = np.linalg.norm(R-np.roll(R, 1, 0), axis=1); ok = pj > .0012; R, J = R[ok], [j for j, o in zip(J, ok) if o]; n = len(R); N = arah(f, R)
         Q = peta.ke(R); luas = .5*np.sum(Q[:, 0]*np.roll(Q[:, 1], -1)-np.roll(Q[:, 0], -1)*Q[:, 1]); d = np.roll(R, -1, 0)-R; mid = arah(f, (R+np.roll(R, -1, 0))/2); D = satuan(np.cross(mid, d)) # D: ke dalam panel, per ruas
         q2 = peta.ke((R+np.roll(R, -1, 0))/2+D*.002); q1 = peta.ke((R+np.roll(R, -1, 0))/2); e2 = np.roll(Q, -1, 0)-Q; tanda = np.sign(np.median(np.sign((e2[:, 0]*(q2-q1)[:, 1]-e2[:, 1]*(q2-q1)[:, 0])))); tanda *= np.sign(luas)*(1 if no == 0 else -1); D *= tanda

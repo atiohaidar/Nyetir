@@ -122,7 +122,7 @@ function pasangBan(m, ringan, R) {
 const ISI_LAMPU = `
 	vec3 lpD = texture2D( map, vec2( vMapUv.x, vMapUv.y * .5 + .5 ) ).rgb;
 	{ vec2 lpS = ( lpD.xy * 255. - 127.5 ) / 127.5; lpS *= 1.0; vec2 a = dFdx( vMapUv ), b = dFdy( vMapUv ); vec3 p = dFdx( - vViewPosition ), q = dFdy( - vViewPosition ), qp = cross( q, normal ), pp = cross( normal, p ), tu = qp * a.x + pp * b.x, tv = qp * a.y + pp * b.y; float k = max( dot( tu, tu ), dot( tv, tv ) );
-	if ( k > 0. ) normal = normalize( ( tu * lpS.x + tv * lpS.y ) * inversesqrt( k ) + normal * sqrt( max( .08, 1. - dot( lpS, lpS ) ) ) ); }`;
+	if ( dot( a, a ) + dot( b, b ) > 1e-13 ) /* petak polos: uv-nya tetap, turunannya cuma derau */ normal = normalize( ( tu * lpS.x + tv * lpS.y ) * inversesqrt( k ) + normal * sqrt( max( .08, 1. - dot( lpS, lpS ) ) ) ); }`;
 function pasangLampu(B, ringan, aniso, R) {
   const t = new T.DataTexture(new Uint8Array([128, 128, 128, 255, 128, 128, 0, 255]), 1, 2); t.needsUpdate = true; const L = ['lamp_low', 'lamp_turn', 'lamp_fog', 'lamp_tail', 'lamp_brake', 'lamp_reverse'].map(n => B[n]);
   for (const m of L) { m.map = t; m.emissiveMap = null; m.customProgramCacheKey = () => 'isilampu'; m.onBeforeCompile = s => { let f = s.fragmentShader; for (const [cari, ganti] of [['#include <map_fragment>', 'diffuseColor.rgb *= pow( texture2D( map, vec2( vMapUv.x, vMapUv.y * .5 ) ).rgb, vec3( 2.2 ) );'], ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + ISI_LAMPU], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance *= lpD.b;']]) { if (!f.includes(cari)) console.warn('isi lampu: penanda shader hilang ' + cari); f = f.replace(cari, () => ganti); } s.fragmentShader = f; }; }

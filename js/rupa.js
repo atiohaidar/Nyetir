@@ -10,6 +10,8 @@ const ERTIGA = {
   jarum: { letak: [[.8797, .9877, .243], [.8797, .9877, .424]], atas: [.4027, .9153], ukuran: [.056, .024] },
   // lampu rem dan mundur paling terang di bohlamnya: letak titik terhadap bohlam (tinggi, samping, jangkauan) dipakai untuk membaca gambar bulatan
   bohlam: { lamp_brake: [1.085, .685, .085], lamp_reverse: [.955, .640, .024] }, mundur: { pusat: '.640, vLensa.y - .955', geser: '.045, .010', besar: '.092, .062' },
+  // ukuran sel bentuk luar di mutu Super ringan: titik yang jatuh di sel yang sama disatukan
+  rapat: { paint: .012, trim: .03, wheel: .03, chrome: .02 },
   cat: { warna: [.45, .47, .495], metalness: 1, roughness: .56, clearcoat: .8, clearcoatRoughness: .05 }, // lapis beningnya sudah tua dan berdebu
   baret: true, pelat: 'mobil', haluskan: true, kotak: [1.35, .9, 2.4, .92, 1.05],  // kotak = badan mobil dari gandar belakang (tengah x, tinggi, lalu setengah ukurannya), untuk kabur gerak
   // kaca spion di mutu ringan sebelum cerminnya jadi: bagian mana, dan titik tengahnya [y, z]
@@ -27,10 +29,11 @@ const AVANZA = {
   berkas: 'avanza', lawan: 'lawan-avanza', GANDAR: 1.3275, POROS: [1.3275, -1.3275], JEJAK: [.7025, .7075], MATA: [.035, 1.352, .335], SETIR: [.435, 1.014, .335], sumbuSetir: [-.9135455, .4067366],
   jarum: { letak: [[.79566, .97004, .3922], [.79566, .97004, .2778]], atas: [.42507, .90516], ukuran: [.048, .020] },  // laju di kiri, putaran di kanan
   // isi lampunya bergambar (alat/avanza/lampu.py); nyala = kuat cahayanya, karena terang tiap titiknya sudah ada di gambar
-  bohlam: {}, lampu: 'avanza-lampu', nyala: { lamp_low: 2.4, lamp_turn: 3, lamp_tail: 1.6, lamp_brake: 3.2, lamp_reverse: 2.6, lens_red: .10 }, mundur: { pusat: '.6694, vLensa.y - 1.0354', geser: '0., 0.', besar: '.056, .056' },
+  bohlam: {}, lampu: 'avanza-lampu', nyala: { lamp_low: 2.4, lamp_turn: 3, lamp_tail: 1.6, lamp_brake: 2.4, lamp_reverse: .55, lens_red: .04 }, mundur: { pusat: '.6694, vLensa.y - 1.0354', geser: '0., 0.', besar: '.056, .056', kuat: .16 },
+  rapat: { paint: .012, trim: .010, wheel: .009, chrome: .005 },  // cincin hidung, bilah kisi, dan hurufnya tipis: sel sebesar punya Ertiga merusaknya
   cat: { warna: [.0036, .0042, .0066], metalness: 0, roughness: .5, specularIntensity: 0, clearcoat: 1, clearcoatRoughness: .02 },  // hitam kilap, sedikit kebiruan
   // bahan yang beda dari Ertiga: kaca depan gelap memantul tajam, mika belakang merah bening, isi lampu putih karena warnanya dari gambar. hangat = warna pantulan jalan di cat, kacaKasar = kasar terkecil pantulan kaca gelap
-  bahan: { glass_clear: { warna: [.006, .009, .015], opacity: .955, roughness: .04, f0: 1.2 }, glass_tint: { warna: [.004, .006, .009], opacity: .97, f0: 1.2 }, lens_clear: { warna: [.12, .15, .20], opacity: .15, f0: 4 }, lens_red: { warna: [.20, .002, .003], opacity: .24, f0: 1.5 }, lamp_low: { warna: [.94, .98, 1.04], metalness: .62, roughness: .12 }, lamp_turn: { warna: [1, 1, 1], metalness: .45, roughness: .16 }, lamp_reverse: { warna: [1, 1, 1], metalness: .85, roughness: .10 }, lamp_tail: { warna: [1, 1, 1], metalness: .12, roughness: .22 }, lamp_brake: { warna: [1, 1, 1], metalness: .12, roughness: .22 }, lamp_fog: { warna: [1, 1, 1], metalness: 0, roughness: .30 }, lamp_stop3: { warna: [.16, .003, .004], metalness: .3 } },
+  bahan: { glass_clear: { warna: [.006, .009, .015], opacity: .955, roughness: .04, f0: 1.2 }, glass_tint: { warna: [.004, .006, .009], opacity: .97, f0: 1.2 }, lens_clear: { warna: [.12, .15, .20], opacity: .15, f0: 4 }, lens_red: { warna: [.16, .001, .002], opacity: .26, f0: 1.1 }, lamp_low: { warna: [.98, 1.06, 1.18], metalness: .70, roughness: .17 }, lamp_turn: { warna: [1, 1, 1], metalness: .45, roughness: .16 }, lamp_reverse: { warna: [1, 1, 1], metalness: .85, roughness: .10 }, lamp_tail: { warna: [1, 1, 1], metalness: .50, roughness: .20 }, lamp_brake: { warna: [1, 1, 1], metalness: .50, roughness: .20 }, lamp_fog: { warna: [1, 1, 1], metalness: 0, roughness: .30 }, lamp_stop3: { warna: [.16, .003, .004], metalness: .3 } },
   hangat: '1.03, 1.0, .95', kacaKasar: '.09',
   baret: false, debu: ' * .10', pelat: 'avanza', haluskan: false, kotak: [1.23, .92, 2.25, .94, 1.05],
   kaca: { tengah: ['kabin', [1.432, .020], (p, z, nomor, nx) => nomor === 10 && Math.abs(p.z - .020) <= .125 && Math.abs(p.y - 1.432) <= .035 && p.x >= .36 && p.x <= .48 && nx <= -.7], pintu: ['trim', [1.155, .884], (p, z, nomor, nx) => nomor === 48 && z >= .78 && z <= .985 && p.y >= 1.09 && p.y <= 1.22 && p.x >= .62 && p.x <= .71 && nx <= -.6] },

@@ -25,6 +25,8 @@ def bayangan(O, sinar, jauh=.42, kuat=.88):
         w = 1-kuat*w; H[k] = np.maximum(w, .82 if k.startswith('lamp') else .55 if k == 'plate' else .10)[b.ravel()]
     # cowl: titiknya jarang dan lekuknya dalam, jadi bayangannya diratakan supaya tidak belang
     j = O['trim']; k = np.flatnonzero((j.W == 2) & (j.P[:, 0] > 2.24) & (j.P[:, 0] < 2.58) & (j.P[:, 1] > 1.08)); w = np.exp(-((j.P[k][:, None]-j.P[k][None])**2).sum(2)/(2*.07**2)); H['trim'][k] = (w@H['trim'][k])/w.sum(1)
+    # bilah cat sempit di antara kisi dan lampu menghadap lurus ke depan dan memantulkan bangunan: di foto gelap, jadi digelapkan
+    from bodi_panel import KISI, LA; j = O['paint']; y, z = j.P[:, 1], np.abs(j.P[:, 2]); a = halus(.700, .735, y)*(1-halus(.845, .862, y))*(j.P[:, 0] > 3.0)*halus(-.004, .004, z-np.interp(y, KISI[:, 1], KISI[:, 2]))*(1-halus(-.004, .012, z-np.interp(y, LA[:, 1], LA[:, 2]))); H['paint'] *= 1-.62*a
     return H
 def bangun(M):
     O = G.semua(M).jadi(); cat = jumlah(list(Q.semua(M).values())).rapikan(); O['paint'] = O['paint']+cat; 
