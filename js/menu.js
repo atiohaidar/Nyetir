@@ -84,8 +84,8 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
   };
   const bebas = () => truk() ? cari('truk-bebas') : BALAPAN; // yang petanya tampil di layar depan
   const sisiKanan = () => { if (A.hidden) return; const l = layar === 'belajar' ? terpilih : bebas(), c = layar === 'belajar' && !!l.langkah; el('contoh').hidden = !c; A.classList.toggle('adaContoh', c); if (c) gambarContoh(l, S.jenisMobil); else { jalan = null; gambarPeta(l); } };
-  // kartu mobil sudah ada di index.html, di sini cuma ditandai. Yang belum pernah main tidak punya mobil terakhir
-  const kartu = j => A.querySelector(`[data-m=${j}]`), tulisMobil = () => { const d = simpan.baca(), j = d.kendaraan === 'truk' ? 'truk' : d.jenisMobil; for (const b of el('pilihMobil').children) b.lastElementChild.hidden = b.dataset.m !== j; };
+  // kartu mobil sudah ada di index.html, di sini cuma ditandai. Yang sedang memakai mobil karena undangan melihat mobilnya yang ditandai, walau simpanannya truk. Yang belum pernah main tidak punya mobil terakhir
+  const kartu = j => A.querySelector(`[data-m=${j}]`), tulisMobil = () => { const d = simpan.baca(), j = d.kendaraan === 'truk' && truk() ? 'truk' : d.jenisMobil; for (const b of el('pilihMobil').children) b.lastElementChild.hidden = b.dataset.m !== j; };
   const tulisDepan = () => { const r = rekor(S), T = truk(), K = kartu(pakaiApa()), M = el('mobilKini'); M.querySelector('img').src = K.querySelector('img').src; M.querySelector('h2').textContent = namanya(); M.querySelector('.ket').textContent = T ? 'Trukmu' : 'Mobilmu'; M.querySelector('.sifat').textContent = K.querySelector('.sifat').textContent; 
     // truk tidak ikut balapan dan main bareng, jadi Belajar yang jadi pilihan utamanya
     const B = el('kotakBelajar'); A.classList.toggle('pakaiTruk', T); el('kotakBalapan').hidden = T; el('tanpaBalap').hidden = !T; B.classList.toggle('pokok', T); B.querySelector('.tombol').classList.toggle('utama', T); B.querySelector('.ket').textContent = T ? 'Belok, mundur, dan parkir' : 'Parkir sampai J-turn';
