@@ -234,6 +234,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 10:23 WIB | Kartu tips dipasang di layar muat: gaya kartu tikungan disetujui, ditambah masalah umum lain dan jurus di mode latihan (misalnya J-turn), masing-masing cara yang salah dan yang benar | |
+| 27 Des 2026, 10:23 WIB | Menu (jeda, pilih grafik, dan lainnya) ditata ulang: menarik, tetap simpel, tidak kebanyakan informasi, diuji buta ke agen yang berperan sebagai orang awam dan dibetulkan sampai paham | Kesan pertama harus "wah" |
 | 27 Des 2026, 10:21 WIB | Isi kartu disesuaikan konteks masalahnya, misalnya terlalu ngebut di tikungan lalu apa yang sebaiknya dilakukan. FWD dan RWD dipisah tab | |
 | 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
