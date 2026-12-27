@@ -14,7 +14,7 @@ Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan 
 | --- | --- | --- |
 | Suzuki Ertiga, perak | Depan | Digas penuh di tikungan melebar. Gas menarik mobil lurus lagi |
 | Toyota Avanza 1.3 G, hitam | Belakang | Digas penuh di tikungan yang pelan, ban belakangnya bisa selip. Asap dan jejak bannya di belakang. Di rumput, jangan gas penuh sambil belok |
-| Suzuki GSX-R150 | Belakang | Rebah di tikungan, lebih gesit dari mobil, dan jatuh kalau ban meluncur menyamping atau menabrak keras. S mengerem depan dan belakang, Spasi rem belakang saja, mundurnya didorong kaki |
+| Suzuki GSX-R150 | Belakang | Rebah di tikungan, lebih gesit dari mobil, dan jatuh kalau ban meluncur menyamping atau menabrak keras. S mengerem depan dan belakang, Spasi rem belakang saja, mundurnya didorong kaki. W + ↑ dari diam bisa wheelie: ditahan terus sampai terjengkang, lepas gas atau Spasi menurunkannya |
 
 Di main bareng tiap orang boleh memakai mobil yang berbeda, dan terlihat sesuai mobilnya. Lawan bot selalu memakai Ertiga.
 
@@ -210,6 +210,8 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 - **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Di Ertiga tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting kiri lalu kanan mulai membuang buntut di 70 km/jam (masih pulih sendiri), dan di 80 km/jam ke atas bisa melintir.
 - **Di luar jalan:** rumput dan tanah punya kekasaran sendiri (`js/tanah.js`), menurut jarak yang ditempuh: makin kencang makin terasa, berhenti berarti diam. Bannya juga lebih licin dan lebih berat menggelinding di sana. Badan mobil bergerak halus di atas pegasnya, tetapi kameranya tidak ikut bergetar di pandangan mana pun (`js/tenang.js`). Jenis permukaannya disimpan per 50 cm di peta tabrakan. Kelas kekasaran dan angka gesek rumput diambil dari ISO 8608 dan pengukuran, sisanya perkiraan.
 - **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Di Avanza gasnya memutar ban belakang, jadi ikut menahan buntut tetap keluar. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
+- **Melesat dari diam (`W` + `↑`):** seluruh tenaga mesin dilepas ke roda, jadi yang membatasi ban, bukan pengali tetap. Ban penggeraknya berputar di tempat sekitar 0,8 detik (Ertiga depan, Avanza belakang). 0-40 km/jam: Ertiga 3,5 jadi 2,5 detik, Avanza 3,8 jadi 2,3, motor 2,9 jadi 1,6. Dorongannya memudar sampai 58 km/jam.
+- **Wheelie:** motor berputar di tapak ban belakangnya. Percepatan mengangkat, berat menurunkan, dan makin mendongak makin sedikit gas yang perlu. Ditahan `W` + `↑` terus, terjengkang sekitar 2,6 detik sejak berangkat. Selama terangkat, roda depannya hampir tidak bisa membelokkan. Condongnya badan pengendara perkiraan.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
 - Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
 
@@ -230,6 +232,8 @@ node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, 
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/tanah.mjs         # rumput, tanah, paving, aspal, dan kanstin: jenisnya di seluruh peta, cengkeram, getaran badan, dan kamera yang tenang
+node uji/sentak.mjs        # W + panah dari diam: burnout di roda penggerak, wheelie motor, dan cara menurunkannya
+node uji/ganti-mutu.mjs    # kualitas gambar diganti sambil main, lewat Chromium
 node uji/rasa.mjs          # rasa kendali: jawaban setir, pedal, ban, dan kamera, dengan batasnya
 node uji/ngebut.mjs        # belok sambil ngebut dengan WASD: berapa persen batas ban, secepat apa masuknya, tikungan S dan slalom
 node uji/dobel.mjs         # tombol dan panah ditekan bareng: lebih cepat dan tajam, J-turn, drift, tidak pernah melebihi gesek ban
@@ -270,7 +274,7 @@ Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada empat mutu: Super ri
 
 Super ringan untuk HP dengan kartu grafis kecil, misalnya vivo Y19s. Titik gambarnya lebih sedikit, dan hitungan cahaya, bayangan, tanah, dan daun di tiap titik diganti dengan yang jauh lebih sederhana. Bangunan, mobil, dan yang bisa ditabrak tetap sama. Tanpa kartu grafis di komputer uji, satu gambar perlu sekitar 0,17 kali waktu Ringan. Di HP yang dicoba, versi pertamanya masih tersendat (kira-kira 13 gambar per detik dari rekaman); versi sekarang belum dicoba di HP itu. Kalau masih berat, benda jauh ikut disederhanakan bertahap (`rinci` di `js/irama.js`), bukan cuma ketajamannya. HP yang memilih Ringan lalu tetap tersendat pindah sendiri ke sini, dan hitungan sederhananya dipakai mulai kunjungan berikutnya.
 
-Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat Pengaturan atau **Ubah gambar** di Menu.
+Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat Pengaturan atau **Kualitas gambar** di Menu. Turun, atau naik lagi sampai mutu waktu dimuat, langsung berubah. Naik lebih tinggi dari itu memuat ulang halaman sendiri, lalu meneruskan: jalan bebas di tempat yang tadi, latihan dan balapan dari awal. Di ruangan main bareng tidak dimuat ulang sendiri, supaya ruangannya tidak putus.
 
 Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
 
@@ -333,6 +337,9 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 20:08 WIB | W + ↑ dari diam jadi sentakan sesuai batas mobilnya: Ertiga burnout sebentar di roda depan, Avanza di roda belakang, motor bisa wheelie. Sesudah melaju, percepatannya menyesuaikan batas mesinnya. | Dorongan awalnya terasa kurang |
+| 27 Des 2026, 20:08 WIB | Wheelie mengikuti fisika: lebih susah dibelokkan, rem belakang menurunkannya, digas terus bisa terjengkang. Motor boleh jatuh, entah karena menabrak atau wheelie kelebihan. | |
+| 27 Des 2026, 20:08 WIB | Kualitas gambar bisa dipindah-pindah sambil main. Sebisanya tanpa loading; kalau perlu, dimuat ulang. | Sudah pilih Ultra tapi gambarnya masih Super ringan |
 | 27 Des 2026 | Motor (GSX-R150) masuk sebagai kendaraan: latihan sendiri, balapan, Bebas, dan Main bareng. Lawan balapan bawaannya Ertiga dan Avanza, kadang ada motor. Gambarnya di layar pilihan tanpa pengendara. | |
 | 27 Des 2026 | Truk jadi pilihan ketiga di layar pertama, di samping Ertiga dan Avanza. Tombol Truk di Belajar dan Bebas dihapus. | Biar konsisten, truknya tidak tiba-tiba muncul di Bebas. |
 | 27 Des 2026 | Lampu depan, lampu rem belakang, dan hidung Avanza dibenerin. | Masih kurang mirip. |

@@ -11,7 +11,7 @@ import { penjaga, pengukur } from '../maps/tult/grafis/lancar.js';
 export function pilihMutu(hp) { const mutu = I.mutu || baku(hp); return { mutu, dipilih: I.tetap, Q: MUTU[mutu] }; }
 let saatTurun = null; export const padaTurun = f => { saatTurun = f; }; // f(mutu sekarang, mutu sebelumnya)
 let aktif = null;
-// true = bayangan, rumput, dan gambarnya baru lengkap sesudah halaman dimuat ulang
+// true = lebih berat dari waktu dimuat, jadi berkasnya belum ada: halamannya perlu dimuat ulang
 export function setMutu(v) { return aktif ? aktif.setMutu(v) : false; }
 export const mutuKini = () => ({ pilihan: I.pilihan, dipakai: aktif?.mutu || null, skala: aktif?.skala || 1 });
 
@@ -56,7 +56,7 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
     kotakMobil(...a) { a.forEach((v, i) => { kotak[i] = v; }); }, // kendaraan lain, misalnya truk
     pakaiMobil(o) { mobil = gerak.benda = o; pMobil.copy(o.position); }, // mobil pemain diganti
     // pilihan dari menu: yang lebih ringan atau sama berlaku langsung, yang lebih berat dari waktu dimuat menunggu muat ulang
-    setMutu(v) { paksa = I.tetap; if (jaga ? jaga.pilih(v, paksa) : URUT.indexOf(v) <= URUT.indexOf(muatAwal)) { ganti(v); skala = 1; ukur(); siapkanIrama(false); } contoh.length = 0; return v !== muatAwal; },
+    setMutu(v) { paksa = I.tetap; if (jaga ? jaga.pilih(v, paksa) : URUT.indexOf(v) <= URUT.indexOf(muatAwal)) { ganti(v); skala = 1; ukur(); siapkanIrama(false); } contoh.length = 0; return URUT.indexOf(v) > URUT.indexOf(muatAwal); },
     biaya() { const u = olah()?.ukuran() || [r.domElement.width, r.domElement.height]; return { lebar: u[0], tinggi: u[1], mutu, skala }; },
   };
 }

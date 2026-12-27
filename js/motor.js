@@ -36,7 +36,7 @@ function rangka(bentuk, B, tingkat = ['']) {
     const m = new T.Mesh(g, B[bahan]), no = tingkat.indexOf(akhir ? '|' + akhir : ''); m.name = nama; m.receiveShadow = !B[bahan].transparent; m.castShadow = false; m.userData.tanpaBayangan = true; if (B[bahan].transparent) m.renderOrder = 3; induk[kelompok].add(m); bagian[Math.max(0, no)].push(m); if (bahan === 'helm') orang.push(m); }
   const q = { bodi, roda, bagian, helm: orang, putar: [0, 0], raut: null,
     // rebah ke dalam tikungan. Yang menyentuh tanah pinggir bannya yang bundar, dan waktu tergeletak: pijakan kaki lalu ujung setangnya
-    rebahkan(m) { const a = Math.abs(m.rebah), s = Math.sin(a), c = Math.cos(a); bodi.rotation.x -= m.rebah; bodi.position.y += Math.max(BAN * (1 - c), .32 * s - .34 * c, .37 * s - .84 * c); },
+    rebahkan(m) { const j = m.jungkit || 0, r = m.spek.UKURAN.rodaR; bodi.rotation.z += j; bodi.position.y += r * (1 - Math.cos(j)); bodi.position.x = r * Math.sin(j); /* wheelie: berputar di poros roda belakang */ const a = Math.abs(m.rebah), s = Math.sin(a), c = Math.cos(a); bodi.rotation.x -= m.rebah; bodi.position.y += Math.max(BAN * (1 - c), .32 * s - .34 * c, .37 * s - .84 * c); },
     // m = keadaan motor, dasar = tinggi tanah di tempatnya, maju = jarak yang ditempuh sejak gambar terakhir (m)
     pose(m, dasar, maju, gosok = 0) {
       const U = m.spek.UKURAN, z = m.ban, b = m.z - m.spek.BADAN.b * m.angguk - dasar, depan = (z[0] + z[1]) / 2 - dasar, belakang = (z[2] + z[3]) / 2 - dasar; bodi.position.y = b; bodi.rotation.set(m.miring, 0, m.angguk); q.rebahkan(m);
@@ -61,7 +61,7 @@ export async function buatMotorPemain({ jenis = 'motor', renderer: r, scene, map
   const v = new T.Vector3();
   function mata(tuju, lihat, geser) {
     if (akhir) X.rebahkan(akhir); bodi.updateWorldMatrix(true, false); tuju.set(...R.MATA).applyMatrix4(bodi.matrixWorld);
-    const a = geser.a, b = R.TUNDUK - geser.b; v.set(Math.cos(a), 0, -Math.sin(a)).transformDirection(mobil.matrixWorld).multiplyScalar(Math.cos(b)); lihat.set(tuju.x + v.x * 10, tuju.y + Math.sin(b) * 10, tuju.z + v.z * 10);
+    const a = geser.a, b = R.TUNDUK - geser.b + .6 * (akhir?.jungkit || 0); v.set(Math.cos(a), 0, -Math.sin(a)).transformDirection(mobil.matrixWorld).multiplyScalar(Math.cos(b)); lihat.set(tuju.x + v.x * 10, tuju.y + Math.sin(b) * 10, tuju.z + v.z * 10);
   }
   // ---------- dua kaca spion sungguhan, cuma waktu dilihat dari mata pengendara
   const cermin = [], potret = buatPemotret({ renderer: r, scene, map }), kaca = X.bagian[0].filter(m => m.material === B.spion); let no = 0, jam = 0, giliran = 0;
@@ -90,7 +90,7 @@ export async function buatArmada({ map, akar, mutu, bahanPantul, pantulan, N }) 
     const X = rangka(F, B, ['|0', '|1']), o = new T.Group(), lantai = new T.Group(); o.add(X.bodi); lantai.add(map.bayangan.sentuh(o, { gelap: .42 })); o.visible = lantai.visible = false; akar.add(o, lantai); return { X, B, o, lantai, k, t, teks: null, nyala: false };
   }
   return {
-    nyala(ya) { for (const q of para) { map.bayangan.bergerak(q.o, ya); q.nyala = ya; q.o.visible = q.lantai.visible = false; } },
+    nyala(ya) { for (const q of para) if (q) { /* nomor yang bukan motor kosong */ map.bayangan.bergerak(q.o, ya); q.nyala = ya; q.o.visible = q.lantai.visible = false; } },
     sembunyi(i) { const q = para[i]; if (q) q.o.visible = q.lantai.visible = false; },
     // q = lawan (balap.js) nomor i; letaknya sudah dihaluskan, d = jarak ke kamera, belakang = di luar pandangan
     gambar(i, q, { x, y, t, dasar }, d, belakang, dt) {
