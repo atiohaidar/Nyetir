@@ -13,6 +13,7 @@
  * - Efek Mekanikal Asli: Shift Clunk, Handbrake Ratchet, Relay Sein Tik-Tok,
  *   Sensor Parkir Radar, Rem Angin Truk, Klakson, Cone Roboh, Kanstin Thump, Tabrakan
  *
+ * Motor 150 cc ('motor'): mesin dan angin helmnya dibuat dari ukuran satu rekaman jalan (alat/suara-motor.py, aset/suara/motor/).
  * Avanza 1.3 bensin ('avanza'), dari rekaman mobil aslinya (alat/suara-avanza.py, aset/suara/avanza/):
  * - sebelas putaran dari 752 sampai 5400 rpm, terpisah waktu gas dibuka dan dilepas, plus suara stater. Tanpa turbo dan tanpa dengung diesel
  * - 5400 rpm dan mesin yang memikul beban tidak ada di rekaman: itu perkiraan. Contohnya sudah didengar dan disetujui pemilik mobilnya, jadi jangan diubah tanpa diminta
@@ -101,9 +102,9 @@ export class CarSound {
         this._lastLiftSighTime = -10;
 
         // Avanza: isi = berkas yang sudah dimuat, av = putaran yang sedang berjalan
-        this.isiAvanza = null;
+        this.isiRekaman = {};
         this.av = null;
-        this._avMuat = false;
+        this._avMuat = {};
         this._avGagal = false;
         this._avTunggu = 0;
         this._staterMinta = 0;
@@ -145,7 +146,7 @@ export class CarSound {
 
             this.isInitialized = true;
             this._loadSamples();
-            if (this.vehicleType === 'avanza') this._muatAvanza();
+            if (this._berekam) this._muatAvanza();
         } catch (e) {
             console.warn('Web Audio API unavailable:', e);
         }
@@ -467,14 +468,18 @@ export class CarSound {
         if (this.av) this._lepasDiesel();
     }
 
-    // ---------- Avanza
+    // ---------- Avanza dan motor: putaran mesinnya dari rekaman kendaraan aslinya, satu folder untuk tiap jenis (alat/suara-avanza.py, alat/suara-motor.py)
+    get _berekam() { return this.vehicleType === 'avanza' || this.vehicleType === 'motor'; }
+    get isiAvanza() { return this.isiRekaman[this.vehicleType] ?? null; }
+
     _muatAvanza() {
         if (this.isiAvanza) return this._pasangAvanza();
-        if (this._avMuat || typeof fetch !== 'function' || !this.ctx?.decodeAudioData) return;
-        this._avMuat = true;
+        const jenis = this.vehicleType;
+        if (this._avMuat[jenis] || typeof fetch !== 'function' || !this.ctx?.decodeAudioData) return;
+        this._avMuat[jenis] = true;
         this._avGagal = false;
         this._avTunggu = 0;          // cuma waktu mulai memuat: kalau unduhannya menggantung, sesi berikutnya tidak diam 4 detik lagi
-        const pangkal = new URL('../aset/suara/avanza/', import.meta.url);
+        const pangkal = new URL(`../aset/suara/${jenis}/`, import.meta.url);
         const ambil = async (nama) => {
             const r = await fetch(new URL(nama, pangkal));
             if (!r.ok) throw new Error(`HTTP ${r.status} ${nama}`);
@@ -482,15 +487,15 @@ export class CarSound {
         };
         ambil('info.json').then((r) => r.json()).then(async (info) => {
             const bunyi = async (nama) => this.ctx.decodeAudioData(await (await ambil(nama)).arrayBuffer());
-            const [stater, ...putar] = await Promise.all([info.stater.file, ...info.loops.map((l) => l.file)].map(bunyi));
+            const [khusus, ...putar] = await Promise.all([(info.stater || info.angin).file, ...info.loops.map((l) => l.file)].map(bunyi));
             const awal = info.loops.map((l, i) => this._rapikanSambungan(putar[i], l.dur, info.pad));
-            this.isiAvanza = { info, stater, putar, awal };
-            this._avMuat = false;
-            if (this.vehicleType === 'avanza') this._pasangAvanza();
+            this.isiRekaman[jenis] = info.angin ? { info, putar, awal, angin: khusus, awalAngin: this._rapikanSambungan(khusus, info.angin.dur, info.pad) } : { info, stater: khusus, putar, awal };
+            this._avMuat[jenis] = false;
+            if (this.vehicleType === jenis) this._pasangAvanza();
         }).catch((e) => {
-            this._avMuat = false;
-            this._avGagal = true;
-            console.warn('Suara Avanza tidak termuat, memakai suara mesin yang lama:', e?.message || e);
+            this._avMuat[jenis] = false;
+            if (this.vehicleType === jenis) this._avGagal = true;
+            console.warn(`Suara ${jenis} tidak termuat, memakai suara mesin yang lama:`, e?.message || e);
         });
     }
 
@@ -528,7 +533,9 @@ export class CarSound {
                 if (b.rpm > a.rpm + 1) a.atas = Math.min(a.atas, Math.sqrt(a.rpm * b.rpm));
             }
         }
+        this.av.jenis = this.vehicleType;
         this._avRpm = 0;
+        this._pasangAngin();
         this._lepasDiesel();
         this.subGain.disconnect();
         this.turboGain.disconnect();
@@ -540,10 +547,40 @@ export class CarSound {
         this._hentikanStater();
         if (!this.av) return;
         for (const a of this.av) this._matikan(a.src, a.g);
+        if (this._anginHelm) this._matikan(this._anginHelm.src, this._anginHelm.g);
+        this._anginHelm = null;
         this.av = null;
         this.subGain.connect(this.engineMix);
         this.turboGain.connect(this.cabinFilter);
         this._pasangDiesel();
+    }
+
+    // angin di helm pengendara motor: satu putaran panjang, keras dan terangnya menurut laju
+    _pasangAngin() {
+        const { info, angin, awalAngin } = this.isiAvanza;
+        if (!angin) return;
+        const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+        src.buffer = angin;
+        src.loop = true;
+        src.loopStart = awalAngin;
+        src.loopEnd = awalAngin + info.angin.dur;
+        f.type = 'lowpass';
+        f.frequency.value = 400;
+        g.gain.value = 0;
+        src.connect(f);
+        f.connect(g);
+        g.connect(this.masterGain);
+        src.start(0, awalAngin);
+        this._anginHelm = { src, f, g };
+    }
+
+    // kira-kira kuadrat laju, dan di mata pengendara jauh lebih keras daripada dari belakang motornya
+    _bunyiAngin(now, speed, dekat) {
+        const q = clamp(speed / 33, 0, 1.15);
+        this._anginHelm.g.gain.setTargetAtTime((dekat ? 1.5 : 0.62) * Math.pow(q, 1.7), now, 0.15);
+        this._anginHelm.f.frequency.setTargetAtTime(350 + 5200 * q * q, now, 0.15);
+        this._anginHelm.src.playbackRate.setTargetAtTime(0.85 + 0.25 * q, now, 0.2);
+        if (this.kabinGain) this.kabinGain.gain.setTargetAtTime(0, now, 0.1);
     }
 
     // memudar sebentar supaya tidak berbunyi klik, lalu dibuang
@@ -632,7 +669,7 @@ export class CarSound {
         if (this._stater && gas > 0.3 && now < this._hidup) this._percepatStater(now);
         // sesudah menyala, putarannya sempat naik ke sekitar 1150 lalu turun, seperti di rekaman
         const sejak = now - (this._hidup ?? -100), sentak = sejak < 5 ? Math.exp(-Math.max(0, sejak) / 0.8) : 0;
-        let r = clamp(rpm, 500, 7200);
+        let r = clamp(rpm, 500, this.av.jenis === 'motor' ? 13500 : 7200);
         if (sentak) r = Math.max(r, idleRpm + 370 * sentak);
 
         const ganti = Math.abs(r - this._avRpm) > 0.4;
@@ -826,7 +863,8 @@ export class CarSound {
     setVehicleType(type) {
         this.vehicleType = type || 'mpv';
         if (!this.isInitialized) return;
-        if (this.vehicleType === 'avanza') this._muatAvanza();
+        if (this.av && this.av.jenis !== this.vehicleType) this._lepasAvanza();
+        if (this._berekam) this._muatAvanza();
         else this._lepasAvanza();
     }
 
@@ -838,7 +876,7 @@ export class CarSound {
         this.basementAmount = clamp(Number.isFinite(amount) ? amount : 0, 0, 1);
         if (this.isInitialized && this.basementGain && !this._stopped) {
             const isTruck = this.vehicleType === 'trailer';
-            const isCabin = this.cameraMode === 'dalam' || (isTruck && this.cameraMode === 'depan');
+            const isCabin = (this.cameraMode === 'dalam' && this.vehicleType !== 'motor') || (isTruck && this.cameraMode === 'depan');
             const target = this.basementAmount * (isCabin ? 0.14 : 0.30);
             this.basementGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.12);
         }
@@ -1043,8 +1081,8 @@ export class CarSound {
 
         const isTruck = this.vehicleType === 'trailer';
         const isSport = this.vehicleType === 'sport';
-        const isCabin = this.cameraMode === 'dalam' || (isTruck && this.cameraMode === 'depan');
-        const isHood = !isTruck && this.cameraMode === 'depan';
+        const isCabin = (this.cameraMode === 'dalam' && this.vehicleType !== 'motor') || (isTruck && this.cameraMode === 'depan');
+        const isHood = !isTruck && (this.cameraMode === 'depan' || (this.cameraMode === 'dalam' && this.vehicleType === 'motor'));
 
         const idleRpm = Number.isFinite(physics.idleRpm) ? physics.idleRpm : (isTruck ? 650 : 780);
         const maxRpm = Number.isFinite(physics.maxRpm) ? physics.maxRpm : (isTruck ? 2300 : 6000);
@@ -1081,14 +1119,15 @@ export class CarSound {
         const effectiveLoad = clamp(this._smoothThrottle * (1 - 0.42 * this._shiftDip), 0, 1);
         const loadCurve = Math.pow(effectiveLoad, 0.82);
 
-        const avanza = this.vehicleType === 'avanza';
+        const avanza = this._berekam;
         if (avanza && !this.av) {
             this._avTunggu += safeDt;
             this._staterMinta = Math.max(0, this._staterMinta - safeDt);
         }
         if (avanza && this.av) {
             this._bunyiAvanza(now, safeDt, rpm, idleRpm, rpmCurve, loadCurve, rawThrottle, isCabin, isHood);
-            if (this.samplesReady) this._bunyiKabin(now, speed, isCabin, isHood);
+            if (this._anginHelm) this._bunyiAngin(now, speed, isHood);
+            else if (this.samplesReady) this._bunyiKabin(now, speed, isCabin, isHood);
         } else {
             // Subtle natural diesel idle lope (only near idle)
             this._lopePhase += safeDt * (isTruck ? 5.2 : 6.4);

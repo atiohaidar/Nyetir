@@ -4,7 +4,7 @@ const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), lembut = q => { q = jepi
 export function pegasKritis(x, v, tuju, w, dt) { const d = x - tuju, b = v + w * d, e = Math.exp(-w * dt); return [tuju + (d + b * dt) * e, (v - w * b * dt) * e]; }
 export const pegasArah = (x, v, tuju, w, dt) => pegasKritis(x, v, x + Math.atan2(Math.sin(tuju - x), Math.cos(tuju - x)), w, dt);
 
-export const JAUH = 6.3, TUNDUK = .27;
+const DEKAT = [4.7, .7];  /* motor lebih kecil: kameranya lebih dekat, dan titik yang dilihatnya di tengah motor */ export const JAUH = 6.3, TUNDUK = .27;
 export function buatKejar(K, tenang = false) {
   const Q = { mundur: 0, tMundur: 0, potong: 0, pusing: 0 }, V = {};
   // satu sifat kamera yang punya pegasnya sendiri
@@ -21,7 +21,7 @@ export function buatKejar(K, tenang = false) {
     // arah: tertinggal dari hidung mobil, jadi mobilnya yang kelihatan berputar dan dunianya menyusul dengan tenang. Kamera yang ikut tiap ketukan A dan D membuat pusing. Kalau buntut meluncur, kamera ikut arah luncurnya
     const luncur = Math.atan2(m.vl, Math.max(1, laju)) * .55 * maju, A0 = P('arah', s.t + luncur, 4.4 - .4 * cepat, true) + (belakang ? Math.PI : 0) + geser.a;
     const lirik = P('lirik', belakang ? 0 : jepit(m.w * .17, -.1, .1) * maju, 2.2);  // menengok ke dalam tikungan, mobilnya bergeser ke sisi luar layar
-    const tunduk = P('tunduk', TUNDUK + (parkir ? .1 : 0) * (1 - cepat) - .06 * cepat + .2 * k, 3.2), jauh = P('jauh', JAUH + 1.1 * cepat + 1.1 * k + jepit((m.a || 0) * .15, -.7, .55) * lembut(laju / 2), 4.2), depan = P('depan', 1.5 - 1.2 * k, 3.2), tinggi = P('tinggi', z, 2.5 + 55 * Math.max(0, Math.abs(z - (Q.tinggi ?? z)) - .05));  // tanah yang tidak rata (5 cm ke bawah) tidak sampai ke kamera, tanjakan tetap diikuti
+    const tunduk = P('tunduk', TUNDUK + (parkir ? .1 : 0) * (1 - cepat) - .06 * cepat + .2 * k, 3.2), jauh = P('jauh', (m.spek?.REBAH ? DEKAT[0] : JAUH) + 1.1 * cepat + 1.1 * k + jepit((m.a || 0) * .15, -.7, .55) * lembut(laju / 2), 4.2), depan = P('depan', (m.spek?.REBAH ? DEKAT[1] : 1.5) - (m.spek?.REBAH ? .5 : 1.2) * k, 3.2), tinggi = P('tinggi', z, 2.5 + 55 * Math.max(0, Math.abs(z - (Q.tinggi ?? z)) - .05));  // tanah yang tidak rata (5 cm ke bawah) tidak sampai ke kamera, tanjakan tetap diikuti
     const B = jepit((belakang ? .3 : tunduk) + geser.b, .06, 1.5), x = s.x + c * depan, y = s.y + n * depan, D = jauh * aspek * geser.z, C = Math.cos(B);
     // mobil berputar kencang (J-turn): kamera yang terhalang tembok tetap serendah 31 derajat, supaya jalan keluarnya kelihatan waktu setir dibalas. Biasanya ia naik ke atas atap
     Q.pusing = mulai ? 0 : Math.abs(m.w) > .8 ? 1 : Math.max(0, Q.pusing - dt / 1.2); const rendah = P('rendah', +(Q.pusing > 0), 7);

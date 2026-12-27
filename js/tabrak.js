@@ -16,7 +16,7 @@ const GESEK = .35, LANGKAH_KELUAR = .004;
 // tepi bodi dengan pojok membulat 25 cm, jarak antar titik paling jauh 8 cm
 export const buatTepi = (a, b, w, r) => { const o = [], garis = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / .08); for (let i = 0; i < n; i++) o.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, (y1 - y0) / d, -(x1 - x0) / d]); }, busur = (x, y, q) => { for (let i = 0; i < 5; i++) { const g = (q + i / 5) * Math.PI / 2; o.push([x + Math.cos(g) * r, y + Math.sin(g) * r, Math.cos(g), Math.sin(g)]); } };
   garis(a, -w + r, a, w - r); busur(a - r, w - r, 0); garis(a - r, w, b + r, w); busur(b + r, w - r, 1); garis(b, w - r, b, -w + r); busur(b + r, -w + r, 2); garis(b + r, -w, a - r, -w); busur(a - r, -w + r, 3); return o; };
-for (const S of Object.values(KENDARAAN)) { const U = S.UKURAN; S.TEPI = buatTepi(U.L + U.depan, -U.belakang, U.W / 2, .25); }
+for (const S of Object.values(KENDARAAN)) { const U = S.UKURAN; S.TEPI = buatTepi(U.L + U.depan, -U.belakang, U.W / 2, Math.min(.25, U.W * .3)); }
 
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 const pojok = k => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [k.x + a * k.p * k.c - b * k.l * k.s, k.y + a * k.p * k.s + b * k.l * k.c]);
@@ -112,7 +112,7 @@ export class Tabrakan {
     const t = m.t + pt, C = Math.cos(t), D = Math.sin(t); m.x = E.x + px - b * C; m.y = E.y + py - b * D; m.t = t; m.v = E.vx * C + E.vy * D; m.w = E.w; m.vl = E.vy * C - E.vx * D - E.w * b; if (Math.abs(m.v) < 1e-5) m.v = 0;
     // badan ikut terangguk dan miring karena hentakan setinggi bumper
     const dx = (E.vx - X0) * C + (E.vy - Y0) * D, dy = (E.vy - Y0) * C - (E.vx - X0) * D; m.vAngguk += dx * A.massa * .12 / BADAN.angguk; m.vMiring += dy * A.massa * .12 / BADAN.miring;
-    if (kuat) { kuat.hentak = Math.hypot(E.vx - X0, E.vy - Y0); if (kuat.laju > .25 || m.tBentur > 0) m.tBentur = 1; } return kuat;  // tBentur: lihat lepasSetir di gerak.js
+    if (kuat) { kuat.hentak = Math.hypot(E.vx - X0, E.vy - Y0); if (m.spek?.REBAH && kuat.laju > m.spek.REBAH.benturan) m.jatuhkan(); if (kuat.laju > .25 || m.tBentur > 0) m.tBentur = 1; } return kuat;  // tBentur: lihat lepasSetir di gerak.js
   }
   // titik sentuh kendaraan bersambung: tiap badan punya tepi, roda, dan kotaknya sendiri
   sentuhRangkaian(T, S, diam) {

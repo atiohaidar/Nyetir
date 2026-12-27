@@ -6,7 +6,7 @@ import * as T from 'three';
 import { pembatasAir } from '../maps/tult/pembatasair.js';
 import { buka, gambarPalet } from './ertiga.js';
 import { rupaMobil } from './rupa.js'; import { rapikanJenis } from './kendaraan.js';
-import { gambarPelat } from './pelat.js';
+import { gambarPelat } from './pelat.js'; import { buatArmada } from './motor.js';
 import { debu } from './ertiga-detail.js';
 const V = new URL(import.meta.url).search, N = 3;
 
@@ -24,8 +24,8 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   for (const n in B) { B[n].name = 'lawan_' + n; B[n].onBeforeCompile = s => { s.vertexShader = 'attribute vec4 mobilke; varying vec4 vMobil; varying vec3 vLetak;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvMobil = mobilke; vLetak = position;' + (n === 'pelat' ? ` vMapUv.y = ( vMapUv.y + floor( mobilke.a ) ) / ${N}.0;` : '')); s.fragmentShader = 'varying vec4 vMobil; varying vec3 vLetak;\n' + s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\t' + celah + ({ pelat: ' reflectedLight.indirectSpecular *= .22;' /* seperti pelat pemain: cat tua berdebu */, cat: ' reflectedLight.indirectSpecular *= .62;' }[n] || '')); if (sela[n]?.[1]) s.fragmentShader = s.fragmentShader.replace(sela[n][0], sela[n][0] + '\n\t' + sela[n][1]); if (n === 'cat' || n === 'plastik') s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>' + debu(ringan)).replace('#include <metalnessmap_fragment>', KENA_DEBU); }; B[n].customProgramCacheKey = () => 'lawan_' + n; bahanPantul.add(B[n]); if (pantulan()) B[n].envMap = pantulan(); }
 
   // ---------- tiap tingkat: [bagian badan..., roda], tempat dan warnanya satu larik untuk semua bagian
-  let kini = null; const DEKAT = ringan ? 12 : 26, putar = [0, 0, 0], jajaran = {}, dimuat = {};  // jajaran = { ertiga, avanza }: bentuk, tempat, dan bayangan tiap jenis mobil
-  const muatJenis = jenis => dimuat[jenis] ||= (async () => { const R = rupaMobil(jenis), F = await buka(`./mobil/${R.lawan}.bin` + V), G = {}; F.nama.forEach((n, i) => { G[n] = F.satu(i); });
+  let kini = null; const DEKAT = ringan ? 12 : 26, putar = [0, 0, 0], jajaran = {}, dimuat = {}; let armada = null;  // jajaran = { ertiga, avanza }: bentuk, tempat, dan bayangan tiap jenis mobil
+  const muatJenis = jenis => dimuat[jenis] ||= (async () => { if (jenis === 'motor') { armada = await buatArmada({ map, akar, mutu, bahanPantul, pantulan, N }); return; } const R = rupaMobil(jenis), F = await buka(`./mobil/${R.lawan}.bin` + V), G = {}; F.nama.forEach((n, i) => { G[n] = F.satu(i); });
   if (MUTU[mutu].enteng) for (const n of ['plastik1', 'roda1']) if (G[n]) G[n] = rapatkan(T, G[n], .03);
   const tingkat = TINGKAT.map(([no]) => {
     const tempat = new T.InstancedBufferAttribute(new Float32Array(N * 16), 16), roda = new T.InstancedBufferAttribute(new Float32Array(N * 64), 16), ke = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4), keRoda = new T.InstancedBufferAttribute(new Float32Array(N * 16), 4), M = [];
@@ -59,18 +59,18 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   const taruh = (k, i) => { O.position.set(k.x, k.z ?? 0, -k.y); O.rotation.set(k.miring || 0, k.t, k.angguk || 0); O.updateMatrix(); const m = jalanan.dinding[i & 1]; m.setMatrixAt(i >> 1, O.matrix); m.instanceMatrix.needsUpdate = true; };
   // L = balapan yang dimainkan, atau null: semuanya disembunyikan
   function pasang(L) {
-    if (jalanan) { lepas(); akar.remove(jalanan); jalanan.traverse(o => { o.isMesh && !AIR.bentuk.includes(o.geometry) && o.geometry.dispose(); o.isInstancedMesh && o.dispose(); }); jalanan = null; } kini = L; akar.visible = !!L; putar.fill(0); for (const b of semuaBadan()) { map.bayangan.bergerak(b.o, !!L); b.o.visible = b.lantai.visible = false; } if (!L) return; pelat.tulis(L.lawan); if (!L.lintasan) return;  // jalan bebas bareng: cuma mobilnya
+    if (jalanan) { lepas(); akar.remove(jalanan); jalanan.traverse(o => { o.isMesh && !AIR.bentuk.includes(o.geometry) && o.geometry.dispose(); o.isInstancedMesh && o.dispose(); }); jalanan = null; } kini = L; akar.visible = !!L; putar.fill(0); for (const b of semuaBadan()) { map.bayangan.bergerak(b.o, !!L); b.o.visible = b.lantai.visible = false; } armada?.nyala(!!L); if (!L) return; pelat.tulis(L.lawan); if (!L.lintasan) return;  // jalan bebas bareng: cuma mobilnya
     jalanan = new T.Group(); const J = L.lintasan, n = L.pembatas.length, tegak = new T.Group(); jalanan.dinding = [0, 1].map(q => { const m = new T.InstancedMesh(AIR.bentuk[q], AIR.bahan, n + 1 - q >> 1); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'pembatasbalap'; tegak.add(m); return m; });
     jalanan.garis = gambarGaris(J); jalanan.add(tegak, garisStart(J), jalanan.garis); akar.add(jalanan); L.pembatas.forEach(taruh); lepas = map.bayangan.tambah(tegak);
   }
   // tiap gambar, sesudah fisika: a = letak di antara dua langkah fisika, kam = kamera
   function langkah(L, a, dt, kam, pemain) {
-    for (const j of Object.values(jajaran)) { j.n = TINGKAT.map(() => 0); j.badan.forEach((b, i) => { if (L.lawan[i]?.tampil === false || jajaran[jenisDari(L.lawan[i])] !== j) b.o.visible = b.lantai.visible = false; }); } kam.getWorldDirection(maju); if (L.lintasan) lari.value.set(L.aku.f, Math.max(0, pemain.v), L.lintasan.n, L.lintasan.d);
+    for (const j of Object.values(jajaran)) { j.n = TINGKAT.map(() => 0); j.badan.forEach((b, i) => { if (!L.lawan[i] || L.lawan[i].tampil === false || jajaran[jenisDari(L.lawan[i])] !== j) b.o.visible = b.lantai.visible = false; }); } L.lawan.forEach((q, i) => { if (q.tampil === false || jenisDari(q) !== 'motor') armada?.sembunyi(i); }); kam.getWorldDirection(maju); if (L.lintasan) lari.value.set(L.aku.f, Math.max(0, pemain.v), L.lintasan.n, L.lintasan.d);
     L.lawan.forEach((q, i) => {
-      if (q.tampil === false) return; const jenis = jenisDari(q); if (!jajaran[jenis] && !gagal[jenis]) muatJenis(jenis).catch(e => { gagal[jenis] = true; console.warn('bentuk mobil teman gagal dimuat, digambar sebagai Ertiga:', e); });
+      if (q.tampil === false) return; const jenis = jenisDari(q); if (!(jajaran[jenis] || jenis === 'motor' && armada) && !gagal[jenis]) muatJenis(jenis).catch(e => { gagal[jenis] = true; console.warn('bentuk mobil teman gagal dimuat, digambar sebagai Ertiga:', e); });
       const { R: { GANDAR, POROS, JEJAK }, tingkat, badan, n } = jajaran[jenis] || jajaran.ertiga, { UKURAN: U, BADAN } = q.m.spek;  // selagi dimuat digambar sebagai Ertiga
       const { m, lalu: u, kini: v } = q; if (m.z == null) m.pegas(0, K); const x = u.x + (v.x - u.x) * a, y = u.y + (v.y - u.y) * a, t = u.t + (v.t - u.t) * a, z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4, b = badan[i];
-      S.set(x + 1.4 * Math.cos(t), dasar, -y - 1.4 * Math.sin(t)); const d = S.distanceTo(kam.position), belakang = S.sub(kam.position).dot(maju) < -4, no = belakang ? TINGKAT.length - 1 : TINGKAT.findIndex(([, j]) => d < j), k = tingkat[no], j = n[no]++;
+      S.set(x + 1.4 * Math.cos(t), dasar, -y - 1.4 * Math.sin(t)); const d = S.distanceTo(kam.position), belakang = S.sub(kam.position).dot(maju) < -4; if (jenis === 'motor' && armada) return armada.gambar(i, q, { x, y, t, dasar }, d, belakang, dt); const no = belakang ? TINGKAT.length - 1 : TINGKAT.findIndex(([, j]) => d < j), k = tingkat[no], j = n[no]++;
       O.position.set(x, dasar, -y); O.rotation.set(0, t, 0); O.updateMatrix(); Q.position.set(0, m.z - BADAN.b * m.angguk - dasar, 0); Q.rotation.set(m.miring, 0, m.angguk); Q.updateMatrix(); I.multiplyMatrices(O.matrix, Q.matrix).multiply(P.makeTranslation(GANDAR, 0, 0)); I.toArray(k.tempat.array, j * 16);
       const rem = m.tRem > 0 || m.rem > 1; k.ke.setXYZW(j, ...q.cat, i + (rem ? .5 : 0)); putar[i] = (putar[i] - m.v * dt / U.rodaR) % (2 * Math.PI); const [kiri, kanan] = m.sudutRoda();
       for (let w = 0; w < 4; w++) { P.makeTranslation(POROS[w >> 1] + GANDAR, U.rodaR + z[w] - dasar, (w & 1 ? 1 : -1) * JEJAK[w >> 1]); I.multiplyMatrices(O.matrix, P).multiply(R.makeRotationY(w === 0 ? kiri : w === 1 ? kanan : 0)).multiply(R.makeRotationZ(putar[i])); if (!(w & 1)) I.multiply(R.makeRotationY(Math.PI)); I.toArray(k.roda.array, (j * 4 + w) * 16); k.keRoda.setXYZW(j * 4 + w, 1, 1, 1, i); }
@@ -80,6 +80,6 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   }
   await muatJenis('ertiga');
   // jenis mobil yang sudah pasti ada di permainan ini dimuat di balik layar muat
-  const siapkan = async L => { for (const j of new Set((L?.lawan || []).map(q => rapikanJenis(q.jenisMobil)))) if (!jajaran[j]) await muatJenis(j).catch(e => console.warn('bentuk mobil teman:', e)); };
+  const siapkan = async L => { for (const j of new Set((L?.lawan || []).map(q => rapikanJenis(q.jenisMobil)))) if (!jajaran[j] && !(j === 'motor' && armada)) await muatJenis(j).catch(e => console.warn('bentuk mobil teman:', e)); };
   return { akar, siapkan, pasang, langkah, pelat: a => pelat.tulis(a), geser: taruh, bantu: v => { if (jalanan) jalanan.garis.visible = v; } };
 }

@@ -21,7 +21,7 @@ const H = {
 // ---------- ukuran (mm). Garis tepi terputus di jepitan bingkai: letaknya sebagai bagian dari lebar pelat
 const MOBIL = { W: 430, T: 135, tepi: 8, dasar: [27, 30, 35], tulis: [228, 230, 229], bingkai: 4, atas: [.12, .50, .88], bawah: [.138, .855] };
 export const JENIS = {
-  mobil: MOBIL, avanza: { ...MOBIL, W: 460 },  // bidang pelat di model Avanza lebih lebar 3 cm
+  mobil: MOBIL, avanza: { ...MOBIL, W: 460 }, motor: { ...MOBIL, W: 345, bingkai: 0, atas: [.2, .8], bawah: [] },  // bidang pelat di model Avanza lebih lebar 3 cm
   truk: { W: 460, T: 135, tepi: 7, dasar: [226, 170, 22], tulis: [25, 24, 21], bingkai: 0, atas: [], bawah: [] } };
 const TINGGI = 66, TEBAL = 9, LANGSING = .92, ATAS = 16.5, JARAK = 6, JEDA = 24, KIRI = 15, KANAN = 20, MASA = { atas: 95, tinggi: 23, angka: 17, tebal: 4, titik: 3.3, jeda: 4, sela: 8.7 }, LEBAR_MASA = 4 * MASA.angka + 2 * (MASA.jeda + MASA.titik + MASA.sela);
 // huruf yang harus dirampingkan ikut lebih tipis supaya lubangnya tidak tertutup

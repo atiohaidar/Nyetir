@@ -9,7 +9,7 @@ import { muatTabrakan } from './tabrak.js';
 import { muatLuas } from './peta-luas.js'; import { gambarBenda } from './benda-gambar.js';
 import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
-import { buatMobilPemain } from './ertiga.js'; import { spekMobil } from './kendaraan.js';
+import { buatMobilPemain } from './ertiga.js'; import { buatMotorPemain } from './motor.js'; import { spekMobil } from './kendaraan.js';
 import { buatAsap } from './asap.js';
 import { buatPembuka, SAMPAI } from './pembuka.js'; import { buatPanduan } from './panduan.js';
 import { buatKejar } from './kejar.js'; import { buatTenang, ayunMobil, tinggiKap, anggukKap } from './tenang.js';
@@ -26,14 +26,14 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const ulang = o => o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0; r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || ulang(a.object) - ulang(b.object) || a.z - b.z || a.id - b.id);
   const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap });
   tahap('Menyiapkan mobil…');
-  const muatMobil = jenis => buatMobilPemain({ jenis, renderer: r, scene, map, mutu }).catch(e => { e.mobil = true; throw e; }); // mobil = yang gagal cuma berkas mobilnya, lihat gagalMobil di utama.js
+  const muatMobil = jenis => (jenis === 'motor' ? buatMotorPemain : buatMobilPemain)({ jenis, renderer: r, scene, map, mutu }).catch(e => { e.mobil = true; throw e; }); // mobil = yang gagal cuma berkas mobilnya, lihat gagalMobil di utama.js
   // langsung pakai truk: mobilnya belum diunduh, tempatnya diisi benda kosong sampai pemain memilih mobil
   const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/', hp), jenis === 'truk' ? null : muatMobil(jenis), map.bentukMobil()]);
   const luas = await muatLuas(K, './maps/tult/jalur/', hp); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   // aktif = mobil yang sedang dipakai pemain (hasil buatMobilPemain), punya = semua yang sudah dimuat. Yang tidak dipakai disembunyikan: tidak digambar dan tidak berbayang
   const bahan = new Set(), punya = {}, tersembunyi = []; let aktif = null, mobil = null, bodi = null, roda = null, U = null, BADAN = null; const kenaBasemen = a => a.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) map.kenaBasemen(m, { dalam: /^(kabin|panel)$/.test(m.name) }); });
-  function terima(M) { punya[M.jenis] = M; for (const b of M.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } const c = M.cat = [...M.bahan].find(b => b.name === 'paint'); M.asli = { warna: c.color.clone(), metalness: c.metalness, roughness: c.roughness }; M.tenang = buatTenang(ayunMobil(M.jenis)); map.bayangan.sentuh(M.mobil); map.cahaya.air?.kendaraan.add(M.mobil); kenaBasemen(M.mobil); tersembunyi.push(M.mobil); M.mobil.visible = false; }
+  function terima(M) { punya[M.jenis] = M; for (const b of M.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } const c = M.cat = [...M.bahan].find(b => b.name === 'paint'); M.asli = { warna: c.color.clone(), metalness: c.metalness, roughness: c.roughness }; M.tenang = buatTenang(ayunMobil(M.jenis)); map.bayangan.sentuh(M.mobil, M.sentuh); map.cahaya.air?.kendaraan.add(M.mobil); kenaBasemen(M.mobil); tersembunyi.push(M.mobil); M.mobil.visible = false; }
   const tampilkan = ya => { aktif.mobil.visible = ya; aktif.spion(false); map.bayangan.bergerak(aktif.mobil, ya); };
   function pakai(M, ya = true) { if (aktif === M) return tampilkan(ya); if (aktif) { tampilkan(false); M.mobil.position.copy(aktif.mobil.position); M.mobil.rotation.copy(aktif.mobil.rotation); } aktif = M; ({ mobil, bodi, roda } = M); ({ UKURAN: U, BADAN } = spekMobil(M.jenis)); tampilkan(ya); }
 
@@ -115,7 +115,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     let fov = 50, tepat = false; sopir = jenis === 'dalam' && !belakang;
     if (sopir) { bodi.position.y = badan.z - BADAN.b * badan.angguk - mobil.position.y; bodi.rotation.set(badan.miring, 0, badan.angguk); aktif.mata(tuju, lihat, geser); fov = 69; tepat = true; }
     else if (jenis === 'depan' || jenis === 'dalam') {
-      const [x, y, h] = belakang ? [-.95, 0, 1.35] : [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = kapTinggi(mobil.position.y, dt, mulai), angguk = kapAngguk(m.angguk || 0, dt, mulai); fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
+      const [x, y, h] = belakang ? [-.95, 0, 1.35] : aktif.R.kap || [2.4, 0, 1.42], X = s.x + x * c, Y = s.y + x * n, a = s.t + (belakang ? Math.PI : 0) + geser.a, z = kapTinggi(mobil.position.y, dt, mulai), angguk = kapAngguk(m.angguk || 0, dt, mulai); fov = 58 + 10 * sudutLebar * !tenang; tepat = true;
       tuju.set(X, z + h, -Y); lihat.set(X + Math.cos(a) * 10, z + h - (belakang ? 2.4 : .9) - geser.b * 6 + angguk * 5, -(Y + Math.sin(a) * 10));
     } else if (jenis === 'belakang') {
       const p = kejar.langkah(m, s, dt, { mulai, parkir: !!L.petak, z: mobil.position.y, belakang, geser, aspek }); tuju.set(p.mata[0], p.mata[2], -p.mata[1]); lihat.set(p.lihat[0], p.lihat[2], -p.lihat[1]); fov = p.fov; tepat = true;
@@ -129,6 +129,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     kamera.p ||= new T.Vector3(); kamera.l ||= new T.Vector3(); const k = mulai || tepat ? 1 : 1 - Math.exp(-dt * 6); kamera.p.lerp(tuju, k); kamera.l.lerp(lihat, k); Q.fov = mulai ? fov : halus(Q.fov, fov, 2.5, dt); mulai = false;
     const dekat = sopir ? .08 : .15; if (Math.abs(kam.fov - Q.fov) > .02 || kam.near !== dekat) { kam.near = dekat; kam.fov = Q.fov; kam.updateProjectionMatrix(); }
     kam.position.copy(kamera.p); if (guncang > .001) { const g = guncang; guncang *= Math.exp(-dt * 7); kam.position.x += Math.sin(performance.now() * .061) * g; kam.position.y += Math.sin(performance.now() * .083) * g; } kam.up.set(0, 1, 0); kam.lookAt(kamera.l);
+    if (m.rebah && !tenang && !belakang) kam.rotateZ(jepit(m.rebah, -1, 1) * (tepat && jenis !== 'belakang' ? .45 : jenis === 'belakang' ? .06 : 0));  // motor rebah: kaki langit ikut miring sebagian, seperti kepala pengendara yang tetap berusaha tegak
   }
   // kamera yang sudah dihitung di luar (contoh sebelum latihan, js/demo.js): dipasang apa adanya, tanpa guncangan. Kamera biasa mulai dari awal lagi sesudahnya
   // bebas = giliran pemain: pandangannya boleh digeser jari atau roda remote mengelilingi yang sedang dilihat, seperti kamera samping di latihan lain

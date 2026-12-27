@@ -53,7 +53,7 @@ export const KARTU = [
 // semua kotak di satu kartu: [baris, pilihan, benar?, yang terjadi, nama adegan]
 export const kotakKartu = (K, gas = true) => K.baris ? K.baris.flatMap(([b]) => K.pilihan.map(([p, id], i) => [b, p, ...K.hasil[b][i], `${b}-${id}-${gas ? 'gas' : 'lepas'}`])) : K.kolom.map(([p, ok, h, a]) => [null, p, ok, h, a]);
 // yang cocok dengan latihannya lebih dulu, lalu yang paling lama belum dilihat
-export function pilihTips(id, truk, sudah = []) { const K = KARTU.filter(k => !!k.truk === !!truk || !truk && !k.truk || truk && ['jarak', 'blong', 'radiator'].includes(k.id)), n = k => { const i = sudah.lastIndexOf(k.id); return (i + 1) * 2 - (k.untuk.includes(id) ? 1 : 0) + (i < 0 && !k.untuk.includes(id) ? .5 : 0); }; return [...K].sort((a, b) => n(a) - n(b))[0]; }
+export function pilihTips(id, truk, sudah = []) { const K = KARTU.filter(k => truk === 'motor' ? ['tikungan', 'jarak'].includes(k.id) : !!k.truk === !!truk || !truk && !k.truk || truk && ['jarak', 'blong', 'radiator'].includes(k.id)), n = k => { const i = sudah.lastIndexOf(k.id); return (i + 1) * 2 - (k.untuk.includes(id) ? 1 : 0) + (i < 0 && !k.untuk.includes(id) ? .5 : 0); }; return [...K].sort((a, b) => n(a) - n(b))[0]; }
 
 // ---------- gambar yang bergerak
 const svg = isi => `<svg aria-hidden="true">${isi}</svg>`, titik = (x, y, isi) => `<div class="p" style="transform:translate(${f1(x)}px,${f1(y)}px)">${isi}</div>`, roda = (w, kelas = '') => `<div class="p ${kelas}">${svg(`<rect x="-10" y="-5" width="20" height="10" rx="2.5" fill="${w}"/>`)}</div>`;

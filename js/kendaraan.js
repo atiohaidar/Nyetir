@@ -15,7 +15,7 @@ export const ATUR = {
   penggerak: 'depan', bakar: false,                      // roda yang diputar mesin, lihat PENGGERAK. bakar = sopirnya bisa memutar ban di tempat dengan rem kaki depan, lihat Mobil.satu
 };
 // Mesin 1.5 dan matic 4 percepatan. Torsi dan nisbahnya mengikuti kelas mobil ini (perkiraan), efisiensinya disetel ke 0-60 dan 0-100 km/jam yang asli
-export const MESIN = { torsi: [[700, 88], [1500, 114], [2500, 128], [4400, 138], [6000, 122], [6400, 60], [6600, 0]], gigi: [2.875, 1.568, 1, .697], mundur: 2.3, akhir: 4.375, efisien: .82, diam: 780, selip: 1350, pengali: 1, putar: .11, berat: 40, pindah: .24 };  // pengali 1 = torsi konverter paling banyak dua kali lipat, yaitu waktu rodanya ditahan (lazimnya 1,8 sampai 2,5). berat = kelembaman roda gigi dan turbin konverter di roda, gigi satu (kg), dipakai waktu ban depan berputar di tempat
+export const MESIN = { torsi: [[700, 88], [1500, 114], [2500, 128], [4400, 138], [6000, 122], [6400, 60], [6600, 0]], gigi: [2.875, 1.568, 1, .697], mundur: 2.3, akhir: 4.375, efisien: .82, diam: 780, selip: 1350, pengali: 1, putar: .11, berat: 40, pindah: .24, cepat: 1, kaki: null };  // pengali 1 = torsi konverter paling banyak dua kali lipat, yaitu waktu rodanya ditahan (lazimnya 1,8 sampai 2,5). berat = kelembaman roda gigi dan turbin konverter di roda, gigi satu (kg), dipakai waktu ban depan berputar di tempat. cepat = pengali putaran mesin waktu pindah gigi, kaki = mundurnya didorong kaki [m/s, m/s2] (motor)
 // bagian tenaga mesin untuk [gandar depan, gandar belakang]. Ertiga depan, Avanza belakang
 export const PENGGERAK = { depan: [1, 0], belakang: [0, 1] };
 // Ban per gandar: kaku = gaya samping per radian per newton beban, bentuk = lengkung Magic Formula (puncak di sudut selip 12 derajat depan, 10 belakang, lalu turun landai), endap = jarak gelinding sampai gayanya jadi (m), peka dan lunak = gesek dan kekakuan yang hilang kalau beban ban jadi dua kali.
@@ -26,7 +26,7 @@ export const PENGGERAK = { depan: [1, 0], belakang: [0, 1] };
 export const PANAS = { tenaga: 8000, dingin: 3, hilang: .35 };
 export const BAN = { depan: 13, belakang: 17, bentuk: 1.35, endap: .35, peka: .15, lunak: .4, samping: [.8, 1], abs: [.21, .3] };
 // Badan mobil: titik berat 1,55 m di depan gandar belakang dan 60 cm dari tanah (perkiraan untuk MPV sekelas ini), pegas dan peredam per roda.
-export const BADAN = { b: 1.55, tinggi: .6, putar: 2050, angguk: 1950, miring: 480, pegas: 23000, redam: 2300, penstabil: 24000, stabilDepan: .7, mentok: .085, pegasMentok: 160000, kaku: 0 };  // kaku = gandar belakang satu batang bertenaga: seberapa banyak ban yang diputar di tempat kehilangan pegangan sampingnya (0 = tidak dihitung)
+export const BADAN = { b: 1.55, tinggi: .6, tinggiSamping: .6, putar: 2050, angguk: 1950, miring: 480, pegas: 23000, redam: 2300, penstabil: 24000, stabilDepan: .7, mentok: .085, pegasMentok: 160000, kaku: 0 };  // kaku = gandar belakang satu batang bertenaga: seberapa banyak ban yang diputar di tempat kehilangan pegangan sampingnya (0 = tidak dihitung)
 
 // setir tanpa tangan: dipakai lepasSetir di gerak.js
 // Angka khas mobil kecil berpenggerak depan (perkiraan, bukan data pabrik Ertiga). "Di setir" = di roda kemudi, "di roda" = di sumbu belok roda depan, kira-kira 15 kali lebih besar
@@ -53,10 +53,10 @@ export const HALUS = { maju: 2.8, mundur: .95, gas: .375, lepas: 1.25 }; // lati
 export const NIAT = { kaki: .1, rem: .12, tekan: 9.7, kendur: .5, tenaga: .3, naik: 6100, turun: 4600, pindah: .13, mundur: 13, laju: 14, dalam: .08, mundurG: 3, buntut: .2, tahan: .1 };
 
 // ---------- satu mobil lengkap: yang diturunkan dari angkanya dihitung sekali di sini. Isinya selalu bernama dan berurutan sama, jadi mesin JavaScript membaca semua mobil secepat membaca satu mobil
-function rakit(id, nama, { UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, TOMBOL, NIAT, HALUS }) {
+function rakit(id, nama, { UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, TOMBOL, NIAT, HALUS, REBAH = null }) {
   const RB = Math.sqrt(U.Rmin ** 2 - U.L ** 2) - U.jejakDepan / 2, RODA = [[U.L, U.jejakDepan / 2], [U.L, -U.jejakDepan / 2], [0, U.jejakBelakang / 2], [0, -U.jejakBelakang / 2]];
   // RB = radius putar tengah gandar belakang waktu setir mentok (Ertiga 3,68 m), TENGAH = tengah badan di depan gandar belakang, BEBAN = beban diam tiap roda (N)
-  return { id, nama, UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, TOMBOL, NIAT, HALUS, RB, MENTOK: Math.atan(U.L / RB), RODA, TENGAH: (U.L + U.depan - U.belakang) / 2, BEBAN: RODA.map(([f]) => A.massa * A.g * (f ? B.b : U.L - B.b) / U.L / 2), TEPI: null /* tepi badan untuk benturan, diisi tabrak.js */ };
+  return { id, nama, UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, TOMBOL, NIAT, HALUS, RB, MENTOK: Math.atan(U.L / RB), RODA, TENGAH: (U.L + U.depan - U.belakang) / 2, BEBAN: RODA.map(([f]) => A.massa * A.g * (f ? B.b : U.L - B.b) / U.L / 2), TEPI: null /* tepi badan untuk benturan, diisi tabrak.js */, REBAH };
 }
 export const ERTIGA = rakit('ertiga', 'Ertiga', { UKURAN, ATUR, MESIN, BAN, PANAS, BADAN, SETIR, TUAS, TOMBOL: { belok: BELOK, ngebut: NGEBUT, kendur: KENDUR, mundur: MUNDUR }, NIAT, HALUS });
 export const RB = ERTIGA.RB, MENTOK = ERTIGA.MENTOK, RODA = ERTIGA.RODA;
@@ -67,13 +67,27 @@ export const RB = ERTIGA.RB, MENTOK = ERTIGA.MENTOK, RODA = ERTIGA.RODA;
 const AVANZA = rakit('avanza', 'Avanza', {
   UKURAN: { L: 2.655, W: 1.63, P: 4.12, jejakDepan: 1.405, jejakBelakang: 1.415, depan: .63, belakang: .835, Rmin: 4.7, rodaR: .307, rodaPutar: .295 },
   ATUR: { ...ATUR, massa: 1155, udara: .00046, rem: 9, cengkeram: .94, luncur: .76, penggerak: 'belakang', bakar: true },
-  MESIN: { torsi: [[700, 72], [1000, 86], [1500, 97], [2000, 104], [2500, 110], [3000, 114], [3500, 117], [4000, 119.3], [4400, 120], [5000, 117], [5500, 112.5], [6000, 107.7], [6300, 98], [6600, 0]], gigi: [2.731, 1.526, 1, .696], mundur: 2.29, akhir: 5.571, efisien: .745, diam: 750, selip: 1350, pengali: .9, putar: .1, berat: 38, pindah: .3 },
+  MESIN: { torsi: [[700, 72], [1000, 86], [1500, 97], [2000, 104], [2500, 110], [3000, 114], [3500, 117], [4000, 119.3], [4400, 120], [5000, 117], [5500, 112.5], [6000, 107.7], [6300, 98], [6600, 0]], gigi: [2.731, 1.526, 1, .696], mundur: 2.29, akhir: 5.571, efisien: .745, diam: 750, selip: 1350, pengali: .9, putar: .1, berat: 38, pindah: .3, cepat: 1, kaki: null },
   BAN: { ...BAN, depan: 12.5, belakang: 18.5, samping: [.86, 1] }, PANAS: { ...PANAS, hilang: .25 },
-  BADAN: { b: 1.38, tinggi: .62, putar: 1700, angguk: 1700, miring: 470, pegas: 21000, redam: 2400, penstabil: 21000, stabilDepan: .75, mentok: .09, pegasMentok: 150000, kaku: .8 },
+  BADAN: { b: 1.38, tinggi: .62, tinggiSamping: .62, putar: 1700, angguk: 1700, miring: 470, pegas: 21000, redam: 2400, penstabil: 21000, stabilDepan: .75, mentok: .09, pegasMentok: 150000, kaku: .8 },
   SETIR: { ...SETIR }, TUAS: { ...TUAS, torsi: 7600 }, TOMBOL: { belok: BELOK, ngebut: .785, kendur: KENDUR, mundur: MUNDUR }, NIAT: { ...NIAT }, HALUS: { ...HALUS },
 });
 
-export const KENDARAAN = { ertiga: ERTIGA, avanza: AVANZA }, JENIS_MOBIL = Object.keys(KENDARAAN);
+// ---------- Suzuki GSX-R150, motor sport 150 cc. Rumusnya sama dengan mobil: dua ban depan dan dua ban belakang yang hampir berimpit (jejak 30 cm) mewakili satu ban lebar, dan beban samping tidak pindah antar ban karena motornya rebah (tinggiSamping 0).
+// Dari sumber pabrik: jarak sumbu 1.300 mm, berat 131 kg, 19,2 PS di 10.500 rpm, 14 Nm di 9.000 rpm, 6 gigi. Perkiraan: pengendara 75 kg, titik berat, kelembaman, pegas, sifat ban, rem, dan efisiensi (disetel ke 0-100 sekitar 11 detik dan laju puncak sekitar 135 km/jam)
+// REBAH: maks = rebah paling dalam (rad), sigap = secepat apa badannya mengayun, laju dan lintang = jatuh kalau buntutnya melintang lebih dari sekian rad di atas laju itu, benturan = m/s yang menjatuhkan, lama dan bangun = detik tergeletak dan detik berdirinya
+const MOTOR = rakit('motor', 'GSX-R150', {
+  UKURAN: { L: 1.3, W: .7, P: 2.005, jejakDepan: .3, jejakBelakang: .3, depan: .288, belakang: .417, Rmin: 3, rodaR: .307, rodaPutar: .3 },
+  ATUR: { ...ATUR, putaran: 1.1, kembali: 1.2, massa: 206, gulir: .016, udara: .0011, tarikRayap: 0, masuk: .2, balik: [3, 4.5], rem: 8.6, remPelan: 3.2, remNaik: .25, cengkeram: 1, luncur: .78, penggerak: 'belakang', bakar: false },
+  MESIN: { torsi: [[1000, 6], [2500, 8.6], [4000, 10.4], [6000, 12.2], [8000, 13.6], [9000, 14], [10500, 12.9], [11500, 11], [12500, 6], [13000, 0]], gigi: [2.75, 1.81, 1.38, 1.17, 1, .87], mundur: 2.75, akhir: 10.2, efisien: .91, diam: 1500, selip: 4300, pengali: 0, putar: .004, berat: 5, pindah: .16, cepat: 1.9, kaki: [1.25, .9] },
+  BAN: { ...BAN, depan: 16, belakang: 19, endap: .2, peka: .08, samping: [.93, 1] }, PANAS: { ...PANAS, tenaga: 3000, hilang: .2 },
+  BADAN: { b: .65, tinggi: .55, tinggiSamping: 0, putar: 34, angguk: 36, miring: 16, pegas: 14000, redam: 900, penstabil: 0, stabilDepan: .5, mentok: .07, pegasMentok: 60000, kaku: 0 },
+  SETIR: { ...SETIR, J: .16, pusat: 1.2, pusatLaju: .1, pusatMaks: 3, redam: 1.1, gesek: .15, redamMotor: 0 }, TUAS: { torsi: 1500, naik: .15, lepas: .08, roda: 6 },
+  TOMBOL: { belok: .6, ngebut: .84, kendur: .4, mundur: 1.3 }, NIAT: { ...NIAT, tekan: 9.2, tenaga: .15, mundur: 1.6, dalam: .05, pindah: .1, buntut: .12 }, HALUS: { ...HALUS, mundur: .7 },
+  REBAH: { maks: .84, sigap: 9, laju: 6, lintang: .85, benturan: 5, tergeletak: 1.3, lama: 2.4, bangun: .7 },
+});
+
+export const KENDARAAN = { ertiga: ERTIGA, avanza: AVANZA, motor: MOTOR }, JENIS_MOBIL = Object.keys(KENDARAAN);
 // nama mobil yang sah. Apa pun yang tidak dikenal (kabar dari luar, simpanan lama, kosong) = ertiga
 export const rapikanJenis = v => typeof v === 'string' && Object.hasOwn(KENDARAAN, v) ? v : 'ertiga';
 export const spekMobil = v => KENDARAAN[rapikanJenis(v)];

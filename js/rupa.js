@@ -43,4 +43,6 @@ const AVANZA = {
     return { pintu: R, letak: [.60, 1.155, .90], tengah: D, letakTengah: [.39, 1.42, .020] };
   },
 };
-export const RUPA = { ertiga: ERTIGA, avanza: AVANZA }, rupaMobil = jenis => RUPA[rapikanJenis(jenis)];
+// Motor: bentuk dan bahannya di motor.js. MATA dan TUNDUK = letak mata pengendara dan sudut pandangnya ke bawah (rad); kap = kamera depan
+const MOTOR = { berkas: 'motor', lawan: 'lawan-motor', pelat: 'motor', MATA: [.60, 1.40, 0], TUNDUK: -.33, kap: [1.5, 0, 1.12], kotak: [.6, .75, 1.1, .45, .9] };
+export const RUPA = { ertiga: ERTIGA, avanza: AVANZA, motor: MOTOR }, rupaMobil = jenis => RUPA[rapikanJenis(jenis)];

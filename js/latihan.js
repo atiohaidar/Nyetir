@@ -1,5 +1,5 @@
 // Lima latihan, jalan bebas, dan dua balapan (balap.js). Semua angka dalam meter di koordinat gerak (x = utara, y = -Z map). Tidak bergantung pada Three.js, jadi bisa diuji di Node.
-import { buatBalapan } from './balap.js';
+import { buatBalapan, pilihLawan } from './balap.js';
 import { ERTIGA, spekMobil } from './kendaraan.js';
 // jenis = mobil yang dipakai ('ertiga' atau 'avanza'): daerah hijau, saat memutar setir, dan jarak ke garis dihitung dari ukuran mobil itu
 const RUTE = [[55,30.4],[57.8,31.7],[60.6,33],[63.4,35.1],[65.8,37.4],[68,39.8],[69.9,42.2],[71.8,45],[73.3,47.8],[74.7,50.6],[75.9,53.4],[77,56.6],[77.8,59.8],[78.6,63],[78.8,66.2],[79.5,69.4],[79.8,72.6],[79.4,75.8],[78.9,79],[78.3,82.2],[77.5,85.4],[76.6,88.6],[75.5,91.8],[74.3,94.6],[72.8,97.4],[71.5,100.2],[70.9,103.4],[69.4,106.2],[67,108.6],[64.6,110.9],[61.4,111.8],[58.6,113.4],[56.2,115.4],[53,115.8],[49.8,116],[46.6,116.5],[43.4,116.9],[40.2,117],[37.1,117],[33.8,116],[30.6,114.8],[27.8,113.3],[25.5,111],[23.4,108.6],[21,106.2],[18.6,103.8],[16.2,101.4],[14.1,99.2],[11.8,96.6],[10.3,93.8],[10.2,90.6],[10.2,87.4],[9.6,84.2],[9.1,81],[8.7,77.8]];
@@ -154,7 +154,7 @@ function bebas() {
   return { mulai: [-28.2, 2, 90 * RAD], gigi: 'P', kamera: 'belakang', total: 0, bebas: true, perbarui(m) { if (x !== null) jauh += Math.min(1, Math.hypot(m.x - x, m.y - y)); x = m.x; y = m.y; if (m.gigi === 'P' && jauh < 1) return { fase: 0, teks: 'Injak rem, lalu pindah ke D', tombol: '' }; return { fase: 0, sepi: jauh > 40, teks: 'Jalan bebas', tombol: 'Pilih gigi D, lalu gas' }; } };
 }
 
-export { rangka, setempat, kotak, cm, detik, derajat };  // dipakai latihan-truk.js
+export { rangka, setempat, kotak, cm, detik, derajat, keliling };  // dipakai latihan-truk.js dan latihan-motor.js
 // petunjuk untuk keyboard, dicari dari perintah aslinya
 const PAPAN = [
   [/terbalik/, null, '[W] keluar dulu, lalu masuk mundur'], [/^Cukup/, null, 'Lepas [W], biarkan mobil meluncur'],
@@ -174,7 +174,7 @@ export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], t
 const untuk = f => (tingkat, ulang, jenis) => Object.assign(f(jenis), { jenisMobil: spekMobil(jenis).id });
 // kelompok = tab-nya di layar Belajar (js/menu.js). Balapan dan jalan bebas tidak punya: tombolnya di layar depan
 export const LATIHAN = [
-  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Lawan 3 mobil, satu putaran kampus', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang, jenis) => buatBalapan('kampus', tingkat, null, ulang, jenis) },
+  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Lawan 3 mobil, satu putaran kampus', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang, jenis) => buatBalapan('kampus', tingkat, null, ulang, jenis, pilihLawan(ulang)) },
   { id: 'jalan', kelompok: 'dasar', nama: 'Jalan dan berhenti', tempat: 'Gas, rem, dan berhenti di garis', pin: [-28, 30], buat: untuk(jalan) },
   { id: 'mundur', kelompok: 'parkir', nama: 'Parkir mundur', tempat: 'Masuk petak parkir dengan mundur', pin: [-6, -.5], buat: untuk(mundur) },
   { id: 'paralel', kelompok: 'parkir', nama: 'Parkir paralel', tempat: 'Parkir di antara dua mobil', pin: [-46, -13], buat: untuk(paralel) },

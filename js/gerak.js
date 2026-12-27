@@ -109,14 +109,15 @@ export function otomatis(m, i, h) {
 }
 
 export class Mobil {
-  tuas = 0; putarB = null; putarD = null; panas = 0; gosok = 0; panasB = 0; gosokB = 0; bakar = false; puntir = 0;  // panasB dan gosokB = yang sama untuk ban belakang yang diputar mesin (penggerak belakang), bakar = sedang memutar ban belakang di tempat, puntir = puntiran poros kopel dibagi jejak gandar kaku (N). panas = karet ban depan 0 sampai 1, gosok = jarak yang diputar roda depan tanpa jalan (m), untuk gambarnya. rem tangan 0 sampai 1, dan laju tapak roda belakang dan depan (m/s) selama tidak menggelinding biasa: lihat rem-tangan.js
+  tuas = 0; putarB = null; putarD = null; panas = 0; gosok = 0; panasB = 0; gosokB = 0; bakar = false; puntir = 0; rebah = 0; vRebah = 0; jatuh = 0;  // rebah = motor miring ke dalam tikungan (rad, kiri positif), jatuh = sisa detik tergeletak: lihat rebahkan().
+  // panasB dan gosokB = yang sama untuk ban belakang yang diputar mesin (penggerak belakang), bakar = sedang memutar ban belakang di tempat, puntir = puntiran poros kopel dibagi jejak gandar kaku (N). panas = karet ban depan 0 sampai 1, gosok = jarak yang diputar roda depan tanpa jalan (m), untuk gambarnya. rem tangan 0 sampai 1, dan laju tapak roda belakang dan depan (m/s) selama tidak menggelinding biasa: lihat rem-tangan.js
   // parkiran = latihan parkir (kaki ringan, selesai kalau ditinggal diam), tunggu = jeda dari mengerem ke mundur (detik), no = gigi matic 0 sampai 3, rpm = putaran mesin
   constructor(x = 0, y = 0, t = 0, gigi = 'P', jenis = 'ertiga') { const spek = spekMobil(jenis); Object.assign(this, { spek, x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...spek.BEBAN], naik: 0, selip: 0, jd: 0, dorong: 0, tBentur: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, kopel: 1, gigiTadi: gigi, membalik: false, rpm: spek.MESIN.diam, gesek: [1, 1, 1, 1], gulir: 1, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0, niat: 0, niatBelok: 0 }); }
   get jenisMobil() { return this.spek.id; }  // 'ertiga' atau 'avanza' (m.jenis sudah dipakai jenis permukaan di bawah tiap ban)
   get delta() { return Math.atan(Math.tan(this.spek.MENTOK) * this.s / this.spek.ATUR.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
   // i: { gas, rem, kiri, kanan, setir }, gas dan rem boleh angka 0 sampai 1; setir = putaran yang dituju tangan, jari = setir itu putaran jari di layar HP dan dipakai apa adanya. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
   satu(h, i, K) {
-    const spek = this.spek, { UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, NIAT, BEBAN } = spek, mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0);
+    const spek = this.spek, { UKURAN: U, ATUR: A, MESIN, BAN, PANAS, BADAN: B, SETIR, TUAS, NIAT, BEBAN } = spek, mau = (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0); if (this.jatuh > 0) i = { auto: i.auto, setir: this.s, laju: 0, gas: 0, tahan: 5.5 };  /* motornya tergeletak dan meluncur di aspal */
     this.tBentur = Math.max(0, this.tBentur - h);
     if (i.jari) { this.vTangan = Math.abs(i.setir) >= A.putaran ? 0 : jepit(this.vTangan + ((i.setir - this.s) / h - this.vTangan) * Math.min(1, h / SETIR.tangan), -SETIR.terus, SETIR.terus); this.s = i.setir; }
     else if (i.setir != null) this.s = dekati(this.s, i.setir, (i.laju || 3.2) * h);
@@ -183,19 +184,27 @@ export class Mobil {
     this.v = X; this.vl = Y - w * b; this.w = w; if (Math.abs(this.vl) < 1e-7) this.vl = 0; if (Math.abs(this.w) < 1e-7) this.w = 0;
     this.a = (this.v - v0 - belok) / h; this.aSamping = ((Jb + cd * Jd) * M + tolak) / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
 
+    if (spek.REBAH) this.rebahkan(h, spek.REBAH);
     // maju sepanjang busur yang persis
     const q = this.w * h, S = Math.abs(q) > 1e-9 ? Math.sin(q) / q : 1, C = Math.abs(q) > 1e-9 ? (1 - Math.cos(q)) / q : 0, fx = (this.v * S - this.vl * C) * h, fy = (this.v * C + this.vl * S) * h, c = Math.cos(this.t), n = Math.sin(this.t);
     this.x += fx * c - fy * n; this.y += fx * n + fy * c; this.t += q;
   }
-  // mesin, konverter torsi, dan matic 4 percepatan. Hasil: gaya dorong (N) searah giginya, negatif = rem mesin
+  // Motor: rebahnya mengimbangi gaya samping, tan(rebah) = gaya samping / g, terlambat sedikit karena badan motor dan pengendaranya harus diayun dulu. Menabrak keras (tabrak.js) atau buntutnya terlanjur melintang waktu kencang = jatuh, lalu berdiri lagi sendiri
+  rebahkan(h, R) {
+    if (this.jatuh > 0) this.jatuh = Math.max(0, this.jatuh - h); else if (Math.abs(this.v) + Math.abs(this.vl) > R.laju && Math.abs(Math.atan2(this.vl, Math.abs(this.v))) > R.lintang) this.jatuhkan(-Math.sign(this.vl));
+    const g = this.spek.ATUR.g, tuju = this.jatuh > R.bangun ? this.sisiJatuh * R.tergeletak : jepit(Math.atan(this.aSamping / g), -R.maks, R.maks), w = R.sigap; this.vRebah += (w * w * (tuju - this.rebah) - 2 * w * this.vRebah) * h; this.rebah += this.vRebah * h;
+  }
+  jatuhkan(sisi = 0) { const R = this.spek.REBAH; if (!R || this.jatuh > 0) return; this.jatuh = R.lama; this.sisiJatuh = sisi || Math.sign(this.rebah) || 1; }
+  // mesin, konverter torsi, dan matic 4 percepatan (motor: 6). Hasil: gaya dorong (N) searah giginya, negatif = rem mesin
   mesin(h, i, arah, u) {
     const { UKURAN: U, ATUR: A, MESIN: E, NIAT } = this.spek, putar = n => Math.max(0, u) / U.rodaPutar * n * E.akhir * 30 / Math.PI; this.tPindah = Math.max(0, this.tPindah - h); this.jedaPindah -= h;
     // tuas baru dipindah: koplingnya menggigit pelan-pelan. Mundur ke D boleh kapan saja, konverternya yang menahan. Maju ke R menunggu mobil cukup pelan, sampai saat itu seperti N. Keyboard selalu berhenti dulu, jadi langsung
     if (this.gigi !== this.gigiTadi) { this.gigiTadi = this.gigi; this.kopel = 0; } const tunggu = arah < 0 && !this.kopel && this.v > A.tahanMundur; if (!tunggu) this.kopel = i.auto ? 1 : Math.min(1, this.kopel + h / A.masuk);
-    if (!arah || tunggu) { this.no = 0; this.rpm += (E.diam + this.gas * 2600 - this.rpm) * Math.min(1, h * 6); return 0; }
+    if (!arah || tunggu) { this.no = 0; this.rpm += (E.diam + this.gas * 2600 * E.cepat - this.rpm) * Math.min(1, h * 6); return 0; }
+    if (E.kaki && arah < 0) { this.no = 0; this.rpm += (E.diam - this.rpm) * Math.min(1, h * 6); return this.gas * A.massa * E.kaki[1] * jepit((E.kaki[0] - u) / .4, 0, 1); }  // motor tidak punya gigi mundur: didorong kaki pengendaranya, jadi pelan dan mesinnya diam
     // injak = ingatan kaki: gas dilepas sebentar tidak langsung menaikkan gigi, jadi waktu digas lagi tenaganya sudah siap
     this.injak = Math.max(this.gas, this.injak - h / 4); if (arah < 0) this.no = 0;
-    else if (this.jedaPindah <= 0) { const no = this.no; if (no < 3 && !this.bakar && putar(E.gigi[no]) > 1900 + (3800 + (NIAT.naik - 5700) * this.niat) * this.injak) this.no++; else if (no && putar(E.gigi[no - 1]) < 1300 + (2600 + (NIAT.turun - 3900) * this.niat) * this.gas) this.no--; if (no !== this.no) { this.lamaPindah = this.niat ? NIAT.pindah : E.pindah; this.tPindah = this.lamaPindah; this.jedaPindah = this.niat ? .35 : .7; } }
+    else if (this.jedaPindah <= 0) { const no = this.no; const cp = E.cepat; if (no < E.gigi.length - 1 && !this.bakar && putar(E.gigi[no]) > (1900 + (3800 + (NIAT.naik - 5700) * this.niat) * this.injak) * cp) this.no++; else if (no && putar(E.gigi[no - 1]) < (1300 + (2600 + (NIAT.turun - 3900) * this.niat) * this.gas) * cp) this.no--; if (no !== this.no) { this.lamaPindah = this.niat ? NIAT.pindah : E.pindah; this.tPindah = this.lamaPindah; this.jedaPindah = this.niat ? .35 : .7; } }
     const nisbah = (arah < 0 ? E.mundur : E.gigi[this.no]) * E.akhir, n = putar(nisbah / E.akhir), st = E.diam + E.selip * this.gas, e = (n ** 4 + st ** 4) ** .25;  // konverter: di bawah putaran selipnya mesin mendahului roda dan torsinya dikalikan
     this.rpm += (e - this.rpm) * Math.min(1, h * 14); const kali = 1 + E.pengali * Math.max(0, 1 - n / (.85 * e)), putus = this.tPindah > 0 ? 1 - .65 * Math.sin(Math.PI * this.tPindah / this.lamaPindah) : 1;
     let F = this.gas * lengkung(E.torsi, e) * (1 + NIAT.tenaga * this.niat) * kali * nisbah * E.efisien / U.rodaPutar * putus / (1 + E.putar * nisbah * nisbah / (U.rodaPutar ** 2 * A.massa));  // sebagian tenaga habis untuk memutar mesinnya sendiri
@@ -214,7 +223,7 @@ export class Mobil {
       fz += n; ma += n * (f - b); mm += n * w; X -= n * gx; Y -= n * gy; P -= n * (f - b) * gy - n * w * gx;
     });
     // gaya ban bekerja di tanah, titik beratnya di atas: mengerem membuat hidung turun, belok membuat badan miring
-    ma += A.massa * jepit(this.a, -9, 9) * B.tinggi; mm += A.massa * jepit(this.aSamping || 0, -9, 9) * B.tinggi;  // batang penstabil sudah ikut di beban tiap roda, lebih banyak di depan
+    ma += A.massa * jepit(this.a, -9, 9) * B.tinggi; mm += A.massa * jepit(this.aSamping || 0, -9, 9) * B.tinggiSamping;  // batang penstabil sudah ikut di beban tiap roda, lebih banyak di depan
     this.vz += (fz / A.massa - A.g) * h; this.vAngguk += ma / B.angguk * h; this.vMiring += mm / B.miring * h; this.z += this.vz * h; this.angguk += this.vAngguk * h; this.miring += this.vMiring * h;
     this.gulir = gulir / A.massa / A.g; return [X, Y, P];
   }
@@ -222,5 +231,5 @@ export class Mobil {
   titik(f, w) { const c = Math.cos(this.t), s = Math.sin(this.t); return [this.x + f * c - w * s, this.y + f * s + w * c]; }
   pojok() { const U = this.spek.UKURAN, f = U.L + U.depan, b = -U.belakang, w = U.W / 2; return [this.titik(f, w), this.titik(f, -w), this.titik(b, -w), this.titik(b, w)]; }  // depan kiri, depan kanan, belakang kanan, belakang kiri
   tempat() { return [this.x, this.y, this.t]; }
-  kembali([x, y, t]) { this.x = x; this.y = y; this.t = t; this.v = this.vl = this.w = this.jd = this.jb = this.vTangan = this.dorong = this.tBentur = 0; this.putarB = this.putarD = null; this.bakar = false; this.puntir = 0; }
+  kembali([x, y, t]) { this.x = x; this.y = y; this.t = t; this.v = this.vl = this.w = this.jd = this.jb = this.vTangan = this.dorong = this.tBentur = 0; this.putarB = this.putarD = null; this.bakar = false; this.puntir = 0; this.rebah = this.vRebah = this.jatuh = 0; }
 }

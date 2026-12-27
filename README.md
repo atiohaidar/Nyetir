@@ -1,10 +1,10 @@
 # Nyetir
 
-Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Suzuki Ertiga matic atau Toyota Avanza matic, tempatnya parkiran TULT dan jalan di sekitarnya.
+Belajar nyetir dan parkir di Telkom University, langsung di browser. Kendaraannya Suzuki Ertiga matic, Toyota Avanza matic, atau motor Suzuki GSX-R150, tempatnya parkiran TULT dan jalan di sekitarnya.
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
-Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, atau truk kontainer. Sesudah itu layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Dengan truk cuma Belajar dan Bebas. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, motor, atau truk kontainer. Sesudah itu layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Dengan truk cuma Belajar dan Bebas. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
 
 ### Mobil
 
@@ -14,10 +14,15 @@ Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan 
 | --- | --- | --- |
 | Suzuki Ertiga, perak | Depan | Digas penuh di tikungan melebar. Gas menarik mobil lurus lagi |
 | Toyota Avanza 1.3 G, hitam | Belakang | Digas penuh di tikungan yang pelan, ban belakangnya bisa selip. Asap dan jejak bannya di belakang. Di rumput, jangan gas penuh sambil belok |
+| Suzuki GSX-R150 | Belakang | Rebah di tikungan, lebih gesit dari mobil, dan jatuh kalau ban meluncur menyamping atau menabrak keras. S mengerem depan dan belakang, Spasi rem belakang saja, mundurnya didorong kaki |
 
 Di main bareng tiap orang boleh memakai mobil yang berbeda, dan terlihat sesuai mobilnya. Lawan bot selalu memakai Ertiga.
 
 Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-avanza.py`). Rekamannya sendiri tidak ada di repo. Putaran di atas 4050 rpm dan mesin yang memikul beban tidak terekam, jadi itu perkiraan.
+
+Motor punya latihannya sendiri (`js/latihan-motor.js`): gas dan rem, rem mendadak, keliling menara, slalom, angka 8, putar balik, dan menikung. Di balapan, lawannya campuran Ertiga dan Avanza, dan sekitar sepertiga balapan salah satunya motor. Di Main bareng, campurannya dihitung dari nomor balapan supaya sama di semua layar.
+
+Suara motor dibuat dari satu rekaman jalan yang mesinnya bercampur angin (`alat/suara-motor.py`). Keduanya diukur terpisah lalu dibuat ulang, jadi `aset/suara/motor/angin.mp3` berdiri sendiri dan kerasnya mengikuti laju. Putaran di bawah 5600 rpm dan gas dilepas tidak terekam, jadi itu perkiraan.
 
 | Berkas | Isi |
 | --- | --- |
@@ -27,6 +32,8 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza`. `lampu.py` menggambar isi lampunya (`mobil/avanza-lampu*.webp`) dengan rumus |
 | `alat/foto-mobil.mjs` | Memotret gambar mobil di layar pilihan (`aset/mobil/*.webp`, termasuk truk) dari bentuk yang dipakai di game. Jalankan lagi tiap bentuk atau cat mobil berubah: `node alat/foto-mobil.mjs avanza`, lalu `node alat/versi.mjs` (butuh `playwright`) |
 | `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
+| `aset/suara/motor/`, `alat/suara-motor.py` | Suara mesin motor dan angin helmnya, baru diunduh kalau motornya dipilih |
+| `js/motor.js`, `alat/motor/` | Gambar motor dan pengendaranya, dan pembuat berkasnya (`mobil/motor-*.bin`, `mobil/lawan-motor.bin`) dari model 3D aslinya |
 
 ### Belajar
 
@@ -215,6 +222,10 @@ node uji/avanza.mjs        # Avanza: tenaga, rem, tikungan, dan selip penggerak 
 node uji/ertiga-tetap.mjs  # Ertiga tidak berubah sedikit pun: lintasan rekaman dibandingkan angka demi angka
 node uji/ganti-mobil.mjs   # memilih mobil di layar pertama dan menggantinya tanpa memuat ulang, tombol kembali, menu jeda, rekor terpisah, kedua layarnya muat, bentuk mobil teman (butuh playwright)
 node uji/suara-avanza.mjs  # suara Avanza: putaran menyambung rata, nada pas dengan rpm, terang dan keras yang merata, stater, Ertiga dan truk tidak berubah, ganti mobil, berkas gagal (butuh playwright)
+node uji/motor.mjs          # motor: tenaga, rem, rebah, jatuh, dan kabar main bareng
+node uji/motor-latihan.mjs  # semua latihan motor diselesaikan pengendara tiruan, dan campuran lawan balapan
+node uji/motor-balap.mjs    # balapan penuh memakai motor melawan Ertiga, Avanza, dan motor
+node uji/suara-motor.mjs    # suara motor dan anginnya (butuh playwright)
 node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, jalan tidak bolong, tidak ada undakan
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
@@ -322,6 +333,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Motor (GSX-R150) masuk sebagai kendaraan: latihan sendiri, balapan, Bebas, dan Main bareng. Lawan balapan bawaannya Ertiga dan Avanza, kadang ada motor. Gambarnya di layar pilihan tanpa pengendara. | |
 | 27 Des 2026 | Truk jadi pilihan ketiga di layar pertama, di samping Ertiga dan Avanza. Tombol Truk di Belajar dan Bebas dihapus. | Biar konsisten, truknya tidak tiba-tiba muncul di Bebas. |
 | 27 Des 2026 | Lampu depan, lampu rem belakang, dan hidung Avanza dibenerin. | Masih kurang mirip. |
 | 27 Des 2026 | Di pilihan mobil, Ertiga diperlihatkan dari belakang, bukan depan. | |
