@@ -63,6 +63,23 @@ Mobil lawan sama persis dengan mobilmu: mesin, ban, berat, dan remnya tidak dita
 | `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, butuh paket `meshoptimizer`) |
 | `js/balap-layar.js` | Posisi, putaran, waktu, dan peta kecil di layar |
 
+### Main bareng
+
+Sampai 4 orang di kampus yang sama, tanpa akun. Tekan Main bareng, Buat ruangan, lalu temannya memindai QR, membuka tautannya, atau mengetik kode 6 angkanya. Ada dua cara main: Jalan bebas, dan Balapan (kursi yang kosong diisi bot). Mobilnya bisa saling tabrak. Truk belum ikut.
+
+Tidak ada server game. Perantara umum Nostr hanya dipakai untuk mempertemukan browser (Trystero), sesudah itu letak mobil dikirim langsung dari HP ke HP (WebRTC), sekitar 1,2 KB per detik untuk tiap orang. Sebelum "Buat ruangan" atau "Gabung" ditekan tidak ada sambungan keluar. Yang terhubung bisa saling mengetahui alamat internetnya, jadi bagikan kodenya ke teman saja.
+
+Supaya tidak terasa telat, tiap layar menjalankan fisika mobil teman dari setir dan pedal terakhirnya, lalu membetulkannya pelan-pelan tiap kabar datang. Tabrakan dihitung di layar kedua orang yang terlibat. Kalau kabar seseorang berhenti hampir setengah detik, mobilnya jadi tembus; sesudah 4 detik disembunyikan.
+
+Batasnya: ini saling percaya, jadi tidak ada penjaga curang. Beberapa jaringan (sebagian seluler dan Wi-Fi kantor) menolak sambungan langsung; tidak ada server penerus untuk itu, jadi coba Wi-Fi yang sama. Jam HP yang telat lebih dari semenit juga membuatnya tidak ketemu temannya. Mobil parkir yang sudah tergeser sebelum seseorang masuk masih terlihat di tempat lamanya di layar dia.
+
+| Berkas | Isi |
+| --- | --- |
+| `js/bareng.js` | Lembar Main bareng dan nama di atas mobil teman |
+| `js/jaring.js` | Ruangan, QR, sambungan langsung, dan penyamaan jam |
+| `js/arena.js` | Siapa di mana, ajakan balapan, kursi, dan siapa yang mengurus bot |
+| `js/rekan.js` | Mobil teman: isi paketnya, tebakan geraknya, dan tabrakannya |
+
 ### Truk trailer
 
 Pilih **Truk** di layar Belajar atau waktu memilih Bebas: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
@@ -173,6 +190,10 @@ node uji/contoh.mjs        # contoh sungguhan: sama di kelancaran berapa pun, se
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain, dan hitungan yang lebih pendek waktu diulang
 node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
+node uji/bareng.mjs        # main bareng lewat jaringan tiruan (Wi-Fi sampai sinyal jelek): beda letak mobil, tabrakan, empat orang saling seruduk
+node uji/bareng-balap.mjs  # balapan bareng: mulai serempak, hasil sama, sinyal putus, teman keluar, pesan rusak
+node uji/bareng-lancar.mjs # beban hitungan main bareng (jalankan sendirian)
+node uji/bareng-browser.mjs # dua browser, sambungan langsung sungguhan, dari undangan sampai kartu hasil (butuh playwright)
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
@@ -236,6 +257,7 @@ Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan 
 - Foto aspal, paving, rumput, tembok, dan atap, semuanya CC0 dari Poly Haven, disiapkan dengan `alat/bahan/bahan.py`: [Herringbone Pavement 03](https://polyhaven.com/a/herringbone_pavement_03) (Rob Tuytel), [Interlocking Concrete Pavers](https://polyhaven.com/a/interlocking_concrete_pavers) (Amal Kumar), [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) (Rob Tuytel), [Grass Ground](https://polyhaven.com/a/grass_ground) (Charlotte Baglioni), [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) (Dimitrios Savva), [Brushed Concrete 2](https://polyhaven.com/a/brushed_concrete_2) (Dario Barresi, Dimitrios Savva), [Painted Concrete](https://polyhaven.com/a/painted_concrete) (Dario Barresi, Dimitrios Savva), [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) (Amal Kumar), [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) (Jenelle van Heerden, Sergej Majboroda), [Clay Roof Tiles 03](https://polyhaven.com/a/clay_roof_tiles_03) (Amal Kumar).
 - Bentuk Suzuki Ertiga dibuat khusus untuk proyek ini dan dipadatkan dengan `alat/ertiga.mjs`. Acuan bentuknya foto di Wikimedia Commons oleh [Alex Neman](https://commons.wikimedia.org/wiki/User:Alex_Neman) dan オーバードライブ83, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), ditambah foto mobil sendiri. Fotonya cuma dilihat dan diukur, tidak ada yang ikut di dalam berkas. Baret, bercak bemper, dan tulisan tipe di belakang mengikuti foto mobil sendiri itu, digambar ulang. Logo merek tidak dipasang, dan proyek ini tidak terkait dengan Suzuki.
 - Three.js r170, MIT (`lib/LICENSE-three.txt`).
+- Trystero 0.27.0, MIT (`lib/LICENSE-trystero.txt`).
 
 ## Log keputusan
 
@@ -243,5 +265,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 07:04 WIB | Main bareng dikerjakan semua sampai bisa tabrak-tabrakan, bukan bertahap menunggu persetujuan. Harus dites dan tidak ngelag. | |
+| 27 Des 2026, 07:04 WIB | Main bareng frontend saja, tanpa server sendiri. | Aman. |
+| 27 Des 2026, 07:04 WIB | Truk belum ikut main bareng. Fokus mobil biasa dulu. | |
 | 26 Des 2026, 18:46 WIB | Ada mode kedua untuk remote: kedua stik bisa setir dan gas rem, setirnya instan mengikuti stik. Searah = yang paling besar, berlawanan = dikurangi. Dua-duanya ke atas = lebih ngebut. | Latihan supaya halus membelokkan drone. |
 | 26 Des 2026, 18:34 WIB | Remote DJI bisa dipakai menyetir, dengan susunan tombol di bagian Remote DJI. | |

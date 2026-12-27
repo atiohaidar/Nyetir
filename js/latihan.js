@@ -167,7 +167,7 @@ export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], t
 
 // kelompok = tab-nya di layar Belajar (js/menu.js). Balapan dan jalan bebas tidak punya: tombolnya di layar depan
 export const LATIHAN = [
-  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Start di TULT, 1 putaran', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang) => buatBalapan('kampus', tingkat, ulang) },
+  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Start di TULT, 1 putaran', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang) => buatBalapan('kampus', tingkat, null, ulang) },
   { id: 'jalan', kelompok: 'dasar', nama: 'Jalan dan berhenti', tempat: 'Lajur barat parkiran', pin: [-28, 30], buat: jalan },
   { id: 'mundur', kelompok: 'parkir', nama: 'Parkir mundur', tempat: 'Petak parkiran TULT', pin: [-6, -.5], buat: mundur },
   { id: 'paralel', kelompok: 'parkir', nama: 'Parkir paralel', tempat: 'Tepi jalan asrama', pin: [-46, -13], buat: paralel },

@@ -12,15 +12,15 @@ export function buatLayarBalap(suara) {
   }
   function peta(L, m) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, C.width, C.height); g.drawImage(dasar, 0, 0); g.setTransform(q, 0, 0, q, 0, 0); g.lineWidth = 1.4;
-    for (const r of [...L.urutan].reverse()) if (!r.aku) { g.beginPath(); g.arc(...ke(r.m.x, r.m.y), 4, 0, 7); g.fillStyle = WARNA[r.nama]; g.strokeStyle = r.nama === 'Hitam' ? '#FFFFFF' : '#0A0B0A'; g.fill(); g.stroke(); }
-    const [x, y] = ke(m.x, m.y), a = -m.t - Math.PI / 2; g.beginPath(); for (const [r, s] of [[7.5, 0], [6, 2.45], [2, Math.PI], [6, -2.45]]) g.lineTo(x + Math.cos(a + s) * r, y + Math.sin(a + s) * r); g.closePath(); g.fillStyle = '#F5C518'; g.strokeStyle = '#0A0B0A'; g.fill(); g.stroke();
+    for (const r of [...L.urutan].reverse()) if (!r.aku && r.tampil !== false) { g.beginPath(); g.arc(...ke(r.m.x, r.m.y), 4, 0, 7); g.fillStyle = r.hex || WARNA[r.nama]; g.strokeStyle = r.nama === 'Hitam' && !r.hex ? '#FFFFFF' : '#0A0B0A'; g.fill(); g.stroke(); }
+    const [x, y] = ke(m.x, m.y), a = -m.t - Math.PI / 2; g.beginPath(); for (const [r, s] of [[7.5, 0], [6, 2.45], [2, Math.PI], [6, -2.45]]) g.lineTo(x + Math.cos(a + s) * r, y + Math.sin(a + s) * r); g.closePath(); g.fillStyle = L.hexKu || '#F5C518'; g.strokeStyle = '#0A0B0A'; g.fill(); g.stroke();
   }
   return {
     // L = balapan, atau null: layarnya kembali seperti latihan biasa
     pasang(L) { J = null; for (const k in papan) delete papan[k]; el('main').classList.toggle('balapan', !!L); for (const n of ['balap', 'petaBalap', 'hitung']) el(n).hidden = !L; el('hitung').textContent = ''; this.nama(null); },
     // nama di atas tiap mobil selama kamera pembuka. N = letaknya di layar (0 sampai 1), atau null: disembunyikan
     nama(N, t = 0) {
-      const e = el('namaStart'), samar = !!N && t < -1.45; if (samar !== disamarkan) el('main').classList.toggle('membuka', disamarkan = samar); if (!N) { if (!e.hidden) e.hidden = true; return; } if (!papanNama) { e.innerHTML = N.map(q => `<span><i style="background:${WARNA[q.nama] || '#F5C518'}"></i>${q.nama}</span>`).join(''); papanNama = [...e.children]; }
+      const e = el('namaStart'), samar = !!N && t < -1.45; if (samar !== disamarkan) el('main').classList.toggle('membuka', disamarkan = samar); if (!N) { if (!e.hidden) e.hidden = true; return; } if (!papanNama) { e.replaceChildren(...N.map(q => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = q.hex || WARNA[q.nama] || '#F5C518'; s.append(i, q.nama); return s; })); papanNama = [...e.children]; }
       e.hidden = false; const w = innerWidth, h = innerHeight, k = Math.min(1, Math.max(0, (t + 3.5) / .4)) * Math.min(1, Math.max(0, (-1.25 - t) / .3)); /* yang dekat di tempatnya, yang lebih jauh naik kalau tulisannya bertumpuk */ const taruh = []; [...N.keys()].sort((a, b) => N[a].jauh - N[b].jauh).forEach(i => { const q = N[i], s = papanNama[i].style; s.opacity = q.ada ? k : 0; if (!q.ada) return; const x = q.x * w; let y = q.y * h; for (const [X, Y] of taruh) { const p = Math.min(1, Math.max(0, (96 - Math.abs(X - x)) / 24)); /* naiknya pelan, tidak melompat */ y = Math.min(y, y + (Math.min(y, Y - 25) - y) * p); } taruh.push([x, y]); s.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; });
     },
     langkah(L, m, dt) {

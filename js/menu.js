@@ -89,7 +89,7 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, tutup
   }
   // riwayat browser: depan, lalu Belajar atau Pengaturan, lalu permainannya. Tombol kembali selalu mundur satu layar
   const riwayat = () => history.state?.layar || 'depan', buka = l => { if (l !== riwayat()) { history.pushState({ layar: l }, ''); diSini = l; } tampil(l); }, kembali = () => { if (riwayat() !== 'depan') history.back(); else tampil('depan'); };
-  addEventListener('popstate', () => { const l = riwayat(), tadi = diSini; diSini = l; if (tadi !== 'depan' && tutupLembar()) { diSini = tadi; return history.pushState({ layar: tadi }, ''); }  // tombol kembali menutup lembar yang terbuka dulu
+  let sendiri = false; addEventListener('popstate', () => { const l = riwayat(), tadi = diSini, tekan = !sendiri; diSini = l; sendiri = false; if (tekan && tadi !== 'depan' && tutupLembar()) { diSini = tadi; return history.pushState({ layar: tadi }, ''); }  // tombol kembali menutup lembar yang terbuka dulu
     if (l === 'main') return sibuk() ? undefined : history.back(); if (sibuk()) { const k = keluar(); if (k === 'tetap') { diSini = 'main'; return history.pushState({ layar: 'main' }, ''); } if (k === 'muat') { layar = l; return; } } if (!A.hidden && l === layar) return; tampil(l); });
   addEventListener('resize', () => { if (!A.hidden) sisiKanan(); }); TENANG.addEventListener('change', () => { if (!A.hidden) sisiKanan(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !A.hidden && el('muat').hidden && layar !== 'depan') { e.preventDefault(); kembali(); } });
@@ -104,5 +104,5 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, tutup
   return { tampil, buka, pilih,
     masuk() { A.hidden = true; jalan = null; if (riwayat() !== 'main') history.pushState({ layar: 'main' }, ''); diSini = 'main'; },
     // sesudah permainan ditutup: latihan kembali ke Belajar di tab yang sama, yang lain ke depan
-    pulang() { tampil(layar, 'depan'); if (riwayat() === 'main') history.back(); } };
+    pulang() { tampil(layar, 'depan'); if (riwayat() === 'main') { sendiri = true; history.back(); } } };
 }
