@@ -234,6 +234,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 08:50 WIB | Layar muat diisi informasi mobil yang bermanfaat, dengan rumus dan sumbernya. Tampilan kartunya sudah bagus. Isinya juga cara mengendalikan mobil dan kesalahan fatal, misalnya ban belakang terkunci, pakai animasi. | Menunggu tetap bermanfaat, kesan pertama yang bagus. |
 | 27 Des 2026, 07:04 WIB | Main bareng dikerjakan semua sampai bisa tabrak-tabrakan, bukan bertahap menunggu persetujuan. Harus dites dan tidak ngelag. | |
 | 27 Des 2026, 07:04 WIB | Main bareng frontend saja, tanpa server sendiri. | Aman. |
 | 27 Des 2026, 07:04 WIB | Truk belum ikut main bareng. Fokus mobil biasa dulu. | |
