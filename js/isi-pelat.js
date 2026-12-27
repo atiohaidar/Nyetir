@@ -4,7 +4,7 @@ const el = id => document.getElementById(id);
 // contoh pelat setajam layarnya. Tulisannya masuk lewat kanvas dan aria-label, tidak pernah lewat innerHTML
 export function contoh(kanvas, teks, jenis, lebar) { const J = JENIS[jenis], w = Math.round(lebar * Math.min(3, devicePixelRatio || 1)); kanvas.width = w; kanvas.height = Math.round(w * J.T / J.W); kanvas.style.aspectRatio = J.W + '/' + J.T; gambarPelat(kanvas, teks, jenis, w > 500); kanvas.setAttribute('role', 'img'); kanvas.setAttribute('aria-label', 'Contoh pelat ' + teks); }
 
-let selesai = null;
+let selesai = null; export const batalPelat = () => selesai?.(null);
 // f(teks) sesudah Simpan; Batal dan Escape mengembalikan null. Kosong = bawaan
 export function isiPelat(teks, jenis) {
   const L = el('lembarPelat'), I = el('teksPelat'), B = el('bawaanPelat'), K = el('contohPelat'), kini = () => rapikan(I.value) || BAWAAN, gambar = () => { contoh(K, kini(), jenis, 340); B.hidden = kini() === BAWAAN; };

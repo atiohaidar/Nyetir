@@ -66,7 +66,7 @@ export async function buatDunia({ kanvas, hp, tahap }) {
     for (const [x, y] of L.kerucut || []) { const g = buatKerucut(x, y); tetap.add(g); kerucut.push(g); }
     if (L.mobil) { isiLatihan = cars(T, { gltf: lain, daftar: L.mobil.map(m => ({ type: m.tipe, warna: m.warna, x: m.x + NOL[0], z: NOL[1] - m.y, y: K.tinggi(m.x, m.y), angle: m.t + Math.PI / 2, length: m.panjang, width: m.lebar, debu: m.debu })) }); isiLatihan.name = 'mobillatihan'; isiLatihan.userData.pasangEnv?.(cermin?.peta || scene.environment, 1); map.akar.add(isiLatihan); }
     { const a = map.bayangan.tambah(tetap), b = isiLatihan && map.bayangan.tambah(isiLatihan); lepasBayang = () => { a(); b?.(); }; }
-    K.pasang([...parkir.slice(0, banyakParkir), ...(L.mobil || []), ...(L.pembatas || [])], L.kerucut); if (L.balap) K.mobil.push(...L.lawan.map(q => q.k)); lawan?.pasang(L.balap ? L : null); batas.pasang();
+    K.pasang([...parkir.slice(0, banyakParkir), ...(L.mobil || []), ...(L.pembatas || [])], L.kerucut); if (L.lawan) K.mobil.push(...L.lawan.map(q => q.k)); lawan?.pasang(L.lawan ? L : null); batas.pasang();
   }
   // mobil parkir yang terdorong: gambarnya mengikuti hitungan benturan
   const O = new T.Object3D(), BENTUK = new T.Vector3(1, 1, 1); let bayang = 0;
@@ -143,19 +143,24 @@ export async function buatDunia({ kanvas, hp, tahap }) {
   let pembuka = null; const titik = new T.Vector3(), mata = new T.Vector3(), NAMA_START = 1.4;
   function bukaBalap(m, s, t) {
     if (tenang || !L1?.balap || t >= SAMPAI) { pembuka = null; return null; }
-    const para = [{ nama: 'Kamu', x: s.x, y: s.y, t: s.t }, ...L1.lawan.map(q => ({ nama: q.nama, x: q.kini.x, y: q.kini.y, t: q.kini.t }))]; if (pembuka?.L !== L1) pembuka = { L: L1, jalan: buatPembuka(para.map(q => [q.x, q.y, q.t]), (x, y) => K.tinggi(x, y)) };
+    const para = [{ nama: 'Kamu', hex: L1.hexKu, x: s.x, y: s.y, t: s.t }, ...L1.lawan.map(q => ({ nama: q.nama, hex: q.hex, x: q.kini.x, y: q.kini.y, t: q.kini.t }))]; if (pembuka?.L !== L1) pembuka = { L: L1, jalan: buatPembuka(para.map(q => [q.x, q.y, q.t]), (x, y) => K.tinggi(x, y)) };
     const p = pembuka.jalan(t, { mata: [kamera.p.x, -kamera.p.z, kamera.p.y], lihat: [kamera.l.x, -kamera.l.z, kamera.l.y], fov: Q.fov }); kam.position.set(p.mata[0], p.mata[2], -p.mata[1]); kam.lookAt(lihat.set(p.lihat[0], p.lihat[2], -p.lihat[1])); kam.fov = p.fov; kam.updateProjectionMatrix(); kam.updateMatrixWorld(); mata.copy(kam.position);
-    const kanan = new T.Vector3().setFromMatrixColumn(kam.matrixWorld, 0), N = para.map(q => { titik.set(q.x + NAMA_START * Math.cos(q.t), K.tinggi(q.x, q.y) + 2.05, -(q.y + NAMA_START * Math.sin(q.t))); const jauh = titik.distanceTo(mata), sisi = titik.clone().sub(mata).dot(kanan) / Math.max(1, jauh); titik.project(kam); return { nama: q.nama, x: (titik.x + 1) / 2, y: (1 - titik.y) / 2, ada: titik.z < 1 && Math.abs(titik.x) < .98 && Math.abs(titik.y) < .9, jauh, sisi }; });
+    const kanan = new T.Vector3().setFromMatrixColumn(kam.matrixWorld, 0), N = para.map(q => { titik.set(q.x + NAMA_START * Math.cos(q.t), K.tinggi(q.x, q.y) + 2.05, -(q.y + NAMA_START * Math.sin(q.t))); const jauh = titik.distanceTo(mata), sisi = titik.clone().sub(mata).dot(kanan) / Math.max(1, jauh); titik.project(kam); return { nama: q.nama, hex: q.hex, x: (titik.x + 1) / 2, y: (1 - titik.y) / 2, ada: titik.z < 1 && Math.abs(titik.x) < .98 && Math.abs(titik.y) < .9, jauh, sisi }; });
     N.sisa = p.sisa; N.biasa = Math.hypot(kamera.p.x - s.x - NAMA_START * Math.cos(s.t), kamera.p.z + s.y + NAMA_START * Math.sin(s.t), kamera.p.y - K.tinggi(s.x, s.y) - 2.05); /* jarak kamera pemain: patokan suara biasa */ return N;
   }
+  // main bareng: letak nama tiap teman di layar (0 sampai 1). Yang di luar layar atau di belakang kamera: sisi = -1 kiri, 1 kanan
+  const namaTeman = () => (L1?.lawan || []).map(q => { if (!q.id || !q.tampil) return null; const { x, y, t } = q.kini; titik.set(x + NAMA_START * Math.cos(t), (q.m.ban[0] + q.m.ban[3]) / 2 + 2.05, -(y + NAMA_START * Math.sin(t))); const jauh = titik.distanceTo(mobil.position); titik.applyMatrix4(kam.matrixWorldInverse); const belakang = titik.z > -.3, kanan = titik.x > 0 ? 1 : -1; titik.applyMatrix4(kam.projectionMatrix); return { nama: q.nama, hex: q.hex, jauh, x: (titik.x + 1) / 2, y: (1 - titik.y) / 2, sisi: belakang || Math.abs(titik.x) > .97 ? belakang ? kanan : Math.sign(titik.x) : 0 }; });
+  // cat mobil pemain. null = perak seperti biasa; bareng = warna yang sama dengan yang dilihat teman
+  const catKu = [...bahan].find(b => b.name === 'paint'), perak = { warna: catKu.color.clone(), metalness: catKu.metalness, roughness: catKu.roughness };
+  const warnai = cat => { if (cat) catKu.color.setRGB(...cat); else catKu.color.copy(perak.warna); catKu.metalness = cat ? 0 : perak.metalness; catKu.roughness = cat ? .3 : perak.roughness; };
   map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); ringan.siap(); };
 
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
   return { K, map, renderer: r, scene, kam, mobil, asap, pasang, siapkanBalap, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : [1.35, .9, 2.4, .92, 1.05])); },
-    gambarMobil(m, s, dt) { if (!pakaiTruk) { gambarMobil(m, s, dt); if (L1.balap) lawan.langkah(L1, s.a ?? 1, dt, kam, m); return; } truk.gambarMobil(m, s, dt); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
+    gambarMobil(m, s, dt) { if (!pakaiTruk) { gambarMobil(m, s, dt); if (L1.lawan) lawan.langkah(L1, s.a ?? 1, dt, kam, m); return; } truk.gambarMobil(m, s, dt); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), bantu: v => { garisJalur.visible = v && !pakaiTruk && !L1.balap; truk?.bantu(v); lawan?.bantu(v); },
-    pembuka: bukaBalap,
+    pembuka: bukaBalap, namaTeman, warnai, pelatLawan: a => lawan?.pelat(a),
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
     segar() { geser.a = geser.b = geser.k = 0; geser.z = 1; mulai = true; asap.bersih(); truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js

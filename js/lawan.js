@@ -14,7 +14,7 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   const akar = new T.Group(); akar.name = 'lawan'; akar.visible = false; scene.add(akar);
   // ---------- bahan. mobilke = warna cat (rgb), lalu nomor mobil ditambah setengah kalau sedang mengerem
   const [warna, sifat] = gambarPalet(), std = o => { const b = new T.MeshStandardMaterial({ metalness: 0, vertexColors: true, ...o }); b.defines.GF_MULUS = ''; /* butir permukaan menempel di dunia, bukan di benda yang berjalan */ return b; };
-  const pelat = (() => { const c = document.createElement('canvas'), w = ringan ? 256 : 512, h = Math.round(w * 135 / 430), satu = document.createElement('canvas'); c.width = satu.width = w; satu.height = h; c.height = h * N; const g = c.getContext('2d'); for (let i = 0; i < N; i++) g.drawImage(gambarPelat(satu, 'BOT ' + (i + 1)), 0, h * i); const t = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; })();
+  const pelat = (() => { const c = document.createElement('canvas'), w = ringan ? 256 : 512, h = Math.round(w * 135 / 430), satu = document.createElement('canvas'); c.width = satu.width = w; satu.height = h; c.height = h * N; const g = c.getContext('2d'); const t = new T.CanvasTexture(c), kini = []; /* bot: BOT 1 sampai 3. Main bareng: pelat pilihan temannya */ t.tulis = a => { for (let i = 0; i < N; i++) { const teks = a[i] || 'BOT ' + (i + 1); if (teks !== kini[i]) { kini[i] = teks; g.drawImage(gambarPelat(satu, teks), 0, h * i); t.needsUpdate = true; } } }; t.tulis([]); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; })();
   const B = { cat: std({ roughness: .17 }), plastik: std({ metalness: 1, roughness: 1, map: warna, metalnessMap: sifat, roughnessMap: sifat }), kaca: std({ roughness: .07, color: new T.Color(.006, .008, .008) }), lampu: std({ roughness: .06, color: new T.Color(.16, .002, .003), emissive: new T.Color(1, .012, .008), emissiveIntensity: 2.6 }), pelat: std({ roughness: .5, map: pelat, color: new T.Color().setScalar(.78) }) };
   const celah = '{ float celah = smoothstep( .0, .60, vColor.r ); reflectedLight.directSpecular *= celah; reflectedLight.indirectSpecular *= celah; }', sela = { cat: ['#include <color_fragment>', 'diffuseColor.rgb *= vMobil.rgb;'], lampu: ['#include <emissivemap_fragment>', 'totalEmissiveRadiance *= step( .25, fract( vMobil.a ) );'], pelat: ['#include <map_fragment>', '']};
   // debu jalan yang sama dengan mobil pemain
@@ -52,14 +52,15 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   const taruh = (k, i) => { O.position.set(k.x, k.z ?? 0, -k.y); O.rotation.set(k.miring || 0, k.t, k.angguk || 0); O.updateMatrix(); const m = jalanan.dinding[i & 1]; m.setMatrixAt(i >> 1, O.matrix); m.instanceMatrix.needsUpdate = true; };
   // L = balapan yang dimainkan, atau null: semuanya disembunyikan
   function pasang(L) {
-    if (jalanan) { lepas(); akar.remove(jalanan); jalanan.traverse(o => { o.isMesh && !AIR.bentuk.includes(o.geometry) && o.geometry.dispose(); o.isInstancedMesh && o.dispose(); }); jalanan = null; } kini = L; akar.visible = !!L; for (const b of badan) map.bayangan.bergerak(b.o, !!L); if (!L) return;
+    if (jalanan) { lepas(); akar.remove(jalanan); jalanan.traverse(o => { o.isMesh && !AIR.bentuk.includes(o.geometry) && o.geometry.dispose(); o.isInstancedMesh && o.dispose(); }); jalanan = null; } kini = L; akar.visible = !!L; for (const b of badan) map.bayangan.bergerak(b.o, !!L); for (const b of badan) { b.putar = 0; b.o.visible = b.lantai.visible = false; } if (!L) return; pelat.tulis(L.lawan.map(q => q.pelat)); if (!L.lintasan) return;  // jalan bebas bareng: cuma mobilnya
     jalanan = new T.Group(); const J = L.lintasan, n = L.pembatas.length, tegak = new T.Group(); jalanan.dinding = [0, 1].map(q => { const m = new T.InstancedMesh(AIR.bentuk[q], AIR.bahan, n + 1 - q >> 1); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'pembatasbalap'; tegak.add(m); return m; });
-    jalanan.garis = gambarGaris(J); jalanan.add(tegak, garisStart(J), jalanan.garis); akar.add(jalanan); L.pembatas.forEach(taruh); lepas = map.bayangan.tambah(tegak); for (const b of badan) b.putar = 0;
+    jalanan.garis = gambarGaris(J); jalanan.add(tegak, garisStart(J), jalanan.garis); akar.add(jalanan); L.pembatas.forEach(taruh); lepas = map.bayangan.tambah(tegak);
   }
   // tiap gambar, sesudah fisika: a = letak di antara dua langkah fisika, kam = kamera
   function langkah(L, a, dt, kam, pemain) {
-    const n = TINGKAT.map(() => 0); kam.getWorldDirection(maju); lari.value.set(L.aku.f, Math.max(0, pemain.v), L.lintasan.n, L.lintasan.d);
+    const n = TINGKAT.map(() => 0); kam.getWorldDirection(maju); if (L.lintasan) lari.value.set(L.aku.f, Math.max(0, pemain.v), L.lintasan.n, L.lintasan.d);
     L.lawan.forEach((q, i) => {
+      if (q.tampil === false) { badan[i].o.visible = badan[i].lantai.visible = false; return; }
       const { m, lalu: u, kini: v } = q; if (m.z == null) m.pegas(0, K); const x = u.x + (v.x - u.x) * a, y = u.y + (v.y - u.y) * a, t = u.t + (v.t - u.t) * a, z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4, b = badan[i];
       S.set(x + 1.4 * Math.cos(t), dasar, -y - 1.4 * Math.sin(t)); const d = S.distanceTo(kam.position), belakang = S.sub(kam.position).dot(maju) < -4, no = belakang ? TINGKAT.length - 1 : TINGKAT.findIndex(([, j]) => d < j), k = tingkat[no], j = n[no]++;
       O.position.set(x, dasar, -y); O.rotation.set(0, t, 0); O.updateMatrix(); Q.position.set(0, m.z - BADAN.b * m.angguk - dasar, 0); Q.rotation.set(m.miring, 0, m.angguk); Q.updateMatrix(); I.multiplyMatrices(O.matrix, Q.matrix).multiply(P.makeTranslation(GANDAR, 0, 0)); I.toArray(k.tempat.array, j * 16);
@@ -69,5 +70,5 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
     });
     tingkat.forEach((k, no) => { const c = n[no]; for (const m of k.M) { m.visible = c > 0; m.count = m === k.M.at(-1) ? c * 4 : c; } if (c) for (const b of [k.tempat, k.roda, k.ke, k.keRoda]) b.needsUpdate = true; });
   }
-  return { akar, pasang, langkah, geser: taruh, bantu: v => { if (jalanan) jalanan.garis.visible = v; } };
+  return { akar, pasang, langkah, pelat: a => pelat.tulis(a), geser: taruh, bantu: v => { if (jalanan) jalanan.garis.visible = v; } };
 }
