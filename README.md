@@ -234,6 +234,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 10:21 WIB | Isi kartu disesuaikan konteks masalahnya, misalnya terlalu ngebut di tikungan lalu apa yang sebaiknya dilakukan. FWD dan RWD dipisah tab | |
 | 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: dilihat dari dekat sampai arah rodanya kelihatan, keempat pilihan setir tampil sekaligus, nanti dibandingkan FWD dan RWD | Biar gampang membandingkan |
