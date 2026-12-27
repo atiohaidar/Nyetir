@@ -8,7 +8,7 @@ Yang pertama muncul pilihan mobil: Ertiga atau Avanza. Sesudah itu layar depanny
 
 ### Mobil
 
-Tekan salah satu kartunya di layar pertama. Yang terakhir dipakai ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti mobil** di layar depan, baris **Mobil** di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
+Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti mobil** di layar depan, baris **Mobil** di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
 
 | Mobil | Roda yang diputar mesin | Rasanya |
 | --- | --- | --- |
