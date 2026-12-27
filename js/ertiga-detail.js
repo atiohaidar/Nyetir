@@ -36,39 +36,46 @@ const TEPI = `
 `;
 // ---------- debu jalan: menempel di badan bawah, di belakang roda, dan di buritan (udara di belakang mobil berputar), supaya mobilnya satu dunia dengan jalannya. Dipakai juga mobil lawan (lawan.js)
 // p = letak dari sumbu mobil (meter); roda memakai letak dari sumbunya sendiri dan dikenali dari ukurannya. Noda dan butirnya dari derau bersama (gfDerau, grafis/inti.js), jadi tidak ada gambar tambahan
-export const debu = ringan => `
+export const debu = (ringan, [depan, belakang] = [1.3325, -1.4075], tipis = '') => `
 #ifdef USE_FOG
 float debuJalan( vec3 p ) {
 	vec2 q = vec2( p.x + p.z * .9, p.y ); float a = texture2D( gfDerau, q * .62 + .13 ).z, b = ${ringan ? 'a' : 'texture2D( gfDerau, q.yx * 2.7 ).z'}, j = length( p.xy ), d;
 	if ( j < .34 && abs( p.z ) < .15 ) d = .16 + .20 * smoothstep( .07, .25, j ); // pelek
-	else { float t = p.y + ( a - .5 ) * .34; vec2 e = vec2( p.x - ( p.x > 0. ? 1.3325 : - 1.4075 ) + .40, p.y - .34 ) / vec2( .30, .26 );
+	else { float t = p.y + ( a - .5 ) * .34; vec2 e = vec2( p.x - ( p.x > 0. ? ${depan} : - ${-belakang} ) + .40, p.y - .34 ) / vec2( .30, .26 );
 		d = .44 * smoothstep( .74, .18, t ) + .26 * exp( - dot( e, e ) ) * smoothstep( .55, .75, abs( p.z ) ) + .14 * smoothstep( - 1.80, - 2.08, p.x ) * smoothstep( 1.20, .50, t ); }
-	return min( d * ( .28 + 1.44 * smoothstep( .28, .72, a * .45 + b * .55 ) ), .60 ); } // bernoda dan berbutir, bukan lapisan yang rata
+	return min( d * ( .28 + 1.44 * smoothstep( .28, .72, a * .45 + b * .55 ) ), .60 )${tipis}; } // bernoda dan berbutir, bukan lapisan yang rata
 #else
 float debuJalan( vec3 p ) { return 0.; }
 #endif
 vec3 warnaDebu( vec3 p ) { return mix( vec3( .190, .164, .130 ), vec3( .272, .240, .196 ), smoothstep( .2, .8, p.y ) ); }`;
 // yang menghadap ke bawah memantulkan jalan yang kena matahari: hangat, bukan abu sejuk seperti langitnya
-const PANTUL_JALAN = `
+const pantulJalan = (hangat = '1.13, 1.01, .83') => `
 	#ifdef USE_ENVMAP
-	{ float bw = smoothstep( .15, - .45, inverseTransformDirection( reflect( - geometryViewDir, normal ), viewMatrix ).y ) * smoothstep( 1.10, .45, vBaret.y ); vec3 wj = mix( vec3( 1. ), vec3( 1.13, 1.01, .83 ), bw ); radiance *= wj; iblIrradiance *= wj;
+	{ float bw = smoothstep( .15, - .45, inverseTransformDirection( reflect( - geometryViewDir, normal ), viewMatrix ).y ) * smoothstep( 1.10, .45, vBaret.y ); vec3 wj = mix( vec3( 1. ), vec3( ${hangat} ), bw ); radiance *= wj; iblIrradiance *= wj;
 	#ifdef USE_CLEARCOAT
 	clearcoatRadiance *= wj;
 	#endif
 	}
 	#endif`;
 const sisip = (s, cari, tambah) => { if (!s.includes(cari)) console.warn('detail mobil: penanda shader hilang ' + cari); return s.replace(cari, () => cari + tambah); };
-function pasangBaret(m, ringan, aniso) {
-  const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; const U = { value: t };
-  m.userData.baret = new T.TextureLoader().loadAsync('./mobil/' + (ringan ? 'baret-ringan.webp' : 'baret.webp') + V).then(g => { g.flipY = false; g.colorSpace = T.NoColorSpace; g.anisotropy = aniso; g.generateMipmaps = true; g.minFilter = T.LinearMipmapLinearFilter; U.value = g; t.dispose(); }).catch(e => console.warn('topeng baret gagal dimuat, catnya polos:', e));
+// mobil tanpa topeng (Avanza): catnya mulus, cuma debu jalan (tipis = pengalinya: di cat hitam debu setebal di cat perak kelihatan seperti lumpur) dan pantulan jalan. Baret kecil di bumper kiri belakangnya ada di bentuk lengkapnya
+const POLOS = `
+	float dK = 0., dG = 0., dP = 0., dC = 0., dA = 1.;
+	#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+	dA = vColor.r;
+	#endif
+`;
+function pasangBaret(m, ringan, aniso, R) {
+  const ada = R.baret, t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; const U = { value: t };
+  if (ada) m.userData.baret = new T.TextureLoader().loadAsync('./mobil/' + (ringan ? 'baret-ringan.webp' : 'baret.webp') + V).then(g => { g.flipY = false; g.colorSpace = T.NoColorSpace; g.anisotropy = aniso; g.generateMipmaps = true; g.minFilter = T.LinearMipmapLinearFilter; U.value = g; t.dispose(); }).catch(e => console.warn('topeng baret gagal dimuat, catnya polos:', e));
   const lama = m.onBeforeCompile, kunci = m.customProgramCacheKey.bind(m), k0 = kunci();
-  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); s.uniforms.tBaret = U;
+  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); if (ada) s.uniforms.tBaret = U;
     s.vertexShader = 'varying vec3 vBaret;\n' + sisip(s.vertexShader, '#include <begin_vertex>', '\nvBaret = position;');
-    s.fragmentShader = sisip(sisip(sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + BACA), '#include <fog_pars_fragment>', debu(ringan)), '#include <lights_fragment_maps>', PANTUL_JALAN), '#include <clearcoat_normal_fragment_maps>', TOPENG + DEBU_CAT + (ringan ? '' : TEPI)), '#include <lights_physical_fragment>', `
+    s.fragmentShader = sisip(sisip(sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + (ada ? BACA : 'varying vec3 vBaret;')), '#include <fog_pars_fragment>', debu(ringan, R.POROS, R.debu)), '#include <lights_fragment_maps>', pantulJalan(R.hangat)), '#include <clearcoat_normal_fragment_maps>', (ada ? TOPENG : POLOS) + DEBU_CAT + (ringan || !ada ? '' : TEPI)), '#include <lights_physical_fragment>', `
 	#ifdef USE_CLEARCOAT
 	material.clearcoat *= ( 1. - dK ) * ( 1. - .85 * dG ) * ( 1. - .85 * dP ) * ( 1. - .8 * dC ) * ( 1. - min( 1., 1.35 * dD ) );
 	#endif`); };
-  m.customProgramCacheKey = () => k0 + '|baret' + +!!ringan; m.needsUpdate = true;
+  m.customProgramCacheKey = () => k0 + '|baret' + +!!ringan + (ada ? '' : R.berkas); m.needsUpdate = true;
 }
 
 // ---------- ban dan plastik doff, di bahan trim. Dikenali dari nomor warnanya di PALET: 2 plastik hitam, 38 tapak ban, 39 bahu ban.
@@ -105,10 +112,10 @@ const TANAH = `
 		diffuseColor.rgb = mix( diffuseColor.rgb, wD, dD ); metalnessFactor *= 1. - dD; roughnessFactor = mix( roughnessFactor, .95, dD ); }
 	vec2 hd = vec2( dFdx( tH ), dFdy( tH ) ); if ( dot( hd, hd ) > 0. ) { vec3 sx = - dFdx( vViewPosition ), sy = - dFdy( vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dd = dot( sx, r1 ); normal = normalize( max( abs( dd ), 1e-12 ) * normal - sign( dd ) * ( hd.x * r1 + hd.y * r2 ) ); } }
 `;
-function pasangBan(m, ringan) {
+function pasangBan(m, ringan, R) {
   const lama = m.onBeforeCompile, k0 = m.customProgramCacheKey.call(m); m.defines.GF_MULUS = ''; // butir permukaan map menempel di dunia dan tertarik jadi serat kayu di permukaan lengkung
-  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); s.vertexShader = 'varying vec3 vTrim;\n' + sisip(s.vertexShader, '#include <begin_vertex>', '\nvTrim = position;'); s.fragmentShader = sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + BAN), '#include <fog_pars_fragment>', debu(ringan)), '#include <normal_fragment_maps>', TANAH); };
-  m.customProgramCacheKey = () => k0 + '|ban' + +!!ringan; m.needsUpdate = true;
+  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); s.vertexShader = 'varying vec3 vTrim;\n' + sisip(s.vertexShader, '#include <begin_vertex>', '\nvTrim = position;'); s.fragmentShader = sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + BAN), '#include <fog_pars_fragment>', debu(ringan, R.POROS, R.debu)), '#include <normal_fragment_maps>', TANAH); };
+  m.customProgramCacheKey = () => k0 + '|ban' + +!!ringan + R.berkas; m.needsUpdate = true;
 }
 // dipanggil sekali di akhir buatBahan, sesudah onBeforeCompile lain dipasang (yang lama tetap dijalankan)
-export function pasangDetail(B, aniso) { pasangBaret(B.paint, aniso <= 4, aniso); pasangBan(B.trim, aniso <= 4); }
+export function pasangDetail(B, aniso, R) { pasangBaret(B.paint, aniso <= 4, aniso, R); pasangBan(B.trim, aniso <= 4, R); }

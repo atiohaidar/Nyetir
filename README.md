@@ -1,10 +1,31 @@
 # Nyetir
 
-Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Suzuki Ertiga matic, tempatnya parkiran TULT dan jalan di sekitarnya.
+Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Suzuki Ertiga matic atau Toyota Avanza matic, tempatnya parkiran TULT dan jalan di sekitarnya.
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
 Layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+
+### Mobil
+
+Pilih di layar depan. Pilihannya diingat dan dipakai di Balapan, Belajar, dan Bebas. Catatan waktu balapannya terpisah.
+
+| Mobil | Roda yang diputar mesin | Rasanya |
+| --- | --- | --- |
+| Suzuki Ertiga, perak | Depan | Digas penuh di tikungan melebar. Gas menarik mobil lurus lagi |
+| Toyota Avanza 1.3 G, hitam | Belakang | Digas penuh di tikungan yang pelan, ban belakangnya bisa selip. Asap dan jejak bannya di belakang. Di rumput, jangan gas penuh sambil belok |
+
+Di main bareng tiap orang boleh memakai mobil yang berbeda, dan terlihat sesuai mobilnya. Lawan bot selalu memakai Ertiga.
+
+Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-avanza.py`). Rekamannya sendiri tidak ada di repo. Putaran di atas 4050 rpm dan mesin yang memikul beban tidak terekam, jadi itu perkiraan.
+
+| Berkas | Isi |
+| --- | --- |
+| `js/kendaraan.js` | Ukuran, mesin, ban, dan berat tiap mobil |
+| `js/rupa.js` | Bentuk, cat, letak roda dan setir, dan kaca spion tiap mobil |
+| `js/ertiga.js` | Pemuat dan penggambar mobil pemain, dipakai kedua mobil |
+| `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza` |
+| `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
 
 ### Belajar
 
@@ -53,14 +74,14 @@ Sebelum start ada kamera pembuka 4 detik: dari atas asrama menghadap TULT, lalu 
 
 Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
 
-Mobil lawan sama persis dengan mobilmu: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
+Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
 
 | Berkas | Isi |
 | --- | --- |
 | `alat/sirkuit.mjs` | Membuat `js/sirkuit.js`: lebar jalan, garis balap, dan letak pembatas, dihitung dari peta tabrakan |
 | `js/bot.js` | Sopir lawan |
 | `js/balap.js` | Aturan: susunan start, putaran, posisi, hasil |
-| `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, butuh paket `meshoptimizer`) |
+| `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, `mobil/lawan-avanza.bin`, butuh paket `meshoptimizer`) |
 | `js/balap-layar.js` | Posisi, putaran, waktu, dan peta kecil di layar |
 
 ### Main bareng
@@ -161,13 +182,13 @@ Huruf dan pelatnya digambar di `js/pelat.js`, tanpa font atau gambar unduhan. Le
 
 ## Hitungannya
 
-Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jejak roda, dan ukuran bodi memakai data Ertiga 2015. Jarak remnya mengikuti uji jalan Ertiga (sekitar 45 m dari 100 km/jam). Jumlah putaran setir, laju merayap, dan cengkeram ban ke samping (sekitar 0,75 g) masih perkiraan. Tabrakan memakai peta 10 cm yang dihitung dari bentuk map.
+Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jejak roda, dan ukuran bodi memakai data Ertiga 2015 (Avanza: 4,7 m dan 2,655 m). Jarak remnya mengikuti uji jalan Ertiga (sekitar 45 m dari 100 km/jam). Jumlah putaran setir, laju merayap, dan cengkeram ban ke samping (sekitar 0,75 g) masih perkiraan. Tabrakan memakai peta 10 cm yang dihitung dari bentuk map.
 
 - **Kanstin:** tiap ban punya pegas dan memanjat bentuk kanstinnya. Pelan tertahan, cukup kencang naik, dan badannya ikut miring.
 - **Tabrakan:** momentum dan putaran berpindah ke mobil yang ditabrak (`js/tabrak.js`). Mobil parkir terdorong dengan ban terkunci, kerucut terpental.
-- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting kiri lalu kanan mulai membuang buntut di 70 km/jam (masih pulih sendiri), dan di 80 km/jam ke atas bisa melintir.
+- **Ban:** punya batas cengkeram. Ban berdecit dulu, lalu mobil melebar pelan. Di Ertiga tenaganya di roda depan: digas penuh di tikungan melebar, dan gas dilepas hidungnya masuk lagi. Tidak ada ESP, jadi setir yang dibanting kiri lalu kanan mulai membuang buntut di 70 km/jam (masih pulih sendiri), dan di 80 km/jam ke atas bisa melintir.
 - **Di luar jalan:** rumput dan tanah punya kekasaran sendiri (`js/tanah.js`), menurut jarak yang ditempuh: makin kencang makin terasa, berhenti berarti diam. Bannya juga lebih licin dan lebih berat menggelinding di sana. Badan mobil bergerak halus di atas pegasnya, tetapi kameranya tidak ikut bergetar di pandangan mana pun (`js/tenang.js`). Jenis permukaannya disimpan per 50 cm di peta tabrakan. Kelas kekasaran dan angka gesek rumput diambil dari ISO 8608 dan pengukuran, sisanya perkiraan.
-- **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Rumus penggerak belakang (gas menahan buntut tetap keluar) sudah ada dan diuji, belum ada pilihannya. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
+- **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Di Avanza gasnya memutar ban belakang, jadi ikut menahan buntut tetap keluar. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
 - Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
 
@@ -176,6 +197,10 @@ node uji/latihan.mjs      # sopir otomatis menyelesaikan semua latihan, lalu rum
 node uji/fisika.mjs        # kanstin, benturan, momentum, selip
 node uji/grip.mjs          # jarak rem, batas tikungan, dan sifat penggerak roda depan dibanding mobil sungguhan
 node uji/tangan.mjs        # rem tangan: jarak berhenti, putar 90 dan 180 derajat, slalom kon, beda penggerak depan dan belakang
+node uji/avanza.mjs        # Avanza: tenaga, rem, tikungan, dan selip penggerak belakang, latihan, balapan, dan main bareng dengan mobil campuran
+node uji/ertiga-tetap.mjs  # Ertiga tidak berubah sedikit pun: lintasan rekaman dibandingkan angka demi angka
+node uji/ganti-mobil.mjs   # memilih dan mengganti mobil tanpa memuat ulang, rekor terpisah, layar depan tetap muat, bentuk mobil teman (butuh playwright)
+node uji/suara-avanza.mjs  # suara Avanza: putaran menyambung rata, nada pas dengan rpm, terang dan keras yang merata, stater, Ertiga dan truk tidak berubah, ganti mobil, berkas gagal (butuh playwright)
 node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, jalan tidak bolong, tidak ada undakan
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
@@ -273,6 +298,7 @@ Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan 
 - Foto daun, rumput, dan kulit pohon, semuanya CC0, disusun jadi satu atlas dengan `alat/tanaman/atlas.py`: Poly Haven [Pachira Aquatica 01](https://polyhaven.com/a/pachira_aquatica_01) (Rob Tuytel dan Rico Cilliers), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) (Rob Tuytel dan Rico Cilliers), [Island Tree 01](https://polyhaven.com/a/island_tree_01) (Rob Tuytel dan Rico Cilliers), [Anthurium Botany 01](https://polyhaven.com/a/anthurium_botany_01) (Rob Tuytel dan Rico Cilliers), [Fern 02](https://polyhaven.com/a/fern_02) (Rob Tuytel dan Rico Cilliers), [Searsia Lucida](https://polyhaven.com/a/searsia_lucida) (James Ray Cock dan Jenelle van Heerden), [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) (Rico Cilliers), [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant) (Amal Kumar), [Japanese Camphor Bark](https://polyhaven.com/a/japanese_camphor_bark) (Charlotte Baglioni), [Tree Bark 03](https://polyhaven.com/a/tree_bark_03) (Rob Tuytel); ambientCG (Lennart Demes) [LeafSet002](https://ambientcg.com/view?id=LeafSet002), [LeafSet011](https://ambientcg.com/view?id=LeafSet011), [LeafSet013](https://ambientcg.com/view?id=LeafSet013), [LeafSet018](https://ambientcg.com/view?id=LeafSet018), [LeafSet022](https://ambientcg.com/view?id=LeafSet022), [Foliage001](https://ambientcg.com/view?id=Foliage001), [Foliage005](https://ambientcg.com/view?id=Foliage005), [Foliage008](https://ambientcg.com/view?id=Foliage008).
 - Foto aspal, paving, rumput, tembok, dan atap, semuanya CC0 dari Poly Haven, disiapkan dengan `alat/bahan/bahan.py`: [Herringbone Pavement 03](https://polyhaven.com/a/herringbone_pavement_03) (Rob Tuytel), [Interlocking Concrete Pavers](https://polyhaven.com/a/interlocking_concrete_pavers) (Amal Kumar), [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) (Rob Tuytel), [Grass Ground](https://polyhaven.com/a/grass_ground) (Charlotte Baglioni), [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) (Dimitrios Savva), [Brushed Concrete 2](https://polyhaven.com/a/brushed_concrete_2) (Dario Barresi, Dimitrios Savva), [Painted Concrete](https://polyhaven.com/a/painted_concrete) (Dario Barresi, Dimitrios Savva), [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) (Amal Kumar), [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) (Jenelle van Heerden, Sergej Majboroda), [Clay Roof Tiles 03](https://polyhaven.com/a/clay_roof_tiles_03) (Amal Kumar).
 - Bentuk Suzuki Ertiga dibuat khusus untuk proyek ini dan dipadatkan dengan `alat/ertiga.mjs`. Acuan bentuknya foto di Wikimedia Commons oleh [Alex Neman](https://commons.wikimedia.org/wiki/User:Alex_Neman) dan オーバードライブ83, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), ditambah foto mobil sendiri. Fotonya cuma dilihat dan diukur, tidak ada yang ikut di dalam berkas. Baret, bercak bemper, dan tulisan tipe di belakang mengikuti foto mobil sendiri itu, digambar ulang. Logo merek tidak dipasang, dan proyek ini tidak terkait dengan Suzuki.
+- Bentuk Toyota Avanza dibuat khusus untuk proyek ini dengan `alat/avanza/`. Bodinya diukur dari foto mobil aslinya, yang tidak ikut di dalam repo; kabinnya mengikuti Avanza 2006 sampai 2011 pada umumnya karena hampir tidak terlihat di foto. Tanpa lambang pabrik.
 - Three.js r170, MIT (`lib/LICENSE-three.txt`).
 - Trystero 0.27.0, MIT (`lib/LICENSE-trystero.txt`).
 
@@ -298,6 +324,8 @@ Terbaru di atas.
 | 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: dilihat dari dekat sampai arah rodanya kelihatan, keempat pilihan setir tampil sekaligus, nanti dibandingkan FWD dan RWD | Biar gampang membandingkan |
+| 27 Des 2026, 10:07 WIB | Suara Avanza memakai rekaman mesin dan stater mobil aslinya. Contohnya sudah oke. | |
+| 27 Des 2026, 10:05 WIB | Avanza hitam (dari foto) masuk sebagai mobil kedua, penggerak roda belakang, dengan bentuk 3D sendiri. | |
 | 27 Des 2026, 08:50 WIB | Layar muat diisi informasi mobil yang bermanfaat, dengan rumus dan sumbernya. Tampilan kartunya sudah bagus. Isinya juga cara mengendalikan mobil dan kesalahan fatal, misalnya ban belakang terkunci, pakai animasi. | Menunggu tetap bermanfaat, kesan pertama yang bagus. |
 | 27 Des 2026, 07:04 WIB | Main bareng dikerjakan semua sampai bisa tabrak-tabrakan, bukan bertahap menunggu persetujuan. Harus dites dan tidak ngelag. | |
 | 27 Des 2026, 07:04 WIB | Main bareng frontend saja, tanpa server sendiri. | Aman. |

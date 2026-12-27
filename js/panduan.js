@@ -1,13 +1,13 @@
 // Jalur contoh yang digambar di aspal: putih = ban menggelinding, kuning = mobilnya meluncur menyamping. Nomor 2 sampai 4 berdiri di tempat langkahnya dimulai, dengan garis bentuk mobil di langkah 2 dan 3.
 // Dibuat sekali tiap latihan dipasang; tiap gambar cuma panjang yang tampil dan warna nomornya yang berubah
 import * as T from 'three';
-import { UKURAN as U } from './gerak.js';
+import { spekMobil } from './kendaraan.js';
 const PUTIH = [.96, .96, .93], KUNING = [.92, .55, .01], LEBAR = .26;  // linier
 const bahan = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .92, side: T.DoubleSide, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
 const nomor = {}; const gambarNomor = (n, kini) => nomor[n + '' + kini] ||= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fillStyle = kini ? '#F5C518' : '#1C1D1B'; g.fill(); g.lineWidth = 6; g.strokeStyle = kini ? '#1C1D1B' : '#F4F4F0'; g.stroke(); g.fillStyle = kini ? '#1C1D1B' : '#F4F4F0'; g.font = '600 74px Mono,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 64, 69); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.SpriteMaterial({ map: t, fog: false, depthWrite: false }); })();
-// lihat = [arah, tunduk] kamera contohnya, supaya nomornya juga tidak bertumpuk di layar: dari sudut serendah itu dua nomor yang berjauhan ke belakang kelihatan berimpit
+// J = tapakContoh di demo.js, J.jenisMobil = mobil yang digambar garis bentuknya. lihat = [arah, tunduk] kamera contohnya, supaya nomornya juga tidak bertumpuk di layar: dari sudut serendah itu dua nomor yang berjauhan ke belakang kelihatan berimpit
 export function buatPanduan(J, K, [arah, tunduk] = J.lihat || [0, 1.5]) {
-  const G = new T.Group(), P = [], C = [], I = [], taruh = (x, y, w) => { P.push(x, K.tinggi(x, y) + .03, -y); C.push(...w); return P.length / 3 - 1; };
+  const U = spekMobil(J.jenisMobil).UKURAN, G = new T.Group(), P = [], C = [], I = [], taruh = (x, y, w) => { P.push(x, K.tinggi(x, y) + .03, -y); C.push(...w); return P.length / 3 - 1; };
   const pita = (a, b, l, w) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (a[1] - b[1]) / d * l / 2, v = (b[0] - a[0]) / d * l / 2, n = taruh(a[0] + u, a[1] + v, w); taruh(a[0] - u, a[1] - v, w); taruh(b[0] - u, b[1] - v, w); taruh(b[0] + u, b[1] + v, w); I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   // satu potongan tiap titik jalurnya, jadi panjang yang tampil bisa mengikuti mobilnya. Titik yang hampir berimpit digabung
   const akhir = []; let a = null; J.forEach((p, i) => { if (!a) a = p; else if (Math.hypot(p.x - a.x, p.y - a.y) > .3 || i === J.length - 1) { const d = Math.hypot(p.x - a.x, p.y - a.y) || 1, e = .06 / d; pita([a.x - (p.x - a.x) * e, a.y - (p.y - a.y) * e], [p.x, p.y], LEBAR, p.selip ? KUNING : PUTIH); a = p; } akhir[i] = I.length; });

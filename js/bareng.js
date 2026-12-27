@@ -1,7 +1,7 @@
 // Lembar "Main bareng": bikin atau masuk ruangan, siapa saja yang ada, dan nama di atas mobil teman. Aturannya di arena.js, sambungannya di jaring.js (keduanya baru dimuat waktu dipakai).
 // Alamat berisi ?ruang=482913 membuka lembar ini langsung. Sebelum tombol "Buat ruangan" atau "Gabung" ditekan tidak ada satu pun sambungan keluar.
 const el = id => document.getElementById(id), rapi = k => k.slice(0, 3) + ' ' + k.slice(3), aman = f => { try { return f(); } catch { return null; } };
-// o: nama(), simpanNama(v), pelat(), siap() sebelum tersambung (dari ketukan), jalan() dan balap() tombol di lembar, ajakan(d, nama) balapan mulai dimuat, pesan(teks), berubah() daftar orangnya berubah, kena(laju), putus() keluar dari ruangan
+// o: nama(), simpanNama(v), pelat(), jenis() mobil yang dipilih, siap() sebelum tersambung (dari ketukan), jalan() dan balap() tombol di lembar, ajakan(d, nama) balapan mulai dimuat, pesan(teks), berubah() daftar orangnya berubah, kena(laju), putus() keluar dari ruangan
 export function buatBareng(o) {
   const cari = new URLSearchParams(location.search), L = el('lembarBareng'), nama = el('namaKu'), kode = el('kodeTeman'), ket = el('ketBareng'), kanvas = el('qrBareng'); let A = null, G = null, menyambung = null, galat = '', diRuang = '', menutup = Promise.resolve(), undangan = '', sejak = 0, P = null, asal = null, jamTunggu = 0;
   { const k = String(cari.get('ruang') || '').replace(/\D/g, ''); if (k.length === 6) undangan = k; }
@@ -12,7 +12,7 @@ export function buatBareng(o) {
   async function sambung(k) {
     if (menyambung || A) return; galat = ''; sejak = performance.now(); clearTimeout(jamTunggu); jamTunggu = setTimeout(segar, 15000);
     const ini = menyambung = (async () => { const [J, R] = await Promise.all([import('./jaring.js'), import('./arena.js')]); G = { ...J, ...R }; const kd = k || J.kodeBaru(); diRuang = kd; undangan = ''; alamat(kd); segar(); await menutup;
-      const j = await J.buka(kd, { nama: R.rapikanNama(o.nama()), warna: Math.floor(Math.random() * R.CAT.length), pelat: o.pelat(), adegan: -1, lihat: !document.hidden }, { maks: R.MAKS, ...atur() }); if (menyambung !== ini) { menutup = j.tutup(); return; }
+      const j = await J.buka(kd, { nama: R.rapikanNama(o.nama()), warna: Math.floor(Math.random() * R.CAT.length), pelat: o.pelat(), jenisMobil: o.jenis(), adegan: -1, lihat: !document.hidden }, { maks: R.MAKS, ...atur() }); if (menyambung !== ini) { menutup = j.tutup(); return; }
       const siapa = q => R.namaDari(q.diri); A = R.buatArena(j, { saat: { daftar: () => { segar(); o.berubah(); }, warna: () => { segar(); o.berubah(); }, masuk: q => o.pesan(siapa(q) + ' masuk'), keluar: q => o.pesan(siapa(q) + ' keluar'), ajakan: (d, dari) => { tutup(); o.ajakan(d, dari === j.id ? '' : siapa(j.teman.get(dari) || {})); }, kena: o.kena } });
       j.pada('penuh', () => { A = null; menyambung = null; diRuang = ''; alamat(''); galat = `Ruangan itu sudah penuh, paling banyak ${R.MAKS} orang.`; o.putus(); buka(); }); })();
     segar(); try { await ini; } catch (e) { console.warn('bareng', e); if (menyambung === ini) { diRuang = ''; alamat(''); galat = 'Belum bisa tersambung. Cek internetmu, lalu coba lagi.'; } } if (menyambung === ini) menyambung = null; segar(); o.berubah();

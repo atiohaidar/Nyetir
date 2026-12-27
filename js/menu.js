@@ -1,6 +1,6 @@
 // Layar depan, Belajar, dan Pengaturan: daftar latihannya, peta, dan contoh dari atas. Tanpa three.js. Yang menjalankan permainannya js/utama.js
 import { LATIHAN } from './latihan.js'; import { LATIHAN_TRUK } from './latihan-truk.js'; import { MANUVER, jalurContoh } from './manuver.js';
-import { TINGKAT, jam } from './balap.js'; import { SIRKUIT } from './sirkuit.js'; import { UKURAN as U } from './gerak.js'; import { HP } from './kendali.js';
+import { TINGKAT, jam } from './balap.js'; import { SIRKUIT } from './sirkuit.js'; import { KENDARAAN, spekMobil } from './kendaraan.js'; import { HP } from './kendali.js';
 const el = id => document.getElementById(id), A = el('awal');
 const MOBIL = [...LATIHAN, ...Object.values(MANUVER)], KELOMPOK = { parkir: 'Parkir', dasar: 'Dasar', kendali: 'Kendali', manuver: 'Manuver' };
 // yang belum dibuat, hanya untuk mobil. Namanya tampil, tapi tidak bisa dipilih
@@ -9,7 +9,9 @@ export const cari = id => MOBIL.find(l => l.id === id) || LATIHAN_TRUK.find(l =>
 const isi = (k, truk) => (truk ? LATIHAN_TRUK : MOBIL).filter(l => l.kelompok === k);
 // latihan sesudahnya di kelompok yang sama
 export const berikut = l => { if (!l.kelompok) return null; const d = isi(l.kelompok, untukTruk(l)); return d[d.indexOf(l) + 1] || null; };
-export const rekor = (S, l = BALAPAN) => S.rekor[l.id + '-' + S.tingkat];
+// waktu terbaik dicatat per lintasan, per lawan, dan per mobil. Ertiga memakai nama yang lama, jadi catatan sebelum ada Avanza tetap berlaku
+export const kunciRekor = (S, l) => l.id + '-' + S.tingkat + (S.jenisMobil === 'ertiga' ? '' : '-' + S.jenisMobil), rekor = (S, l = BALAPAN) => S.rekor[kunciRekor(S, l)];
+const tombolMobil = S => Object.values(KENDARAAN).map(k => `<button type="button" data-m="${k.id}" aria-pressed="${k.id === S.jenisMobil}"><b>${k.nama}</b><small>Roda ${k.ATUR.penggerak}</small></button>`).join('');
 export const tombolTingkat = S => Object.entries(TINGKAT).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === S.tingkat}">${t.nama}</button>`).join('');
 
 // ---------- peta. Gambar dari atas, utara di atas. ke = meter game (x utara, y barat) ke titik gambar. Latihan memakai peta TULT, balapan memakai peta kampus
@@ -31,13 +33,14 @@ function potong(J) {
   let a = J.findIndex(p => p.tahap > 1), b = J.findIndex(p => p.tahap > 3), d = 0; if (a < 0) a = 0; if (b < 0) b = J.length - 1;
   while (a > 0 && d < 9) d += jarak(J[a], J[--a]); for (d = 0; b < J.length - 1 && d < 13;) d += jarak(J[b], J[++b]); return J.slice(a, b + 1);
 }
-const bentuk = s => { const L = U.P * s, W = U.W * s, b = -U.belakang * s; return `<rect x="${b}" y="${-W / 2}" width="${L}" height="${W}" rx="${W * .24}" stroke="#1C1D1B"/><path d="M${b + L * .74} ${-W * .4}Q${b + L * .81} 0 ${b + L * .74} ${W * .4}L${b + L * .6} ${W * .34}V${-W * .34}Z" fill="#1C1D1B" fill-opacity=".78"/><rect x="${b + L * .07}" y="${-W * .34}" width="${L * .07}" height="${W * .68}" rx="${W * .04}" fill="#1C1D1B" fill-opacity=".7"/>`; };
+const bentuk = (s, U) => { const L = U.P * s, W = U.W * s, b = -U.belakang * s; return `<rect x="${b}" y="${-W / 2}" width="${L}" height="${W}" rx="${W * .24}" stroke="#1C1D1B"/><path d="M${b + L * .74} ${-W * .4}Q${b + L * .81} 0 ${b + L * .74} ${W * .4}L${b + L * .6} ${W * .34}V${-W * .34}Z" fill="#1C1D1B" fill-opacity=".78"/><rect x="${b + L * .07}" y="${-W * .34}" width="${L * .07}" height="${W * .68}" rx="${W * .04}" fill="#1C1D1B" fill-opacity=".7"/>`; };
 let jalan = null;  // yang sedang diputar: { g: gambar mobilnya, J, ke, T: waktu tiap titik, tanda, mulai }
 const PANAH = { 'Panah atas': '↑', 'Panah bawah': '↓', 'Panah kiri': '←', 'Panah kanan': '→' };
-function gambarContoh(l) {
+function gambarContoh(l, jenis) {
+  const U = spekMobil(jenis).UKURAN;
   const K = el('contoh'), R = K.firstElementChild, [ol, hati] = K.lastElementChild.children; R.querySelector('h2').textContent = l.nama; R.querySelector('p').textContent = l.masuk; hati.textContent = l.hati;
   ol.innerHTML = l.langkah.map((q, i) => `<li><span class="angka">${i + 1}</span><b>${q.teks}</b><span class="ketuk">${(q.tuts || []).map(k => PANAH[k] ? `<kbd aria-label="${k}">${PANAH[k]}</kbd>` : /^([A-Z]|Spasi)$/.test(k) ? `<kbd>${k}</kbd>` : `<span>${k}</span>`).join('')}</span></li>`).join('');
-  R.querySelector('svg')?.remove(); jalan = null; const w = R.clientWidth, h = R.clientHeight, J = potong(jalurContoh(l.id)); if (!w || J.length < 2) return;
+  R.querySelector('svg')?.remove(); jalan = null; const w = R.clientWidth, h = R.clientHeight, J = potong(jalurContoh(l.id, jenis)); if (!w || J.length < 2) return;
   // tengah badan mobil (titik hitungnya gandar belakang), kiri layar = arah mundur
   const C = U.P / 2 - U.belakang, B = J.map(p => ({ x: p.x + C * Math.cos(p.t), y: p.y + C * Math.sin(p.t) })), X = B.map(p => p.x), Y = B.map(p => -p.y), kecil = w < 500, nama = R.querySelector('.nama'), [x0, x1, y0, y1] = [Math.min(...X) - 3.2, Math.max(...X) + 3.2, Math.min(...Y) - 3.4, Math.max(...Y) + 3.4], tengah = (y0 + y1) / 2;
   // tepi jalannya selebar yang disebut di keterangannya, mengapit badan mobil. Yang jalurnya menyebar lebih lebar tidak pakai tepi
@@ -51,10 +54,10 @@ function gambarContoh(l) {
   const tempat = [1, 2, 3, 4].map(t => { const i = J.findIndex(p => p.tahap === t), n = J.filter(p => p.tahap === t).length; return i < 0 ? -1 : i + Math.floor((n - 1) * [.35, .6, .5, .92][t - 1]); }).filter(i => i >= 0), r = kecil ? 9 : 14;
   // nomornya di sisi mobil yang paling lega: jauh dari jalur, mobil lain, dan nomor lain
   const nomor = [], ruang = B.map(ke), badan = tempat.map(i => ruang[i]); for (const i of tempat) { const [x, y] = ruang[i], d = 2.1 * s + r; let baik = null; for (let n = 0; n < 16; n++) { const a = n * Math.PI / 8, c = [x + Math.cos(a) * d, y + Math.sin(a) * d]; if (c[0] < r + 2 || c[0] > w - r - 2 || c[1] < atas - 6 || c[1] < r + 2 || c[0] < N[0] + r && c[1] < N[1] + r || c[1] > h - r - 2) continue; const dekat = (Q, k) => Math.min(1e3, ...Q.filter(q => q !== ruang[i]).map(q => Math.hypot(q[0] - c[0], q[1] - c[1]) - k)), nilai = Math.min(dekat(ruang, r + 3), dekat(badan, r + 2.3 * s), dekat(nomor, 2 * r + 4), 1.6 * s) + Math.abs(Math.sin(a)); if (!baik || nilai > baik.nilai) baik = { nilai, c }; } nomor.push(baik ? baik.c : [x, y - d]); }
-  const taruh = p => { const [x, y] = ke(p); return `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-p.t * 180 / Math.PI).toFixed(1)})`; }, gerak = !TENANG.matches, b = bentuk(s), tebal = kecil ? 1 : 1.6;
+  const taruh = p => { const [x, y] = ke(p); return `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-p.t * 180 / Math.PI).toFixed(1)})`; }, gerak = !TENANG.matches, b = bentuk(s, U), tebal = kecil ? 1 : 1.6;
   R.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Contoh ${l.nama} dari atas, langkah 1 sampai 4">${lebar ? `<path d="M0 ${oy + (as - lebar) * s}H${w}M0 ${oy + (as + lebar) * s}H${w}" stroke="#DADAD3" stroke-opacity=".55" stroke-width="${kecil ? 1.5 : 3}"/>` : ''}<path d="${garis(B)}" fill="none" stroke="#FCFCFA" stroke-width="${kecil ? 2 : 3.5}" stroke-linecap="round" stroke-linejoin="round"/>${dari >= 0 && sampai > dari ? `<path d="${garis(B.slice(dari, sampai + 1))}" fill="none" stroke="#F5C518" stroke-width="${kecil ? 4 : 7}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${tempat.map((i, n) => `<g transform="${taruh(J[i])}" fill="${!gerak && n === 3 ? '#FCFCFA' : '#B9BAB4'}" stroke-width="${tebal}"${gerak ? ' opacity=".62"' : ''}>${b}</g>`).join('')}${gerak ? `<g class="jalan" transform="${taruh(J[0])}" fill="#FCFCFA" stroke-width="${tebal}">${b}</g>` : ''}${nomor.map(([x, y], n) => `<g class="nomor" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${r}"/><text text-anchor="middle" dy=".35em" font-size="${kecil ? 11 : 16}">${n + 1}</text></g>`).join('')}</svg>`);
   if (!gerak) return; // langkah yang penting diperlambat, sama seperti di contoh sungguhannya
-  const pelan = l.pelan || l.buat().contoh?.pelan || {}, T = [0]; for (let i = 1; i < J.length; i++) T.push(T[i - 1] + (J[i].waktu - J[i - 1].waktu) / (pelan[J[i].tahap] || 1));
+  const pelan = l.pelan || l.buat(null, false, jenis).contoh?.pelan || {}, T = [0]; for (let i = 1; i < J.length; i++) T.push(T[i - 1] + (J[i].waktu - J[i - 1].waktu) / (pelan[J[i].tahap] || 1));
   jalan = { g: R.querySelector('.jalan'), J, T, taruh, tanda: [ol.children, R.querySelectorAll('.nomor')], mulai: null, tahap: 0 }; putar();
 }
 let bingkai = 0, tampak = true; new IntersectionObserver(([e]) => { tampak = e.isIntersecting; if (tampak) putar(); }).observe(el('contoh').firstElementChild);
@@ -68,18 +71,18 @@ function langkah(t) {
 }
 
 // ---------- layarnya. jalankan(latihan) memulai permainan; sibuk() = sedang main atau memuat; keluar() dipanggil waktu tombol kembali di browser ditekan selama itu, dan menjawab 'tetap' (tidak jadi keluar), 'muat', atau 'keluar'. saatTampil dipanggil tiap layar berganti. tutupLembar() menutup lembar yang sedang terbuka di atasnya (Ubah gambar, Pelat) dan menjawab ada tidaknya
-export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, tutupLembar }) {
+export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatMobil, tutupLembar }) {
   const truk = () => S.kendaraan === 'truk'; let layar = 'depan', kelompok = '', terpilih = null, diSini = history.state?.layar || 'depan';  // diSini = tempat di riwayat browser yang terakhir
   const pertama = k => { const d = isi(k, truk()); return d.find(l => l.id === S.terakhir) || d.find(l => !S.selesai[l.id]) || d[0]; };
   // yang dibuka: latihan terakhir, kalau tidak ada yang pertama belum selesai
   const mulaiDari = () => { const l = cari(S.terakhir); terpilih = l?.kelompok && untukTruk(l) === truk() ? l : Object.keys(KELOMPOK).flatMap(k => isi(k, truk())).find((l, i, d) => !S.selesai[l.id] || i === d.length - 1); kelompok = terpilih.kelompok; };
   const tulisDaftar = () => {
-    A.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === S.kendaraan));
+    A.querySelectorAll('[data-k]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.k === S.kendaraan); if (b.dataset.k === 'mobil') b.textContent = KENDARAAN[S.jenisMobil].nama; }); // nama mobil yang dipilih di layar depan
     el('kelompok').innerHTML = Object.entries(KELOMPOK).filter(([k]) => isi(k, truk()).length).map(([k, n]) => `<button type="button" data-kel="${k}" aria-pressed="${k === kelompok}">${n}</button>`).join('');
     el('daftar').innerHTML = isi(kelompok, truk()).map(l => `<li><button type="button" data-l="${l.id}" aria-pressed="${l === terpilih}"><span><b>${l.nama}</b><small>${l.tempat}</small></span>${S.selesai[l.id] ? '<i class="sudah">Selesai</i>' : ''}</button></li>`).join('') + (truk() ? [] : MENYUSUL[kelompok] || []).map(([n, t]) => `<li class="nanti"><span><b>${n}</b><small>${t}</small></span><i>Menyusul</i></li>`).join('');
   };
-  const sisiKanan = () => { if (A.hidden) return; const l = layar === 'belajar' ? terpilih : BALAPAN, c = layar === 'belajar' && !!l.langkah; el('contoh').hidden = !c; A.classList.toggle('adaContoh', c); if (c) gambarContoh(l); else { jalan = null; gambarPeta(l); } };
-  const tulisDepan = () => { const r = rekor(S); el('pilihTingkat').innerHTML = tombolTingkat(S); el('rekorAwal').hidden = !r; if (r) el('rekorAwal').lastElementChild.textContent = jam(r); };
+  const sisiKanan = () => { if (A.hidden) return; const l = layar === 'belajar' ? terpilih : BALAPAN, c = layar === 'belajar' && !!l.langkah; el('contoh').hidden = !c; A.classList.toggle('adaContoh', c); if (c) gambarContoh(l, S.jenisMobil); else { jalan = null; gambarPeta(l); } };
+  const tulisDepan = () => { const r = rekor(S); el('pilihMobil').innerHTML = tombolMobil(S); el('pilihTingkat').innerHTML = tombolTingkat(S); el('rekorAwal').hidden = !r; if (r) el('rekorAwal').lastElementChild.textContent = jam(r); };
   const pilih = l => { terpilih = l; kelompok = l.kelompok; S.terakhir = l.id; simpan.tulis(S); tulisDaftar(); sisiKanan(); };
   const fokus = e => e?.focus({ preventScroll: true, focusVisible: false });
   function tampil(baru = layar, dari = layar) {
@@ -95,7 +98,7 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, tutup
   addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !A.hidden && el('muat').hidden && layar !== 'depan') { e.preventDefault(); kembali(); } });
   A.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, lagi = q => fokus(A.querySelector(q)); // isinya ditulis ulang, jadi fokusnya dikembalikan
-    if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (d.mulai) jalankan(cari(d.mulai)); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') jalankan(terpilih);
+    if (d.m) { S.jenisMobil = d.m; simpan.tulis(S); tulisDepan(); lagi(`[data-m=${d.m}]`); saatMobil(d.m); } else if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (d.mulai) jalankan(cari(d.mulai)); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') jalankan(terpilih);
     else if (d.l) { pilih(cari(d.l)); lagi(`[data-l=${d.l}]`); } else if (d.kel) { pilih(pertama(d.kel)); lagi(`[data-kel=${d.kel}]`); }
     else if (d.k && d.k !== S.kendaraan) { S.kendaraan = d.k; const k = kelompok; pilih(pertama(isi(k, truk()).length ? k : Object.keys(KELOMPOK).find(k => isi(k, truk()).length))); }
   });

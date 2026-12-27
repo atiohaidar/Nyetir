@@ -1,6 +1,7 @@
 // Lima latihan, jalan bebas, dan dua balapan (balap.js). Semua angka dalam meter di koordinat gerak (x = utara, y = -Z map). Tidak bergantung pada Three.js, jadi bisa diuji di Node.
 import { buatBalapan } from './balap.js';
-import { UKURAN as U, ATUR as A, RB } from './gerak.js';
+import { ERTIGA, spekMobil } from './kendaraan.js';
+// jenis = mobil yang dipakai ('ertiga' atau 'avanza'): daerah hijau, saat memutar setir, dan jarak ke garis dihitung dari ukuran mobil itu
 const RUTE = [[55,30.4],[57.8,31.7],[60.6,33],[63.4,35.1],[65.8,37.4],[68,39.8],[69.9,42.2],[71.8,45],[73.3,47.8],[74.7,50.6],[75.9,53.4],[77,56.6],[77.8,59.8],[78.6,63],[78.8,66.2],[79.5,69.4],[79.8,72.6],[79.4,75.8],[78.9,79],[78.3,82.2],[77.5,85.4],[76.6,88.6],[75.5,91.8],[74.3,94.6],[72.8,97.4],[71.5,100.2],[70.9,103.4],[69.4,106.2],[67,108.6],[64.6,110.9],[61.4,111.8],[58.6,113.4],[56.2,115.4],[53,115.8],[49.8,116],[46.6,116.5],[43.4,116.9],[40.2,117],[37.1,117],[33.8,116],[30.6,114.8],[27.8,113.3],[25.5,111],[23.4,108.6],[21,106.2],[18.6,103.8],[16.2,101.4],[14.1,99.2],[11.8,96.6],[10.3,93.8],[10.2,90.6],[10.2,87.4],[9.6,84.2],[9.1,81],[8.7,77.8]];
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), RAD = Math.PI / 180, sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), cm = v => Math.round(Math.abs(v) * 100) + ' cm';
 // kerangka setempat: titik asal dan arah; ke() = setempat ke dunia, dari() = dunia ke setempat
@@ -27,8 +28,8 @@ const NAMA = ['depan kiri', 'depan kanan', 'belakang kanan', 'belakang kiri'];
 const keluar = (P, x0, y0, x1, y1) => { let o = null, m = .005; P.forEach(([x, y], i) => { const d = Math.max(x0 - x, x - x1, y0 - y, y - y1); if (d > m) { m = d; o = { nama: NAMA[i], d }; } }); return o; };
 
 // ---------- 1. jalan dan berhenti: lajur barat parkiran, lurus ke arah barat
-function jalan() {
-  const R = rangka(-28.2, -6, 90 * RAD), GARIS = 46; let f = 0, cepat = 0, cukup = false, lagi = false;
+function jalan(jenis) {
+  const S = spekMobil(jenis), { UKURAN: U } = S, R = rangka(-28.2, -6, 90 * RAD), GARIS = 46; let f = 0, cepat = 0, cukup = false, lagi = false;
   return { tunggu: 1.5, mulai: [...R.ke(0, 0), R.t0], gigi: 'P', garis: [[R.ke(GARIS, -1.9), R.ke(GARIS, 1.9)]], kamera: 'belakang', total: 4, jarak: m => f === 3 ? GARIS - setempat(R, m).x - U.L - U.depan : null,
     perbarui(m, t) {
       const q = setempat(R, m), hidung = q.x + U.L + U.depan; cepat = Math.max(cepat, m.v);
@@ -36,7 +37,7 @@ function jalan() {
       // petunjuk rem mengikuti laju: jarak selama orang membaca (sepertiga sampai setengah detik) ditambah jarak rem. Kalau datang terlalu awal, yang menurut malah berhenti jauh dari garis
       const vn = m.v + jepit(m.a, 0, 4) * .45, perlu = (m.auto ? .8 : 1.4) + (m.v + vn) * .28 + vn * vn / 9; if (f === 2 && GARIS - hidung < perlu) f = 3;
       if (f === 3 && diam(m) && hidung < GARIS - 2) lagi = true; else if (lagi && GARIS - hidung < perlu) lagi = false;
-      if (m.v > 4.1) cukup = true; else if (m.v < 2.5) cukup = false;
+      if (m.v > 4.1) cukup = true; else if (m.v < 2.5 && !(S !== ERTIGA && m.v > 1 && GARIS - hidung < 14)) cukup = false;  // Avanza: sudah dekat garis, sisanya cukup meluncur, supaya tidak disuruh gas lalu langsung rem
       if (f === 2 && cukup) return { fase: 3, teks: 'Cukup, lepas gas', tombol: 'Lepas [W], biarkan mobil meluncur' }; if (lagi) return { fase: 4, teks: 'Maju sedikit lagi', tombol: 'Tekan [W] pelan' };
       if (f && diam(m) && (hidung > GARIS || f === 3 && hidung >= GARIS - 2)) { const s = GARIS - hidung, ok = s >= 0; return { fase: 4, selesai: { lulus: ok, judul: ok ? 'Berhenti pas di garis' : 'Kelewatan garis', baris: [[ok ? 'Sisa ke garis' : 'Lewat dari garis', cm(s)], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: !ok ? 'Mulai mengerem lebih awal. Dari 15 km/jam, mobil butuh sekitar 3 meter untuk berhenti.' : s > .6 ? 'Sudah aman. Coba berhenti lebih dekat ke garisnya.' : 'Jaraknya sudah pas.' } }; }
       return [{ fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' }, { fase: 2, teks: 'Lepas rem, mobil jalan sendiri', tombol: 'Lepas [S]. Mobil matic merayap tanpa gas' }, { fase: 3, teks: 'Injak gas sampai 15 km/jam', tombol: 'Tahan [W]' }, { fase: 4, teks: 'Rem, berhenti sebelum garis kuning', tombol: 'Tahan [S]' }][f];
@@ -45,9 +46,10 @@ function jalan() {
 
 // ---------- 2. parkir mundur. Kerangka: x sepanjang baris petak, y dari kanstin ke gang (petak 2,48 x 4,95 m, gang 5,65 m)
 const T3 = Math.atan2(.113, .994), petakTULT = no => rangka(-23.91 + .994 * 2.48 * (no + .5), -5.06 - -.113 * 2.48 * (no + .5), T3);
-export const MULAI_MUNDUR = [3.5, 3.92];
-function mundur() {
-  const R = petakTULT(4), hijau = keHijau(); let f = 0, sekali = 0, arah = '', koreksi = null, henti = false, rapikan = false;
+// daerah hijau = letak gandar belakang waktu setirnya diputar penuh. Yang radius putarnya lebih kecil masuk lebih tajam, jadi mulainya lebih dekat ke petak sebesar selisih radiusnya
+export const MULAI_MUNDUR = [3.5, 3.92], mulaiMundur = S => MULAI_MUNDUR.map(x => x + S.RB - ERTIGA.RB);
+function mundur(jenis) {
+  const S = spekMobil(jenis), { UKURAN: U, ATUR: A } = S, MULAI_MUNDUR = mulaiMundur(S), R = petakTULT(4), hijau = keHijau(); let f = 0, sekali = 0, arah = '', koreksi = null, henti = false, rapikan = false;
   return { parkiran: true, mulai: [...R.ke(-6.5, 7), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: -90 * RAD + .28, d: 11, t: .7 }, tatap: [0, 3], rangka: R, total: 4, sisi: -1, jarak: m => f ? null : (MULAI_MUNDUR[0] + MULAI_MUNDUR[1]) / 2 - setempat(R, m).x,
     petak: kotak(R, -1.16, .3, 1.16, 4.9), zona: kotak(R, MULAI_MUNDUR[0], 5.05, MULAI_MUNDUR[1], 8.9),
     mobil: [mobilParkir(R, 'suv', 'putih', -2.48, 2.65, 90 * RAD), mobilParkir(R, 'mpv', 'abu', 2.48, 2.6, 90 * RAD), mobilParkir(R, 'hatch', 'marun', 4.96, 2.5, -90 * RAD), mobilParkir(R, 'sedan', 'hitam', 1.3, 12.95, 90 * RAD), mobilParkir(R, 'mpv', 'perak', -3.66, 12.95, -90 * RAD)],
@@ -80,9 +82,12 @@ function mundur() {
 }
 
 // ---------- 3. parkir paralel di kiri jalan asrama. y = 0 di kanstin, jalannya di y negatif
-export const CELAH = 6.6, MULAI_PARALEL = [6.45, 6.92];  // ban belakang berhenti di sini sebelum mundur
-function paralel() {
-  const R = rangka(-58, -10.7, 0), Y = -1.1, ZONA = MULAI_PARALEL, hijau = keHijau(); let f = 0, sekali = 0, arah = '', koreksi = null, henti = false, lagi = false, rapikan = false;
+export const CELAH = 6.6, MULAI_PARALEL = [6.45, 6.92], GESER_Y = 2.35;  // ban belakang berhenti di sini sebelum mundur; GESER_Y = jarak menyamping dari lajur ke tengah celah
+// dua busur yang sama besar: makin kecil radius putarnya makin pendek jarak mundurnya. Ditambah selisih letak gandar belakang, supaya tengah badannya jatuh di tengah celah yang sama
+const mundurnya = S => 2 * S.RB * Math.sin(Math.acos(1 - GESER_Y / 2 / S.RB)) - S.TENGAH;
+export const mulaiParalel = S => MULAI_PARALEL.map(x => x + mundurnya(S) - mundurnya(ERTIGA));
+function paralel(jenis) {
+  const S = spekMobil(jenis), { UKURAN: U, ATUR: A, RB } = S, MULAI_PARALEL = mulaiParalel(S), RB2 = Math.round(RB * 100) / 100, R = rangka(-58, -10.7, 0), Y = -1.1, ZONA = MULAI_PARALEL, hijau = keHijau(); let f = 0, sekali = 0, arah = '', koreksi = null, henti = false, lagi = false, rapikan = false;
   return { parkiran: true, mulai: [...R.ke(-6, -3.45), R.t0], gigi: 'P', kamera: 'samping', sudutKamera: { a: .32, d: 9.5, t: .62 }, tatap: [3.3, -1], rangka: R, total: 4, sisi: 1, jarak: m => f ? null : (ZONA[0] + ZONA[1]) / 2 - setempat(R, m).x, petak: kotak(R, .1, -2.3, CELAH - .1, -.12), zona: kotak(R, ZONA[0], -4.6, ZONA[1], -2.3),
     mobil: [mobilParkir(R, 'hatch', 'putih', -1.95, Y, 0), mobilParkir(R, 'mpv', 'hitam', CELAH + 2.15, Y, 0), mobilParkir(R, 'suv', 'abu', CELAH + 7.6, Y, 0)],
     perbarui(m, t) {
@@ -92,7 +97,7 @@ function paralel() {
       if (f === 0 && diam(m) && pas) f = 1; if (f === 1 && (m.gigi === 'R' || m.auto)) f = 2; if (f === 2 && m.s >= A.putaran - .06) f = 3;
       // sisa = jarak ke samping yang belum terpakai kalau setirnya dibalas sesudah berhenti: busur pertama yang masih ditempuh, lalu busur balasannya
       const sisa = Y - q.y - RB * (1 - 2 * Math.cos(Math.abs(q.t) + sisaJalan(m, .58) / RB) + Math.cos(q.t));
-      if (f === 3 && !m.auto && Y - q.y <= 3.68 * (1 - Math.cos(q.t)) + .1 + Math.abs(m.v) * .35 + lebih * 1.6) f = 4;
+      if (f === 3 && !m.auto && Y - q.y <= RB2 * (1 - Math.cos(q.t)) + .1 + Math.abs(m.v) * .35 + lebih * 1.6) f = 4;
       if (f === 3 && m.auto) { if (!henti && sisa <= .1) henti = true; if (henti && diam(m)) { henti = false; if (sisa > .15) lagi = true; else f = 4; } } if (f === 4 && m.s <= -A.putaran + .1) f = 5; if (f === 5 && (m.auto ? -q.t < sisaJalan(m, .5) / RB : Math.abs(q.t) < (4 + lebih * 14) * RAD)) f = 6;
       const P = pojokDi(R, m), luar = keluar(P, 0, -2.4, CELAH, 0);
       if (m.gigi === 'P' && diam(m) && q.x < CELAH && q.x > 0 && q.y > -3) {
@@ -112,13 +117,13 @@ function paralel() {
 
 // ---------- 4. zigzag melewati tiga kerucut di lajur yang kosong
 export const KERUCUT = [3.5, 11.5, 19.5];
-function zigzag() {
-  const R = petakTULT(0), Y = 7.8, SISI = [-1, 1, -1], laju = penjagaLaju(2.6, 2); let n = 0, salah = 0, jatuh = 0, cepat = 0;
+function zigzag(jenis) {
+  const { UKURAN: U } = spekMobil(jenis), TENGAH = U.L / 2, R = petakTULT(0), Y = 7.8, SISI = [-1, 1, -1], laju = penjagaLaju(2.6, 2); let n = 0, salah = 0, jatuh = 0, cepat = 0;
   return { mulai: [...R.ke(-5, Y), R.t0], gigi: 'P', kamera: 'belakang', rangka: R, total: 4, kerucut: KERUCUT.map(x => R.ke(x, Y)), garis: [[R.ke(26, Y - 2.6), R.ke(26, Y + 2.6)]],
     panah: KERUCUT.map((x, i) => [...R.ke(x, Y + SISI[i] * 1.75), R.t0]),
     senggol() { jatuh++; },
     perbarui(m, t) {
-      const q = setempat(R, m), tengah = q.x + Math.cos(q.t) * 1.37, y = q.y + Math.sin(q.t) * 1.37; cepat = Math.max(cepat, m.v);
+      const q = setempat(R, m), tengah = q.x + Math.cos(q.t) * TENGAH, y = q.y + Math.sin(q.t) * TENGAH; cepat = Math.max(cepat, m.v);
       if (n < 3 && tengah > KERUCUT[n]) { if (Math.sign(y - Y) !== SISI[n]) salah++; n++; }
       if (n === 3 && q.x + U.L > 26) { const lulus = !salah && !jatuh; return { fase: 4, selesai: { lulus, judul: lulus ? 'Lolos semua kerucut' : jatuh ? `${jatuh} kerucut tersenggol` : 'Salah sisi', baris: [['Tersenggol', jatuh + ' dari 3'], ['Salah sisi', salah + ' kali'], ['Paling cepat', Math.round(cepat * 3.6) + ' km/jam'], ['Waktu', detik(t)]], saran: lulus ? 'Rapi. Coba lagi dengan setir yang lebih halus.' : 'Mulai belok waktu bumper depan melewati kerucut, lalu langsung balas.' } }; }
       if (n === 0 && m.gigi === 'P') return { fase: 1, teks: 'Injak rem, lalu pindah ke D', tombol: 'Tahan [S], lalu tekan [E]' };
@@ -129,8 +134,8 @@ function zigzag() {
 
 export const panjangRute = J => Math.round(J.reduce((t, q, i) => i ? t + Math.hypot(q[0] - J[i - 1][0], q[1] - J[i - 1][1]) : 0, 0)) + ' m';
 // ---------- 5. keliling TULT: dari depan ramp naik basemen di timur, memutari menara, berhenti di depan tangga
-function keliling() {
-  const n = RUTE.length, a = RUTE[n - 2], b = RUTE[n - 1], t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), R = rangka(...b, t1), laju = penjagaLaju(6.4, 4.6), tikung = penjagaLaju(4.6, 3.2); let i = 0, cepat = 0, rem = false;
+function keliling(jenis) {
+  const { UKURAN: U } = spekMobil(jenis), n = RUTE.length, a = RUTE[n - 2], b = RUTE[n - 1], t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), R = rangka(...b, t1), laju = penjagaLaju(6.4, 4.6), tikung = penjagaLaju(4.6, 3.2); let i = 0, cepat = 0, rem = false;
   return { tunggu: 1.5, mulai: [...RUTE[1], Math.atan2(RUTE[2][1] - RUTE[1][1], RUTE[2][0] - RUTE[1][0])], gigi: 'P', kamera: 'belakang', total: 4, rute: RUTE, garis: [[R.ke(0, -1.9), R.ke(0, 1.9)]],
     perbarui(m, t) {
       const [x, y] = m.titik(U.L, 0); cepat = Math.max(cepat, m.v); while (i < n - 1 && Math.hypot(RUTE[i][0] - x, RUTE[i][1] - y) < 6) i++;
@@ -165,14 +170,16 @@ const BEBAS = [[/^Injak rem, lalu pindah ke/, 'Pindah ke'], [/^Lepas rem, mobil 
 export const untukBebas = h => { const p = BEBAS.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: h.teks.replace(...p), tombol: '' } : h; };
 export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], tombol: h.papan[1] }; const p = PAPAN.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: p[1] || h.teks, tombol: p[2] } : h; };
 
+// buat(tingkat, ulang, jenisMobil): tingkat dan ulang cuma dipakai balapan. L.jenisMobil = mobil yang dipakai menghitung petunjuknya
+const untuk = f => (tingkat, ulang, jenis) => Object.assign(f(jenis), { jenisMobil: spekMobil(jenis).id });
 // kelompok = tab-nya di layar Belajar (js/menu.js). Balapan dan jalan bebas tidak punya: tombolnya di layar depan
 export const LATIHAN = [
-  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Lawan 3 mobil, satu putaran kampus', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang) => buatBalapan('kampus', tingkat, null, ulang) },
-  { id: 'jalan', kelompok: 'dasar', nama: 'Jalan dan berhenti', tempat: 'Gas, rem, dan berhenti di garis', pin: [-28, 30], buat: jalan },
-  { id: 'mundur', kelompok: 'parkir', nama: 'Parkir mundur', tempat: 'Masuk petak parkir dengan mundur', pin: [-6, -.5], buat: mundur },
-  { id: 'paralel', kelompok: 'parkir', nama: 'Parkir paralel', tempat: 'Parkir di antara dua mobil', pin: [-46, -13], buat: paralel },
-  { id: 'zigzag', kelompok: 'dasar', nama: 'Zigzag', tempat: 'Lewati tiga kerucut tanpa kena', pin: [-16, 15.5], buat: zigzag },
-  { id: 'keliling', kelompok: 'dasar', nama: 'Keliling menara', tempat: 'Satu putaran, lalu berhenti', pin: [70, 42], buat: keliling },
-  { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
+  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Lawan 3 mobil, satu putaran kampus', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang, jenis) => buatBalapan('kampus', tingkat, null, ulang, jenis) },
+  { id: 'jalan', kelompok: 'dasar', nama: 'Jalan dan berhenti', tempat: 'Gas, rem, dan berhenti di garis', pin: [-28, 30], buat: untuk(jalan) },
+  { id: 'mundur', kelompok: 'parkir', nama: 'Parkir mundur', tempat: 'Masuk petak parkir dengan mundur', pin: [-6, -.5], buat: untuk(mundur) },
+  { id: 'paralel', kelompok: 'parkir', nama: 'Parkir paralel', tempat: 'Parkir di antara dua mobil', pin: [-46, -13], buat: untuk(paralel) },
+  { id: 'zigzag', kelompok: 'dasar', nama: 'Zigzag', tempat: 'Lewati tiga kerucut tanpa kena', pin: [-16, 15.5], buat: untuk(zigzag) },
+  { id: 'keliling', kelompok: 'dasar', nama: 'Keliling menara', tempat: 'Satu putaran, lalu berhenti', pin: [70, 42], buat: untuk(keliling) },
+  { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: untuk(bebas) },
 ];
 export const GAGAL = { mobil: ['Kena mobil lain', 'Berhenti dulu waktu ragu. Setir boleh diputar sambil diam.'], benda: ['Kena benda di pinggir', 'Beri jarak lebih dari pinggir, dan berhenti dulu waktu ragu.'] };

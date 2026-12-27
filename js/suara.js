@@ -12,6 +12,12 @@
  *   gema beton basemen (ConvolverNode), dan fallback prosedural otomatis bila sampel gagal dimuat
  * - Efek Mekanikal Asli: Shift Clunk, Handbrake Ratchet, Relay Sein Tik-Tok,
  *   Sensor Parkir Radar, Rem Angin Truk, Klakson, Cone Roboh, Kanstin Thump, Tabrakan
+ *
+ * Avanza 1.3 bensin ('avanza'), dari rekaman mobil aslinya (alat/suara-avanza.py, aset/suara/avanza/):
+ * - sebelas putaran dari 752 sampai 5400 rpm, terpisah waktu gas dibuka dan dilepas, plus suara stater. Tanpa turbo dan tanpa dengung diesel
+ * - 5400 rpm dan mesin yang memikul beban tidak ada di rekaman: itu perkiraan. Contohnya sudah didengar dan disetujui pemilik mobilnya, jadi jangan diubah tanpa diminta
+ * - dimuat hanya kalau mobilnya dipilih (sekitar 175 KB). Kalau gagal, dipakai suara mesin yang lama
+ * Dipilih, distarter, dan diberi putaran mesinnya di js/utama.js: siapkan() dan putaran()
  */
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -93,6 +99,15 @@ export class CarSound {
         this._lopePhase = 0;
         this._shiftDip = 0;
         this._lastLiftSighTime = -10;
+
+        // Avanza: isi = berkas yang sudah dimuat, av = putaran yang sedang berjalan
+        this.isiAvanza = null;
+        this.av = null;
+        this._avMuat = false;
+        this._avGagal = false;
+        this._avTunggu = 0;
+        this._staterMinta = 0;
+        this._stater = null;
     }
 
     init() {
@@ -130,6 +145,7 @@ export class CarSound {
 
             this.isInitialized = true;
             this._loadSamples();
+            if (this.vehicleType === 'avanza') this._muatAvanza();
         } catch (e) {
             console.warn('Web Audio API unavailable:', e);
         }
@@ -438,6 +454,7 @@ export class CarSound {
         }
 
         this.sampleMeta = info;
+        this.sampleBuffers = buffers;
         this.sampleSources = sources;
         this.sampleGains = gains;
         this.samplesReady = true;
@@ -447,6 +464,217 @@ export class CarSound {
         if (this._stopped) {
             this.stop();
         }
+        if (this.av) this._lepasDiesel();
+    }
+
+    // ---------- Avanza
+    _muatAvanza() {
+        if (this.isiAvanza) return this._pasangAvanza();
+        if (this._avMuat || typeof fetch !== 'function' || !this.ctx?.decodeAudioData) return;
+        this._avMuat = true;
+        this._avGagal = false;
+        this._avTunggu = 0;          // cuma waktu mulai memuat: kalau unduhannya menggantung, sesi berikutnya tidak diam 4 detik lagi
+        const pangkal = new URL('../aset/suara/avanza/', import.meta.url);
+        const ambil = async (nama) => {
+            const r = await fetch(new URL(nama, pangkal));
+            if (!r.ok) throw new Error(`HTTP ${r.status} ${nama}`);
+            return r;
+        };
+        ambil('info.json').then((r) => r.json()).then(async (info) => {
+            const bunyi = async (nama) => this.ctx.decodeAudioData(await (await ambil(nama)).arrayBuffer());
+            const [stater, ...putar] = await Promise.all([info.stater.file, ...info.loops.map((l) => l.file)].map(bunyi));
+            const awal = info.loops.map((l, i) => this._rapikanSambungan(putar[i], l.dur, info.pad));
+            this.isiAvanza = { info, stater, putar, awal };
+            this._avMuat = false;
+            if (this.vehicleType === 'avanza') this._pasangAvanza();
+        }).catch((e) => {
+            this._avMuat = false;
+            this._avGagal = true;
+            console.warn('Suara Avanza tidak termuat, memakai suara mesin yang lama:', e?.message || e);
+        });
+    }
+
+    // Pembulatan MP3 membuat ujung putaran tidak persis sama dengan awalnya: 5 milidetik terakhir dileburkan ke isi sebelum titik awal. Hasilnya detik awal putaran
+    _rapikanSambungan(B, dur, pad) {
+        // browser yang tidak membuang jeda awal MP3 (1105 sampel): titik putarnya ikut digeser
+        const awal = pad + (B.duration - dur - 2 * pad > 0.02 ? 1105 / 44100 : 0);
+        const x = B.getChannelData(0), a = Math.round(awal * B.sampleRate), z = Math.round((awal + dur) * B.sampleRate), n = Math.round(0.005 * B.sampleRate);
+        for (let i = 1; i <= n; i++) x[z - n + i] += (x[a - n + i] - x[z - n + i]) * i / n;
+        return awal;
+    }
+
+    _pasangAvanza() {
+        if (this.av) return;
+        const c = this.ctx, { info, putar, awal } = this.isiAvanza, mulai = c.currentTime + 0.02;
+        // Semua putaran mulai bersamaan di sudut engkol yang sama, dan lajunya selalu sebanding, jadi pindah putaran tidak saling meniadakan
+        this.av = info.loops.map((l, i) => {
+            const src = c.createBufferSource(), g = c.createGain();
+            src.buffer = putar[i];
+            src.loop = true;
+            src.loopStart = awal[i];
+            src.loopEnd = awal[i] + l.dur;
+            src.playbackRate.value = 800 / l.rpm;
+            g.gain.value = 0;
+            src.connect(g);
+            g.connect(this.engineMix);
+            src.start(mulai, awal[i]);
+            return { src, g, rpm: l.rpm, gas: l.gas ?? -1, v: 0, bawah: 0, atas: Infinity };
+        });
+        // batas pindah = tengah geometris dua putaran yang bertetangga
+        for (const a of this.av) {
+            for (const b of this.av) {
+                if (a.gas >= 0 && b.gas >= 0 && a.gas !== b.gas) continue;
+                if (b.rpm < a.rpm - 1) a.bawah = Math.max(a.bawah, Math.sqrt(a.rpm * b.rpm));
+                if (b.rpm > a.rpm + 1) a.atas = Math.min(a.atas, Math.sqrt(a.rpm * b.rpm));
+            }
+        }
+        this._avRpm = 0;
+        this._lepasDiesel();
+        this.subGain.disconnect();
+        this.turboGain.disconnect();
+        this._boost = 0;
+    }
+
+    _lepasAvanza() {
+        this._staterMinta = 0;
+        this._hentikanStater();
+        if (!this.av) return;
+        for (const a of this.av) this._matikan(a.src, a.g);
+        this.av = null;
+        this.subGain.connect(this.engineMix);
+        this.turboGain.connect(this.cabinFilter);
+        this._pasangDiesel();
+    }
+
+    // memudar sebentar supaya tidak berbunyi klik, lalu dibuang
+    _matikan(src, g) {
+        const now = this.ctx.currentTime;
+        g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(0, now, 0.02);
+        src.onended = () => { src.disconnect(); g.disconnect(); };
+        src.stop(now + 0.15);
+    }
+
+    _lepasDiesel() {
+        if (!this.sampleSources?.diam) return;
+        for (const key of ['diam', 'sedang', 'gas']) {
+            this._matikan(this.sampleSources[key], this.sampleGains[key]);
+            this.sampleSources[key] = this.sampleGains[key] = null;
+        }
+    }
+
+    _pasangDiesel() {
+        if (!this.sampleSources || this.sampleSources.diam) return;
+        const c = this.ctx, pad = Number(this.sampleMeta.pad) || 0.25;
+        for (const key of ['diam', 'sedang', 'gas']) {
+            const src = c.createBufferSource(), g = c.createGain();
+            src.buffer = this.sampleBuffers[key];
+            src.loop = true;
+            src.loopStart = pad;
+            src.loopEnd = pad + Number(this.sampleMeta.loops[key].dur);
+            g.gain.value = 0;
+            src.connect(g);
+            g.connect(this.engineMix);
+            src.start(0, pad);
+            this.sampleSources[key] = src;
+            this.sampleGains[key] = g;
+        }
+    }
+
+    // Menyalakan mesin Avanza. Cuma permintaan: berbunyi di update() pertama yang siap, jadi permainan tidak pernah menunggu.
+    // Kalau dalam 1,5 detik belum bisa (berkas belum ada, audio masih terkunci), dilewati. Mobil lain dan suara mati: tidak apa-apa
+    stater() {
+        this._staterMinta = this.vehicleType === 'avanza' && !this.muted ? 1.5 : 0;
+    }
+
+    _mulaiStater(now) {
+        const { info, stater } = this.isiAvanza, src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+        this._hentikanStater();
+        src.buffer = stater;
+        g.gain.value = 0.7;
+        src.connect(g);
+        g.connect(this.engineResEQ);
+        src.onended = () => { src.disconnect(); g.disconnect(); if (this._stater?.src === src) this._stater = null; };
+        src.start(now);
+        this._stater = { src, g };
+        this._hidup = now + info.stater.hidup;
+        // mesinnya diam selama stater berputar, lalu masuk waktu mesin menyala
+        const m = this.engineMix.gain;
+        m.cancelScheduledValues(now);
+        m.setValueAtTime(0, now);
+        m.setTargetAtTime(1, this._hidup, 0.13);
+    }
+
+    // langsung digas waktu stater masih berputar: mesinnya hidup saat itu juga
+    _percepatStater(now) {
+        const m = this.engineMix.gain;
+        this._matikan(this._stater.src, this._stater.g);
+        this._stater = null;
+        this._hidup = now;
+        m.cancelScheduledValues(now);
+        m.setTargetAtTime(1, now, 0.05);
+    }
+
+    _hentikanStater() {
+        if (!this._stater) return;
+        const now = this.ctx.currentTime, m = this.engineMix.gain;
+        this._matikan(this._stater.src, this._stater.g);
+        this._stater = null;
+        m.cancelScheduledValues(now);
+        m.setTargetAtTime(1, now, 0.03);
+    }
+
+    _bunyiAvanza(now, dt, rpm, idleRpm, rpmCurve, load, gas, isCabin, isHood) {
+        if (this._staterMinta > 0 && this.ctx.state === 'running') {
+            this._staterMinta = 0;
+            if (!this.muted) this._mulaiStater(now);
+        } else if (this._staterMinta > 0) this._staterMinta = Math.max(0, this._staterMinta - dt);
+        if (this._stater && gas > 0.3 && now < this._hidup) this._percepatStater(now);
+        // sesudah menyala, putarannya sempat naik ke sekitar 1150 lalu turun, seperti di rekaman
+        const sejak = now - (this._hidup ?? -100), sentak = sejak < 5 ? Math.exp(-Math.max(0, sejak) / 0.8) : 0;
+        let r = clamp(rpm, 500, 7200);
+        if (sentak) r = Math.max(r, idleRpm + 370 * sentak);
+
+        const ganti = Math.abs(r - this._avRpm) > 0.4;
+        if (ganti) this._avRpm = r;
+        for (let i = 0; i < this.av.length; i++) {
+            const a = this.av[i];
+            if (ganti) a.src.playbackRate.setTargetAtTime(r / a.rpm, now, 0.045);
+            let v = (a.bawah ? smoothstep(a.bawah * 0.92, a.bawah * 1.08, r) : 1) * (a.atas < 1e9 ? 1 - smoothstep(a.atas * 0.92, a.atas * 1.08, r) : 1);
+            if (a.gas >= 0) v *= a.gas ? load : 1 - load;
+            // Nada dua putaran saling menguatkan, desisnya tidak: pangkat 0,75 di tengahnya, supaya desisnya tidak tenggelam waktu berpindah.
+            // Putaran yang dipercepat terdengar lebih keras dan yang diperlambat lebih pelan: dikembalikan, supaya tidak turun mendadak waktu berpindah
+            if (v > 0) v = Math.pow(v, 0.75) * Math.pow(a.rpm / r, 0.7);
+            if (Math.abs(v - a.v) > 0.002 || (v === 0 && a.v !== 0)) {
+                a.v = v;
+                a.g.gain.setTargetAtTime(v, now, 0.045);
+            }
+        }
+
+        // Tiga saringan di bawah ini ditiru di alat/suara-avanza.py (jalur) untuk menyamakan keras tiap putaran: kalau diubah, putarannya dibuat ulang
+        // speaker HP tidak mengeluarkan nada di bawah 300 Hz: bagian rendahnya dikurangi dan semuanya dinaikkan, supaya mesinnya tetap terdengar di situ
+        this.dieselBodyEQ.frequency.setTargetAtTime(330, now, 0.1);
+        this.dieselBodyEQ.gain.setTargetAtTime(isCabin ? -2 : -6, now, 0.09);
+        this.loadFilter.frequency.setTargetAtTime(2600 + rpmCurve * 3400 + load * 3700, now, 0.055);
+        this.cabinFilter.frequency.setTargetAtTime(isCabin ? 900 + load * 450 + rpmCurve * 350 : (isHood ? 10000 : 7500), now, 0.08);
+        this.engineResEQ.gain.setTargetAtTime(isCabin ? 3 : 0, now, 0.09);
+        this.engineMasterGain.gain.setTargetAtTime((isCabin ? 0.6 : (isHood ? 1.05 : 0.92)) * (0.76 + 0.45 * rpmCurve + load * (0.22 + 0.42 * rpmCurve)) * (1 + 0.25 * sentak), now, 0.06);
+    }
+
+    _bunyiKabin(now, speed, isCabin, isHood) {
+        // Real interior cabin layer (GoPro Ertiga footage)
+        const speedNorm = clamp(speed / 30, 0, 1);
+        const kabinRate = clamp(0.78 + speedNorm * 0.48, 0.5, 1.8);
+        const kabinCutoff = isCabin
+            ? 260 + speedNorm * 1290
+            : 320 + speedNorm * 1450;
+        const kabinVol = isCabin
+            ? 0.045 + Math.pow(speedNorm, 0.75) * 0.535
+            : (isHood ? Math.pow(speedNorm, 0.85) * 0.18 : Math.pow(speedNorm, 0.85) * 0.24);
+
+        this.sampleSources.kabin.playbackRate.setTargetAtTime(kabinRate, now, 0.12);
+        this.kabinFilter.frequency.setTargetAtTime(clamp(kabinCutoff, 80, 12000), now, 0.10);
+        this.kabinGain.gain.setTargetAtTime(kabinVol, now, 0.10);
     }
 
     _setupSensor() {
@@ -597,6 +825,9 @@ export class CarSound {
 
     setVehicleType(type) {
         this.vehicleType = type || 'mpv';
+        if (!this.isInitialized) return;
+        if (this.vehicleType === 'avanza') this._muatAvanza();
+        else this._lepasAvanza();
     }
 
     setCamera(mode) {
@@ -850,104 +1081,104 @@ export class CarSound {
         const effectiveLoad = clamp(this._smoothThrottle * (1 - 0.42 * this._shiftDip), 0, 1);
         const loadCurve = Math.pow(effectiveLoad, 0.82);
 
-        // Subtle natural diesel idle lope (only near idle)
-        this._lopePhase += safeDt * (isTruck ? 5.2 : 6.4);
-        const lopeAmt = (1 - smoothstep(0.0, 0.12, rpmNorm)) * 0.006;
-        const lopeFactor = 1 + lopeAmt * (0.65 * Math.sin(this._lopePhase) + 0.35 * Math.sin(this._lopePhase * 1.73 + 0.9));
-
-        // 1. Sub-harmonic diesel foundation + instant fallback oscillators
-        const baseMin = isTruck ? 26 : (isSport ? 48 : 38);
-        const baseSpan = isTruck ? 42 : (isSport ? 115 : 88);
-        const f1 = baseMin + rpmCurve * baseSpan;
-
-        this.osc1.frequency.setTargetAtTime(f1, now, 0.07);
-        this.osc2.frequency.setTargetAtTime(f1 * 0.5, now, 0.07);
-        this.osc3.frequency.setTargetAtTime(f1 * (isSport ? 1.5 : 2.0), now, 0.07);
-        this.subFilter.frequency.setTargetAtTime((isTruck ? 120 : 165) + rpmCurve * 240 + loadCurve * 140, now, 0.07);
-
-        const subTarget = this.samplesReady
-            ? (isTruck ? 0.055 : 0.036) + loadCurve * (isTruck ? 0.022 : 0.018)
-            : 0.09 + loadCurve * 0.07 + rpmCurve * 0.05;
-        this.subGain.gain.setTargetAtTime(subTarget, now, 0.08);
-
-        // 2. Real diesel sample layers (diam / sedang / gas) locked in exact pitch unison
-        if (this.samplesReady && this.sampleSources && this.sampleGains) {
-            const pitchScale = isTruck ? 0.60 : 1.0;
-            const diamBase = this.sampleMeta?.loops?.diam?.baseHz || 60.06;
-            const sedangBase = this.sampleMeta?.loops?.sedang?.baseHz || 108.5;
-            const gasBase = this.sampleMeta?.loops?.gas?.baseHz || 111.5;
-
-            const fTarget = (58 + 118 * rpmCurve) * pitchScale;
-            const diamRate = clamp((fTarget / diamBase) * lopeFactor, 0.35, 3.0);
-            const sedangRate = clamp(fTarget / sedangBase, 0.35, 3.0);
-            const gasRate = clamp(fTarget / gasBase, 0.35, 3.0);
-
-            this.sampleSources.diam.playbackRate.setTargetAtTime(diamRate, now, 0.06);
-            this.sampleSources.sedang.playbackRate.setTargetAtTime(sedangRate, now, 0.06);
-            this.sampleSources.gas.playbackRate.setTargetAtTime(gasRate, now, 0.05);
-
-            // Crossfade gains:
-            // - diam: authentic diesel knock at idle/low RPM, fades cleanly as RPM climbs
-            // - sedang: smooth mid-RPM body + off-throttle coasting/engine-braking
-            // - gas: responsive diesel load roar even on light throttle onset
-            const diamFade = 1 - smoothstep(0.05, 0.55, rpmNorm);
-            const diamVol = 0.10 + 0.90 * diamFade * (1 - 0.35 * loadCurve);
-
-            const midBell = smoothstep(0.03, 0.26, rpmNorm) * (1 - 0.35 * smoothstep(0.75, 1.0, rpmNorm));
-            const coastBoost = (1 - loadCurve) * smoothstep(0.08, 0.32, rpmNorm) * (isTruck ? 0.42 : 0.28);
-            const sedangVol = 0.03 + 0.68 * midBell + coastBoost;
-
-            const gasVol = loadCurve * (0.36 + 0.76 * rpmCurve) * (1 + 0.12 * niat);
-
-            this.sampleGains.diam.gain.setTargetAtTime(diamVol, now, 0.065);
-            this.sampleGains.sedang.gain.setTargetAtTime(sedangVol, now, 0.065);
-            this.sampleGains.gas.gain.setTargetAtTime(gasVol, now, 0.045);
-
-            // Real interior cabin layer (GoPro Ertiga footage)
-            const speedNorm = clamp(speed / 30, 0, 1);
-            const kabinRate = clamp(0.78 + speedNorm * 0.48, 0.5, 1.8);
-            const kabinCutoff = isCabin
-                ? 260 + speedNorm * 1290
-                : 320 + speedNorm * 1450;
-            const kabinVol = isCabin
-                ? 0.045 + Math.pow(speedNorm, 0.75) * 0.535
-                : (isHood ? Math.pow(speedNorm, 0.85) * 0.18 : Math.pow(speedNorm, 0.85) * 0.24);
-
-            this.sampleSources.kabin.playbackRate.setTargetAtTime(kabinRate, now, 0.12);
-            this.kabinFilter.frequency.setTargetAtTime(clamp(kabinCutoff, 80, 12000), now, 0.10);
-            this.kabinGain.gain.setTargetAtTime(kabinVol, now, 0.10);
+        const avanza = this.vehicleType === 'avanza';
+        if (avanza && !this.av) {
+            this._avTunggu += safeDt;
+            this._staterMinta = Math.max(0, this._staterMinta - safeDt);
         }
+        if (avanza && this.av) {
+            this._bunyiAvanza(now, safeDt, rpm, idleRpm, rpmCurve, loadCurve, rawThrottle, isCabin, isHood);
+            if (this.samplesReady) this._bunyiKabin(now, speed, isCabin, isHood);
+        } else {
+            // Subtle natural diesel idle lope (only near idle)
+            this._lopePhase += safeDt * (isTruck ? 5.2 : 6.4);
+            const lopeAmt = (1 - smoothstep(0.0, 0.12, rpmNorm)) * 0.006;
+            const lopeFactor = 1 + lopeAmt * (0.65 * Math.sin(this._lopePhase) + 0.35 * Math.sin(this._lopePhase * 1.73 + 0.9));
 
-        // 3. Engine EQ & Camera perspective acoustics
-        this.dieselBodyEQ.frequency.setTargetAtTime(isTruck ? 85 : 95, now, 0.1);
-        const exhaustBrakeBoost = isTruck ? (1 - loadCurve) * smoothstep(0.18, 0.5, rpmNorm) * 2.5 : 0;
-        this.dieselBodyEQ.gain.setTargetAtTime((isTruck ? 7.5 : 3.0) + exhaustBrakeBoost, now, 0.09);
+            // 1. Sub-harmonic diesel foundation + instant fallback oscillators
+            const baseMin = isTruck ? 26 : (isSport ? 48 : 38);
+            const baseSpan = isTruck ? 42 : (isSport ? 115 : 88);
+            const f1 = baseMin + rpmCurve * baseSpan;
 
-        const loadCutoff = isTruck
-            ? 850 + rpmCurve * 1300 + loadCurve * 1200
-            : 1250 + rpmCurve * 2000 + loadCurve * 2400;
-        this.loadFilter.frequency.setTargetAtTime(clamp(loadCutoff, 200, 18000), now, 0.055);
+            this.osc1.frequency.setTargetAtTime(f1, now, 0.07);
+            this.osc2.frequency.setTargetAtTime(f1 * 0.5, now, 0.07);
+            this.osc3.frequency.setTargetAtTime(f1 * (isSport ? 1.5 : 2.0), now, 0.07);
+            this.subFilter.frequency.setTargetAtTime((isTruck ? 120 : 165) + rpmCurve * 240 + loadCurve * 140, now, 0.07);
 
-        const cabinCutoff = isCabin
-            ? 950 + loadCurve * 450 + rpmCurve * 350
-            : (isHood ? 6200 : 4200);
-        this.cabinFilter.frequency.setTargetAtTime(clamp(cabinCutoff, 300, 18000), now, 0.08);
-        this.engineResEQ.gain.setTargetAtTime(isCabin ? 3.0 : 0.0, now, 0.09);
+            const subTarget = this.samplesReady
+                ? (isTruck ? 0.055 : 0.036) + loadCurve * (isTruck ? 0.022 : 0.018)
+                : 0.09 + loadCurve * 0.07 + rpmCurve * 0.05;
+            this.subGain.gain.setTargetAtTime(subTarget, now, 0.08);
 
-        const masterEngVol = (isTruck ? 0.56 : 0.52) * (isCabin ? 0.78 : (isHood ? 1.05 : 0.92));
-        const idleBoost = 0.80 + 0.24 * loadCurve + 0.16 * rpmCurve;
-        this.engineMasterGain.gain.setTargetAtTime(masterEngVol * idleBoost, now, 0.06);
+            // 2. Real diesel sample layers (diam / sedang / gas) locked in exact pitch unison
+            if (this.samplesReady && this.sampleSources && this.sampleGains) {
+                const pitchScale = isTruck ? 0.60 : 1.0;
+                const diamBase = this.sampleMeta?.loops?.diam?.baseHz || 60.06;
+                const sedangBase = this.sampleMeta?.loops?.sedang?.baseHz || 108.5;
+                const gasBase = this.sampleMeta?.loops?.gas?.baseHz || 111.5;
 
-        // 4. Tasteful turbocharger spool
-        const boostTarget = loadCurve * smoothstep(0.18, 0.75, rpmNorm);
-        const boostTau = boostTarget > this._boost ? 0.45 : 0.30;
-        this._boost += (boostTarget - this._boost) * Math.min(1, safeDt / boostTau);
+                const fTarget = (58 + 118 * rpmCurve) * pitchScale;
+                const diamRate = clamp((fTarget / diamBase) * lopeFactor, 0.35, 3.0);
+                const sedangRate = clamp(fTarget / sedangBase, 0.35, 3.0);
+                const gasRate = clamp(fTarget / gasBase, 0.35, 3.0);
 
-        const turboFreq = isTruck ? 1150 + this._boost * 1200 : 1650 + this._boost * 1550;
-        this.turboOsc.frequency.setTargetAtTime(turboFreq, now, 0.08);
-        this.turboFilter.frequency.setTargetAtTime(turboFreq, now, 0.08);
-        this.turboFilter.Q.setTargetAtTime(isTruck ? 5.2 : 7.0, now, 0.08);
-        this.turboGain.gain.setTargetAtTime(this._boost * (isTruck ? 0.065 : 0.032), now, 0.08);
+                this.sampleSources.diam.playbackRate.setTargetAtTime(diamRate, now, 0.06);
+                this.sampleSources.sedang.playbackRate.setTargetAtTime(sedangRate, now, 0.06);
+                this.sampleSources.gas.playbackRate.setTargetAtTime(gasRate, now, 0.05);
+
+                // Crossfade gains:
+                // - diam: authentic diesel knock at idle/low RPM, fades cleanly as RPM climbs
+                // - sedang: smooth mid-RPM body + off-throttle coasting/engine-braking
+                // - gas: responsive diesel load roar even on light throttle onset
+                const diamFade = 1 - smoothstep(0.05, 0.55, rpmNorm);
+                const diamVol = 0.10 + 0.90 * diamFade * (1 - 0.35 * loadCurve);
+
+                const midBell = smoothstep(0.03, 0.26, rpmNorm) * (1 - 0.35 * smoothstep(0.75, 1.0, rpmNorm));
+                const coastBoost = (1 - loadCurve) * smoothstep(0.08, 0.32, rpmNorm) * (isTruck ? 0.42 : 0.28);
+                const sedangVol = 0.03 + 0.68 * midBell + coastBoost;
+
+                const gasVol = loadCurve * (0.36 + 0.76 * rpmCurve) * (1 + 0.12 * niat);
+
+                this.sampleGains.diam.gain.setTargetAtTime(diamVol, now, 0.065);
+                this.sampleGains.sedang.gain.setTargetAtTime(sedangVol, now, 0.065);
+                this.sampleGains.gas.gain.setTargetAtTime(gasVol, now, 0.045);
+
+                this._bunyiKabin(now, speed, isCabin, isHood);
+            }
+
+            // 3. Engine EQ & Camera perspective acoustics
+            this.dieselBodyEQ.frequency.setTargetAtTime(isTruck ? 85 : 95, now, 0.1);
+            const exhaustBrakeBoost = isTruck ? (1 - loadCurve) * smoothstep(0.18, 0.5, rpmNorm) * 2.5 : 0;
+            this.dieselBodyEQ.gain.setTargetAtTime((isTruck ? 7.5 : 3.0) + exhaustBrakeBoost, now, 0.09);
+
+            const loadCutoff = isTruck
+                ? 850 + rpmCurve * 1300 + loadCurve * 1200
+                : 1250 + rpmCurve * 2000 + loadCurve * 2400;
+            this.loadFilter.frequency.setTargetAtTime(clamp(loadCutoff, 200, 18000), now, 0.055);
+
+            const cabinCutoff = isCabin
+                ? 950 + loadCurve * 450 + rpmCurve * 350
+                : (isHood ? 6200 : 4200);
+            this.cabinFilter.frequency.setTargetAtTime(clamp(cabinCutoff, 300, 18000), now, 0.08);
+            this.engineResEQ.gain.setTargetAtTime(isCabin ? 3.0 : 0.0, now, 0.09);
+
+            const masterEngVol = (isTruck ? 0.56 : 0.52) * (isCabin ? 0.78 : (isHood ? 1.05 : 0.92));
+            const idleBoost = 0.80 + 0.24 * loadCurve + 0.16 * rpmCurve;
+            // Avanza yang berkasnya masih dimuat: diam dulu, paling lama 4 detik, supaya tidak berbunyi mobil lain lalu berganti
+            const diamDulu = avanza && !this._avGagal && this._avTunggu < 4;
+            this.engineMasterGain.gain.setTargetAtTime(diamDulu ? 0 : masterEngVol * idleBoost, now, 0.06);
+
+            // 4. Tasteful turbocharger spool
+            const boostTarget = loadCurve * smoothstep(0.18, 0.75, rpmNorm);
+            const boostTau = boostTarget > this._boost ? 0.45 : 0.30;
+            this._boost += (boostTarget - this._boost) * Math.min(1, safeDt / boostTau);
+
+            const turboFreq = isTruck ? 1150 + this._boost * 1200 : 1650 + this._boost * 1550;
+            this.turboOsc.frequency.setTargetAtTime(turboFreq, now, 0.08);
+            this.turboFilter.frequency.setTargetAtTime(turboFreq, now, 0.08);
+            this.turboFilter.Q.setTargetAtTime(isTruck ? 5.2 : 7.0, now, 0.08);
+            this.turboGain.gain.setTargetAtTime(this._boost * (isTruck ? 0.065 : 0.032), now, 0.08);
+        }
 
         // 5. Basement concrete reverb
         if (this.basementGain) {
@@ -1006,6 +1237,8 @@ export class CarSound {
     stop() {
         if (!this.isInitialized) return;
         this._stopped = true;
+        this._staterMinta = 0;
+        this._hentikanStater();
         const now = this.ctx.currentTime;
         // Ramp all gains smoothly to 0 WITHOUT calling .stop() on looping buffer sources
         if (this.engineMasterGain) this.engineMasterGain.gain.setTargetAtTime(0, now, 0.03);

@@ -1,12 +1,12 @@
 // Ulasan sesudah latihan manuver: jalur contoh dan jalur pemain dari atas, dihimpitkan di tempat manuvernya mulai. Contoh = garis putus-putus dan mobil yang cuma garis tepinya, Kamu = garis utuh dan mobil yang berisi.
-// Hasilnya teks SVG, jadi bisa diuji di Node. u = ulasan dari manuver.js: { contoh, kamu, lebar, titik }, kerangkanya x = arah hidung waktu mulai, y = kiri
-import { UKURAN as U } from './gerak.js';
-const TENGAH = U.P / 2 - U.belakang, f = v => v.toFixed(1), badan = p => ({ x: p.x + TENGAH * Math.cos(p.t), y: p.y + TENGAH * Math.sin(p.t), t: p.t, tahap: p.tahap }), KUNING = '#F5C518', PUTIH = '#FCFCFA', ARANG = '#1C1D1B';
-const kotak = D => D.reduce((o, p) => { const a = Math.abs(Math.cos(p.t)) * U.P / 2 + Math.abs(Math.sin(p.t)) * U.W / 2, b = Math.abs(Math.sin(p.t)) * U.P / 2 + Math.abs(Math.cos(p.t)) * U.W / 2; return [Math.min(o[0], p.x - a), Math.max(o[1], p.x + a), Math.min(o[2], p.y - b), Math.max(o[3], p.y + b)]; }, [1e9, -1e9, 1e9, -1e9]);
+// Hasilnya teks SVG, jadi bisa diuji di Node. u = ulasan dari manuver.js: { contoh, kamu, lebar, titik, jenisMobil }, kerangkanya x = arah hidung waktu mulai, y = kiri
+import { spekMobil } from './kendaraan.js';
+const f = v => v.toFixed(1), badan = (p, TENGAH) => ({ x: p.x + TENGAH * Math.cos(p.t), y: p.y + TENGAH * Math.sin(p.t), t: p.t, tahap: p.tahap }), KUNING = '#F5C518', PUTIH = '#FCFCFA', ARANG = '#1C1D1B';
+const kotak = (D, U) => D.reduce((o, p) => { const a = Math.abs(Math.cos(p.t)) * U.P / 2 + Math.abs(Math.sin(p.t)) * U.W / 2, b = Math.abs(Math.sin(p.t)) * U.P / 2 + Math.abs(Math.cos(p.t)) * U.W / 2; return [Math.min(o[0], p.x - a), Math.max(o[1], p.x + a), Math.min(o[2], p.y - b), Math.max(o[3], p.y + b)]; }, [1e9, -1e9, 1e9, -1e9]);
 // bagian yang digambar besar: manuvernya, dengan sedikit ancang-ancang dan jalan keluarnya. Yang cuma lurus terpotong di tepi gambar
 const inti = C => { let i = C.findIndex(p => p.tahap > 1), j = C.findIndex(p => p.tahap > 3), d = 0; const m = (a, b) => Math.hypot(C[a].x - C[b].x, C[a].y - C[b].y); if (i < 0) i = 0; if (j < 0) j = C.length - 1; while (i > 0 && d < 4) d += m(i, --i); for (d = 0; j < C.length - 1 && d < 6;) d += m(j, ++j); return C.slice(i, j + 1); };
 export function gambarUlasan(u, w = 420, h = 300) {
-  const C = u.contoh.map(badan), M = u.kamu.map(badan), T = u.titik.map(p => ({ ...badan(p), milik: p.milik, tahap: p.tahap })), ada = T.some(p => p.milik === 'kamu'), a = kotak(inti(C)), b = ada ? kotak(M) : a, LEBIH = 4;
+  const U = spekMobil(u.jenisMobil).UKURAN, TENGAH = U.P / 2 - U.belakang, C = u.contoh.map(p => badan(p, TENGAH)), M = u.kamu.map(p => badan(p, TENGAH)), T = u.titik.map(p => ({ ...badan(p, TENGAH), milik: p.milik, tahap: p.tahap })), ada = T.some(p => p.milik === 'kamu'), a = kotak(inti(C), U), b = ada ? kotak(M, U) : a, LEBIH = 4;
   // yang menyasar terlalu jauh dipotong di tepi gambar, supaya manuvernya sendiri tidak jadi kecil
   const [x0, x1, y0, y1] = [Math.max(Math.min(a[0], b[0]), a[0] - LEBIH), Math.min(Math.max(a[1], b[1]), a[1] + LEBIH), Math.max(Math.min(a[2], b[2]), a[2] - LEBIH), Math.min(Math.max(a[3], b[3]), a[3] + LEBIH)];
   const tepi = u.lebar < 20, tengah = (a[2] + a[3]) / 2, Y0 = tepi ? Math.min(y0, tengah - u.lebar / 2 - .5) : y0, Y1 = tepi ? Math.max(y1, tengah + u.lebar / 2 + .5) : y1, L = x1 - x0, B = Y1 - Y0;
