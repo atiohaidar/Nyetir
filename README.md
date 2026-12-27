@@ -24,7 +24,7 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | `js/kendaraan.js` | Ukuran, mesin, ban, dan berat tiap mobil |
 | `js/rupa.js` | Bentuk, cat, letak roda dan setir, dan kaca spion tiap mobil |
 | `js/ertiga.js` | Pemuat dan penggambar mobil pemain, dipakai kedua mobil |
-| `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza` |
+| `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza`. `lampu.py` menggambar isi lampunya (`mobil/avanza-lampu*.webp`) dengan rumus |
 | `alat/foto-mobil.mjs` | Memotret gambar mobil di layar pilihan (`aset/mobil/*.webp`) dari bentuk yang dipakai di game. Jalankan lagi tiap bentuk atau cat mobil berubah: `node alat/foto-mobil.mjs avanza`, lalu `node alat/versi.mjs` (butuh `playwright`) |
 | `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
 
@@ -322,6 +322,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Lampu depan, lampu rem belakang, dan hidung Avanza dibenerin. | Masih kurang mirip. |
 | 27 Des 2026 | Di pilihan mobil, Ertiga diperlihatkan dari belakang, bukan depan. | |
 | 27 Des 2026 | Pilihan Ertiga atau Avanza dibuat lebih jelas: pilihan mobilnya muncul pertama. | Biar jelas mau memakai mobil apa. |
 | 27 Des 2026, 16:15 WIB | Kartu tips yang disederhanakan masuk ke `master`. | |

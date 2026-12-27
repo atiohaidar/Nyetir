@@ -6,6 +6,7 @@ const MOBIL = { ertiga: { dari: 'ertiga-ringan.bin', ke: 'lawan.bin', roda: [[1.
 const D = Object.fromEntries(baca(pilih.dari).map(m => [m.nama, m])), RODA = pilih.roda, TINGGI = pilih.tinggi;
 // bagian mobil -> bahan di js/lawan.js. Yang bukan plastik diberi nomor warna PALET (ertiga.js). Lampu di balik mika merah tidak ikut: cukup lensanya
 const SUSUN = { cat: [['paint']], plastik: [['trim'], ['chrome', 10], ['lamp_low', 45], ['lamp_fog', 44], ['lamp_turn', 5], ['lamp_reverse', 35], ['lamp_tail', 40]], kaca: [['glass_tint'], ['glass_clear']], lampu: [['lens_red'], ['lamp_stop3']], pelat: [['plate']], roda: [['wheel']] };
+if (process.argv[2] === 'avanza') { const ganti = { lamp_low: 46, lamp_fog: 45 }; SUSUN.plastik = SUSUN.plastik.map(([n, k]) => [n, ganti[n] ?? k]); } // reflektor kebiruan dan lampu kabut buram
 const GALAT = [.0025, .008, .025];
 const gabung = (nama, L) => { const P = [], N = [], C = [], U = [], I = []; for (const [n, nomor] of L) { const m = D[n], o = P.length / 3; for (const v of m.P) P.push(v); for (const v of m.N) N.push(v); for (let i = 0; i < m.P.length / 3; i++) { const c = m.C ? m.C[i * 3] : 255; C.push(c, c, c); if (nomor !== undefined) U.push((nomor + .5) / 64, .5); else U.push(m.U ? m.U[i * 2] : 0, m.U ? m.U[i * 2 + 1] : 0); } for (const v of m.I) I.push(v + o); } return { nama, P, N, C, U, I }; };
 const B = Object.entries(SUSUN).map(([n, L]) => gabung(n, L)), badan = B.filter(m => m.nama !== 'roda');

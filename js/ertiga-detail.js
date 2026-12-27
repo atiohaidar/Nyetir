@@ -117,5 +117,16 @@ function pasangBan(m, ringan, R) {
   m.onBeforeCompile = (s, r) => { lama.call(m, s, r); s.vertexShader = 'varying vec3 vTrim;\n' + sisip(s.vertexShader, '#include <begin_vertex>', '\nvTrim = position;'); s.fragmentShader = sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + BAN), '#include <fog_pars_fragment>', debu(ringan, R.POROS, R.debu)), '#include <normal_fragment_maps>', TANAH); };
   m.customProgramCacheKey = () => k0 + '|ban' + +!!ringan + R.berkas; m.needsUpdate = true;
 }
+// ---------- isi lampu bergambar (Avanza): satu gambar untuk semua ruang lampu, dibuat rumus alat/avanza/lampu.py. Paruh atas = warna; paruh bawah = kemiringan segi pemantulnya (R, G) dan terangnya waktu menyala (B).
+// Jadi ratusan segi, alur, dan prisma memantulkan langit sendiri-sendiri tanpa segitiga tambahan, dan semua bahan lampunya memakai satu program
+const ISI_LAMPU = `
+	vec3 lpD = texture2D( map, vec2( vMapUv.x, vMapUv.y * .5 + .5 ) ).rgb;
+	{ vec2 lpS = ( lpD.xy * 255. - 127.5 ) / 127.5; lpS *= 1.0; vec2 a = dFdx( vMapUv ), b = dFdy( vMapUv ); vec3 p = dFdx( - vViewPosition ), q = dFdy( - vViewPosition ), qp = cross( q, normal ), pp = cross( normal, p ), tu = qp * a.x + pp * b.x, tv = qp * a.y + pp * b.y; float k = max( dot( tu, tu ), dot( tv, tv ) );
+	if ( dot( a, a ) + dot( b, b ) > 1e-13 ) /* petak polos: uv-nya tetap, turunannya cuma derau */ normal = normalize( ( tu * lpS.x + tv * lpS.y ) * inversesqrt( k ) + normal * sqrt( max( .08, 1. - dot( lpS, lpS ) ) ) ); }`;
+function pasangLampu(B, ringan, aniso, R) {
+  const t = new T.DataTexture(new Uint8Array([128, 128, 128, 255, 128, 128, 0, 255]), 1, 2); t.needsUpdate = true; const L = ['lamp_low', 'lamp_turn', 'lamp_fog', 'lamp_tail', 'lamp_brake', 'lamp_reverse'].map(n => B[n]);
+  for (const m of L) { m.map = t; m.emissiveMap = null; m.customProgramCacheKey = () => 'isilampu'; m.onBeforeCompile = s => { let f = s.fragmentShader; for (const [cari, ganti] of [['#include <map_fragment>', 'diffuseColor.rgb *= pow( texture2D( map, vec2( vMapUv.x, vMapUv.y * .5 ) ).rgb, vec3( 2.2 ) );'], ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + ISI_LAMPU], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance *= lpD.b;']]) { if (!f.includes(cari)) console.warn('isi lampu: penanda shader hilang ' + cari); f = f.replace(cari, () => ganti); } s.fragmentShader = f; }; }
+  B.lamp_low.userData.gambar = new T.TextureLoader().loadAsync(`./mobil/${R.lampu}${ringan ? '-ringan' : ''}.webp` + V).then(g => { g.flipY = false; g.colorSpace = T.NoColorSpace; g.anisotropy = aniso; g.generateMipmaps = true; g.minFilter = T.LinearMipmapLinearFilter; for (const m of L) m.map = g; t.dispose(); }).catch(e => console.warn('gambar isi lampu gagal dimuat, lampunya polos:', e));
+}
 // dipanggil sekali di akhir buatBahan, sesudah onBeforeCompile lain dipasang (yang lama tetap dijalankan)
-export function pasangDetail(B, aniso, R) { pasangBaret(B.paint, aniso <= 4, aniso, R); pasangBan(B.trim, aniso <= 4, R); }
+export function pasangDetail(B, aniso, R) { pasangBaret(B.paint, aniso <= 4, aniso, R); pasangBan(B.trim, aniso <= 4, R); if (R.lampu) pasangLampu(B, aniso <= 4, aniso, R); }
