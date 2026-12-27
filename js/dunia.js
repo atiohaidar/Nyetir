@@ -17,7 +17,7 @@ const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(await fetch(alamat))).buffer, '');
 
-// jenis = mobil yang dipakai dulu ('ertiga' atau 'avanza'). Yang lain baru dimuat waktu dipilih
+// jenis = yang dipakai dulu ('ertiga', 'avanza', atau 'truk'). Yang lain baru dimuat waktu dipilih
 export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const pilihan = pilihMutu(hp), mutu = pilihan.mutu; // tepi halus diurus pengolahan akhir map kalau ada, jadi kanvasnya tidak perlu antialias lagi
   const r = new T.WebGLRenderer({ canvas: kanvas, antialias: !pilihan.Q.pasca && !pilihan.Q.enteng, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .15, 3200);
@@ -27,7 +27,8 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap });
   tahap('Menyiapkan mobil…');
   const muatMobil = jenis => buatMobilPemain({ jenis, renderer: r, scene, map, mutu }).catch(e => { e.mobil = true; throw e; }); // mobil = yang gagal cuma berkas mobilnya, lihat gagalMobil di utama.js
-  const [K, awal, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/', hp), muatMobil(jenis), map.bentukMobil()]);
+  // langsung pakai truk: mobilnya belum diunduh, tempatnya diisi benda kosong sampai pemain memilih mobil
+  const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/', hp), jenis === 'truk' ? null : muatMobil(jenis), map.bentukMobil()]);
   const luas = await muatLuas(K, './maps/tult/jalur/', hp); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   // aktif = mobil yang sedang dipakai pemain (hasil buatMobilPemain), punya = semua yang sudah dimuat. Yang tidak dipakai disembunyikan: tidak digambar dan tidak berbayang
@@ -37,7 +38,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   function pakai(M, ya = true) { if (aktif === M) return tampilkan(ya); if (aktif) { tampilkan(false); M.mobil.position.copy(aktif.mobil.position); M.mobil.rotation.copy(aktif.mobil.rotation); } aktif = M; ({ mobil, bodi, roda } = M); ({ UKURAN: U, BADAN } = spekMobil(M.jenis)); tampilkan(ya); }
 
   // ---------- pantulan di cat mobil (gambar.js), dibagi dengan mobil latihan
-  let cermin = null, truk = null, lawan = null, pakaiTruk = false; const pantulan = () => { cermin ||= buatPantulan({ renderer: r, scene, map, mutu, sembunyi: tersembunyi, bahan: () => { isiLatihan?.userData.pasangEnv?.(cermin.peta || scene.environment, 1); return bahan; } }); cermin.penuh(mobil.position); aktif.panaskan(); }; terima(awal); pakai(awal);
+  let cermin = null, truk = null, lawan = null, pakaiTruk = false; const pantulan = () => { cermin ||= buatPantulan({ renderer: r, scene, map, mutu, sembunyi: tersembunyi, bahan: () => { isiLatihan?.userData.pasangEnv?.(cermin.peta || scene.environment, 1); return bahan; } }); cermin.penuh(mobil.position); aktif.panaskan(); }; if (awal) terima(awal); pakai(awal || kosong(), !!awal);
 
   // ---------- garis di jalan
   const lapis = new T.Group(); scene.add(lapis); tersembunyi.push(lapis); let isiLatihan = null, kerucut = [], tetap = null, panduan = null, lepasBayang = null;
@@ -138,7 +139,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   }
   // ---------- mobil pemain yang lain dan truk: dimuat waktu pertama kali dipilih. Kalau truk yang dipakai, gambar, garis, dan kameranya dari truk-dunia.js
   async function kendaraan(jenis) {
-    if (jenis === 'truk' && !truk) { tahap('Menyiapkan truk…'); const { buatTruk } = await import('./truk-dunia.js'); truk = await buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih: PUTIH, hijau: HIJAU, geser, tenang, disentuh: () => jari.size > 0, guncangan: dt => { const g = guncang; guncang *= Math.exp(-dt * 7); return g; } }); tersembunyi.push(truk.akar); for (const b of truk.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } }
+    if (jenis === 'truk' && !truk) { tahap('Menyiapkan truk…'); const { buatTruk } = await import('./truk-dunia.js'); truk = await buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih: PUTIH, hijau: HIJAU, geser, tenang, disentuh: () => jari.size > 0, guncangan: dt => { const g = guncang; guncang *= Math.exp(-dt * 7); return g; } }).catch(e => { e.mobil = true; throw e; }); tersembunyi.push(truk.akar); for (const b of truk.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } }
     if (jenis !== 'truk' && !punya[jenis]) { tahap('Menyiapkan mobil…'); terima(await muatMobil(jenis)); if (cermin) punya[jenis].panaskan(); }
     pakaiTruk = jenis === 'truk'; K.ambang(pakaiTruk); pakai(pakaiTruk ? aktif : punya[jenis], !pakaiTruk); G.pakaiMobil(mobil); truk?.nyala(pakaiTruk); if (pakaiTruk) garisJalur.visible = false;
   }

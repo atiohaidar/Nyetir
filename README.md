@@ -4,11 +4,11 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
-Yang pertama muncul pilihan mobil: Ertiga atau Avanza. Sesudah itu layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, atau truk kontainer. Sesudah itu layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Dengan truk cuma Belajar dan Bebas. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
 
 ### Mobil
 
-Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti mobil** di layar depan, baris **Mobil** di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
+Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti mobil** di layar depan atau di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
 
 | Mobil | Roda yang diputar mesin | Rasanya |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | `js/rupa.js` | Bentuk, cat, letak roda dan setir, dan kaca spion tiap mobil |
 | `js/ertiga.js` | Pemuat dan penggambar mobil pemain, dipakai kedua mobil |
 | `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza` |
-| `alat/foto-mobil.mjs` | Memotret gambar mobil di layar pilihan (`aset/mobil/*.webp`) dari bentuk yang dipakai di game. Jalankan lagi tiap bentuk atau cat mobil berubah: `node alat/foto-mobil.mjs avanza`, lalu `node alat/versi.mjs` (butuh `playwright`) |
+| `alat/foto-mobil.mjs` | Memotret gambar mobil di layar pilihan (`aset/mobil/*.webp`, termasuk truk) dari bentuk yang dipakai di game. Jalankan lagi tiap bentuk atau cat mobil berubah: `node alat/foto-mobil.mjs avanza`, lalu `node alat/versi.mjs` (butuh `playwright`) |
 | `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
 
 ### Belajar
@@ -87,7 +87,7 @@ Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, ber
 
 ### Main bareng
 
-Sampai 4 orang di kampus yang sama, tanpa akun. Tekan Main bareng, Buat ruangan, lalu temannya memindai QR, membuka tautannya, atau mengetik kode 6 angkanya. Ada dua cara main: Jalan bebas, dan Balapan (kursi yang kosong diisi bot). Mobilnya bisa saling tabrak. Truk belum ikut.
+Sampai 4 orang di kampus yang sama, tanpa akun. Tekan Main bareng, Buat ruangan, lalu temannya memindai QR, membuka tautannya, atau mengetik kode 6 angkanya. Ada dua cara main: Jalan bebas, dan Balapan (kursi yang kosong diisi bot). Mobilnya bisa saling tabrak. Truk belum ikut: dari undangan yang ditawarkan cuma Ertiga dan Avanza, dan kalau sebelumnya memilih truk, pilihan itu tetap ditandai di layar pertama.
 
 Tidak ada server game. Perantara umum Nostr hanya dipakai untuk mempertemukan browser (Trystero), sesudah itu letak mobil dikirim langsung dari HP ke HP (WebRTC), sekitar 1,2 KB per detik untuk tiap orang. Sebelum "Buat ruangan" atau "Gabung" ditekan tidak ada sambungan keluar. Yang terhubung bisa saling mengetahui alamat internetnya, jadi bagikan kodenya ke teman saja.
 
@@ -104,7 +104,7 @@ Batasnya: ini saling percaya, jadi tidak ada penjaga curang. Beberapa jaringan (
 
 ### Truk trailer
 
-Pilih **Truk** di layar Belajar atau waktu memilih Bebas: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
+Pilih kartu **Truk** di layar pertama: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
 
 | Latihan | Tempat |
 | --- | --- |
@@ -322,6 +322,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Truk jadi pilihan ketiga di layar pertama, di samping Ertiga dan Avanza. Tombol Truk di Belajar dan Bebas dihapus. | Biar konsisten, truknya tidak tiba-tiba muncul di Bebas. |
 | 27 Des 2026 | Pilihan Ertiga atau Avanza dibuat lebih jelas: pilihan mobilnya muncul pertama. | Biar jelas mau memakai mobil apa. |
 | 27 Des 2026, 16:15 WIB | Kartu tips yang disederhanakan masuk ke `master`. | |
 | 27 Des 2026, 16:07 WIB | Kartu tips disederhanakan mengikuti contoh buatan sendiri (kotak pilihan setir, FWD dan RWD saja), semua kartu disesuaikan. Menggantikan gaya kartu 27 Des 10:21 dan 10:23 | Yang sekarang bikin bingung, terlalu banyak informasi |
