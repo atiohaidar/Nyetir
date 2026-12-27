@@ -20,7 +20,7 @@ const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(awai
 // jenis = mobil yang dipakai dulu ('ertiga' atau 'avanza'). Yang lain baru dimuat waktu dipilih
 export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const pilihan = pilihMutu(hp), mutu = pilihan.mutu; // tepi halus diurus pengolahan akhir map kalau ada, jadi kanvasnya tidak perlu antialias lagi
-  const r = new T.WebGLRenderer({ canvas: kanvas, antialias: !pilihan.Q.pasca, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .15, 3200);
+  const r = new T.WebGLRenderer({ canvas: kanvas, antialias: !pilihan.Q.pasca && !pilihan.Q.enteng, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .15, 3200);
   r.debug.checkShaderErrors = new URLSearchParams(location.search).has('uji'); // memeriksa kesalahan shader memaksa halaman menunggu kartu grafis
   // urutan bawaan Three.js, ditambah satu hal: di bahan yang sama, benda berulang dan benda tunggal tidak berselang-seling. Tiap selingan memaksa Three.js mencari ulang program bahannya
   const ulang = o => o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0; r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || ulang(a.object) - ulang(b.object) || a.z - b.z || a.id - b.id);

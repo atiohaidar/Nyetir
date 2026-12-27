@@ -1,5 +1,6 @@
 // Truk di pemandangan: model, garis jalur ekor, kamera, dan dua spion. Dimuat dunia.js hanya kalau pemain memilih truk.
 // Koordinat gerak (x, y) menjadi (x, 0, -y) di Three.js, sama dengan dunia.js.
+import { hematkah } from '../maps/tult/grafis/mutu.js';
 import * as T from 'three';
 import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';
@@ -10,7 +11,7 @@ const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), halus = (v, t, r, dt) =>
 const sudut = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih, hijau, geser, disentuh, guncangan, tenang }) {
-  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp, halus: (mutuKini().dipakai || pilihMutu(hp).mutu) !== 'ringan' && !hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
+  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp, halus: !hematkah(mutuKini().dipakai || pilihMutu(hp).mutu) && !hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
   akar.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /kaca|lampu|spion|selang/.test(o.name + o.material.name) || o.material.transparent; } });
   const gelap = [map.bayangan.sentuh(kepala, { gelap: .7 }), map.bayangan.sentuh(ekor, { gelap: .55 })];
   const bahan = Object.values(M.bahan).filter(b => (!b.transparent || !hp) && !/^lampu/.test(b.name));

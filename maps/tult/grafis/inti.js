@@ -158,25 +158,65 @@ const RINCI = `
 // gambar derau berulang: R G kemiringan, B tinggi
 function derau(T, N = 512) {
   let sd = 77; const q = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }, h = new Float32Array(N * N), halus = t => t * t * (3 - 2 * t);
-  for (const [f, a] of [[8, .9], [16, .7], [32, .6], [64, .55], [128, .5], [256, .42]]) { const g = new Float32Array(f * f).map(q); for (let y = 0, i = 0; y < N; y++) { const v = y / N * f, j = v | 0, t = halus(v - j), J = (j + 1) % f; for (let x = 0; x < N; x++, i++) { const u = x / N * f, k = u | 0, s = halus(u - k), K = (k + 1) % f, A = g[j * f + k], B = g[j * f + K], C = g[J * f + k], D = g[J * f + K]; h[i] += a * (A + (B - A) * s + (C - A + (A - B - C + D) * s) * t); } } }
+  for (const [f, a] of [[8, .9], [16, .7], [32, .6], [64, .55], [128, .5], [256, .42]].filter(([f]) => f < N)) { const g = new Float32Array(f * f).map(q); for (let y = 0, i = 0; y < N; y++) { const v = y / N * f, j = v | 0, t = halus(v - j), J = (j + 1) % f; for (let x = 0; x < N; x++, i++) { const u = x / N * f, k = u | 0, s = halus(u - k), K = (k + 1) % f, A = g[j * f + k], B = g[j * f + K], C = g[J * f + k], D = g[J * f + K]; h[i] += a * (A + (B - A) * s + (C - A + (A - B - C + D) * s) * t); } } }
   let lo = 1e9, hi = -1e9; for (const v of h) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const d = new Uint8Array(N * N * 4); for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const k = 90 / (hi - lo) * 3.4, gx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], gy = h[(y + 1) % N * N + x] - h[(y + N - 1) % N * N + x]; d[i * 4] = Math.max(0, Math.min(255, 127.5 + gx * k)); d[i * 4 + 1] = Math.max(0, Math.min(255, 127.5 + gy * k)); d[i * 4 + 2] = (h[i] - lo) / (hi - lo) * 255; d[i * 4 + 3] = 255; }
   const t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.clone = function () { return this; }; return t;
 }
 
+// ---------- super ringan: untuk HP yang kartu grafisnya paling kecil. Yang paling mahal di sana adalah hitungan tiap titik layar, jadi hitungannya diganti, bukan cuma ketajamannya diturunkan
+// cahaya langit ke enam arah (dihitung dari gambar langit yang sama, sudah diratakan): menggantikan 2 bacaan peta pantul yang masing-masing 2 ambilan dan banyak hitungan
+const KUBUS = `
+	vec3 gfKubus( vec3 n ) { vec3 q = n * n; return q.x * ( n.x > 0.0 ? vec3( .635, .606, .547 ) : vec3( .471, .467, .447 ) ) + q.y * ( n.y > 0.0 ? vec3( .802, .807, .787 ) : vec3( .239, .218, .190 ) ) + q.z * ( n.z > 0.0 ? vec3( .756, .707, .618 ) : vec3( .455, .455, .439 ) ); }`;
+// satu ambilan bayangan (2 x 2, disaring kartu grafis) dari satu peta saja
+const BAYANG_SUPER = `
+#ifdef GF_DAUN
+	#define GF_MUNDUR .00065
+#else
+	#define GF_MUNDUR 0.0
+#endif
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	float gfPcf( sampler2DShadow m, vec3 c, float n ) { return texture( m, c ); }
+	float gfBayang() {
+		vec3 c; vec2 e; float d;
+		#pragma unroll_loop_start
+		for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ ) {
+			c = vDirectionalShadowCoord[ i ].xyz; e = abs( c.xy - .5 ); d = max( e.x, e.y );
+			if ( d < .49 && c.z > 0.0 && c.z < 1.0 ) { d = textureLod( directionalShadowMap[ i ], vec3( c.xy, c.z - directionalLightShadows[ i ].shadowBias - GF_MUNDUR ), 0.0 ); return d; }
+		}
+		#pragma unroll_loop_end
+		return 1.0; }
+#endif`;
+// udara: rumusnya sama, tanpa pangkat dan tanpa pendar matahari yang sempit
+const UDARA_SUPER = `
+gl_FragColor.rgb = clamp( gl_FragColor.rgb, 0.0, 5.0 );
+#ifdef USE_FOG
+	{ float gfJ = length( vFogArah ); if ( gfJ > 25.0 ) { vec3 gfD = vFogArah / gfJ; float gfT = gfTebal( gfD, gfJ, cameraPosition.y ), m = .5 + .5 * dot( normalize( gfD.xz + 1e-5 ), normalize( gfPusat.xz ) );
+		gl_FragColor.rgb = mix( mix( vec3( .47, .53, .61 ), vec3( .95, .90, .82 ), m * m ) * mix( .64, 1.0, smoothstep( .1, 2.2, gfT ) ), gl_FragColor.rgb, exp( - gfT ) ); } }
+#endif`;
+function pasangSuper(S) {
+  const E = S.envmap_physical_pars_fragment, i = E.indexOf('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * worldNormal, 1.0 );'); if (i < 0) throw new Error('grafis: versi Three.js tidak cocok (pantulan)');
+  S.envmap_physical_pars_fragment = E.replace('#ifdef USE_ENVMAP', () => '#ifdef USE_ENVMAP' + KUBUS).replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * worldNormal, 1.0 );', 'vec3 envMapColor = gfKubus( worldNormal );')
+    // yang mengilap (cat mobil, kaca) tetap membaca peta pantul, sisanya cukup arah pantulnya
+    .replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );', 'vec3 envMapColor; if ( roughness < .32 ) envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness ).rgb; else envMapColor = gfKubus( reflectVec );');
+  const L = 'lights_physical_pars_fragment';
+  ganti(S, L, 'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );', 'if ( material.roughness < .55 ) reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );');
+  ganti(S, L, 'vec3 singleScattering = vec3( 0.0 );\n\tvec3 multiScattering = vec3( 0.0 );', 'if ( material.roughness >= .55 ) { reflectedLight.indirectSpecular += radiance * material.specularColor * .8; reflectedLight.indirectDiffuse += material.diffuseColor * irradiance * RECIPROCAL_PI; return; }\n\tvec3 singleScattering = vec3( 0.0 );\n\tvec3 multiScattering = vec3( 0.0 );');
+}
+
 const ganti = (S, k, a, b) => { if (!S[k].includes(a)) throw new Error(`grafis: versi Three.js tidak cocok (${k})`); S[k] = S[k].replace(a, () => b); };
-export function siapkan(T, gambarLangit, { gerak = 0, hemat = false } = {}) {
-  const S = T.ShaderChunk, gfDerau = { value: derau(T) };
+export function siapkan(T, gambarLangit, { gerak = 0, hemat = false, enteng = false } = {}) {
+  const S = T.ShaderChunk, gfDerau = { value: derau(T, enteng ? 64 : 512) };
   gambarLangit.clone = function () { return this; }; // satu gambar untuk semua bahan, jangan diunggah berulang
   if (gerak) { const t = new T.DepthTexture(gerak, gerak, T.UnsignedIntType); t.compareFunction = T.LessEqualCompare; t.minFilter = t.magFilter = T.LinearFilter; t.clone = function () { return this; }; bersama.gfGerakPeta = { value: t }; bersama.gfGerakM = { value: new Float32Array(16) }; }
   for (const l of Object.values(T.ShaderLib)) if (l.uniforms?.fogDensity) Object.assign(l.uniforms, bersama, { gfLangit: { value: gambarLangit }, gfDerau });
   if (S.__grafis) return; S.__grafis = true;
   for (const [k, a, b] of KABUT_V) ganti(S, k, a, b);
-  S.fog_fragment = ''; S.normal_fragment_maps += RINCI; S.opaque_fragment += UDARA; S.lights_fragment_end += LIPATAN;
+  S.fog_fragment = ''; if (enteng) { S.opaque_fragment += UDARA_SUPER; pasangSuper(S); } else { S.normal_fragment_maps += RINCI; S.opaque_fragment += UDARA; S.lights_fragment_end += LIPATAN; }
   for (const [k, a] of DI_DALAM) { if (S[k].search(a) < 0) throw new Error(`grafis: versi Three.js tidak cocok (${k})`); S[k] = S[k].replace(a, v => 'centroid ' + v); }
   ganti(S, 'tonemapping_pars_fragment', 'vec3 CustomToneMapping( vec3 color ) { return color; }', GLSL_NADA + '\nvec3 CustomToneMapping( vec3 color ) { if ( toneMappingExposure < 0.0 ) { vec3 s = max( color, vec3( 0.0 ) ); return mix( pow( ( s + .055 ) / 1.055, vec3( 2.4 ) ), s / 12.92, vec3( lessThanEqual( s, vec3( .04045 ) ) ) ); } /* pajanan negatif = kebalikan sRGB, jadi keluarannya linear (senada, cahaya.js) */ vec3 c = color * toneMappingExposure; return gfNada( c * ( 1.0 + .42 * exp( -9.0 * dot( c, vec3( .2126, .7152, .0722 ) ) ) ) ); } // tanpa pasca tidak ada mata: teduh diangkat sedikit di sini');
   ganti(S, 'shadowmap_pars_fragment', 'uniform sampler2D directionalShadowMap[', 'uniform highp sampler2DShadow directionalShadowMap[');
   // HP lemah: 5 dan 4 ambilan, bukan 9. Lebar tepinya hampir sama
-  const PARS = hemat ? '\n#define GF_HEMAT' + BAYANG_PARS : BAYANG_PARS;
+  const PARS = enteng ? BAYANG_SUPER : hemat ? '\n#define GF_HEMAT' + BAYANG_PARS : BAYANG_PARS;
   S.shadowmap_pars_fragment += PARS + (gerak ? GERAK.replace('GF_GERAK_UKURAN', gerak.toFixed(1)) : '');
   const L = S.lights_fragment_begin, i = L.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), j = L.indexOf('#pragma unroll_loop_end', i), k = L.indexOf('#endif', j) + 6;
   if (i < 0 || j < 0) throw new Error('grafis: versi Three.js tidak cocok (lampu)');

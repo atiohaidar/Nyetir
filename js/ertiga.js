@@ -1,6 +1,7 @@
 // Mobil pemain (Ertiga dan Avanza): bentuk, bahan, roda, setir, lampu, mata sopir, dan kaca spion. Yang beda tiap mobil ada di rupa.js. Berkasnya ditulis alat/ertiga.mjs dan alat/avanza/berkas.mjs.
 // Sumbu model: +X depan, +Y atas, +Z kanan (sisi sopir). Bentuk ringan dipasang dulu; di komputer bentuk lengkap menyusul, satu bagian tiap gambar.
 import * as T from 'three';
+import { hematkah, MUTU } from '../maps/tult/grafis/mutu.js';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { rapatkan } from '../maps/tult/jarak.js';
 import { spekMobil } from './kendaraan.js';
@@ -134,7 +135,7 @@ function warnaiSein(g) { const C = g.attributes.color, P = g.attributes.position
 const siapkan = (nama, g, R) => { if (R.haluskan) { if (nama === 'glass_clear' || nama === 'glass_tint') return haluskan(g); if (nama === 'trim') return haluskan(tanpaBaut(g), 9); } if (nama === 'lamp_turn' && R.seinBening) return warnaiSein(g); if (nama === 'lens_red') return pisah(g); if (nama === 'kabin' || nama === 'steering_wheel') return beriSerat(g); const b = R.bohlam[nama]; if (b) { const P = g.attributes.position, W = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { W[i * 2] = .5 + (Math.abs(P.getZ(i)) - b[1]) / b[2] / 2; W[i * 2 + 1] = .5 + (P.getY(i) - b[0]) / b[2] / 2; } g.setAttribute('uv', new T.BufferAttribute(W, 2)); } return g; };
 
 export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, map, mutu }) {
-  const R = rupaMobil(jenis), U = spekMobil(jenis).UKURAN, { GANDAR, POROS, JEJAK, MATA, SETIR } = R, [F, B] = await Promise.all([buka(`./mobil/${R.berkas}-ringan.bin` + V), buatBahan(mutu === 'ringan' ? 4 : 8, R)]);
+  const R = rupaMobil(jenis), U = spekMobil(jenis).UKURAN, { GANDAR, POROS, JEJAK, MATA, SETIR } = R, [F, B] = await Promise.all([buka(`./mobil/${R.berkas}-ringan.bin` + V), buatBahan(hematkah(mutu) ? 4 : 8, R)]);
   const mobil = new T.Group(), bodi = new T.Group(), setir = new T.Group(), roda = [], isi = new Map(); mobil.add(bodi); mobil.name = R.berkas;
   const taruh = (nama, induk, g) => { const m = new T.Mesh(siapkan(nama, g, R), nama === 'lens_red' ? [B.lens_red, B.reflektor] : B[nama] || (nama === 'steering_wheel' ? B.kabin : B.trim)); m.name = nama; m.receiveShadow = true; m.userData.tanpaBayangan = nama !== 'wheel'; induk.add(m); (isi.get(nama) || isi.set(nama, []).get(nama)).push(m); return m; };
   // roda: p = sumbu belok dan pegas (rem ikut di sini), q = putaran. Urutannya sama dengan RODA di gerak.js
@@ -146,12 +147,13 @@ export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, ma
     else if (nama in RUAS) taruh(nama, roda[RUAS[nama]].p, g); else if (nama === 'steering_wheel') taruh(nama, setir, g);
     else if (nama === 'bayang') { const m = new T.Mesh(g, new T.MeshBasicMaterial()); m.name = nama; m.position.x = GANDAR; m.layers.set(9); bodi.add(m); } // cuma untuk peta bayangan, tidak ada kamera yang melihat lapis 9
     else if (nama === 'gandar') { gandar = new T.Group(); mobil.add(gandar); taruh(nama, gandar, g).position.x = GANDAR; } // gandar belakang kaku: naik turun dan miring bersama kedua rodanya, tidak ikut badan
-    else { if (mutu === 'ringan') for (const k in R.kaca) if (R.kaca[k][0] === nama) arahkanSpion(g, R.kaca[k], MATA, k === 'tengah'); taruh(nama, bodi, g).position.x = GANDAR; } });
+    else { if (hematkah(mutu)) for (const k in R.kaca) if (R.kaca[k][0] === nama) arahkanSpion(g, R.kaca[k], MATA, k === 'tengah'); taruh(nama, bodi, g).position.x = GANDAR; } });
   // kaca menutup isi kabin, lensa menutup lampunya
   for (const n of ['glass_clear', 'glass_tint', 'lens_clear', 'lens_red']) isi.get(n)[0].renderOrder = 6;
 
   // mutu ringan, dilihat dari luar: isi kabin di balik kaca gelap memakai bentuk yang dirapatkan, dan yang tertutup bodi tidak digambar. Dari kursi sopir semuanya lengkap
-  const luar = []; if (mutu === 'ringan') { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
+  const luar = []; if (MUTU[mutu].enteng) for (const [nama, sel] of [['paint', .012], ['trim', .03], ['wheel', .03], ['chrome', .02]]) { const D = isi.get(nama), dekat = D[0].geometry, jauh = rapatkan(T, dekat, sel); luar.push(ya => { for (const m of D) m.geometry = ya ? jauh : dekat; }); }
+  if (hematkah(mutu)) { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
 
   // gelap sentuh di bawah keempat ban: 1 gambar
   const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n * 2 - 1), y = Math.abs(((i / n | 0) + .5) / n * 2 - 1), q = Math.hypot(Math.max(0, x - .22), Math.max(0, y - .34)) / .66; d[i * 4 + 3] = 235 * Math.max(0, 1 - q) ** 2.2; }
@@ -160,7 +162,7 @@ export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, ma
   const jarum = R.jarum.letak.map(([x, y, z]) => { const [a, b] = R.jarum.atas, k = new T.Group(), g = new T.BoxGeometry(R.jarum.ukuran[0], .0022, .0006).translate(R.jarum.ukuran[1], 0, 0); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); k.position.set(x + GANDAR, y, z); k.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(a, b, 0), new T.Vector3(-b, a, 0))); const j = new T.Mesh(g, B.lamp_tail); j.userData.tanpaBayangan = true; k.add(j); k.visible = false; bodi.add(k); return { k, j }; }); let mesin = 800;
 
   // ---------- bentuk lengkap menyusul: bahannya sama, jadi yang diganti cuma titik-titiknya
-  const jeda = () => new Promise(f => { const t = setTimeout(f, 200); requestAnimationFrame(() => { clearTimeout(t); f(); }); }); let siap; mobil.userData.siap = new Promise(f => { siap = f; }); let menyusul = mutu === 'ringan'; if (menyusul) siap();
+  const jeda = () => new Promise(f => { const t = setTimeout(f, 200); requestAnimationFrame(() => { clearTimeout(t); f(); }); }); let siap; mobil.userData.siap = new Promise(f => { siap = f; }); let menyusul = hematkah(mutu); if (menyusul) siap();
   async function lengkapi() { try { const G = await buka(`./mobil/${R.berkas}-lengkap.bin` + V); for (let i = 0; i < G.nama.length; i++) { const g = G.satu(i); await jeda(); const daftar = isi.get(G.nama[i]), lama = daftar[0].geometry; siapkan(G.nama[i], g, R); daftar.forEach(m => { m.geometry = g; }); if (G.nama[i] !== 'wheel') lama.dispose(); } } catch (e) { console.warn('bentuk lengkap mobil gagal dimuat, memakai yang ringan:', e); } siap(); }
 
   const lampu = (n, ya) => { B[n].emissiveIntensity = ya ? LAMPU[n][3] : 0; };

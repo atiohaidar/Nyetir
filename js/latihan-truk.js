@@ -54,7 +54,7 @@ function belok() {
       if (f === 0 && m.gigi === 'D') f = 1; if (f === 1 && hx > -20) f = 2; if (f === 2 && hx > (m.auto ? -5 : -4.2)) f = 3; if (f >= 2 && f < 4 && putar > 90 - (10 + 22 * Math.abs(m.v) * .55)) f = 4; if (f !== f0) sejak = t;
       // jarak ban ekor sisi kanan ke kanstin, selama membelok
       if (peta && f >= 2 && Math.abs(m.bengkok) > 6 * RAD) for (const g of m.E.gandar) for (let s = 0; s < 2.5; s += .05) if (peta.petak(...m.titikEkor(-g, -(m.E.jejak / 2 + .26 + s)))) { dekat = Math.min(dekat, s); break; }
-      if (f === 4 && diam(m) && d > -3) { const ok = d <= 0 && !c.ekorNaik && !c.naik, mepet = dekat < .3; return { fase: 4, selesai: { lulus: ok, judul: c.ekorNaik ? 'Ban ekor naik kanstin' : c.naik ? 'Ban naik kanstin' : d > 0 ? 'Kelewatan garis' : mepet ? 'Lewat, tapi mepet sekali' : 'Ekornya lewat dengan aman', baris: [['Ban ekor ke kanstin', dekat < .05 ? 'kurang dari 5 cm' : dekat < 2.5 ? cm(dekat) : 'lebih dari 2,5 m'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]],
+      if (f === 4 && diam(m) && d > -3) { const ok = d <= 0 && !c.ekorNaik && !c.naik, mepet = dekat < .3; return { fase: 4, selesai: { lulus: ok, judul: c.ekorNaik ? 'Ban ekor naik trotoar' : c.naik ? 'Ban naik trotoar' : d > 0 ? 'Kelewatan garis' : mepet ? 'Lewat, tapi mepet sekali' : 'Ekornya lewat dengan aman', baris: [['Ban ekor ke trotoar', dekat < .05 ? 'kurang dari 5 cm' : dekat < 2.5 ? cm(dekat) : 'lebih dari 2,5 m'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]],
         saran: c.ekorNaik ? 'Maju lebih jauh sebelum membelok. Ban ekor selalu memotong ke dalam.' : c.naik ? 'Ban depan melebar terlalu jauh. Mulai belok sedikit lebih awal.' : d > 0 ? 'Mulai mengerem lebih awal. Rem truk terlambat hampir setengah detik.' : mepet ? 'Ambil kiri lebih lebar sebelum membelok.' : 'Jaraknya sudah aman.' } }; }
       if (m.gigi === 'P') return { fase: 1, ...KE_D };
       if (f === 4 && d > -3 && m.v < .35) return DI_SINI; if (f === 4 && diam(m)) return { fase: 4, teks: 'Maju sedikit lagi', tombol: 'Tahan [W]' };
@@ -121,7 +121,7 @@ function keliling() {
   return { mulai: [...J[0], Math.atan2(J[1][1] - J[0][1], J[1][0] - J[0][0])], gigi: 'P', kamera: 'belakang', total: 4, rute: J, garis: L.garis,
     perbarui(m, t) {
       c.lihat(m); const [x, y] = m.titik(K.L, 0), [d] = R.dari(...m.titik(HIDUNG, 0)); while (i < n - 1 && Math.hypot(J[i][0] - x, J[i][1] - y) < 7) i++;
-      if (i === n - 1 && diam(m) && d > -3) { const ok = d <= 0 && !c.naik; return { fase: 4, selesai: { lulus: ok, judul: d > 0 ? 'Kelewatan garis' : c.naik ? 'Sampai, tapi ban naik kanstin' : 'Sampai di depan tangga', baris: [['Jarak', panjangRute(J)], ['Ban naik kanstin', c.naik + ' kali'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal. Rem truk terlambat hampir setengah detik.' : c.naik ? 'Lewat agak ke luar waktu menikung, karena ekornya memotong ke dalam.' : c.cepat * 3.6 > 22 ? 'Truk bermuatan cukup 20 km/jam di kampus. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } }; }
+      if (i === n - 1 && diam(m) && d > -3) { const ok = d <= 0 && !c.naik; return { fase: 4, selesai: { lulus: ok, judul: d > 0 ? 'Kelewatan garis' : c.naik ? 'Sampai, tapi ban naik trotoar' : 'Sampai di depan tangga', baris: [['Jarak', panjangRute(J)], ['Ban naik trotoar', c.naik + ' kali'], ['Paling bengkok', derajat(c.bengkok)], ['Paling cepat', km(c.cepat)], ['Waktu', detik(t)]], saran: d > 0 ? 'Mulai mengerem lebih awal. Rem truk terlambat hampir setengah detik.' : c.naik ? 'Lewat agak ke luar waktu menikung, karena ekornya memotong ke dalam.' : c.cepat * 3.6 > 22 ? 'Truk bermuatan cukup 20 km/jam di kampus. Coba lebih pelan.' : 'Kecepatannya sudah aman.' } }; }
       if (m.gigi === 'P') return { fase: 1, ...KE_D };
       if (i > n * .9 && d > -40) { if (d > -3 && m.v < .35) return DI_SINI; if (diam(m)) return { fase: 4, teks: 'Maju sedikit lagi', tombol: 'Tahan [W]' }; if (rem(m, d)) return { fase: 4, teks: 'Berhenti di garis kuning', tombol: 'Tahan [S]' }; }
       if (terlaluCepat(i, m.v)) return { fase: Math.min(4, 1 + Math.floor(i / n * 4)), teks: 'Terlalu cepat, rem sebelum menikung', tombol: 'Tahan [S] sebentar' };
@@ -134,10 +134,10 @@ function keliling() {
 function bebas() { const L = asal('bebas'), dulu = L.perbarui; return { ...L, perbarui(m, t) { const h = { ...dulu.call(L, m, t), tombol: '[W] maju, [S] mundur, [A] [D] setir' }; if (m.gigi === 'P' && !h.sepi) return { ...h, papan: ['Jalan bebas', h.tombol] }; return m.gigi === 'R' && Math.abs(m.bengkok) > 55 * RAD ? { fase: 0, ...MELIPAT } : h; } }; }
 
 export const LATIHAN_TRUK = [
-  { id: 'truk-belok', kelompok: 'dasar', nama: 'Belok siku', tempat: 'Gerbang asrama ke timur', pin: [-20, -13.6], buat: belok },
-  { id: 'truk-lurus', kelompok: 'parkir', nama: 'Mundur lurus', tempat: 'Jalan asrama, 24 meter', pin: [-82, -13.6], buat: mundurLurus },
-  { id: 'truk-petak', kelompok: 'parkir', nama: 'Mundur masuk petak', tempat: 'Simpang timur parkiran', pin: [-2, -30], buat: mundurMasuk },
-  { id: 'truk-keliling', kelompok: 'dasar', nama: 'Keliling TULT', tempat: 'Jalan lingkar', pin: [70, 42], buat: keliling },
+  { id: 'truk-belok', kelompok: 'dasar', nama: 'Belok siku', tempat: 'Tanpa naik trotoar', pin: [-20, -13.6], buat: belok },
+  { id: 'truk-lurus', kelompok: 'parkir', nama: 'Mundur lurus', tempat: '24 meter, ekornya lurus', pin: [-82, -13.6], buat: mundurLurus },
+  { id: 'truk-petak', kelompok: 'parkir', nama: 'Mundur masuk petak', tempat: 'Ekornya masuk petak', pin: [-2, -30], buat: mundurMasuk },
+  { id: 'truk-keliling', kelompok: 'dasar', nama: 'Keliling menara', tempat: 'Satu putaran penuh', pin: [70, 42], buat: keliling },
   { id: 'truk-bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
 ];
 // petunjuknya sudah ditulis untuk keyboard, jadi tidak perlu dicari lagi di untukPapan()

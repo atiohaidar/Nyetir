@@ -11,9 +11,10 @@ if ( abs( kN.y ) < .4 && kD > .02 ) { vec3 kT = normalize( vec3( - kN.z, 0.0, kN
 	if ( kG > .72 ) kC += kM == kS.y && kR.y > 0.0 ? vec3( 1.0, .95, .84 ) * step( .34, fract( kQ.x * 2.0 ) ) * step( fract( kQ.x * 2.0 ), .66 ) * step( .5, fract( kB * .45 ) ) * 1.1 : vec3( .09, .083, .07 ); // lampu menyala
 	if ( kJ < .34 ) { float kL = fract( kU.x * 9.0 + .3 * sin( kU.x * 31.0 ) ), kO = step( .15 + .5 * kG, abs( kF.x - .5 ) * 2.0 ); kC = mix( kC, mix( vec3( .27, .25, .21 ), vec3( .20, .23, .25 ), kH ) * ( .62 + .38 * kL ), kO * .85 ); } }
 float kK = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ); vec3 kX = mix( vec3( 1.0 ), diffuseColor.rgb / max( kK, .002 ), .85 ) * clamp( kK * 9.0, .35, 1.0 ); totalEmissiveRadiance += kC * kX * ( 1.0 - pow( 1.0 - max( kD, 0.0 ), 4.0 ) ) * .30; diffuseColor.rgb *= .45; }`;
-export function kacaBerisi(m) {
+// polos = tanpa ruangan, untuk mutu super ringan
+export function kacaBerisi(m, polos = false) {
   if (m.userData.kaca) return; m.userData.kaca = true; m.metalness = .12; m.roughness = .05; m.envMapIntensity = 1.1; const lama = m.onBeforeCompile, k = m.customProgramCacheKey.bind(m);
-  m.onBeforeCompile = (s, r) => { lama?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_FOG' + RUANG + '\n#endif')
+  m.onBeforeCompile = (s, r) => { lama?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (polos ? 'totalEmissiveRadiance += diffuseColor.rgb * .05; diffuseColor.rgb *= .45;' : '#ifdef USE_FOG' + RUANG + '\n#endif'))
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = max( material.specularColor, vec3( .062, .066, .07 ) );')
     // pantulan mendatar mengenai pohon dan gedung seberang, bukan langit
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>

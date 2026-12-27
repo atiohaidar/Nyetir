@@ -1,6 +1,7 @@
 // Yang digambar khusus waktu balapan: mobil lawan, pembatas belang di mulut jalan, garis start, dan garis balap di aspal. Dimuat waktu balapan pertama dipilih.
 // Lawannya Ertiga yang sama dengan mobil pemain, tapi ketiganya digambar sekali jalan (InstancedMesh), dengan tiga tingkat bentuk menurut jaraknya (mobil/lawan.bin, dibuat alat/lawan.mjs).
 // Teman di main bareng yang memakai Avanza: mobil/lawan-avanza.bin, baru dimuat waktu ada yang memakainya. Bahannya sama untuk kedua mobil
+import { hematkah, MUTU } from '../maps/tult/grafis/mutu.js'; import { rapatkan } from '../maps/tult/jarak.js';
 import * as T from 'three';
 import { pembatasAir } from '../maps/tult/pembatasair.js';
 import { buka, gambarPalet } from './ertiga.js';
@@ -10,7 +11,7 @@ import { debu } from './ertiga-detail.js';
 const V = new URL(import.meta.url).search, N = 3;
 
 export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: bahanPantul }) {
-  const ringan = mutu === 'ringan', jenisDari = q => q.m.spek.id;
+  const ringan = hematkah(mutu), jenisDari = q => q.m.spek.id;
   const TINGKAT = ringan ? [[1, 14], [2, 1e9]] : [[0, 22], [1, 60], [2, 1e9]];  // [bentuk, dipakai sampai sekian meter dari kamera]
   const akar = new T.Group(); akar.name = 'lawan'; akar.visible = false; scene.add(akar);
   // ---------- bahan. mobilke = warna cat (rgb), lalu nomor mobil ditambah setengah kalau sedang mengerem
@@ -25,6 +26,7 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   // ---------- tiap tingkat: [bagian badan..., roda], tempat dan warnanya satu larik untuk semua bagian
   let kini = null; const DEKAT = ringan ? 12 : 26, putar = [0, 0, 0], jajaran = {}, dimuat = {};  // jajaran = { ertiga, avanza }: bentuk, tempat, dan bayangan tiap jenis mobil
   const muatJenis = jenis => dimuat[jenis] ||= (async () => { const R = rupaMobil(jenis), F = await buka(`./mobil/${R.lawan}.bin` + V), G = {}; F.nama.forEach((n, i) => { G[n] = F.satu(i); });
+  if (MUTU[mutu].enteng) for (const n of ['plastik1', 'roda1']) if (G[n]) G[n] = rapatkan(T, G[n], .03);
   const tingkat = TINGKAT.map(([no]) => {
     const tempat = new T.InstancedBufferAttribute(new Float32Array(N * 16), 16), roda = new T.InstancedBufferAttribute(new Float32Array(N * 64), 16), ke = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4), keRoda = new T.InstancedBufferAttribute(new Float32Array(N * 16), 4), M = [];
     for (const a of [tempat, roda, ke, keRoda]) a.setUsage(T.DynamicDrawUsage); const pasang = (g, b, A, K) => { if (!g) return; g.setAttribute('mobilke', K); const m = new T.InstancedMesh(g, b, 0); m.instanceMatrix = A; m.frustumCulled = false; m.receiveShadow = true; m.visible = false; m.name = b.name; akar.add(m); M.push(m); };

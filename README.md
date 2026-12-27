@@ -35,7 +35,7 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | | Parkir paralel | Tepi jalan asrama |
 | Dasar | Jalan dan berhenti | Lajur barat parkiran |
 | | Zigzag | Lajur kosong parkiran |
-| | Keliling TULT | Jalan lingkar |
+| | Keliling menara | Jalan lingkar |
 | Kendali | Tangkap buntut | Halaman perpustakaan |
 | Manuver | Putar balik rem tangan | Halaman perpustakaan |
 | | J-turn | Halaman perpustakaan |
@@ -110,7 +110,7 @@ Pilih **Truk** di layar Belajar atau waktu memilih Bebas: kepala 4x2 dengan ekor
 | Belok siku | Gerbang asrama ke jalan timur |
 | Mundur lurus | Jalan asrama, 24 meter |
 | Mundur masuk petak | Simpang timur parkiran |
-| Keliling TULT | Jalan lingkar |
+| Keliling menara | Jalan lingkar |
 
 Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul, dan garis putih menunjukkan jalur ban ekor. Setir yang dilepas menahan bengkoknya, jadi `A` dan `D` cukup untuk koreksi. Waktu maju, setir yang dilepas langsung pulang ke lurus seperti di mobil: makin kencang makin cepat, dan diam waktu berhenti. Dari kamera kabin, tahan `C` untuk menoleh ke kanan.
 
@@ -162,6 +162,18 @@ Di menu: stik ke atas dan bawah memilih, foto menekan, jeda atau rekam kembali.
 
 Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke S. Remote yang tidak punya sakelar terbaca sama dengan S, jadi dianggap N. Kodenya di `js/remote.js`. Yang diuji baru remote tiruan (`uji/remote.mjs`).
 
+## Tips nyetir
+
+Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu masalah, cara yang benar di sebelah cara yang salah. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. Tekan **Tunggu, masih baca** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
+
+Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, lalu disimpan. Isinya dicocokkan dengan buku panduan mengemudi, sumbernya tertulis di tiap kartu.
+
+| Berkas | Isi |
+| --- | --- |
+| `js/tips.js` | Isi 13 kartu, pemilihannya, dan pemutar gerakannya |
+| `js/layar-tips.js` | Layar muat, garis kemajuan, dan lembar Tips nyetir |
+| `alat/tips.mjs` | Menghitung gerakannya ke `aset/tips/`. Jalankan lagi tiap `js/gerak.js` atau `js/truk.js` berubah |
+
 ## Pelat nomor
 
 Bawaannya `D 2021 THH`. Ubah lewat Pengaturan atau **Pelat** di Menu: huruf, angka, dan spasi, paling banyak 11 tanda. `D2021THH` dirapikan sendiri jadi `D 2021 THH`, dan kosong berarti kembali ke bawaan. Mobil memakai pelat hitam, truk memakai pelat kuning. Angka kecil di bawahnya bulan dan tahun waktu game dibuka. Tulisannya disimpan di browser itu saja, tidak dikirim ke mana pun.
@@ -198,6 +210,7 @@ node uji/ngebut.mjs        # belok sambil ngebut dengan WASD: berapa persen bata
 node uji/dobel.mjs         # tombol dan panah ditekan bareng: lebih cepat dan tajam, J-turn, drift, tidak pernah melebihi gesek ban
 node uji/truk.mjs          # rumus gerak truk
 node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
+node uji/tips.mjs          # kartu tips: cara yang benar selamat, yang salah gagal, dan gerakan tersimpannya masih sama dengan fisikanya
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung bergerak, laju pulangnya, selip, J-turn
@@ -228,11 +241,15 @@ Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-sav
 
 ## Mutu gambar
 
-Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada tiga mutu: Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
+Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada empat mutu: Super ringan, Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
+
+Super ringan untuk HP dengan kartu grafis kecil, misalnya vivo Y19s. Titik gambarnya lebih sedikit, dan hitungan cahaya, bayangan, tanah, dan daun di tiap titik diganti dengan yang jauh lebih sederhana. Bangunan, mobil, dan yang bisa ditabrak tetap sama. Tanpa kartu grafis di komputer uji, satu gambar perlu sekitar 0,17 kali waktu Ringan. Di HP yang dicoba, versi pertamanya masih tersendat (kira-kira 13 gambar per detik dari rekaman); versi sekarang belum dicoba di HP itu. Kalau masih berat, benda jauh ikut disederhanakan bertahap (`rinci` di `js/irama.js`), bukan cuma ketajamannya. HP yang memilih Ringan lalu tetap tersendat pindah sendiri ke sini, dan hitungan sederhananya dipakai mulai kunjungan berikutnya.
 
 Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat Pengaturan atau **Ubah gambar** di Menu.
 
 Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
+
+**Info kinerja** di Pengaturan dan Menu menampilkan angka langsung waktu main: gambar per detik, jeda terlama, waktu kerja prosesor dan kartu grafis, titik gambar, segitiga, memori, dan kuota internet sejak dibuka (`js/info.js`, `js/kuota.js`). Semuanya terukur. Yang tidak disediakan browser, seperti persen CPU, suhu, dan RAM terpakai, tidak ditampilkan.
 
 Di laptop, gambar diturunkan sampai dapat 60 per detik: ketajamannya dulu, lalu mutunya (`maps/tult/grafis/lancar.js`). Kalau ternyata tidak menolong, misalnya karena layarnya memang 50 Hz atau yang lambat bukan kartu grafisnya, gambarnya dikembalikan. Tingkat terakhir diingat enam jam. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
 
@@ -291,9 +308,24 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
-| 27 Des 2026 | Rekaman suara Avanza sudah diterima, diolah, dan dipasang. | |
+| 27 Des 2026, 13:28 WIB | Rekaman pintu, rem, dan gigi dimasukkan; aset yang belum terpakai disimpan dulu. | Siapa tahu nanti kepakai |
+| 27 Des 2026, 13:26 WIB | Dua rekaman lagi (badan mobil dipukul) dicoba untuk menggantikan suara sintesis. | |
+| 27 Des 2026, 13:19 WIB | Suara roda waktu ngepot memakai rekaman sendiri, bukan sintesis lagi. | |
+| 27 Des 2026, 13:04 WIB | Perbaikan Super ringan dan Info kinerja masuk ke `master`. | |
+| 27 Des 2026, 12:59 WIB | Info kinerja juga menampilkan kuota yang dipakai, misalnya waktu online. Kalau tidak ada yang dipakai, tulis 0. | |
+| 27 Des 2026, 12:45 WIB | Di setelan ada tombol untuk melihat info lengkap langsung waktu main (CPU, fps, dan lainnya), hanya data yang memang ada, jangan dikarang. | Super ringan masih tersendat di HP yang dicoba. |
+| 27 Des 2026, 12:34 WIB | Super ringan masuk ke `master`. | Biar dicoba. |
+| 27 Des 2026, 11:35 WIB | Ada mode gambar yang lebih ringan dari Ringan, namanya Super ringan. | Ada laporan tersendat di vivo Y19s (dari game lain yang petanya sama). HP dengan spesifikasi seperti itu harus kuat menjalankan game ini. |
+| 27 Des 2026, 11:23 WIB | Kartu tips dan menu yang ditata ulang dimasukkan ke `master` | |
+| 27 Des 2026, 10:23 WIB | Kartu tips dipasang di layar muat: gaya kartu tikungan disetujui, ditambah masalah umum lain dan jurus di mode latihan (misalnya J-turn), masing-masing cara yang salah dan yang benar | |
+| 27 Des 2026, 10:23 WIB | Menu (jeda, pilih grafik, dan lainnya) ditata ulang: menarik, tetap simpel, tidak kebanyakan informasi, diuji buta ke agen yang berperan sebagai orang awam dan dibetulkan sampai paham | Kesan pertama harus "wah" |
+| 27 Des 2026, 10:21 WIB | Isi kartu disesuaikan konteks masalahnya, misalnya terlalu ngebut di tikungan lalu apa yang sebaiknya dilakukan. FWD dan RWD dipisah tab | |
+| 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
+| 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
+| 27 Des 2026, 10:13 WIB | Kartu rem tangan: dilihat dari dekat sampai arah rodanya kelihatan, keempat pilihan setir tampil sekaligus, nanti dibandingkan FWD dan RWD | Biar gampang membandingkan |
+| 27 Des 2026, 10:07 WIB | Suara Avanza memakai rekaman mesin dan stater mobil aslinya. Contohnya sudah oke. | |
 | 27 Des 2026, 10:05 WIB | Avanza hitam (dari foto) masuk sebagai mobil kedua, penggerak roda belakang, dengan bentuk 3D sendiri. | |
-| 27 Des 2026, 10:05 WIB | Suara Avanza menyusul dari rekaman sendiri. | |
+| 27 Des 2026, 08:50 WIB | Layar muat diisi informasi mobil yang bermanfaat, dengan rumus dan sumbernya. Tampilan kartunya sudah bagus. Isinya juga cara mengendalikan mobil dan kesalahan fatal, misalnya ban belakang terkunci, pakai animasi. | Menunggu tetap bermanfaat, kesan pertama yang bagus. |
 | 27 Des 2026, 07:04 WIB | Main bareng dikerjakan semua sampai bisa tabrak-tabrakan, bukan bertahap menunggu persetujuan. Harus dites dan tidak ngelag. | |
 | 27 Des 2026, 07:04 WIB | Main bareng frontend saja, tanpa server sendiri. | Aman. |
 | 27 Des 2026, 07:04 WIB | Truk belum ikut main bareng. Fokus mobil biasa dulu. | |

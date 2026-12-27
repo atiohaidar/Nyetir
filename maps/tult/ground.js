@@ -209,6 +209,34 @@ C=mix(C,vec3(.105,.080,.056)*(.55+.9*t.a),ld*.72);C=mix(C,vec3(.20,.165,.125)*(.
 float gj=1.-smoothstep(.0018+.003*t.a,.0045+.003*t.a+px,ej);if(vJ<1.5){C=mix(C,vec3(.075,.066,.054)*(.5+t.a),gj*.85);nr.x+=(fr<.5?1.:-1.)*smoothstep(.020,.004,ej)*.55*(1.-smoothstep(.004,.02,px));nr+=(vec2(h,h2)-.5)*vec2(.05,.10);}
 ao=mix(1.,.55,smoothstep(.06,.0,vW.y));
 }diffuseColor.rgb=C;`;
+// ---------- super ringan: satu foto, satu derau lebar, dan peta besar. Tanpa kemiringan foto, celah, daun gugur, dan tambalan. Warna dasarnya rata-rata yang di atas
+const FRAG_ENTENG_DEK=`#include <common>
+uniform highp sampler2DArray tS;uniform sampler2D tM;uniform vec4 uM;
+flat varying vec2 vK;varying vec4 vU;varying vec2 vW;`;
+const FRAG_ENTENG=`
+{int K=int(vK.x+.5);float sd=vK.y,l=11.;vec2 P=vU.xy,E=vU.zw,z=vec2(2.3),mu=(vW-uM.xy)/uM.zw;vec3 C=vec3(.178,.163,.139);
+vec4 mc=vec4(1.,.5,.4,.5);if(all(lessThan(abs(mu-.5),vec2(.497))))mc=texture2D(tM,mu);
+if(K<=1||K==9||K>=11&&K<=12){l=1.;z=vec2(2.52);C=vec3(.140,.124,.099);if(K==9)C=vec3(.165,.150,.120);else if(K==11)C=vec3(.47,.455,.42);else if(K==12)C=vec3(.31,.235,.085);}
+else if(K==2){l=3.;z=vec2(1.4,1.3256);C=mix(vec3(.150,.127,.097),vec3(.100,.080,.055),mc.b*.42);if(E.x<.215)C=vec3(.170,.137,.103);}
+else if(K==3){z=vec2(.9);C=vec3(.135,.075,.058);}
+else if(K==4){l=5.;z=vec2(1.7);C=mix(vec3(.180,.116,.066),vec3(.33,.245,.150),clamp(mc.b*1.2-.10,0.,1.));C=mix(C,vec3(.110,.118,.043),.75*smoothstep(.10,.55,sd/32.-.10))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd))*max(.34,.84-.34*smoothstep(3.,9.,sd)-.030*max(0.,sd-9.));}
+else if(K==5){l=7.;z=vec2(2.5);C=sd>14.?vec3(.092,.102,.038):vec3(.100,.116,.036);}
+else if(K==6){l=9.;z=vec2(1.9);C=vec3(.112,.101,.086)*(1.+.45*sd);}
+else if(K==8){C=sd==6.?vec3(.189,.114,.082):vec3(.143,.127,.105);}
+else if(K==10){l=13.;z=vec2(3.1);C=vec3(.115,.142,.087);}
+else if(K==13)C=vec3(.030,.025,.019);
+else if(K>=14)C=vec3(.080);
+vec4 t=texture(tS,vec3(P/z,l)),d=texture(tS,vec3(vW/17.,0.));vec3 f=4.*t.rgb*t.rgb;C*=mix(vec3(dot(f,vec3(.333))),f,.7)*(.70+.60*d.a);
+if(K==7&&E.x>0.){vec2 g=abs(fract(P/E.xy)-.5)*E.xy,j=E.xy*.5-g;C*=1.-.5*smoothstep(.02,.0,min(j.x,j.y));}
+if(K==9){vec2 q=P/vec2(2.96,3.125),g=abs(fract(q)-.5)*vec2(2.96,3.125),j=vec2(1.48,1.5625)-g;C=mix(C,vec3(.215,.165,.140),step(min(j.x,j.y),.125));}
+if(K!=4&&K!=5&&K!=13)C*=mix(1.,mc.g*2.,.7)*mix(.78,1.,smoothstep(.06,.30,mc.r*1.25));
+diffuseColor.rgb=C*1.12;}`;
+const KF_ENTENG_DEK=`#include <common>
+uniform highp sampler2DArray tS;flat varying float vJ;varying vec4 vP;varying vec2 vQ;varying vec3 vW;`;
+const KF_ENTENG=`
+{vec4 d=texture(tS,vec3(vQ/2.3,0.));float b=floor(vP.x),fr=vP.x-b;vec3 C=vJ<.5?(mod(b,2.)>.5?vec3(.66,.645,.60):vec3(.026)):vec3(.38,.34,.28);C*=.75+.5*d.a;
+if(vJ<1.5)C*=1.-.6*smoothstep(.02,.008,min(fr,1.-fr));C=mix(C,vec3(.105,.080,.056),smoothstep(.05,.0,vW.y)*.6);diffuseColor.rgb=C;}`;
+const pasangEnteng=(m,vd,vi,fd,fi,uni,key)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni);s.vertexShader=s.vertexShader.replace('#include <common>',vd).replace('#include <project_vertex>',vi);s.fragmentShader=s.fragmentShader.replace('#include <common>',fd).replace('#include <map_fragment>',fi)};m.customProgramCacheKey=()=>key+'enteng';return m};
 const NORMAL_KANSTIN=`#include <normal_fragment_maps>
 {vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec2 s0=dFdx(vQ),s1=dFdy(vQ);vec3 bp=cross(b,normal),ap=cross(normal,a),Tt=bp*s0.x+ap*s1.x,Bb=bp*s0.y+ap*s1.y;float dt=max(dot(Tt,Tt),dot(Bb,Bb));if(dt>0.)normal=normalize(normal-(Tt*nr.x+Bb*nr.y)*inversesqrt(dt));}`;
 const AO_ISI=`#include <aomap_fragment>
@@ -216,7 +244,7 @@ reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;`;
 const pasang=(m,vd,vi,fd,fi,nm,uni,key,hemat)=>{if(hemat)m.defines.HEMAT=1;m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni);
  s.vertexShader=s.vertexShader.replace('#include <common>',vd).replace('#include <project_vertex>',vi);
  s.fragmentShader=s.fragmentShader.replace('#include <common>',fd).replace('#include <map_fragment>',fi).replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*rg;').replace('#include <normal_fragment_maps>',nm).replace('#include <aomap_fragment>',AO_ISI)};m.customProgramCacheKey=()=>key;return m};
-export function ground(T,{aniso=8,miring=aniso,max=1024,selatan=false}={}){
+export function ground(T,{aniso=8,miring=aniso,max=1024,selatan=false,enteng=false}={}){
 const G=new T.Group(),R=rng(7),FB=bahan(T,{aniso:miring,max,derau:butir(max)});G.userData.bahan=FB;
 const smoothR={};for(const k in ROWS)smoothR[k]=smooth(ROWS[k],true);
 const med=smooth(MED,true),SL=selatan?UK:{kiri:LEFT,gerbang:GATE,pos:GATE2,kanan:RIGHT,pagar:WALLR},left=smooth(SL.kiri,false),right=smooth([[70,-22.6],[62,-20.9],[54.5,-20.6],...SL.kanan],false),g2=smooth(SL.pos,false),gt=smooth(SL.gerbang,false),tk=smooth(TOWERK,false);
@@ -352,8 +380,8 @@ const galv=(()=>{const w=256,h=256,[c,g]=cv(w,h),im=g.createImageData(w,h),q=(sd
  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const X=x+a1[i]*2.6,Y=y+a2[i]*3.2;let b=1e9,v=0;for(const s of S){let dx=Math.abs(X-s[0]),dy=Math.abs(Y-s[1]);if(dx>w/2)dx=w-dx;if(dy>h/2)dy=h-dy;const d=dx*dx+dy*dy*.8;if(d<b){b=d;v=s[2]}}v=186*(1+v*.24*(1+.35*a4[i])+.040*a4[i]+.022*a3[i]);im.data[i*4]=v*.97;im.data[i*4+1]=v;im.data[i*4+2]=v*1.015;im.data[i*4+3]=255}g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;return t})();
 // ---------- bahan dan mesh
 const uni={tS:FB.tS,tM:{value:tM},uM:{value:new T.Vector4(X0,Z0,SX,SZ)},uG:{value:new T.Vector2(Math.floor(21.75/.35),3)}},F32=(a,n)=>new T.Float32BufferAttribute(a,n);
-const BL=pasang(new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide}),VERT_DEK,VERT_ISI,FRAG_DEK,FRAG_ISI,'#include <normal_fragment_maps>\nnormal=normalize(normal-vTg*nr.x-vBt*nr.y);',uni,'tultlahan',max<1024),BK=pasang(new T.MeshStandardMaterial({roughness:1,metalness:0}),KV_DEK,KV_ISI,KF_DEK,KF_ISI,NORMAL_KANSTIN,uni,'tultkanstin');
-G.userData.hemat=ya=>{ya||=max<1024;if(ya===!!BL.defines.HEMAT)return;if(ya)BL.defines.HEMAT=1;else delete BL.defines.HEMAT;BL.needsUpdate=true}; // hitungan yang lebih sedikit, dipakai kalau mutunya turun ke ringan
+const BL=enteng?pasangEnteng(new T.MeshStandardMaterial({roughness:.93,metalness:0,side:T.DoubleSide}),VERT_DEK,VERT_ISI,FRAG_ENTENG_DEK,FRAG_ENTENG,uni,'tultlahan'):pasang(new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide}),VERT_DEK,VERT_ISI,FRAG_DEK,FRAG_ISI,'#include <normal_fragment_maps>\nnormal=normalize(normal-vTg*nr.x-vBt*nr.y);',uni,'tultlahan',max<1024),BK=enteng?pasangEnteng(new T.MeshStandardMaterial({roughness:.8,metalness:0}),KV_DEK,KV_ISI,KF_ENTENG_DEK,KF_ENTENG,uni,'tultkanstin'):pasang(new T.MeshStandardMaterial({roughness:1,metalness:0}),KV_DEK,KV_ISI,KF_DEK,KF_ISI,NORMAL_KANSTIN,uni,'tultkanstin');
+G.userData.hemat=ya=>{if(enteng)return;ya||=max<1024;if(ya===!!BL.defines.HEMAT)return;if(ya)BL.defines.HEMAT=1;else delete BL.defines.HEMAT;BL.needsUpdate=true}; // hitungan yang lebih sedikit, dipakai kalau mutunya turun ke ringan
 BL.onBeforeRender=()=>{BL.onBeforeRender=()=>{};setTimeout(FB.susulkan,2500)}; // foto ukuran penuh menyusul sesudah gambar pertama
 const susun=H=>{{DT.sort((p,q)=>p.lp-q.lp);const pos=[],nor=[],s=[],t=[],ix=[];for(const d of DT){const o=pos.length/3;for(const v of d.v){pos.push(v[0],v[1]||TG[d.lp],v[2]);nor.push(0,1,0);s.push(v[3],v[4],v[5],v[6]);t.push(v[7],v[8],v[9],v[10])}for(const f of d.f)ix.push(o+f[0],o+f[1],o+f[2])}
  const g=new T.BufferGeometry();g.setAttribute('position',F32(pos,3));g.setAttribute('normal',F32(nor,3));g.setAttribute('aS',F32(s,4));g.setAttribute('aT',F32(t,4));g.setIndex(ix);

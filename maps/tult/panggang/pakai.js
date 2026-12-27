@@ -22,6 +22,14 @@ void pgPasang(vec3 c,float matahari,inout ReflectedLight r,const in PhysicalMate
 #endif
 }
 `;
+// super ringan: tanpa peta petak dan tanpa peredam kilap
+const F_ENTENG = `
+vec3 pgTanah(vec2 q){vec2 l=(q-pgKL.xy)*pgKL.zw,a=(q-pgKT.xy)*pgKT.zw,ea=min(a,1.-a),el=min(l,1.-l);
+ vec3 c=texture2D(pgLuas,clamp(l,0.,1.)).rgb;c*=c*1.3;c=mix(vec3(1.),c,smoothstep(0.,.03,min(el.x,el.y)));
+ float t=texture2D(pgLot,clamp(a,0.,1.)).r,y=dot(c,vec3(.2126,.7152,.0722));return c*mix(1.,t*t*1.3/max(y,.03),smoothstep(0.,.03,min(ea.x,ea.y)));}
+void pgPasang(vec3 c,float matahari,inout ReflectedLight r,const in PhysicalMaterial m,float dnv){
+ c=mix(vec3(1.),c,pgKuat);float y=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.);matahari*=smoothstep(.10,.48,y);r.indirectDiffuse*=c;r.indirectSpecular*=y;r.directDiffuse*=matahari;r.directSpecular*=matahari;}
+`;
 // tempat menyisip: tepat sebelum cahaya dijumlahkan (baris ini ada di semua bahan standar dan fisik)
 const TITIK = 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;';
 const AKHIR = { // cara -> hitungan nilai pgC (warna) dan pgS (matahari)
@@ -29,8 +37,8 @@ const AKHIR = { // cara -> hitungan nilai pgC (warna) dan pgS (matahari)
  titik: 'pgC=vec3(vPg.x);if(vPg.y>.25){vec3 t=pgTanah(vPgW.xz);pgC=vPg.y>.75?t:mix(t,vec3(1.),smoothstep(.2,2.5,vPgW.y));}',
  atlas: 'if(vPg.w>.5)pgC=vec3(vPg.z);else{float t=texture2D(pgAtlas,vPg.xy).r;pgC=vec3(t*t*1.3);}' };
 
-export async function pakai(T, { scene, hp = false, dunia = null, cahaya = null, dasar = new URL('./', import.meta.url).href, kuat = 1 } = {}) {
- const t0 = performance.now(), peringatan = [], J = await (await fetch(dasar + 'panggang.json')).json();
+export async function pakai(T, { scene, hp = false, dunia = null, cahaya = null, enteng = false, dasar = new URL('./', import.meta.url).href, kuat = 1 } = {}) {
+ const F = enteng ? F_ENTENG : GLSL_F, t0 = performance.now(), peringatan = [], J = await (await fetch(dasar + 'panggang.json')).json();
  const buang = async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
  const kecil = hp ? .5 : 1, dasarTanah = J.tanahDi ? dasar + J.tanahDi : dasar;
  const gambar = async (nm, f, { mip = true, s = 1, lurus = false } = {}) => { const b = await (await fetch((/^(luas|lot|petak)/.test(nm) ? dasarTanah : dasar) + nm)).blob(); let im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -76,8 +84,8 @@ export async function pakai(T, { scene, hp = false, dunia = null, cahaya = null,
    let f = s.fragmentShader; if (!f.includes(TITIK) || !s.vertexShader.includes('vPgW=')) { peringatan.push('titik sisip tidak ada: ' + m.name); return; }
    // kegelapan lukisan lama yang sekarang dihitung sungguhan
    f = f.replace('float ao=vS.w;', 'float ao=1.;').replace('ao=mix(1.,.55,smoothstep(.06,.0,vW.y));', 'ao=1.;');
-   f = f.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + GLSL_F);
-   if (!f.includes('vec3 pgTanah(')) f = f.replace('void main() {', GLSL_F + 'void main() {');
+   f = f.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + F);
+   if (!f.includes('vec3 pgTanah(')) f = f.replace('void main() {', F + 'void main() {');
    f = GLSL_U + (cara === 'tanah' ? '' : (cara === 'atlas' ? 'centroid ' : '') + 'varying vec4 vPg;') + (cara === 'atlas' ? 'uniform sampler2D pgAtlas;' : '') + '\n' + f;
    f = f.replace(TITIK, `{vec3 pgC=vec3(1.);float pgS=1.;${AKHIR[cara]}pgPasang(pgC,pgS,reflectedLight,material,saturate(dot(normal,normalize(vViewPosition))));if(pgUji>0.){reflectedLight.directDiffuse=reflectedLight.directSpecular=reflectedLight.indirectSpecular=vec3(0.);reflectedLight.indirectDiffuse=pgC*.8;}}\n\t` + TITIK);
    s.fragmentShader = f; };

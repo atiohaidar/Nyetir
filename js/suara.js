@@ -4,6 +4,9 @@
  * - Lapisan mesin diesel nyata (diam / sedang / gas) dari rekaman Ertiga Diesel
  *   yang di-loop bebas-klik dengan padding periodik (aset/suara/*.mp3)
  * - Profil suara Suzuki Ertiga Diesel (mpv) & Truk Trailer Diesel Berat (trailer)
+ * - Decit ban nyata (decit.mp3) dari rekaman ban ngepot, disusun alat/decit.py
+ * - Tabrakan, senggolan, dan ban naik kanstin nyata (benturan.mp3) dari badan mobil yang dipukul, disusun alat/benturan.py
+ * - Rem tangan dan tuas gigi nyata, di berkas yang sama. Potongan yang belum dipakai ada di aset/suara/simpan/
  * - Suara interior kabin nyata (kabin.mp3) dari rekaman GoPro yang adaptif terhadap kamera
  * - Sub-harmonik diesel, spool turbo + lift-off sigh, torque-cut perpindahan gigi,
  *   gema beton basemen (ConvolverNode), dan fallback prosedural otomatis bila sampel gagal dimuat
@@ -22,6 +25,8 @@ const smoothstep = (edge0, edge1, x) => {
     const t = clamp((x - edge0) / Math.max(1e-6, edge1 - edge0), 0, 1);
     return t * t * (3 - 2 * t);
 };
+
+const KERAS_DECIT = 0.32; // sedikit lebih keras dari decit buatan yang digantikan
 
 export class CarSound {
     constructor() {
@@ -339,6 +344,8 @@ export class CarSound {
                 return res.json();
             })
             .then(async (info) => {
+                this._muatDecit(info, baseUrl);
+                this._muatBenturan(info, baseUrl);
                 const keys = ['diam', 'sedang', 'gas', 'kabin'];
                 const buffers = {};
                 await Promise.all(keys.map(async (key) => {
@@ -355,6 +362,62 @@ export class CarSound {
                 this.samplesLoading = false;
                 console.warn('Real audio samples unavailable, using procedural fallback:', e?.message || e);
             });
+    }
+
+    // decit ban dari rekaman. Dimuat sendiri: kalau gagal, suara mesin tetap jalan dan decitnya memakai yang buatan
+    async _muatDecit(info, baseUrl) {
+        try {
+            const meta = info.loops.decit;
+            const res = await fetch(new URL(meta.file, baseUrl));
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const c = this.ctx;
+            const src = c.createBufferSource();
+            const g = c.createGain();
+            src.buffer = await c.decodeAudioData(await res.arrayBuffer());
+            src.loop = true;
+            src.loopStart = Number(info.pad) || 0.25;
+            src.loopEnd = src.loopStart + Number(meta.dur);
+            g.gain.value = 0;
+            src.connect(g);
+            g.connect(this.masterGain);
+            if (this.basementSend) g.connect(this.basementSend);
+            src.start(0, src.loopStart);
+            this.decitRekam = { src, g };
+        } catch (e) {
+            console.warn('Rekaman decit ban tidak bisa dimuat, memakai yang buatan:', e?.message || e);
+        }
+    }
+
+    // tabrakan, senggolan, kanstin, rem tangan, gigi: satu berkas berisi beberapa bunyi. Kalau gagal, yang buatan dipakai
+    async _muatBenturan(info, baseUrl) {
+        try {
+            const res = await fetch(new URL(info.benturan.file, baseUrl));
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            this.benturan = { isi: await this.ctx.decodeAudioData(await res.arrayBuffer()), letak: info.benturan, tadi: {} };
+        } catch (e) {
+            console.warn('Rekaman benturan tidak bisa dimuat, memakai yang buatan:', e?.message || e);
+        }
+    }
+
+    // satu bunyi benturan; pilihannya bergantian dan nadanya digeser sedikit supaya tidak selalu sama. false = rekamannya tidak ada
+    _bentur(nama, keras) {
+        const B = this.benturan;
+        const L = B?.letak[nama];
+        if (!L) return false;
+        const no = ((B.tadi[nama] ?? -1) + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length;
+        B.tadi[nama] = no;
+        const [mulai, lama] = L[no];
+        const src = this.ctx.createBufferSource();
+        const g = this.ctx.createGain();
+        const laju = (0.95 + Math.random() * 0.1) * (this.vehicleType === 'trailer' ? 0.82 : 1);
+        src.buffer = B.isi;
+        src.playbackRate.value = laju;
+        g.gain.value = keras;
+        src.connect(g);
+        g.connect(this.masterGain);
+        if (this.basementSend) g.connect(this.basementSend);
+        src.start(this.ctx.currentTime, mulai, lama);
+        return true;
     }
 
     _attachSamples(info, buffers) {
@@ -686,8 +749,14 @@ export class CarSound {
         const desisTarget = this._stopped ? 0 : Math.min(0.16 + 0.05 * safeLunak, safeLaju * 0.007 * (1 + 0.8 * safeLunak) + g * 0.1) * asphaltScale;
         this.desis.g.gain.setTargetAtTime(desisTarget, now, 0.1);
         this.desis.s.frequency.setTargetAtTime((260 + safeLaju * 45) * (1 - 0.3 * safeLunak) + g * 300, now, 0.1);
-        this.decit.g.gain.setTargetAtTime(this._stopped ? 0 : d * 0.5, now, 0.05);
-        this.decit2.g.gain.setTargetAtTime(this._stopped ? 0 : d * 0.3, now, 0.05);
+        const buatan = this._stopped || this.decitRekam ? 0 : d;
+        this.decit.g.gain.setTargetAtTime(buatan * 0.5, now, 0.05);
+        this.decit2.g.gain.setTargetAtTime(buatan * 0.3, now, 0.05);
+        if (this.decitRekam) {
+            // makin kuat meluncur makin keras dan sedikit lebih tinggi; ban truk lebih besar, jadi nadanya lebih rendah
+            this.decitRekam.g.gain.setTargetAtTime(this._stopped ? 0 : KERAS_DECIT * d ** 0.8, now, d > 0 ? 0.035 : 0.07);
+            this.decitRekam.src.playbackRate.setTargetAtTime((0.86 + 0.14 * d) * (this.vehicleType === 'trailer' ? 0.62 : 1), now, 0.12);
+        }
         this.decit.s.frequency.setTargetAtTime(820 + d * 260, now, 0.08);
     }
 
@@ -814,6 +883,10 @@ export class CarSound {
 
     playGearShift() {
         if (!this.isInitialized || this.muted) return;
+        if (this._bentur('gigi', 0.85 + Math.random() * 0.3)) {
+            if (this._boost > 0.35) this._playTurboLiftSigh(this._boost);
+            return;
+        }
         const now = this.ctx.currentTime;
         const isTruck = this.vehicleType === 'trailer';
 
@@ -866,7 +939,7 @@ export class CarSound {
 
     // rem tangan: ditarik = gigi pengunci tuasnya berbunyi beruntun, dilepas = satu ketukan rendah
     tuas(ditarik) {
-        if (!this.isInitialized || this.muted) return;
+        if (!this.isInitialized || this.muted || this._bentur(ditarik ? 'remTarik' : 'remLepas', 1)) return;
         const c = this.ctx;
         const kini = c.currentTime;
         for (let n = 0; n < (ditarik ? 6 : 1); n++) {
@@ -902,7 +975,7 @@ export class CarSound {
     }
 
     playCurbBump() {
-        if (!this.isInitialized || this.muted) return;
+        if (!this.isInitialized || this.muted || this._bentur('kanstin', 0.8)) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
@@ -917,8 +990,10 @@ export class CarSound {
         osc.stop(now + 0.22);
     }
 
-    playCollisionSound(severity = 'scrape') {
+    // laju = kecepatan waktu kena (m/detik): makin kencang makin keras
+    playCollisionSound(severity = 'scrape', laju = severity === 'crash' ? 5 : 1) {
         if (!this.isInitialized || this.muted) return;
+        if (severity === 'crash' ? this._bentur('tabrak', clamp(0.5 + laju / 14, 0.55, 1.2)) : this._bentur('senggol', clamp(0.35 + laju * 0.3, 0.4, 0.8))) return;
         const now = this.ctx.currentTime;
         const dur = severity === 'crash' ? 0.55 : 0.24;
 
@@ -1174,6 +1249,7 @@ export class CarSound {
         if (this.desis?.g) this.desis.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.decit?.g) this.decit.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.decit2?.g) this.decit2.g.gain.setTargetAtTime(0, now, 0.03);
+        if (this.decitRekam) this.decitRekam.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.udara?.g) this.udara.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.klakson) this.klakson.gain.setTargetAtTime(0, now, 0.03);
         if (this.mesinLawan?.g) this.mesinLawan.g.gain.setTargetAtTime(0, now, 0.03);
