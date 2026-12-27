@@ -40,3 +40,8 @@ export function buatHentak() {
     return kena;
   };
 }
+
+// Aspal yang disiram untuk latihan drift (js/drift.js): kotak { x, y, c, s, p, l, bulat, gesek } berpojok bulat, pinggirnya berangsur setengah meter.
+// jarak ke pinggirnya (m), negatif = di dalam. licin = pengali gesek ban di titik itu; dipakai Tabrakan.ban
+export const tepiBasah = (B, x, y) => { const dx = x - B.x, dy = y - B.y, a = Math.abs(dx * B.c + dy * B.s) - B.p + B.bulat, b = Math.abs(dy * B.c - dx * B.s) - B.l + B.bulat; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - B.bulat; };
+export const licin = (B, x, y) => B ? 1 - (1 - B.gesek) * Math.min(1, Math.max(0, .5 - tepiBasah(B, x, y) / .5)) : 1;

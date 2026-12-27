@@ -39,10 +39,14 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | Kendali | Tangkap buntut | Halaman perpustakaan |
 | Manuver | Putar balik rem tangan | Halaman perpustakaan |
 | | J-turn | Halaman perpustakaan |
+| Drift | Donat | Halaman belakang perpustakaan |
+| | Angka delapan | Halaman belakang perpustakaan |
+| | Drift tikungan | Halaman belakang perpustakaan |
+| | Parkir drift | Halaman belakang perpustakaan |
 
 Yang namanya tampil tetapi tidak bisa dipilih belum dibuat.
 
-Ketiga latihan di Halaman perpustakaan (Kendali dan Manuver) jalannya begini:
+Latihan Kendali, Manuver, dan Drift jalannya begini:
 
 1. **Contoh dari atas** di layar Belajar: empat langkahnya, tombolnya, dan peringatannya.
 2. **Contoh sungguhan** di tempatnya. Mobil yang sama melakukannya lewat rumus gerak yang sama, disetir sopir contoh. Bukan rekaman. Pedal, setir, rem tangan, dan giginya di layar ikut bergerak, dan langkah 2 dan 3 diperlambat. Jalurnya tergambar di aspal: putih = ban menggelinding, kuning = mobil meluncur menyamping. Lewati dengan `Enter`, `Spasi`, atau tombol Lewati.
@@ -58,9 +62,19 @@ Di laptop, setir penuh butuh huruf dan panah bareng. Putar balik rem tangan: `A`
 | --- | --- |
 | `js/menu.js` | Layar depan, Belajar, dan Pengaturan, dengan peta dan contoh dari atas |
 | `js/manuver.js` | Ketiga latihannya: tempat, sopir contoh, petunjuk, penilaian, dan saran. Tanpa gambar, jadi bisa diuji di Node |
+| `js/drift.js` | Keempat latihan drift: tempat, sopir contoh per mobil, petunjuk, penilaian, dan saran |
+| `js/basah.js` | Gambar aspal basahnya. Licinnya di `js/tanah.js` dan `js/tabrak.js` |
 | `js/demo.js`, `js/demo-layar.js` | Contoh sungguhan: masukannya tiap langkah, gerak lambat, dan kameranya; lalu tulisan dan kendali yang bergerak di layar |
 | `js/panduan.js` | Jalur contoh dan nomor langkahnya di aspal |
 | `js/ulasan.js` | Gambar jalurmu dibanding contohnya di kartu hasil |
+
+**Drift** disusun dari yang paling dasar, dan caranya mengikuti mobilnya:
+
+- **Donat dan Angka delapan** hanya untuk Avanza. Ertiga berpenggerak depan: gasnya menarik mobil lurus lagi, jadi buntutnya tidak bisa ditahan di luar. Menunya bilang begitu, dan tombolnya menjadi Pakai Avanza.
+- **Drift tikungan** untuk keduanya. Avanza masuk 20 km/jam dan membuang buntutnya dengan gas. Ertiga masuk 30 km/jam, menarik rem tangan sebentar, lalu ditarik lurus roda depannya.
+- **Parkir drift** untuk keduanya: gas penuh 20 meter, belok sambil menarik rem tangan, dan berhenti di petak menghadap balik. Aspalnya kering, petaknya 8,4 x 3,6 meter.
+
+Tiga latihan pertama memakai aspal basah yang terlihat gelap dan mengilap. Di aspal kering mesin 1.500 cc tidak kuat menahan drift. Licinnya 0,55 kali aspal kering untuk semua ban, tanpa bantuan lain. Yang dihitung putaran mobil selagi buntutnya keluar, jadi boleh putus-putus. Kerucut yang tersenggol membuatnya belum lulus. Ulasannya menambah sudut buntut sepanjang waktu dan tanda merah di tempat salahnya.
 
 Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya hidup. Spion kiri dan kanan juga tampil lebih besar di layar. Untuk melihat ke belakang di laptop, tahan `C`.
 
@@ -224,6 +238,7 @@ node uji/remote.mjs        # remote DJI tiruan: paket kabelnya, lalu menyetir di
 node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
 node uji/manuver.mjs       # putar balik rem tangan, J-turn, tangkap buntut: tempatnya kosong, contohnya lulus, orang yang hanya menurut petunjuk juga lulus, dan yang salah mendapat saran yang sesuai
+node uji/drift.mjs         # latihan drift: contohnya lulus untuk tiap mobil, pemain tiruan di papan tik dan HP bisa lulus, yang tidak meluncur gagal, dan Ertiga memang tidak bisa menahan donat. Tambah `rinci` untuk alasan tiap yang gagal
 node uji/contoh.mjs        # contoh sungguhan: sama di kelancaran berapa pun, sempat dibaca, kameranya halus dan tidak terhalang. Tambah `layar` untuk mencobanya di permainan sungguhan (butuh playwright)
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain, dan hitungan yang lebih pendek waktu diulang
