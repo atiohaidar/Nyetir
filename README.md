@@ -321,6 +321,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 16:15 WIB | Kartu tips yang disederhanakan masuk ke `master`. | |
 | 27 Des 2026, 16:07 WIB | Kartu tips disederhanakan mengikuti contoh buatan sendiri (kotak pilihan setir, FWD dan RWD saja), semua kartu disesuaikan. Menggantikan gaya kartu 27 Des 10:21 dan 10:23 | Yang sekarang bikin bingung, terlalu banyak informasi |
 | 27 Des 2026, 13:32 WIB | Suara baru dari rekaman masuk ke `master`. | Yang penting suaranya sudah kepakai di game |
 | 27 Des 2026, 13:28 WIB | Rekaman pintu, rem, dan gigi dimasukkan; aset yang belum terpakai disimpan dulu. | Siapa tahu nanti kepakai |
