@@ -23,7 +23,7 @@ const PANJANG = () => kotak(-60, -4, 120, 8, ASPAL), LEBAR = () => kotak(-70, -5
 // Isinya sudah dicocokkan dengan sumbernya (juga ditulis di README), dan uji/tips.mjs memastikan yang benar memang selamat dan yang salah memang gagal
 const GEORGIA = ['Panduan SIM komersial Georgia', 'https://dds.georgia.gov/section-6'], RACV = ['RACV, Australia', 'https://www.racv.com.au/royalauto/transport/cars/what-to-do-if-your-brakes-fail.html'];
 export const KARTU = [
-  { id: 'tuas', untuk: ['putar', 'buntut', 'balap-keliling', 'bebas', 'keliling'], judul: 'Mobil mulai berputar. Setirnya ke mana?', ringkas: 'Mobil mulai berputar ke kanan? Banting setir ke kiri, lalu luruskan.', lihat: [6.2, 6.2], laju: .6, dunia: POLOS, tegak: true, ikut: true, diam: true, luncur: true, gas: true,
+  { id: 'tuas', untuk: ['putar', 'buntut', 'donat', 'delapan', 'tikungan', 'parkir', 'balap-keliling', 'bebas', 'keliling'], judul: 'Mobil mulai berputar. Setirnya ke mana?', ringkas: 'Mobil mulai berputar ke kanan? Banting setir ke kiri, lalu luruskan.', lihat: [6.2, 6.2], laju: .6, dunia: POLOS, tegak: true, ikut: true, diam: true, luncur: true, gas: true,
     baris: [['FWD', 'penggerak depan'], ['RWD', 'penggerak belakang']], pilihan: [['Tahan kanan', 'kanan'], ['Lurus', 'lurus'], ['Banting kiri', 'kiri']],
     hasil: { FWD: [[0, 'Berputar'], [0, 'Tetap miring'], [1, 'Lurus lagi']], RWD: [[0, 'Berputar'], [0, 'Berputar'], [1, 'Lurus lagi']] },
     kalimat: gas => [[0, 'Ngebut lurus'], [.6, 'Rem tangan + belok kanan'], [1.05, gas ? 'Rem tangan dilepas, lalu digas' : 'Rem tangan dilepas, tanpa gas']], sumber: ['Panduan SIM komersial Georgia', 'https://dds.georgia.gov/node/34306'] },

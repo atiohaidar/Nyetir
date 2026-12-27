@@ -10,7 +10,7 @@ import { muatLuas } from './peta-luas.js'; import { gambarBenda } from './benda-
 import { buatPembatas } from './pembatas.js';
 import { pilihMutu, buatGambar, buatPantulan } from './gambar.js';
 import { buatMobilPemain } from './ertiga.js'; import { spekMobil } from './kendaraan.js';
-import { buatAsap } from './asap.js';
+import { buatAsap } from './asap.js'; import { bidangBasah } from './basah.js';
 import { buatPembuka, SAMPAI } from './pembuka.js'; import { buatPanduan } from './panduan.js';
 import { buatKejar } from './kejar.js'; import { buatTenang, ayunMobil, tinggiKap, anggukKap } from './tenang.js';
 const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
@@ -61,9 +61,10 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   let banyakParkir = 0; const ringan = gambarBenda(T, { K, map });
   function pasang(L) {
     K.mobil.forEach((k, i) => { if (k.digambar && i < banyakParkir) { const p = parkir[i]; Object.assign(k, { x: p.x, y: p.y, t: p.t, miring: 0, angguk: 0 }); pindahkan(k, i); } }); L1 = L; K.benda.ulang(); banyakParkir = L.balap ? 0 : parkir.length; map.sederhana(!!L.balap); K.tanpaParkir(!!L.balap);
-    if (panduan) { lapis.remove(panduan); panduan.children.forEach(o => o.isMesh && o.geometry.dispose()); } if (tetap) { lapis.remove(tetap); tetap.traverse(o => o.geometry?.dispose()); } lepasBayang?.(); if (isiLatihan) { map.akar.remove(isiLatihan); isiLatihan.traverse(o => { o.geometry?.dispose(); o.isInstancedMesh && o.dispose(); if (o.name === 'mobil_bayangan') o.material.map.dispose(); }); isiLatihan = null; }
+    if (panduan) { lapis.remove(panduan); panduan.children.forEach(o => o.isMesh && o.geometry.dispose()); } if (tetap) { lapis.remove(tetap); tetap.traverse(o => { o.geometry?.dispose(); o.userData.lepas?.(); }); } lepasBayang?.(); if (isiLatihan) { map.akar.remove(isiLatihan); isiLatihan.traverse(o => { o.geometry?.dispose(); o.isInstancedMesh && o.dispose(); if (o.name === 'mobil_bayangan') o.material.map.dispose(); }); isiLatihan = null; }
     tetap = new T.Group(); lapis.add(tetap); kerucut = []; panduan = L.tapak ? buatPanduan(L.tapak, K) : null; if (panduan) lapis.add(panduan);
     if (L.petak) { const [a, b, c, d] = L.petak; for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) tetap.add(pita(p, q, .1, KUNING)); }
+    if (L.basah) tetap.add(bidangBasah(L.basah, K));
     if (L.zona) tetap.add(bidang(L.zona, [0, 1, 2, 0, 2, 3], HIJAU));
     for (const [a, b] of L.garis || []) tetap.add(pita(a, b, .3, KUNING));
     for (const p of L.panah || []) tetap.add(panah(...p));
@@ -72,7 +73,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     for (const [x, y] of L.kerucut || []) { const g = buatKerucut(x, y); tetap.add(g); kerucut.push(g); }
     if (L.mobil) { isiLatihan = cars(T, { gltf: lain, daftar: L.mobil.map(m => ({ type: m.tipe, warna: m.warna, x: m.x + NOL[0], z: NOL[1] - m.y, y: K.tinggi(m.x, m.y), angle: m.t + Math.PI / 2, length: m.panjang, width: m.lebar, debu: m.debu })) }); isiLatihan.name = 'mobillatihan'; isiLatihan.userData.pasangEnv?.(cermin?.peta || scene.environment, 1); map.akar.add(isiLatihan); }
     { const a = map.bayangan.tambah(tetap), b = isiLatihan && map.bayangan.tambah(isiLatihan); lepasBayang = () => { a(); b?.(); }; }
-    K.pasang([...parkir.slice(0, banyakParkir), ...(L.mobil || []), ...(L.pembatas || [])], L.kerucut); if (L.lawan) K.mobil.push(...L.lawan.map(q => q.k)); lawan?.pasang(L.lawan ? L : null); batas.pasang();
+    K.pasang([...parkir.slice(0, banyakParkir), ...(L.mobil || []), ...(L.pembatas || [])], L.kerucut); K.basah = L.basah || null; if (L.lawan) K.mobil.push(...L.lawan.map(q => q.k)); lawan?.pasang(L.lawan ? L : null); batas.pasang();
   }
   // mobil parkir yang terdorong: gambarnya mengikuti hitungan benturan
   const O = new T.Object3D(), BENTUK = new T.Vector3(1, 1, 1); let bayang = 0;

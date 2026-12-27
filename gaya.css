@@ -44,7 +44,7 @@ a{color:inherit}
 #mobilKini{grid-area:1/2;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(max-content,1fr);align-items:center;gap:28px;padding:14px 36px;border-left:1px solid var(--garis);border-bottom:1px solid var(--garis);background:var(--kartu)}#mobilKini img{display:block;width:100%;max-width:330px;height:auto;justify-self:end}#mobilKini h2{font-size:40px;line-height:1.1}#mobilKini .tombol{margin-top:16px}.peta{grid-area:1/2/3/3}#mobilKini:not([hidden])~.peta{grid-row:2}#mobilKini:not([hidden])~.peta .umum{display:none}
 .kepala .pembuka{grid-area:2/1/auto/-1;margin-bottom:16px}
 /* Belajar */
-#belajarPakai{font:500 max(.45em,13px)/1.3 Inter,sans-serif;color:var(--isi)}[data-layar=belajar] .kepala{margin-bottom:10px}#kelompok{margin-bottom:12px}
+#belajarPakai{font:500 max(.45em,13px)/1.3 Inter,sans-serif;color:var(--isi)}[data-layar=belajar] .kepala{margin-bottom:10px}#kelompok{margin-bottom:12px}#kelompok button{padding:0 11px}
 #daftar{list-style:none;padding:0;margin:0 -14px 16px;display:grid;gap:4px}
 #daftar button,.nanti{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:9px 14px;border-radius:10px;text-align:left}
 #daftar button[aria-pressed=true]{background:var(--kartu);box-shadow:inset 0 0 0 2px var(--teks)}
@@ -198,6 +198,7 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
 @media (max-width:760px) and (max-height:520px){[data-layar=depan] .kepala{gap:0 7px}[data-layar=depan].pilih h1{font-size:23px}[data-layar=depan] .kepala .tautan{font-size:14px;padding-inline:0}}
 @media (max-width:600px) and (max-height:520px){#mobilKini h2{font-size:20px}#mobilKini .tombol{padding-inline:10px}[data-layar=belajar].pilih h1{font-size:21px}}
 @media (max-width:700px) and (max-height:520px){[data-layar=depan] .kepala{gap:0 6px}[data-layar=depan].pilih h1{font-size:20px}#pilihTingkat button{padding:0 4px}[data-layar=depan] .kepala .tautan{font-size:13px}}
+@media (max-width:640px) and (max-height:520px){[data-layar=belajar] .kepala{gap:0 8px}[data-layar=belajar] .kepala .tautan{font-size:14px;padding-inline:0}#kelompok{gap:0}#kelompok button{font-size:13px;padding:0 5px}}
 @media (max-width:760px) and (orientation:portrait){#awal{grid-template:30vh minmax(0,1fr)/minmax(0,1fr)}.pilih{grid-area:2/1}.peta{grid-area:1/1!important}
  [data-layar=mobil]{grid-area:1/1/-1/-1;justify-content:flex-start}[data-layar=mobil].pilih h1{font-size:30px}[data-layar=mobil] .kepala{margin-bottom:14px}#pilihMobil,#pilihMobil:has(>[hidden]){grid-template-columns:minmax(0,1fr);gap:14px}
  /* gambar di kiri, tulisan di kanan, supaya tiga kartunya muat tanpa digulir */
