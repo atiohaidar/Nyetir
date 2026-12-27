@@ -25,4 +25,4 @@ export function ingatan(kunci, { gudang, alamat } = {}) {
   };
 }
 // kalimat pemberitahuan waktu gambarnya turun sendiri; sama di game dan peta
-export const kabarTurun = (pakai, pilih) => [`Gambar diturunkan ke ${MUTU[pakai].nama} karena tersendat.`, `Tetap ${MUTU[pilih].nama}`];
+export const kabarTurun = (pakai, pilih) => [`Gambar diturunkan ke ${MUTU[pakai].nama} karena tersendat.${pakai === 'super' ? ' Paling ringannya mulai waktu dibuka lagi.' : ''}`, `Tetap ${MUTU[pilih].nama}`];

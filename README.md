@@ -216,7 +216,9 @@ Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-sav
 
 ## Mutu gambar
 
-Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada tiga mutu: Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
+Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada empat mutu: Super ringan, Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
+
+Super ringan untuk HP dengan kartu grafis kecil, misalnya vivo Y19s. Titik gambarnya lebih sedikit, dan hitungan cahaya, bayangan, tanah, dan daun di tiap titik diganti dengan yang jauh lebih sederhana. Bangunan, mobil, dan yang bisa ditabrak tetap sama. Tanpa kartu grafis di komputer uji, satu gambar perlu sekitar 0,3 kali waktu Ringan; di HP sungguhan belum diukur. HP yang memilih Ringan lalu tetap tersendat pindah sendiri ke sini, dan hitungan sederhananya dipakai mulai kunjungan berikutnya.
 
 Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat Pengaturan atau **Ubah gambar** di Menu.
 
@@ -278,6 +280,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 11:35 WIB | Ada mode gambar yang lebih ringan dari Ringan, namanya Super ringan. | Ada laporan tersendat di vivo Y19s (dari game lain yang petanya sama). HP dengan spesifikasi seperti itu harus kuat menjalankan game ini. |
 | 27 Des 2026, 11:23 WIB | Kartu tips dan menu yang ditata ulang dimasukkan ke `master` | |
 | 27 Des 2026, 10:23 WIB | Kartu tips dipasang di layar muat: gaya kartu tikungan disetujui, ditambah masalah umum lain dan jurus di mode latihan (misalnya J-turn), masing-masing cara yang salah dan yang benar | |
 | 27 Des 2026, 10:23 WIB | Menu (jeda, pilih grafik, dan lainnya) ditata ulang: menarik, tetap simpel, tidak kebanyakan informasi, diuji buta ke agen yang berperan sebagai orang awam dan dibetulkan sampai paham | Kesan pertama harus "wah" |

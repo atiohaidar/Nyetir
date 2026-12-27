@@ -13,7 +13,7 @@ let terpakai = new Set();
 const srv = http.createServer((q, s) => { const f = path.join(A, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(A) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { s.writeHead(404); return s.end(); } terpakai.add(f); s.writeHead(200, { 'Content-Type': TIPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); }).listen(0);
 await new Promise(f => srv.once('listening', f)); const P = srv.address().port;
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const mutu of process.argv[2] ? [process.argv[2]] : ['ringan', 'tinggi', 'ultra']) {
+for (const mutu of process.argv[2] ? [process.argv[2]] : ['super', 'ringan', 'tinggi', 'ultra']) {
   terpakai = new Set(); const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage(); p.setDefaultTimeout(600000); p.on('pageerror', e => console.log('galat', e.message));
   await p.goto(`http://localhost:${P}/?uji&mutu=${mutu}`);
   if (GAME) { await p.waitForFunction(() => window.UJI); await p.evaluate(id => { UJI.mulai(id); }, process.env.LATIHAN || (BESAR ? 'balap-keliling' : 'mundur')); await p.waitForFunction('window.UJI?.main');
@@ -28,7 +28,7 @@ for (const mutu of process.argv[2] ? [process.argv[2]] : ['ringan', 'tinggi', 'u
   const webp = await p.evaluate(async ([png, maks]) => { const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); let u; for (let q = .86; q > .1; q -= .04) { u = c.toDataURL('image/webp', q); if (u.length * .75 < maks) break; } return u.split(',')[1]; }, [png, MAKS - 200]);
   if (BESAR) { fs.writeFileSync(path.join(KE, mutu + '-besar.webp'), Buffer.from(webp, 'base64')); console.log(mutu, 'besar', (Buffer.from(webp, 'base64').length / 1024).toFixed(0), 'KB'); await p.context().close(); continue; }
   fs.writeFileSync(path.join(KE, mutu + '.webp'), Buffer.from(webp, 'base64')); hasil[mutu] = [...terpakai].filter(f => !f.startsWith(KE)).reduce((s, f) => s + besar(f), 0);
-  fs.writeFileSync(berkasUkuran, JSON.stringify(Object.fromEntries(['ringan', 'tinggi', 'ultra'].filter(k => hasil[k]).map(k => [k, hasil[k]]))) + '\n');
+  fs.writeFileSync(berkasUkuran, JSON.stringify(Object.fromEntries(['super', 'ringan', 'tinggi', 'ultra'].filter(k => hasil[k]).map(k => [k, hasil[k]]))) + '\n');
   if (process.env.RINCI) console.log([...terpakai].map(f => [besar(f), path.relative(A, f)]).sort((x, y) => y[0] - x[0]).slice(0, 14).map(v => v.join(' ')).join('\n'));
   console.log(mutu, (hasil[mutu] / 1e6).toFixed(1), 'MB,', terpakai.size, 'berkas, gambar', (Buffer.from(webp, 'base64').length / 1024).toFixed(1), 'KB'); await p.context().close();
 }

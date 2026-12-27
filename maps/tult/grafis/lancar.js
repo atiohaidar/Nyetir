@@ -6,7 +6,7 @@
 // kunci = mutunya tidak boleh berganti, hanya ketajamannya. hp = cukup 30 bingkai per detik
 
 // [mutu, ketajaman, perkiraan beban]
-export const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79], ['tinggi', .74, .63], ['tinggi', .62, .49], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25], ['ringan', .62, .21]];
+export const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79], ['tinggi', .74, .63], ['tinggi', .62, .49], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25], ['ringan', .62, .21], ['super', 1, .17], ['super', .8, .12], ['super', .64, .08]];
 const tengah = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 // rata-rata tanpa beberapa bingkai terlama: sentakan sekali-sekali (daerah baru dimuat) bukan tanda gambarnya kebesaran.
 // Bukan nilai tengah, karena di batas 60 bingkainya berselang 17 dan 33 milidetik dan nilai tengahnya tetap kelihatan bagus
@@ -16,8 +16,8 @@ export function penjaga({ mutu, kunci = false, hp = false, ingat = null }) {
   const B = [], K = [], simpan = () => { try { localStorage.setItem(ingat, JSON.stringify({ mutu, i, kapan: Date.now() })); } catch { /* mode privat */ } }, dulu = () => { try { const q = JSON.parse(localStorage.getItem(ingat)); return q.mutu === mutu && Date.now() - q.kapan < 6 * 3600e3 && TANGGA[q.i]?.[0] === mutu ? q.i : -1; } catch { return -1; } };
   let atas = TANGGA.findIndex(a => a[0] === mutu), i = atas, detik = 0, tahan = 15, tenang = 0, tunggu = 12, naikPada = -1e9, curiga = false, tolong = false, asal = null, diam = 0, jeda = 120, lantai = 0;
   if (ingat) i = Math.max(i, dulu());
-  // tidak naik melewati mutu waktu dimuat, dan tidak kembali dari ringan ke tinggi di tengah jalan karena semua bahannya harus disusun ulang
-  const boleh = k => k >= atas && k < TANGGA.length && (!kunci || TANGGA[k][0] === TANGGA[i][0]) && !(TANGGA[i][0] === 'ringan' && TANGGA[k][0] !== 'ringan');
+  // tidak naik melewati mutu waktu dimuat, dan tidak kembali dari ringan ke tinggi (atau dari super ke ringan) di tengah jalan karena semua bahannya harus disusun ulang
+  const boleh = k => k >= atas && k < TANGGA.length && (!kunci || TANGGA[k][0] === TANGGA[i][0]) && !(k < i && /ringan|super/.test(TANGGA[i][0]) && TANGGA[k][0] !== TANGGA[i][0]);
   const pindah = k => { if (k === i) return false; const ganti = TANGGA[k][0] !== TANGGA[i][0]; if (k < i) { naikPada = detik; tolong = false; } i = k; tahan = ganti ? 30 : 12; tenang = 0; if (ingat && TANGGA[k][0] === mutu) simpan(); return true; };
   function bingkai(dt) {
     detik += dt; if (tahan > 0) { tahan--; B.length = K.length = 0; return false; } B.push(dt * 1000); if (B.length < 40 && !(B.length >= 16 && tengah(B) > 45)) return false;

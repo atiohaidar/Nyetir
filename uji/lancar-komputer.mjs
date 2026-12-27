@@ -23,4 +23,5 @@ for (const ukur of [true, false]) { const cara = ukur ? 'terukur' : 'tidak teruk
 { const h = jalan({ kartu: di(40), mutu: 'ultra' }); lapor('dari ultra', h.laju(20) > 57, cerita(h)); }
 { const h = jalan({ kartu: di(60), mutu: 'ringan', hp: true }); lapor('telepon: cukup 30, tidak diburamkan lebih dari itu', h.laju(20) > 29 && h.G.kini.skala === 1, cerita(h)); }
 { const h = jalan({ kartu: di(110), mutu: 'ringan', hp: true }); lapor('telepon lemah: turun sampai 30', h.laju(20) > 28 && h.G.kini.skala < 1, cerita(h)); }
+{ const h = jalan({ kartu: di(150), mutu: 'ringan' }), k = jalan({ kartu: di(150), mutu: 'ringan', kunci: true }); lapor('ringan yang tersendat pindah ke super ringan, kecuali dikunci', h.G.kini.mutu === 'super' && k.G.kini.mutu === 'ringan' && h.naik <= 5, cerita(h)); }
 console.log(gagal ? gagal + ' gagal' : 'semua lulus'); process.exit(gagal ? 1 : 0);

@@ -19,7 +19,7 @@ import { buatDaerah } from './daerah.js';
 import { baca, mekarkan } from './jaring.js';
 import { cars, PARKED } from './cars.js';
 import { cahaya as pasangCahaya } from './cahaya.js';
-import { MUTU, baku } from './grafis/mutu.js';
+import { MUTU, baku, hematkah } from './grafis/mutu.js';
 import { kacaBerisi } from './grafis/kaca.js';
 import { pakai } from './panggang/pakai.js';
 import { muatGambar } from './sekitar.js';
@@ -42,7 +42,7 @@ const NOL = [11.85, 4.6];
 
 // opsi:
 //   hp       true = versi ringan untuk telepon (gambar lebih kecil, rumput dan daun lebih sedikit)
-//   mutu     'ringan', 'tinggi', atau 'ultra': bayangan, pantulan, rumput, dan pengolahan akhir (grafis/mutu.js). Bawaannya menurut hp
+//   mutu     'super', 'ringan', 'tinggi', atau 'ultra': bayangan, pantulan, rumput, dan pengolahan akhir (grafis/mutu.js). Bawaannya menurut hp
 //   posisi   [x, z] letak titik nol map di dunia
 //   cahaya   false = jangan pasang langit, kabut, lampu, dan tone mapping; pencahayaan diurus pemakai
 //   bergerak true = benda milikmu yang berjalan (kendaraan) punya bayangan sendiri lewat map.bayangan.bergerak()
@@ -70,13 +70,13 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
 
   // urutan ini jangan diubah: data bayangan panggang mencocokkan mesh lewat nama dan urutannya
   await langkah('Menyusun parkiran…');
-  pasang('tanah', ground(T, { aniso, miring: miring(Q), max: maks, selatan: true }));
+  pasang('tanah', ground(T, { aniso, miring: miring(Q), max: maks, selatan: true, enteng: Q.enteng }));
   pasang('detail', detail(T, { aniso, selatan: true }));
   await langkah('Menyusun gedung…'); const gambar = await janjiGambar;
   pasang('gedung', buildings(T, { aniso, max: hp ? 512 : 720, selatan: true, gambar }));
   if (L) { const { guna, papan } = benda.gedung.userData; akar.add(kota(T, { gambar, guna, papan, hp })); } // hanya pemandangan, tidak ikut alat/ dan GLB
   await langkah('Menanam pohon…');
-  await plants.siapkan(); pasang('tanaman', plants(T, { aniso, hemat }));
+  await plants.siapkan(Q.enteng); pasang('tanaman', plants(T, { aniso, hemat, enteng: Q.enteng }));
   await langkah('Memarkir mobil…');
   // bentuk ringan dulu supaya map cepat terbuka; bentuk lengkap (cars.bin = cars.glb yang dimampatkan) menyusul
   const alamat = f => new URL(f, import.meta.url).href;
@@ -85,8 +85,8 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
   pasang('mobil', cars(T, { aniso, gltf: KENDARAAN && await (rinci ? mobilLengkap() : mobilRingan()) }));
 
   await langkah('Mengatur cahaya…');
-  const panggang = await pakai(T, { scene: akar, dunia: akar, hp, kuat: L ? .68 : 1 });
-  const kotor = nyata(T, { scene: akar, root: akar, hp });
+  const panggang = await pakai(T, { scene: akar, dunia: akar, hp, kuat: L ? .68 : 1, enteng: Q.enteng });
+  const kotor = Q.enteng ? { tambah() {} } : nyata(T, { scene: akar, root: akar, hp });
   lubangi(T, akar, [...DIBUANG, ...LUBANG]); // sesudah cahaya panggang dan noda, supaya datanya tetap cocok
   const D = rinci ? null : jarak(T, { akar, hp, kali: Q.jarak, penuh: Q.daun, irit: Q.irit }), GB = D ? gabung(T, { scene, akar }) : null;
 
@@ -99,7 +99,7 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
     T, akar, hp, rinci, siluet, C, siapkan: P && (g => jalan && P.siapkan(g)), // sebelum ikut() pertama peta bayangannya belum ada; panaskan() yang mengurusnya
     bekal: { gambar, mobil: async daftar => cars(T, { aniso, daftar, gltf: KENDARAAN && await mobilLengkap() }), K: kit(T, { aniso, hp, gambar }), lantai: benda.tanah.userData.lantai, tanam: benda.tanaman.userData.tanam, papan: benda.gedung.userData.papan, catat: g => panggang.tambah(g) },
     // satu mesh sekali jalan, supaya bisa dicicil. tampil() dipanggil sesudah grupnya kelihatan
-    pasang: async g => { const M = [], lepas = []; g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh) M.push(m); }); for (const m of M) { await C.jeda(); panggang.tambah(m); kotor.tambah(m); if (L) { if (m.name === 'air') { L.air.tambah(m); lepas.push(() => L.air.lepas(m)); } else if (m.name === 'kacagedung') kacaBerisi(m.material); } }
+    pasang: async g => { const M = [], lepas = []; g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh) M.push(m); }); for (const m of M) { await C.jeda(); panggang.tambah(m); kotor.tambah(m); if (L) { if (m.name === 'air') { L.air.tambah(m); lepas.push(() => L.air.lepas(m)); } else if (m.name === 'kacagedung') kacaBerisi(m.material, Q.enteng); } }
       if (D) for (const m of M) { const G = D.cicil(m); let q; do { await C.jeda(); q = G.next(); } while (!q.done); lepas.push(q.value); }
       const pisah = GB?.pasang(g);
       return { tampil: () => L?.segarkan(), lepas: () => { pisah?.(); lepas.forEach(f => f()); L?.bayang.lupakan(); } }; },
@@ -109,7 +109,7 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
   // diambil sesudah gambar pertama tampil
   let menyusul = rinci, janjiSusul; const susulkan = () => janjiSusul ||= (async () => { try { for (const [m, g] of benda.mobil.userData.lengkapi(KENDARAAN && await mobilLengkap())) { m.geometry = g; panggang.segarkan(m); D.ganti(m, [g, ...MOBIL.map(([, sel]) => rapatkan(T, g, sel))]); await new Promise(f => setTimeout(f, 0)); } L?.segarkan(); } catch (e) { console.warn('bentuk lengkap mobil gagal dimuat, memakai yang ringan:', e); } })();
 
-  const tanah = nama => { const q = benda.tanah.userData; q.bahan.miring(renderer, miring(MUTU[nama])); q.hemat(nama === 'ringan'); }; // foto dan hitungan tanah menurut mutu yang sedang dipakai
+  const tanah = nama => { const q = benda.tanah.userData; q.bahan.miring(renderer, miring(MUTU[nama])); q.hemat(hematkah(nama)); }; // foto dan hitungan tanah menurut mutu yang sedang dipakai
 
   // kamera di dalam basemen dan mulut rampnya tidak masuk pandangan: seisi kampus di atasnya tidak ikut digambar. Peta bayangan, jarak detail, dan daerah yang dimuat jalan terus, jadi waktu naik lagi semuanya sudah siap
   const pandang = new T.Frustum(), layarM = new T.Matrix4(), titik = tepiRamp.map(q => new T.Vector3(...q)), satuTitik = new T.Vector3();

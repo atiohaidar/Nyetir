@@ -6,12 +6,15 @@
 // Beban satu gambar: lapis = berapa kali shader uji per titik layar, juta = segitiga termasuk bayangannya, titik = batas titik (sama dengan js/gambar.js).
 // Segitiga diukur dari map ini di kampus; lapis PERKIRAAN dari perbandingan biaya di js/gambar.js (0,4 : 1 : 1,7), belum disetel dengan perangkat sungguhan.
 export const BEBAN = {
+  super: { lapis: 1.9, juta: .6, rasio: 1.25, titik: 5e5 },
   ringan: { lapis: 5.5, juta: .8, rasio: 1.5, titik: 1.6e6 },
   tinggi: { lapis: 13.5, juta: 1.8, rasio: 1.5, titik: 2.4e6 },
   ultra: { lapis: 23, juta: 3.4, rasio: 2, titik: 3.7e6 },
 };
-const CUKUP = { tinggi: 15, ultra: 10.5 }; // paling lama (ms) supaya masih ada sisa untuk 60 gambar per detik
+const CUKUP = { ringan: 28, tinggi: 15, ultra: 10.5 }; // ringan: cukup 30 gambar per detik. // paling lama (ms) supaya masih ada sisa untuk 60 gambar per detik
 const LEMAH = /\bHD Graphics\b|UHD Graphics|\bGMA\b|Mali-(4|T|G[1-5]\d\b)|Adreno \(TM\) ([2-5]\d\d|6[0-2]\d)\b|PowerVR|VideoCore|GeForce (8|9)\d00|GeForce (GT )?[2-7][1-4]0M?\b|Radeon(\(TM\))? (HD|R[2-5])\b/i;
+// kartu grafis telepon yang bahkan dengan ringan tersendat (Mali-G57 satu inti di Unisoc T606/T612, Adreno 610, dan yang lebih lama)
+const KECIL = /Mali-(4|T|G(31|51|52|57)\b)|Adreno \(TM\) ([2-5]\d\d|6(0\d|1[0-3]))\b|PowerVR/i;
 const MENYATU = /Intel(?!.*\bArc\b)|Radeon(\(TM\)|™)? (Vega )?Graphics|Vega \d+ |Radeon(\(TM\)|™)? \d{3}M\b|Adreno|Mali|PowerVR/i;
 const KUAT = /\bRTX\b|GTX 1[06]\d0|Radeon(\(TM\)|™)? (RX|Pro)\b|\bArc\b|Apple M\d/i; // kalau hasilnya lambat, kemungkinan besar kartunya masih tidur
 export const TANPA_KARTU = /SwiftShader|llvmpipe|softpipe|Basic Render|Software|Mesa OffScreen/i;
@@ -21,14 +24,15 @@ export function nilai(d) {
   const jadi = (mutu, yakin, alasan, perkiraan = null) => ({ mutu, yakin, alasan, perkiraan });
   if (!d || d.gl2 === false) return jadi(null, 'tinggi', 'Browser ini tidak bisa membuka gambar 3D.');
   const nama = d.nama || '', { w = 1366, h = 768, dpr = 1 } = d.layar || {};
-  if (TANPA_KARTU.test(nama)) return jadi('ringan', 'tinggi', 'Perangkat ini paling lancar dengan gambar yang ringan.');
-  if (d.hilang || !(d.isi > 0) || !(d.segitiga > 0)) return jadi('ringan', 'rendah', 'Perangkat ini belum bisa diperiksa, jadi dipilih yang paling ringan.');
+  if (TANPA_KARTU.test(nama)) return jadi('super', 'tinggi', 'Paling lancar di perangkat ini.');
+  if (d.hilang || !(d.isi > 0) || !(d.segitiga > 0)) return jadi('ringan', 'rendah', 'Perangkat ini belum bisa diperiksa, jadi dipilih yang ringan.');
   // telepon dan kartu yang menyatu dengan prosesor cepat panas lalu melambat, jadi hasilnya dianggap lebih lama. Ukuran yang goyah juga
   const goyah = !!d.kasar || d.sebar > .35 || !!d.sembunyi, kali = (d.tablet ? 1.4 : d.hp ? 1.7 : MENYATU.test(nama) ? 1.25 : 1) * (goyah ? 1.5 : 1), P = {};
   for (const [k, b] of Object.entries(BEBAN)) { const r = Math.min(dpr, b.rasio), titik = Math.min(w * h * r * r, d.utuh ? 1e9 : b.titik); P[k] = Math.round(10 * kali * (titik * b.lapis / 1000 / d.isi + b.juta * 1000 / d.segitiga)) / 10; }
   const yakin = goyah ? 'rendah' : 'sedang', kuat = P.tinggi <= CUKUP.tinggi, ringan = (alasan, y = yakin) => jadi('ringan', y, alasan, P);
-  if (!kuat && KUAT.test(nama)) return ringan('Hasil pemeriksaannya belum pasti, jadi dipilih yang paling ringan.', 'rendah');
-  if (!kuat) return ringan(goyah ? 'Hasil pemeriksaannya belum pasti, jadi dipilih yang paling ringan.' : d.hp || d.tablet ? 'Supaya lancar dan tidak cepat panas.' : 'Perangkat ini paling lancar dengan gambar yang ringan.', !goyah && P.tinggi > CUKUP.tinggi * 1.6 ? 'tinggi' : yakin);
+  if (d.hp && KECIL.test(nama) || !goyah && !KUAT.test(nama) && P.ringan > CUKUP.ringan) return jadi('super', 'tinggi', 'Paling lancar di perangkat ini.', P);
+  if (!kuat && KUAT.test(nama)) return ringan('Hasil pemeriksaannya belum pasti, jadi dipilih yang ringan.', 'rendah');
+  if (!kuat) return ringan(goyah ? 'Hasil pemeriksaannya belum pasti, jadi dipilih yang ringan.' : d.hp || d.tablet ? 'Supaya lancar dan tidak cepat panas.' : 'Perangkat ini paling lancar dengan gambar yang ringan.', !goyah && P.tinggi > CUKUP.tinggi * 1.6 ? 'tinggi' : yakin);
   // cukup cepat, tetapi ada tanda lain yang menyarankan hati-hati
   if (d.apung === false) return ringan('Sebagian efek tidak didukung perangkat ini.', 'tinggi');
   if (d.hematData || /2g|3g/.test(d.jaringan || '')) return ringan('Internetnya sedang lambat atau hemat data.');

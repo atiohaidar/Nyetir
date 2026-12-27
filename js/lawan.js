@@ -1,5 +1,6 @@
 // Yang digambar khusus waktu balapan: mobil lawan, pembatas belang di mulut jalan, garis start, dan garis balap di aspal. Dimuat waktu balapan pertama dipilih.
 // Lawannya Ertiga yang sama dengan mobil pemain, tapi ketiganya digambar sekali jalan (InstancedMesh), dengan tiga tingkat bentuk menurut jaraknya (mobil/lawan.bin, dibuat alat/lawan.mjs).
+import { hematkah } from '../maps/tult/grafis/mutu.js';
 import * as T from 'three';
 import { pembatasAir } from '../maps/tult/pembatasair.js';
 import { UKURAN as U, BADAN } from './gerak.js';
@@ -9,7 +10,7 @@ import { debu } from './ertiga-detail.js';
 const V = new URL(import.meta.url).search, N = 3;
 
 export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: bahanPantul }) {
-  const ringan = mutu === 'ringan', F = await buka('./mobil/lawan.bin' + V), G = {}; F.nama.forEach((n, i) => { G[n] = F.satu(i); });
+  const ringan = hematkah(mutu), F = await buka('./mobil/lawan.bin' + V), G = {}; F.nama.forEach((n, i) => { G[n] = F.satu(i); });
   const TINGKAT = ringan ? [[1, 14], [2, 1e9]] : [[0, 22], [1, 60], [2, 1e9]];  // [bentuk, dipakai sampai sekian meter dari kamera]
   const akar = new T.Group(); akar.name = 'lawan'; akar.visible = false; scene.add(akar);
   // ---------- bahan. mobilke = warna cat (rgb), lalu nomor mobil ditambah setengah kalau sedang mengerem

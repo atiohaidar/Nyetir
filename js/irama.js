@@ -7,8 +7,10 @@
 
 // lebar = 0 selaju layar (60, atau 90), 1 separuhnya (30, atau 45), 2 paling lambat 30. skala = ketajaman, rinci = jarak detail dan kerapatan bayangan (map.longgar, kalau ada)
 const LAJU = [[0, 1, 1], [0, .86, 1], [1, 1, 1], [1, .86, 1], [2, .74, .8], [2, .64, .65], [2, .56, .5]].map(([lebar, skala, rinci]) => ({ lebar, skala, rinci }));
+// super ringan boleh lebih kecil lagi. Ringan yang masih tersendat di ujung tangganya pindah ke super ringan: di tengah jalan cuma titiknya yang berkurang, hitungan sederhananya baru dipakai waktu dibuka lagi
+const SUPER = [...LAJU, { lebar: 2, skala: .48, rinci: .5 }], TURUN = [.8, .66].map(skala => ({ lebar: 2, skala, rinci: .5 }));
 // mutu yang lebih tinggi menumpang ke tangga ringan sesudah dua tingkat 30 bingkai pertamanya, kecuali orangnya mengunci mutu itu
-export const tanggaHP = (mutu = 'ringan', kunci = true) => { const isi = (L, m) => L.map(q => ({ ...q, mutu: m })); return mutu === 'ringan' || kunci ? isi(LAJU, mutu) : [...isi(LAJU.slice(0, 4), mutu), ...isi(LAJU.slice(2), 'ringan')]; };
+export const tanggaHP = (mutu = 'ringan', kunci = true) => { const isi = (L, m) => L.map(q => ({ ...q, mutu: m })); if (mutu === 'super') return isi(SUPER, mutu); if (kunci) return isi(LAJU, mutu); return [...(mutu === 'ringan' ? isi(LAJU, mutu) : [...isi(LAJU.slice(0, 4), mutu), ...isi(LAJU.slice(2), 'ringan')]), ...isi(TURUN, 'super')]; };
 // berapa gambar layar untuk satu gambar dunia. p = jarak antar gambar layar dalam milidetik
 export function langkahLayar(lebar, p) { const hz = 1000 / p, dasar = Math.max(1, Math.floor(hz / 58)), pelan = Math.max(1, Math.floor(hz / 29)); return lebar === 0 ? Math.min(dasar, pelan) : lebar === 1 ? Math.min(dasar * 2, pelan) : pelan; }
 const urut = a => [...a].sort((x, y) => x - y), di = (a, u) => a.length ? urut(a)[Math.min(a.length - 1, Math.floor(a.length * u))] : 0;

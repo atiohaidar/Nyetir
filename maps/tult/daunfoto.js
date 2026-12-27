@@ -2,12 +2,13 @@
 //   daun-*.webp   warna + alfa          rinci-*.webp   normal (merah, hijau) dan seberapa mudah cahaya menembus (biru)
 // Gambar 2048 dimuat sebelum gambar pertama; yang 4096 menyusul kalau bukan versi ringan. Di Node tidak ada yang dimuat.
 const alamat = f => new URL('./daun/' + f + '.webp', import.meta.url).href, dom = typeof Image !== 'undefined' && typeof fetch !== 'undefined' && typeof WebGL2RenderingContext !== 'undefined';
-const muat = async f => { const b = await (await fetch(alamat(f))).blob(); try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i; } };
+const muat = async (f, lebar) => { const b = await (await fetch(alamat(f))).blob(); try { const g = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (!lebar || g.width <= lebar) return g; const k = await createImageBitmap(g, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: lebar, resizeHeight: Math.round(g.height * lebar / g.width), resizeQuality: 'medium' }); g.close(); return k; } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i; } };
 let awal = null; const pasangan = u => Promise.all([muat('daun-' + u), muat('rinci-' + u)]);
-export const siapkan = async () => { if (dom) try { awal = await pasangan('2k'); } catch (e) { console.warn('gambar daun gagal dimuat:', e); } };
+// enteng (mutu super ringan) = gambarnya setengah ukuran, tanpa gambar rinciannya
+export const siapkan = async (enteng = false) => { if (dom) try { awal = enteng ? [await muat('daun-2k', 1024)] : await pasangan('2k'); } catch (e) { console.warn('gambar daun gagal dimuat:', e); } };
 
-export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
-  const buat = (i, warna) => { let t; if (awal) { t = new T.Texture(awal[i]); t.needsUpdate = true; t.generateMipmaps = true; } else { t = new T.DataTexture(new Uint8Array(warna), 1, 1, T.RGBAFormat); t.needsUpdate = true; } t.flipY = false; t.premultiplyAlpha = false; t.minFilter = awal ? T.LinearMipmapLinearFilter : T.LinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = aniso; if (!i) t.colorSpace = T.SRGBColorSpace; return t; };
+export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) {
+  const buat = (i, warna) => { let t; if (awal?.[i]) { t = new T.Texture(awal[i]); t.needsUpdate = true; t.generateMipmaps = true; } else { t = new T.DataTexture(new Uint8Array(warna), 1, 1, T.RGBAFormat); t.needsUpdate = true; } t.flipY = false; t.premultiplyAlpha = false; t.minFilter = awal?.[i] ? T.LinearMipmapLinearFilter : T.LinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = aniso; if (!i) t.colorSpace = T.SRGBColorSpace; return t; };
   const tex = buat(0, [90, 100, 55, 255]), rinci = buat(1, [128, 128, 120, 255]);
   let diminta = hemat || !awal; const susul = async () => { diminta = true; await new Promise(f => setTimeout(f, 2500)); try { const b = await pasangan('4k'); [tex, rinci].forEach((t, i) => { t.dispose(); t.image = b[i]; t.needsUpdate = true; }); } catch (e) { console.warn('gambar daun tajam gagal dimuat, memakai yang kecil:', e); } };
 
@@ -55,15 +56,15 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
 `.concat('varying float vDaun; varying float vPudar; uniform sampler2D rinci; float gTembus = 0., gTingkat = 0.; vec2 uvD, dxD, dyD;'))
       // hijau daun sungguhan (foto drone kampus): tiap pohon beda, bergumpal terang di luar dan gelap di sela, bintik antar kartu diredam
       .replace('#include <color_fragment>', `#include <color_fragment>
-        if (vDaun > .5) { vec3 rata = textureLod(map, uvD, 4.5).rgb, c = diffuseColor.rgb; c *= mix(1., clamp(dot(rata, vec3(.33)) / max(dot(sampledDiffuseColor.rgb, vec3(.33)), .02), .5, 1.8), .38);
+        if (vDaun > .5) { ${enteng ? 'vec3 c = diffuseColor.rgb;' : `vec3 rata = textureLod(map, uvD, 4.5).rgb, c = diffuseColor.rgb; c *= mix(1., clamp(dot(rata, vec3(.33)) / max(dot(sampledDiffuseColor.rgb, vec3(.33)), .02), .5, 1.8), .38);`}
           vec3 hj = mix(vec3(.62, 1.12, .36), vec3(1.0, 1.08, .34), vLain.w * vLain.w); float hijau = smoothstep(.80, .96, diffuseColor.g / max(diffuseColor.r, 1e-3)); c = mix(c, mix(c, hj * dot(c, vec3(.25, .65, .1)), .72), hijau);
-          float n = gumpalan(vLain.xyz * 2.1) * .55 + gumpalan(vLain.zxy * 4.9 + 3.) * .45; c *= 1. + .55 * n;
+          float n = gumpalan(vLain.xyz * 2.1) * .55${enteng ? '' : ' + gumpalan(vLain.zxy * 4.9 + 3.) * .45'}; c *= 1. + .55 * n;
           ${hemat ? '' : `{ // kecrutan berbunga jingga merah di sekitar danau: sebagian kecil pohon, berkelompok di pucuk
             float jd = distance(vLain.xz, vec2(-385., 312.)), bg = step(.80, fract(vLain.w * 13.7)) * step(jd, 130.) * step(5., vLain.y); if (bg > 0.) { float k = smoothstep(.40, .55, gumpalan(vLain.xyz * 1.7 + 9.) * .5 + gumpalan(vLain.zxy * 6.7) * .5); c = mix(c, vec3(.40, .045, .016) * (.6 + 1.1 * dot(c, vec3(.33)) / .08), k * .85 * bg * clamp(vNormal.y * .5 + .8, 0., 1.)); } }`}
           diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       // normal tiap helai dari gambar, dicampur ke normal tajuk yang lembut; makin jauh makin ke tajuk
-      .replace('#include <normal_fragment_maps>', `{
+      .replace('#include <normal_fragment_maps>', enteng ? 'gTembus = .42 * vDaun; normal = normalize(normal);' : `{
           vec3 P = -vViewPosition, a = dFdx(P), b = dFdy(P), F = normalize(cross(a, b)), bp = cross(b, F), ap = cross(F, a); vec2 s0 = dxD, s1 = dyD;
           vec3 tx = bp * s0.x + ap * s1.x, ty = bp * s0.y + ap * s1.y; float sk = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); tx *= sk; ty *= sk;
           vec3 q = textureGrad(rinci, uvD, dxD, dyD).xyz; q.xy = q.xy * 2. - 1.; gTembus = q.z * vDaun; float lembut = 1. - smoothstep(1.5, 4.5, gTingkat);
@@ -77,7 +78,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
           // cahaya yang menembus helai: hijau kekuningan, paling terang kalau melihat ke arah matahari
           float balik = saturate((.35 - d) / 1.35) * gTembus * (.85 + 1.3 * searah);
           r.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseColor * (depan * mix(1., ${hemat ? '.26 + .44' : '.44 + .48'} * depan, vDaun) + balik * vec3(${hemat ? '.42, .44, .17' : '.46, .49, .27'}));
-          if (d > 0.) r.directSpecular += d * L.color * BRDF_GGX(L.direction, E, N, m) * mix(.35, .30 * smoothstep(.02, .45, dot(N, E)), vDaun); // helai yang dilihat hampir dari samping tidak memutih
+          ${enteng ? '' : `if (d > 0.) r.directSpecular += d * L.color * BRDF_GGX(L.direction, E, N, m) * mix(.35, .30 * smoothstep(.02, .45, dot(N, E)), vDaun);`} // helai yang dilihat hampir dari samping tidak memutih
         }
         #undef RE_Direct
         #define RE_Direct RE_Direct_Daun`)
@@ -118,7 +119,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false } = {}) {
           #endif
         }`);
   };
-  mat.customProgramCacheKey = () => 'tult-daunfoto23' + (hemat ? 'h' : '');
+  mat.customProgramCacheKey = () => 'tult-daunfoto23' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
   // alfa hanya dipakai untuk cakupan MSAA, jangan sampai tertulis ke kanvas halaman
   const sebelum = r => { u.jam.value = angin * (performance.now() / 1000 % 4000); if (!diminta) susul(); r.getContext().colorMask(true, true, true, false); }, sesudah = r => r.getContext().colorMask(true, true, true, true);
   return { mat, tex, uniform: u, sebelum, sesudah };
