@@ -443,6 +443,10 @@ def main() -> None:
     finalize_and_save("kabin", "kabin.mp3", kabin_loop)
 
     info_path = OUT_DIR / "info.json"
+    if info_path.exists():  # decit ban dibuat alat/decit.py
+        lama = json.loads(info_path.read_text(encoding="utf-8"))["loops"].get("decit")
+        if lama:
+            info["loops"]["decit"] = lama
     info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
     total_kb = sum(p.stat().st_size for p in OUT_DIR.glob("*.mp3")) / 1024.0
     print(f"\nDone! Wrote {info_path} | Total MP3 size: {total_kb:.1f} KB")

@@ -4,6 +4,7 @@
  * - Lapisan mesin diesel nyata (diam / sedang / gas) dari rekaman Ertiga Diesel
  *   yang di-loop bebas-klik dengan padding periodik (aset/suara/*.mp3)
  * - Profil suara Suzuki Ertiga Diesel (mpv) & Truk Trailer Diesel Berat (trailer)
+ * - Decit ban nyata (decit.mp3) dari rekaman ban ngepot, disusun alat/decit.py
  * - Suara interior kabin nyata (kabin.mp3) dari rekaman GoPro yang adaptif terhadap kamera
  * - Sub-harmonik diesel, spool turbo + lift-off sigh, torque-cut perpindahan gigi,
  *   gema beton basemen (ConvolverNode), dan fallback prosedural otomatis bila sampel gagal dimuat
@@ -16,6 +17,8 @@ const smoothstep = (edge0, edge1, x) => {
     const t = clamp((x - edge0) / Math.max(1e-6, edge1 - edge0), 0, 1);
     return t * t * (3 - 2 * t);
 };
+
+const KERAS_DECIT = 0.32; // sedikit lebih keras dari decit buatan yang digantikan
 
 export class CarSound {
     constructor() {
@@ -323,6 +326,7 @@ export class CarSound {
                 return res.json();
             })
             .then(async (info) => {
+                this._muatDecit(info, baseUrl);
                 const keys = ['diam', 'sedang', 'gas', 'kabin'];
                 const buffers = {};
                 await Promise.all(keys.map(async (key) => {
@@ -339,6 +343,30 @@ export class CarSound {
                 this.samplesLoading = false;
                 console.warn('Real audio samples unavailable, using procedural fallback:', e?.message || e);
             });
+    }
+
+    // decit ban dari rekaman. Dimuat sendiri: kalau gagal, suara mesin tetap jalan dan decitnya memakai yang buatan
+    async _muatDecit(info, baseUrl) {
+        try {
+            const meta = info.loops.decit;
+            const res = await fetch(new URL(meta.file, baseUrl));
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const c = this.ctx;
+            const src = c.createBufferSource();
+            const g = c.createGain();
+            src.buffer = await c.decodeAudioData(await res.arrayBuffer());
+            src.loop = true;
+            src.loopStart = Number(info.pad) || 0.25;
+            src.loopEnd = src.loopStart + Number(meta.dur);
+            g.gain.value = 0;
+            src.connect(g);
+            g.connect(this.masterGain);
+            if (this.basementSend) g.connect(this.basementSend);
+            src.start(0, src.loopStart);
+            this.decitRekam = { src, g };
+        } catch (e) {
+            console.warn('Rekaman decit ban tidak bisa dimuat, memakai yang buatan:', e?.message || e);
+        }
     }
 
     _attachSamples(info, buffers) {
@@ -458,8 +486,14 @@ export class CarSound {
         const desisTarget = this._stopped ? 0 : Math.min(0.16 + 0.05 * safeLunak, safeLaju * 0.007 * (1 + 0.8 * safeLunak) + g * 0.1) * asphaltScale;
         this.desis.g.gain.setTargetAtTime(desisTarget, now, 0.1);
         this.desis.s.frequency.setTargetAtTime((260 + safeLaju * 45) * (1 - 0.3 * safeLunak) + g * 300, now, 0.1);
-        this.decit.g.gain.setTargetAtTime(this._stopped ? 0 : d * 0.5, now, 0.05);
-        this.decit2.g.gain.setTargetAtTime(this._stopped ? 0 : d * 0.3, now, 0.05);
+        const buatan = this._stopped || this.decitRekam ? 0 : d;
+        this.decit.g.gain.setTargetAtTime(buatan * 0.5, now, 0.05);
+        this.decit2.g.gain.setTargetAtTime(buatan * 0.3, now, 0.05);
+        if (this.decitRekam) {
+            // makin kuat meluncur makin keras dan sedikit lebih tinggi; ban truk lebih besar, jadi nadanya lebih rendah
+            this.decitRekam.g.gain.setTargetAtTime(this._stopped ? 0 : KERAS_DECIT * d ** 0.8, now, d > 0 ? 0.035 : 0.07);
+            this.decitRekam.src.playbackRate.setTargetAtTime((0.86 + 0.14 * d) * (this.vehicleType === 'trailer' ? 0.62 : 1), now, 0.12);
+        }
         this.decit.s.frequency.setTargetAtTime(820 + d * 260, now, 0.08);
     }
 
@@ -941,6 +975,7 @@ export class CarSound {
         if (this.desis?.g) this.desis.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.decit?.g) this.decit.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.decit2?.g) this.decit2.g.gain.setTargetAtTime(0, now, 0.03);
+        if (this.decitRekam) this.decitRekam.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.udara?.g) this.udara.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.klakson) this.klakson.gain.setTargetAtTime(0, now, 0.03);
         if (this.mesinLawan?.g) this.mesinLawan.g.gain.setTargetAtTime(0, now, 0.03);

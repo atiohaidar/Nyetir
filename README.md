@@ -282,6 +282,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 13:19 WIB | Suara roda waktu ngepot memakai rekaman sendiri, bukan sintesis lagi. | |
 | 27 Des 2026, 13:04 WIB | Perbaikan Super ringan dan Info kinerja masuk ke `master`. | |
 | 27 Des 2026, 12:59 WIB | Info kinerja juga menampilkan kuota yang dipakai, misalnya waktu online. Kalau tidak ada yang dipakai, tulis 0. | |
 | 27 Des 2026, 12:45 WIB | Di setelan ada tombol untuk melihat info lengkap langsung waktu main (CPU, fps, dan lainnya), hanya data yang memang ada, jangan dikarang. | Super ringan masih tersendat di HP yang dicoba. |

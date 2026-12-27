@@ -20,6 +20,10 @@
     "kabin": {
       "file": "kabin.mp3",
       "dur": 2.800181
+    },
+    "decit": {
+      "file": "decit.mp3",
+      "dur": 3.0
     }
   }
 }
