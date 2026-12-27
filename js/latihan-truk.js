@@ -134,10 +134,10 @@ function keliling() {
 function bebas() { const L = asal('bebas'), dulu = L.perbarui; return { ...L, perbarui(m, t) { const h = { ...dulu.call(L, m, t), tombol: '[W] maju, [S] mundur, [A] [D] setir' }; if (m.gigi === 'P' && !h.sepi) return { ...h, papan: ['Jalan bebas', h.tombol] }; return m.gigi === 'R' && Math.abs(m.bengkok) > 55 * RAD ? { fase: 0, ...MELIPAT } : h; } }; }
 
 export const LATIHAN_TRUK = [
-  { id: 'truk-belok', nama: 'Belok siku', tempat: 'Gerbang asrama ke timur', pin: [-20, -13.6], buat: belok },
-  { id: 'truk-lurus', nama: 'Mundur lurus', tempat: 'Jalan asrama, 24 meter', pin: [-82, -13.6], buat: mundurLurus },
-  { id: 'truk-petak', nama: 'Mundur masuk petak', tempat: 'Simpang timur parkiran', pin: [-2, -30], buat: mundurMasuk },
-  { id: 'truk-keliling', nama: 'Keliling TULT', tempat: 'Jalan lingkar', pin: [70, 42], buat: keliling },
+  { id: 'truk-belok', kelompok: 'dasar', nama: 'Belok siku', tempat: 'Gerbang asrama ke timur', pin: [-20, -13.6], buat: belok },
+  { id: 'truk-lurus', kelompok: 'parkir', nama: 'Mundur lurus', tempat: 'Jalan asrama, 24 meter', pin: [-82, -13.6], buat: mundurLurus },
+  { id: 'truk-petak', kelompok: 'parkir', nama: 'Mundur masuk petak', tempat: 'Simpang timur parkiran', pin: [-2, -30], buat: mundurMasuk },
+  { id: 'truk-keliling', kelompok: 'dasar', nama: 'Keliling TULT', tempat: 'Jalan lingkar', pin: [70, 42], buat: keliling },
   { id: 'truk-bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
 ];
 // petunjuknya sudah ditulis untuk keyboard, jadi tidak perlu dicari lagi di untukPapan()

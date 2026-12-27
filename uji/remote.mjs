@@ -25,9 +25,9 @@ async function halaman(hp, P) {
     const R = (o = {}, sakelar = 0x10, t = 0) => p.evaluate(([s, t]) => { TIRUAN.stik = s; TIRUAN.tombol = t; }, [[...stikP(o)], [...tombolP(sakelar, t)]]), lihat = () => p.evaluate(() => ({ v: UJI.m.v, s: UJI.m.s, gigi: UJI.m.gigi, main: UJI.main, hidup: UJI.remote.hidup, ...UJI.kendali.i })), tunggu = t => p.waitForTimeout(t);
     // menunggu keadaannya tercapai, bukan sekian detik: tanpa kartu grafis permainannya berjalan lebih lambat dari jam
     const sampai = async syarat => { await p.waitForFunction(q => { const i = UJI.kendali.i, m = UJI.m; return (0, eval)('(i,m)=>' + q)(i, m); }, syarat, { timeout: 15000 }).catch(() => {}); return lihat(); };
-    await p.goto(`http://localhost:${P}/?uji&mutu=ringan`); await p.waitForSelector('#daftar button', { state: 'attached' });
-    if (!hp) { if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '-awal.png' }); await p.click('#remote'); } await p.waitForFunction(() => window.UJI?.remote.hidup); lapor(n + ' tersambung', await p.evaluate(() => document.getElementById('remote').hidden && /tersambung/.test(document.getElementById('kabarRemote').textContent)));
-    const bebas = await p.evaluate(() => { const B = [...document.querySelectorAll('#daftar button')], i = B.findIndex(b => /bebas/i.test(b.textContent)); B[i < 0 ? 0 : i].click(); document.getElementById('mulai').click(); return i; }); await p.waitForFunction('window.UJI?.main');
+    await p.goto(`http://localhost:${P}/?uji&mutu=ringan`); await p.waitForFunction(() => window.UJI);
+    if (!hp) { if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '-awal.png' }); await p.click('[data-buka=pengaturan]'); await p.click('#remote'); } await p.waitForFunction(() => window.UJI?.remote.hidup); lapor(n + ' tersambung', await p.evaluate(() => document.getElementById('remote').hidden && /tersambung/.test(document.getElementById('kabarRemote').textContent)));
+    await p.evaluate(() => { UJI.mulai('bebas'); }); await p.waitForFunction('window.UJI?.main');
     // gambarnya tidak perlu, jadi kartu grafis tiruannya dilewati
     if (!process.env.FOTO) await p.evaluate(() => { for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) UJI.dunia.renderer.getContext()[n] = () => {}; });
     let a, c; await tunggu(400); a = await lihat(); lapor(n + ' stik diam = mobil diam', Math.abs(a.v) < .05);
@@ -45,7 +45,7 @@ async function halaman(hp, P) {
     // mode dua stik: dari menu, lalu setirnya persis letak stik
     await R(); await tunggu(200); await R({}, 0x10, 0x02); await p.waitForSelector('[data-a=duaStik]'); await R(); await p.evaluate(() => { document.querySelector('[data-a=duaStik]').click(); }); c = await p.textContent('[data-a=duaStik]'); await p.evaluate(() => document.querySelector('[data-a=terus]').click());
     await R({ putar: -1, maju: .6 }); a = await sampai('m.s > 1.7'); lapor(n + ' dua stik: stik kiri mentok = belok penuh', /Dua stik/.test(c) && dekat(a.s, 1.75) && a.gas, a.s.toFixed(2)); await R({ putar: -.5, geser: 1, naik: .8, maju: .8 }); a = await sampai('m.s < -.5 && i.niat'); lapor(n + ' dua stik: berlawanan dikurangi, dua gas = ngebut', a.s < -.8 && a.s > -1 && a.niat, a.s.toFixed(2)); await R(); a = await sampai('m.s === 0'); lapor(n + ' dua stik: dilepas = lurus seketika', a.s === 0);
-    await R(); await tunggu(1500); await R({}, 0x10, 0x80); await tunggu(500); await p.waitForFunction('UJI.main'); await R(); await tunggu(400); a = await lihat(); lapor(n + ' tombol pulang = taruh lagi', a.main && Math.abs(a.v) < .3, bebas < 0 ? 'ulang dari awal' : 'di jalan');
+    await R(); await tunggu(1500); await R({}, 0x10, 0x80); await tunggu(500); await p.waitForFunction('UJI.main'); await R(); await tunggu(400); a = await lihat(); lapor(n + ' tombol pulang = taruh lagi', a.main && Math.abs(a.v) < .3, 'di jalan');
   } finally { srv.kill(); }
 }
 const mau = process.argv[2], P = 9000 + process.pid % 800; try { await Promise.all([mau !== 'hp' && halaman(false, P), mau !== 'laptop' && halaman(true, P + 1)]); } catch (e) { lapor('jalan sampai selesai', false, e.message.slice(0, 300)); } finally { await b.close(); }
