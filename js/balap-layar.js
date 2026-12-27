@@ -1,6 +1,6 @@
 // Yang tampil di layar waktu balapan: posisi, putaran, waktu, hitung mundur, dan peta kecil lintasannya. Semuanya tulisan dan garis langsung di atas pemandangan, tanpa panel.
 import { jam } from './balap.js';
-const el = id => document.getElementById(id), WARNA = { Merah: '#C2402F', Putih: '#F4F4F0', Hitam: '#1C1D1B' };
+const el = id => document.getElementById(id), WARNA = { Merah: '#C2402F', Putih: '#F4F4F0', Hitam: '#1C1D1B', Biru: '#2F6FD0' };
 export function buatLayarBalap(suara) {
   const papan = {}, beda = (n, v, f) => { if (papan[n] !== v) { papan[n] = v; f(v); } }, C = el('petaBalap'), g = C.getContext('2d'); let J = null, dasar = null, ke = null, papanNama = null, disamarkan = false, q = 1, w = 0, h = 0, tunggu = 0;
   // garis lintasannya digambar sekali; tiap kali cuma ditempel lagi, lalu titik mobilnya

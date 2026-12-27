@@ -1,18 +1,18 @@
 // Contoh sungguhan sebelum latihan manuver: mobil yang sama, di tempat yang sama, dikendarai sopir contoh dari manuver.js lewat fisika yang sama. Bukan rekaman dan bukan animasi.
 // Di sini: masukannya tiap langkah, waktu yang melambat di tahap yang penting, dan kamera dari atas samping. Tidak memakai Three.js atau halaman, jadi bisa diuji di Node (uji/contoh.mjs). Tampilannya di js/demo-layar.js
-import { UKURAN as U } from './gerak.js'; import { jalurContoh } from './manuver.js'; import { pegasKritis } from './kejar.js';
-const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), TENGAH = U.P / 2 - U.belakang, RAD = Math.PI / 180;
+import { spekMobil } from './kendaraan.js'; import { jalurContoh } from './manuver.js'; import { pegasKritis } from './kejar.js';
+const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), tengah = ({ UKURAN: U }) => U.P / 2 - U.belakang, RAD = Math.PI / 180;  // mobilnya = L.jenisMobil
 const BACA = 3;  // detik paling sedikit untuk satu tahap: membaca satu kalimat sambil melihat tuas atau pedalnya bergerak
 const HENTI = 1.2;  // detik diam sesudah contohnya berhenti, sebelum kartunya muncul
 
 // jalur contoh di tempat aslinya: tengah badan mobil [x, y], arah, tahap, dan bagian yang selip (arah jalannya tidak searah hidungnya)
 export function tapakContoh(l, L) {
-  const [ox, oy, t0] = L.contoh.asal, c = Math.cos(t0), s = Math.sin(t0), J = jalurContoh(l.id);
-  return J.map((p, i) => { const x = p.x + TENGAH * Math.cos(p.t), y = p.y + TENGAH * Math.sin(p.t), a = J[Math.max(0, i - 1)], b = J[Math.min(J.length - 1, i + 1)], v = Math.hypot(b.x - a.x, b.y - a.y); return { x: ox + x * c - y * s, y: oy + x * s + y * c, t: p.t + t0, tahap: p.tahap, waktu: p.waktu, selip: v > .1 && Math.abs(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - p.t)) > .16 }; });
+  const [ox, oy, t0] = L.contoh.asal, c = Math.cos(t0), s = Math.sin(t0), J = jalurContoh(l.id, L.jenisMobil), TENGAH = tengah(spekMobil(L.jenisMobil));
+  return Object.assign(J.map((p, i) => { const x = p.x + TENGAH * Math.cos(p.t), y = p.y + TENGAH * Math.sin(p.t), a = J[Math.max(0, i - 1)], b = J[Math.min(J.length - 1, i + 1)], v = Math.hypot(b.x - a.x, b.y - a.y); return { x: ox + x * c - y * s, y: oy + x * s + y * c, t: p.t + t0, tahap: p.tahap, waktu: p.waktu, selip: v > .1 && Math.abs(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - p.t)) > .16 }; }), { jenisMobil: L.jenisMobil });
 }
 
 // Seberapa lambat tiap tahap diputar: menurut contohnya (pelan), dan lebih lambat lagi kalau tahapnya terlalu singkat untuk dibaca. Dua yang ujungnya (ancang-ancang dan keluar) tetap waktu asli
-export function lambat(l, L) { const J = jalurContoh(l.id), P = L.contoh.pelan || {}, awal = n => J.find(p => p.tahap === n)?.waktu; return { 1: 1, 2: Math.min(P[2] || 1, (awal(3) - awal(2)) / BACA), 3: Math.min(P[3] || 1, (awal(4) - awal(3)) / BACA), 4: 1 }; }
+export function lambat(l, L) { const J = jalurContoh(l.id, L.jenisMobil), P = L.contoh.pelan || {}, awal = n => J.find(p => p.tahap === n)?.waktu; return { 1: 1, 2: Math.min(P[2] || 1, (awal(3) - awal(2)) / BACA), 3: Math.min(P[3] || 1, (awal(4) - awal(3)) / BACA), 4: 1 }; }
 
 // Kamera: arahnya tetap, jadi yang kelihatan berputar mobilnya, bukan dunianya. Yang berubah pelan cuma geser dan jaraknya, supaya mobil dan tempat manuvernya selalu utuh di layar.
 // sudut = dari arah jalannya mobil (derajat, positif = kamera di kiri belakangnya), tunduk = derajat. Ketiganya dari belakang arah jalannya, jadi kiri di layar = kiri sopirnya (kecuali J-turn, yang mundur menghadap kamera), dan letaknya dicari supaya tidak ada pohon atau tembok di antaranya, juga di belakang kartu di layar kecil (uji/contoh.mjs)
@@ -22,7 +22,7 @@ const FOV = 42, RUANG = { kiri: -.74, kanan: .74, atas: .5, bawah: -.52 }, RUANG
 // tenang = gerak dikurangi: kameranya diam, dan berpindah sekaligus tiap mobilnya keluar dari potongan jalurnya
 export const arahLihat = (l, L) => [L.contoh.asal[2] + (l.id === 'jturn' ? Math.PI : 0) - KAMERA_CONTOH[l.id].sudut * RAD, KAMERA_CONTOH[l.id].tunduk * RAD];
 export function kameraContoh(l, L, K, { tenang = false, hp = false } = {}) {
-  const awal = hp ? RUANG_HP : RUANG, ruang = { ...awal }; let kartu = null, g = 0;
+  const S0 = spekMobil(L.jenisMobil), U = S0.UKURAN, TENGAH = tengah(S0), awal = hp ? RUANG_HP : RUANG, ruang = { ...awal }; let kartu = null, g = 0;
   const { buka = .25, luas = 1 } = KAMERA_CONTOH[l.id], T = tapakContoh(l, L), [ox, oy, t0] = L.contoh.asal, [A, B] = arahLihat(l, L), cA = Math.cos(A), sA = Math.sin(A), cB = Math.cos(B), sB = Math.sin(B), z0 = K?.tinggi(ox, oy) || 0;
   // sumbu kamera: ke depan (d), ke kanan (k), ke atas (a)
   const d = [cA * cB, sA * cB, -sB], k = [sA, -cA, 0], a = [cA * sB, sA * sB, cB], kali = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], TAN = Math.tan(FOV * RAD / 2);

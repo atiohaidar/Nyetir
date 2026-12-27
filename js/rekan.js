@@ -1,7 +1,7 @@
 // Mobil teman di layar ini (main bareng). Tiap perangkat menghitung mobilnya sendiri dan mengabarkan keadaannya; di sini mobil teman dijalankan dengan rumus yang sama (gerak.js), jadi ia sudah berada di waktu SEKARANG, bukan di waktu kabarnya dikirim.
 // Kabar yang datang selalu tentang waktu lampau, jadi dibandingkan dengan letaknya di sini PADA WAKTU ITU, dan yang diperbaiki cuma selisihnya. Karena itu benturan yang baru dihitung di sini tidak dibatalkan oleh kabar lama yang dikirim sebelum benturan.
 // Tanpa three.js dan tanpa jaringan, jadi bisa diuji di Node (uji/bareng.mjs). Waktu dalam milidetik menurut jam perangkat ini
-import { Mobil, UKURAN as U, ATUR as A, BADAN } from './gerak.js'; import { badanMobil, taruh, ambil } from './tabrak.js';
+import { Mobil, ATUR as A } from './gerak.js'; import { ERTIGA, rapikanJenis } from './kendaraan.js'; import { badanMobil, gantiBadan, taruh, ambil } from './tabrak.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), JAUH = 1e6, INGAT = 120;
 export const TELAT = { lepas: 250, tembus: 450, hilang: 4000 };  // ms tanpa kabar: gasnya dilepas, tidak bisa ditabrak lagi, tidak digambar lagi
 export const JENDELA = 200, BEKAS = 250;                          // ms sesudah benturan kabar dari yang belum merasakannya diabaikan, dan lama bekas sentuhan dikabarkan
@@ -19,14 +19,16 @@ export function baca(v, o) {
   return Math.abs(q.x) < 5000 && Math.abs(q.y) < 5000 && Math.abs(q.t) < 4 && Math.abs(q.v) < 75 && Math.abs(q.vl) < 40 && Math.abs(q.w) < 14 ? q : null;
 }
 // dorongan (N s) di titik berat, arah dunia, dan putarannya (N m s)
-export function dorongMobil(m, px, py, pw) { const c = Math.cos(m.t), s = Math.sin(m.t), b = BADAN.b, y = m.vl + m.w * b + (py * c - px * s) / A.massa; m.v += (px * c + py * s) / A.massa; m.w += pw / BADAN.putar; m.vl = y - m.w * b; m.tBentur = 1; }
+export function dorongMobil(m, px, py, pw) { const { ATUR: A, BADAN } = m.spek || ERTIGA, c = Math.cos(m.t), s = Math.sin(m.t), b = BADAN.b, y = m.vl + m.w * b + (py * c - px * s) / A.massa; m.v += (px * c + py * s) / A.massa; m.w += pw / BADAN.putar; m.vl = y - m.w * b; m.tBentur = 1; }
 
 export class Rekan {
-  constructor(isi = {}) { const m = new Mobil(0, 0, 0, 'D'); m.auto = true; Object.assign(this, { m, k: badanMobil(m), ada: false, dengar: -1e9, waktuKabar: -1e9, tembus: true, baru: true, geser: [0, 0, 0], masukan: { auto: true, setir: 0, laju: 9, gas: 0, tahan: 0 }, sentuh: new Map(), lalu: { x: 0, y: 0, t: 0 }, kini: { x: 0, y: 0, t: 0 }, ingat: new Float64Array(INGAT * 7), n: 0, dinding: 0, kenaDinding: -1e9 }, isi); this.jauhkan(); }
+  constructor(isi = {}, jenis = 'ertiga') { const m = new Mobil(0, 0, 0, 'D', jenis); m.auto = true; Object.assign(this, { m, k: badanMobil(m), ada: false, dengar: -1e9, waktuKabar: -1e9, tembus: true, baru: true, geser: [0, 0, 0], masukan: { auto: true, setir: 0, laju: 9, gas: 0, tahan: 0 }, sentuh: new Map(), lalu: { x: 0, y: 0, t: 0 }, kini: { x: 0, y: 0, t: 0 }, ingat: new Float64Array(INGAT * 7), n: 0, dinding: 0, kenaDinding: -1e9 }, isi); this.jauhkan(); }
+  // temannya memakai mobil lain: rumusnya diteruskan dari tempat yang sama dengan angka mobil barunya. Kotak benturannya tetap benda yang sama (tabrak.js memegangnya)
+  gantiMobil(jenis) { jenis = rapikanJenis(jenis); const a = this.m; if (a.spek.id === jenis) return false; const m = new Mobil(a.x, a.y, a.t, a.gigi, jenis); m.auto = true; for (const n of ['v', 'vl', 'w', 's', 'gas', 'rem', 'tuas', 'no']) m[n] = a[n]; this.m = m; gantiBadan(this.k, m); if (this.ada && this.k.x < JAUH / 2) this.pasang(); return true; }
   jauhkan() { const { k } = this; k.x = k.x0 = k.y = k.y0 = JAUH; k.vx = k.vy = k.w = 0; k.kena = false; }
   // ditaruh di tempat yang pasti (susunan start, atau kabar pertama), tanpa dihaluskan
   taruhDi(x, y, t) { const { m } = this; m.kembali([x, y, t]); m.z = null; this.geser.fill(0); this.n = 0; this.lalu = this.kini = { x, y, t }; }
-  letak() { const { m, geser: g } = this; return { x: m.x + g[0], y: m.y + g[1], t: m.t + g[2] }; }
+  letak() { const { m, geser: g } = this; return { x: m.x + g[0], y: m.y + g[1], t: m.t + g[2], spek: m.spek }; }
   // kotak benturan ditaruh persis di tempat gambarnya, jadi yang ditabrak selalu yang tampak
   pasang(padat = true) { const { m, k, geser: g } = this; if (!padat) return this.jauhkan(); m.x += g[0]; m.y += g[1]; m.t += g[2]; taruh(k); m.x -= g[0]; m.y -= g[1]; m.t -= g[2]; k.ax = k.vx; k.ay = k.vy; k.aw = k.w; }
   ambil() { const { m, k, geser: g } = this; ambil(k); m.x -= g[0]; m.y -= g[1]; m.t -= g[2]; }
@@ -54,7 +56,7 @@ export class Rekan {
     if (!this.ada) { this.jauhkan(); return; } const { m, geser: g, masukan: o } = this, diam = jam - this.dengar;
     if (diam > TELAT.lepas) { o.gas = 0; o.dua = 0; o.tahan = 4; }
     const x = m.x, y = m.y, t = m.t; m.satu(h, o, K); if (dekat && jam > this.dinding) { const b = K.tumbuk(m, h, K.mobil.filter(k => !k.lawan && (k.x - m.x) ** 2 + (k.y - m.y) ** 2 < 64)); if (b && !b.benda) this.kenaDinding = jam; }
-    if (!Number.isFinite(m.x + m.y + m.t + m.v + m.vl + m.w + m.s + m.z)) { const b = new Mobil(x, y, t, 'D'); b.auto = true; this.m = this.k.m = b; this.n = 0; }
+    if (!Number.isFinite(m.x + m.y + m.t + m.v + m.vl + m.w + m.s + m.z)) { const b = new Mobil(x, y, t, 'D', m.spek.id); b.auto = true; this.m = this.k.m = b; this.n = 0; }
     this.simpan(jam); const r = Math.exp(-h / .1); for (let i = 0; i < 3; i++) g[i] *= r; if (this.tembus || diam >= TELAT.tembus) this.baru = true; this.pasang(!this.baru); this.catat();
   }
   simpan(jam) { const { m, ingat: I } = this, a = this.n++ % INGAT * 7; I[a] = jam; I[a + 1] = m.x; I[a + 2] = m.y; I[a + 3] = m.t; I[a + 4] = m.v; I[a + 5] = m.vl; I[a + 6] = m.w; }
@@ -70,10 +72,10 @@ export class Rekan {
   // pemilik mobil ini merasakan benturan dengan mobilku m nomor no pada waktu ts. Kalau di sini tidak terasa, dorongannya baru dipakai sekarang; jadi satu senggolan selalu terasa di kedua layar, dan tidak pernah dua kali
   didorong(no, ts, J, m, jam) {
     const s = this.sentuh.get(no); if (s && ts > s.mulai - 300 && ts < s.akhir + 300) return false; if (!J.every(Number.isFinite) || Math.abs(ts - jam) > 1500) return false;
-    const besar = Math.hypot(J[0], J[1]), k = Math.min(1, A.massa * 14 / Math.max(1, besar)); dorongMobil(m, J[0] * k, J[1] * k, jepit(J[2] * k, -BADAN.putar * 4, BADAN.putar * 4)); this.sentuh.set(no, { mulai: ts, akhir: jam, J: [0, 0, 0], kirim: true }); return true;
+    const { ATUR: A, BADAN } = m.spek || ERTIGA, besar = Math.hypot(J[0], J[1]), k = Math.min(1, A.massa * 14 / Math.max(1, besar)); dorongMobil(m, J[0] * k, J[1] * k, jepit(J[2] * k, -BADAN.putar * 4, BADAN.putar * 4)); this.sentuh.set(no, { mulai: ts, akhir: jam, J: [0, 0, 0], kirim: true }); return true;
   }
 }
 // kotak dua mobil saling tumpang atau hampir (yang baru ditaruh menunggu keluar dulu dari mobil lain sebelum bisa ditabrak)
-const TENGAH = (U.L + U.depan - U.belakang) / 2;
-const pisah = (a, b, sela) => { const c = Math.cos(a.t), s = Math.sin(a.t), dx = b.x + TENGAH * Math.cos(b.t) - a.x - TENGAH * c, dy = b.y + TENGAH * Math.sin(b.t) - a.y - TENGAH * s, C = Math.abs(Math.cos(b.t - a.t)), S = Math.abs(Math.sin(b.t - a.t)); return Math.abs(dx * c + dy * s) > (U.P * (1 + C) + U.W * S) / 2 + sela || Math.abs(dy * c - dx * s) > (U.W * (1 + C) + U.P * S) / 2 + sela; };
+// a dan b = Mobil atau letak(); masing-masing seukuran mobilnya sendiri
+const pisah = (a, b, sela) => { const p = a.spek || ERTIGA, q = b.spek || ERTIGA, U = p.UKURAN, V = q.UKURAN, c = Math.cos(a.t), s = Math.sin(a.t), dx = b.x + q.TENGAH * Math.cos(b.t) - a.x - p.TENGAH * c, dy = b.y + q.TENGAH * Math.sin(b.t) - a.y - p.TENGAH * s, C = Math.abs(Math.cos(b.t - a.t)), S = Math.abs(Math.sin(b.t - a.t)); return Math.abs(dx * c + dy * s) > (U.P + V.P * C + V.W * S) / 2 + sela || Math.abs(dy * c - dx * s) > (U.W + V.W * C + V.P * S) / 2 + sela; };
 export const rapat = (a, b, sela = .25) => !pisah(a, b, sela) && !pisah(b, a, sela);

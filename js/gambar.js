@@ -53,6 +53,7 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
     kecil(v) { kecilkah = v; if (!v) { contoh.length = 0; return ukur(); } const P = olah(); if (P) P.skala = .2; else r.setPixelRatio(.2); }, // gladi (utama.js): yang dipanaskan prosesornya, jadi gambarnya cukup kecil
     fokus(v) { tuju = olah() ? v : 0; return !!olah(); },
     kotakMobil(...a) { a.forEach((v, i) => { kotak[i] = v; }); }, // kendaraan lain, misalnya truk
+    pakaiMobil(o) { mobil = gerak.benda = o; pMobil.copy(o.position); }, // mobil pemain diganti
     // pilihan dari menu: yang lebih ringan atau sama berlaku langsung, yang lebih berat dari waktu dimuat menunggu muat ulang
     setMutu(v) { paksa = I.tetap; if (jaga ? jaga.pilih(v, paksa) : URUT.indexOf(v) <= URUT.indexOf(muatAwal)) { ganti(v); skala = 1; ukur(); siapkanIrama(false); } contoh.length = 0; return v !== muatAwal; },
     biaya() { const u = olah()?.ukuran() || [r.domElement.width, r.domElement.height]; return { lebar: u[0], tinggi: u[1], mutu, skala }; },

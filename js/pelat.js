@@ -19,8 +19,9 @@ const H = {
   8: [10, 'M.6 5A4.4 5 0 0 1 9.4 5V6.4A4.4 5 0 0 1 .6 6.4ZM0 16.4A5 5 0 0 1 10 16.4V19A5 5 0 0 1 0 19Z'], 9: [10, 'M10 8.4V5A5 5 0 0 0 0 5V8.4A5 5 0 0 0 10 8.4V19A5 5 0 0 1 0 19'],
 };
 // ---------- ukuran (mm). Garis tepi terputus di jepitan bingkai: letaknya sebagai bagian dari lebar pelat
+const MOBIL = { W: 430, T: 135, tepi: 8, dasar: [27, 30, 35], tulis: [228, 230, 229], bingkai: 4, atas: [.12, .50, .88], bawah: [.138, .855] };
 export const JENIS = {
-  mobil: { W: 430, T: 135, tepi: 8, dasar: [27, 30, 35], tulis: [228, 230, 229], bingkai: 4, atas: [.12, .50, .88], bawah: [.138, .855] },
+  mobil: MOBIL, avanza: { ...MOBIL, W: 460 },  // bidang pelat di model Avanza lebih lebar 3 cm
   truk: { W: 460, T: 135, tepi: 7, dasar: [226, 170, 22], tulis: [25, 24, 21], bingkai: 0, atas: [], bawah: [] } };
 const TINGGI = 66, TEBAL = 9, LANGSING = .92, ATAS = 16.5, JARAK = 6, JEDA = 24, KIRI = 15, KANAN = 20, MASA = { atas: 95, tinggi: 23, angka: 17, tebal: 4, titik: 3.3, jeda: 4, sela: 8.7 }, LEBAR_MASA = 4 * MASA.angka + 2 * (MASA.jeda + MASA.titik + MASA.sela);
 // huruf yang harus dirampingkan ikut lebih tipis supaya lubangnya tidak tertutup
@@ -79,6 +80,6 @@ export function bahanPelat(T, { jenis = 'mobil', halus = false, aniso = 4, ...o 
   const J = JENIS[jenis], w = halus ? 1024 : 512, h = Math.round(w * J.T / J.W), k = document.createElement('canvas'); k.width = w; k.height = h;
   const siap = t => { t.flipY = false; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; return t; }, map = siap(new T.CanvasTexture(k)); map.colorSpace = T.SRGBColorSpace;
   const normalMap = halus ? siap(new T.DataTexture(new Uint8Array(w * h * 4), w, h)) : null, segar = () => { gambarPelat(k, kini, jenis); map.needsUpdate = true; if (normalMap) { normalMap.image.data.set(timbul(kini, jenis, w, h)); normalMap.needsUpdate = true; } }; segar(); pemakai.add(segar);
-  const b = new T.MeshStandardMaterial({ map, metalness: 0, roughness: .5, color: new T.Color().setScalar(jenis === 'mobil' ? .78 : .95), ...(normalMap && { normalMap }), ...o }); // cat tua berdebu hampir tidak memantulkan langit; tanpa ini hitamnya jadi abu di siang hari. Bingkai plastiknya tetap kilap
+  const b = new T.MeshStandardMaterial({ map, metalness: 0, roughness: .5, color: new T.Color().setScalar(jenis === 'truk' ? .95 : .78), ...(normalMap && { normalMap }), ...o }); // cat tua berdebu hampir tidak memantulkan langit; tanpa ini hitamnya jadi abu di siang hari. Bingkai plastiknya tetap kilap
   b.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n\tmaterial.specularColor *= ${normalMap ? 'mix( .75, .22, smoothstep( .24, .36, roughnessFactor ) )' : '.22'};`); if (normalMap) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D( normalMap, vNormalMapUv ).a;'); }; b.customProgramCacheKey = () => 'pelat' + +!!normalMap; return b;
 }

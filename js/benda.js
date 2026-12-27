@@ -1,7 +1,7 @@
 // Benda ringan di pinggir jalan: bangku, pot, dan bak terdorong menurut beratnya; rambu, patok, dan pohon kecil roboh; perdu diterobos dan menahan mobil sedikit (kira-kira seperlima berat mobil).
 // Daftarnya maps/tult/jalur/mobil/benda.json (alat/benda.mjs). Di peta tabrakan bendanya tertulis sebagai petak tertutup; waktu petanya dimuat petak itu dibuka dan bendanya hidup di sini.
 // Yang tidak ada di peta (versi HP menggambar lebih sedikit) tidak pernah hidup, jadi yang ditabrak selalu yang tampak. Yang sudah ditinggal jauh kembali ke tempatnya
-import { UKURAN as U, ATUR as A, BADAN } from './gerak.js';
+import { ATUR as A } from './gerak.js'; import { ERTIGA } from './kendaraan.js';
 const BERAKAR = { pohon: 42000, tanaman: 15000 }, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), KOTAK = 8, PULIH = 120, kunci = (x, y) => Math.floor(x / KOTAK) * 100000 + Math.floor(y / KOTAK);
 // berat (kg), perkiraan dari ukurannya: bangku kayu dan besi, tiang rambu dengan umpaknya, kayu basah
 const berat = (jenis, p, l, h) => BERAKAR[jenis] ? jepit(900 * Math.PI * p * p * h * 1.6, 4, 90) : jenis === 'tiang' ? jepit(6 + 7 * h, 7, 28) : jepit(8 + 60 * p * l * 4 * h, 10, 130);
@@ -24,7 +24,7 @@ export function pasangBenda(K, data) {
   const roboh = (k, nx, ny, u) => { k.jatuh = true; k.ax = nx * k.c + ny * k.s; k.ay = ny * k.c - nx * k.s; /* arah robohnya menurut badannya sendiri */ k.vRebah = jepit(u / Math.max(.6, k.tinggi), .4, 7); if (k.jenis === 'tiang') { k.vx = nx * u * .7; k.vy = ny * u * .7; } berubah.add(k); bangun.add(k); };
   // tiang dan pohon: berakar, jadi menahan sampai patah. m = kendaraan yang kena, momentumnya berkurang sebesar dorongan yang dimakan
   function terjang(m, h) {
-    const B = m.kotakBadan?.() || [{ x: m.x, y: m.y, t: m.t, v: m.v, vl: m.vl, w: m.w, a: -U.belakang, b: U.L + U.depan, l: U.W / 2 }], besar = !!m.kotakBadan; let kena = null;
+    const { UKURAN: U, ATUR: A, BADAN } = m.spek || ERTIGA, B = m.kotakBadan?.() || [{ x: m.x, y: m.y, t: m.t, v: m.v, vl: m.vl, w: m.w, a: -U.belakang, b: U.L + U.depan, l: U.W / 2 }], besar = !!m.kotakBadan; let kena = null;
     for (const n of B) { const c = Math.cos(n.t), s = Math.sin(n.t), { a, b, l } = n, tengah = (a + b) / 2;
       for (const k of dekat(n.x + tengah * c, n.y + tengah * s, (b - a) / 2 + 1)) { if (k.jatuh || k.jenis === 'benda') continue; const X = k.x - n.x, Y = k.y - n.y, f = X * c + Y * s, w = Y * c - X * s, qf = jepit(f, a, b), qw = jepit(w, -l, l), r = Math.max(k.p, k.l); let nf = f - qf, nw = w - qw, d = Math.hypot(nf, nw); if (d > r) continue;
         if (d < 1e-6) { const p = [[b - f, 1, 0], [f - a, -1, 0], [l - w, 0, 1], [l + w, 0, -1]].sort((p, q) => p[0] - q[0])[0]; nf = p[1]; nw = p[2]; d = -p[0]; } else { nf /= d; nw /= d; }

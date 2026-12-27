@@ -1,7 +1,7 @@
 // Asap ban: karet yang diputar di tempat sampai panas, ban belakang yang terkunci rem tangan, dan debu waktu ban menggaruk tanah atau rumput.
 // Hanya gambar. Banyaknya mengikuti panas dan gosokan ban dari gerak.js, jadi tidak ada tombol asapnya sendiri.
 import * as T from 'three';
-import { RODA } from './gerak.js';
+import { ERTIGA } from './kendaraan.js';
 const jepit = v => Math.min(1, Math.max(0, v)), WARNA = { aspal: [.86, .86, .85], tanah: [.52, .43, .33] };  // linier, sekitar seterang beton kena matahari
 export function buatAsap(scene, r, hemat) {
   const N = hemat ? 34 : 80, P = Array.from({ length: N }, () => ({ umur: 9, lama: 1 })), g = new T.BufferGeometry(), at = (n, s) => { const a = new T.BufferAttribute(new Float32Array(N * s), s).setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; };
@@ -17,11 +17,11 @@ export function buatAsap(scene, r, hemat) {
   let no = 0, gambar = 0; const sisa = [0, 0, 0, 0];
   const lahir = (x, y, z, vx, vy, vz, besar, pekat, C) => { const p = P[no = (no + 1) % N]; Object.assign(p, { x, y, z, vx, vy, vz, besar, pekat, C, umur: 0, lama: hemat ? 1.1 + Math.random() * .5 : 1.7 + Math.random() * 1.1, q: Math.random() * 6.3, w: (Math.random() - .5) * 1.2 }); };
   return { O, bersih() { for (const p of P) p.umur = 9; }, langkah(m, dt) {
-    if (!m.ban || dt <= 0) return; const c = Math.cos(m.t), n = Math.sin(m.t), gD = m.putarD == null ? 0 : m.putarD - m.v, gB = m.putarB == null ? 0 : m.putarB - m.v, geserB = Math.hypot(gB, m.vl);
-    RODA.forEach(([f, w], j) => {
-      const lunak = m.jenis?.[j]?.lunak || 0, depan = j < 2, geser = depan ? Math.abs(gD) : geserB, kuat = lunak ? .5 * lunak * jepit((geser - 2) / 6) : depan ? jepit((m.panas - .3) / .6) * jepit(geser / 3) : gB ? .45 * jepit((geserB - 3.5) / 7) : 0;
+    if (!m.ban || dt <= 0) return; const c = Math.cos(m.t), n = Math.sin(m.t), gD = m.putarD == null ? 0 : m.putarD - m.v, gB = m.putarB == null ? 0 : m.putarB - m.v, geserB = Math.hypot(gB, m.vl), putarB = jepit(((m.panasB || 0) - .3) / .6) * jepit(Math.abs(gB) / 3);  // putarB = ban belakang yang diputar mesin sampai panas (penggerak belakang)
+    (m.spek || ERTIGA).RODA.forEach(([f, w], j) => {
+      const lunak = m.jenis?.[j]?.lunak || 0, depan = j < 2, geser = depan ? Math.abs(gD) : geserB, kuat = lunak ? .5 * lunak * jepit((geser - 2) / 6) : depan ? jepit((m.panas - .3) / .6) * jepit(geser / 3) : gB ? Math.max(putarB, .45 * jepit((geserB - 3.5) / 7)) : 0;
       if (kuat < .03 || !(m.beban[j] > 200)) return void (sisa[j] = 0); sisa[j] += dt * kuat * (hemat ? 14 : 22); if (sisa[j] > 3) sisa[j] = 3;
-      while (sisa[j] >= 1) { sisa[j]--; const a = f - .12 * Math.sign(gD || 1), x = m.x + a * c - (w + .12 * Math.sign(w)) * n, y = m.y + a * n + (w + .12 * Math.sign(w)) * c, balik = (depan ? -.16 * gD : .10 * m.v) * (.4 + Math.random()), k = (Math.random() - .3) * 1.5 * Math.sign(w); lahir(x, m.ban[j] + .04, -y, balik * c - k * n, .10 + Math.random() * .30, -(balik * n + k * c), .26 + .22 * Math.random(), (lunak ? .45 : .62) * (.45 + .55 * kuat), lunak ? WARNA.tanah : WARNA.aspal); }
+      while (sisa[j] >= 1) { sisa[j]--; const a = f - .12 * Math.sign((putarB && !depan ? gB : gD) || 1), x = m.x + a * c - (w + .12 * Math.sign(w)) * n, y = m.y + a * n + (w + .12 * Math.sign(w)) * c, balik = (depan ? -.16 * gD : putarB ? -.16 * gB : .10 * m.v) * (.4 + Math.random()), k = (Math.random() - .3) * 1.5 * Math.sign(w); lahir(x, m.ban[j] + .04, -y, balik * c - k * n, .10 + Math.random() * .30, -(balik * n + k * c), .26 + .22 * Math.random(), (lunak ? .45 : .62) * (.45 + .55 * kuat), lunak ? WARNA.tanah : WARNA.aspal); }
     });
     let hidup = 0; for (const p of P) { if ((p.umur += dt) >= p.lama) continue; const t = p.umur / p.lama, rem = Math.exp(-1.6 * dt); p.vx *= rem; p.vz *= rem; p.vy += (.45 - p.vy) * dt; p.x += (p.vx + .15) * dt; p.y += p.vy * dt; p.z += p.vz * dt; const besar = p.besar * (1 + 4.2 * Math.sqrt(t));
       letak.setXYZ(hidup, p.x, p.y + besar * .30, p.z); rupa.setXYZ(hidup, besar, p.pekat * jepit(t * 9) * (1 - t) ** 1.2, p.q + p.w * p.umur); warna.setXYZ(hidup, ...p.C); hidup++; }

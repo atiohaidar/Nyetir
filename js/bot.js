@@ -1,8 +1,8 @@
 // Sopir bot untuk balapan. Mobilnya kelas Mobil yang sama persis dengan mobil pemain (gerak.js): mesin, ban, berat, dan remnya tidak ditambah apa-apa.
 // Yang membedakan lawan hanya sopirnya: seberapa dekat ke batas ban ia berani, seberapa awal ia mengerem, dan seberapa rapi garisnya. Tangannya memutar setir paling cepat TANGAN, sama dengan orang.
-import { ATUR as A, UKURAN as U, MENTOK, TANGAN, setirMaks } from './gerak.js';
-const G = A.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), lembut = q => { q = jepit(q, 0, 1); return q * q * (3 - 2 * q); };
-const LEBAR = 1.95, PANJANG = U.P + .35, DEPAN = (U.L + U.depan - U.belakang) / 2;  // jarak samping antar tengah mobil waktu menyalip, dan jarak depan belakang antar tengahnya
+import { ATUR, TANGAN, setirMaks } from './gerak.js';
+const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), lembut = q => { q = jepit(q, 0, 1); return q * q * (3 - 2 * q); };
+const LEBAR = 1.95;  // jarak samping antar tengah mobil waktu menyalip
 
 // ---------- lintasan dari sirkuit.js. Letak di lintasan dihitung dalam nomor titik (pecahan), w = meter ke kiri dari garis tengah
 export class Lintasan {
@@ -35,7 +35,7 @@ export class Sopir {
   constructor(lintasan, watak, benih = 1) { this.J = lintasan; this.watak = watak; this.V = lintasan.laju(watak.grip, watak.rem, watak.puncak); this.benih = benih; this.sisi = 0; this.macet = 0; this.mundur = 0; this.o = { auto: true, setir: 0, laju: TANGAN, gas: 0, rem: 0 }; }
   // aku = { f, w }, lain = [{ f, w, v }] mobil lain, semangat = pengali laju (sopir yang jauh di depan santai sedikit). Hasil: masukan untuk Mobil.satu
   pikir(m, aku, lain, h, semangat = 1) {
-    const { J, o, watak } = this, v = Math.max(0, m.v), n = J.n, beda = f => ((f - aku.f) % n + n * 1.5) % n - n / 2;
+    const { J, o, watak } = this, { ATUR: A, UKURAN: U, MENTOK, TENGAH: DEPAN } = m.spek, PANJANG = U.P + .35 /* jarak depan belakang antar tengah dua mobil */, v = Math.max(0, m.v), n = J.n, beda = f => ((f - aku.f) % n + n * 1.5) % n - n / 2;
     // tersangkut: mundur sebentar sambil membalas setir, lalu coba lagi
     this.macet = Math.abs(m.v) < .5 && !this.mundur ? this.macet + h : Math.max(0, this.macet - h * 3); if (this.macet > 1.3) { this.macet = 0; this.mundur = 1.6; this.kali = (this.kali || 0) + 1; } if (v > 5) this.kali = 0;
     let tajam = 0, pelan = 99; for (let j = 0; j <= 6; j++) { const q = aku.f + (DEPAN + v * .11 * j) / J.d; tajam = Math.max(tajam, Math.abs(J.di(J.k, q))); if (j < 4) pelan = Math.min(pelan, J.di(this.V, q)); }
@@ -50,7 +50,7 @@ export class Sopir {
     this.sisi = sisi; mau = jepit(mau, batasKanan, batasKiri);
     // setir: menuju titik di depan (pure pursuit), ditambah selip ban depan dan koreksi kalau mobilnya berputar kurang atau lebih dari yang diminta
     const [x, y] = J.titik(ft, mau), dx = x - m.x, dy = y - m.y, l = Math.hypot(dx, dy), a = putar(Math.atan2(dy, dx) - m.t), selisih = sisi ? 0 : J.di(J.garis, aku.f) - aku.w, k = 2 * Math.sin(a) / Math.max(2, l) + jepit(selisih * 1.1 / (jauhLihat * jauhLihat), -.05, .05), g = v * v * k / G, gesek = m.gesek ? (m.gesek[0] + m.gesek[1]) / 2 : 1;
-    let d = Math.atan(U.L * k) + .03 * g + jepit((v * k - m.w) * .22, -.12, .12) * lembut((v - 2) / 4); const maks = Math.min(A.putaran, setirMaks(Math.max(v, 1), gesek, 1) * 1.2), s = jepit(A.putaran * Math.tan(jepit(d, -MENTOK, MENTOK)) / Math.tan(MENTOK), -maks, maks);
+    let d = Math.atan(U.L * k) + .03 * g + jepit((v * k - m.w) * .22, -.12, .12) * lembut((v - 2) / 4); const maks = Math.min(A.putaran, setirMaks(Math.max(v, 1), gesek, 1, 0, m.spek) * 1.2), s = jepit(A.putaran * Math.tan(jepit(d, -MENTOK, MENTOK)) / Math.tan(MENTOK), -maks, maks);
     // pedal: di atas laju garisnya = rem, di bawahnya = gas. Di tikungan gasnya ditahan supaya ban depan masih bisa berbelok, dan keluar garis = lebih pelan
     // Setengah detik lagi bakal melewati tepi = pelan dulu
     const wNanti = aku.w + (v * Math.sin(putar(m.t - J.arah(aku.f))) + m.vl) * .5, lewat = Math.max(0, wNanti - J.di(J.kiri, aku.f + v * .4 / J.d) + .95, -wNanti - J.di(J.kanan, aku.f + v * .4 / J.d) + .95); vt *= 1 - Math.min(.45, lewat * .22) - (sisi ? 0 : Math.min(.25, Math.max(0, Math.abs(selisih) - .6) * .12)); vt = Math.min(vt * Math.min(1, .55 + .45 * gesek), Math.sqrt((watak.grip * 1.1 + .02) * G * gesek / (Math.abs(k) + 1e-4)));  // garisnya butuh belok lebih tajam dari perkiraan = lebih pelan

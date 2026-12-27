@@ -1,15 +1,15 @@
-// Ertiga pemain: bentuk, bahan, roda, setir, lampu, mata sopir, dan kaca spion. Berkasnya ditulis alat/ertiga.mjs.
+// Mobil pemain (Ertiga dan Avanza): bentuk, bahan, roda, setir, lampu, mata sopir, dan kaca spion. Yang beda tiap mobil ada di rupa.js. Berkasnya ditulis alat/ertiga.mjs dan alat/avanza/berkas.mjs.
 // Sumbu model: +X depan, +Y atas, +Z kanan (sisi sopir). Bentuk ringan dipasang dulu; di komputer bentuk lengkap menyusul, satu bagian tiap gambar.
 import * as T from 'three';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { rapatkan } from '../maps/tult/jarak.js';
-import { UKURAN as U } from './gerak.js';
+import { spekMobil } from './kendaraan.js';
+import { rupaMobil } from './rupa.js';
 import { putaranBelakang } from './rem-tangan.js';
 import { buatCermin, buatPemotret, buatBingkai } from './spion.js';
 import { pasangDetail } from './ertiga-detail.js';
 import { bahanPelat } from './pelat.js';
 const V = new URL(import.meta.url).search; // nomor versi ikut ke berkas model
-export const GANDAR = 1.4075, POROS = [1.3325, -1.4075], JEJAK = [.740, .745], MATA = [.085, 1.340, .330], SETIR = [.508, .962, .338];
 
 // ---------- berkas: lihat alat/ertiga.mjs
 export async function buka(alamat) {
@@ -27,10 +27,12 @@ export async function buka(alamat) {
 const PALET = [[[149, 150, 151], 133, 191], [[19, 19, 20], 50, 0], [[39, 39, 40], 148, 0], [[56, 56, 55], 219, 0], [[30, 30, 31], 128, 0], [[139, 142, 145], 41, 255], [[208, 209, 212], 87, 255], [[173, 173, 175], 102, 255], [[200, 201, 202], 97, 255], [[17, 17, 18], 56, 0],
   [[243, 244, 245], 26, 255], [[231, 232, 234], 20, 89], [[34, 34, 35], 102, 0], [[41, 41, 42], 224, 0], [[20, 20, 21], 255, 0], [[198, 186, 168], 158, 0], [[48, 48, 50], 184, 0], [[133, 122, 113], 148, 0], [[66, 68, 76], 122, 0],
   [[103, 104, 107], 128, 0], [[84, 85, 88], 122, 0], [[177, 169, 154], 153, 0], [[176, 172, 165], 237, 0], [[128, 119, 107], 117, 0], [[110, 108, 106], 107, 0], [[206, 202, 192], 204, 0], [[214, 214, 212], 140, 0], [[66, 67, 71], 122, 0], [[36, 36, 38], 148, 0], [[176, 40, 30], 115, 0], [[32, 32, 34], 82, 0], [[98, 89, 79], 140, 0], [[50, 50, 51], 242, 0], [[92, 158, 218], 153, 0], [[248, 248, 248], 153, 0], [[196, 199, 203], 69, 89],
-  [[13, 27, 92], 26, 0], [[36, 150, 84], 115, 0], [[88, 80, 72], 242, 0], [[74, 70, 66], 230, 0], [[88, 9, 18], 115, 215], [[66, 10, 20], 20, 0], [[126, 128, 130], 87, 76], [[126, 128, 133], 66, 255], [[52, 56, 62], 66, 255], [[160, 162, 165], 77, 255]];
+  [[13, 27, 92], 26, 0], [[36, 150, 84], 115, 0], [[88, 80, 72], 242, 0], [[74, 70, 66], 230, 0], [[88, 9, 18], 115, 215], [[66, 10, 20], 20, 0], [[126, 128, 130], 87, 76], [[126, 128, 133], 66, 255], [[52, 56, 62], 66, 255], [[160, 162, 165], 77, 255],
+  [[196, 207, 222], 36, 255], [[158, 162, 168], 56, 235], [[86, 92, 100], 28, 255]];
 // bagian dalam cat, hitam kilap, plastik, karet, karet kaca, krom gelap, velg, cakram, perak, tepi kaca, | reflektor, bohlam, bingkai plat, kolong, gelap, krem, kabin gelap, jok tengah, jok tepi,
 // | dasbor, dasbor gelap, krem kabin, kain atap, setir, sisipan pintu, jahitan, tanda putih, jok tepi, bingkai hitam, merah, tombol, sarung tuas, karpet, biru
 // | lambang biru, tutup pentil hijau, tapak ban berdebu, bahu ban, pemantul merah tua, tepi lampu belakang, sirip abu lampu depan
+// | Avanza: reflektor lampu depan kebiruan, prisma lampu belakang, kaca spion dilihat dari luar
 const LAMPU = { lamp_low: [1, .93, .80, 6], lamp_turn: [1, .33, .008, 1.6], lamp_fog: [1, .95, .85, 4], lamp_tail: [1, .014, .010, .6], lamp_brake: [1, .014, .010, 3.4], lamp_reverse: [1, .98, .94, 7], lamp_stop3: [1, .006, .004, 1.3] };
 // serat plastik kabin: sel kecil acak yang bersambung di tepinya, 1 petak = 6 cm
 function serat() {
@@ -61,13 +63,13 @@ function gambarPanel(aniso) {
 }
 // [warna, kasar dan logam]: dipakai juga mobil lawan (lawan.js)
 export function gambarPalet() { const palet = f => { const t = new T.DataTexture(new Uint8Array(PALET.flatMap(p => [...f(p), 255]).concat(Array(4 * (64 - PALET.length)).fill(0))), 64, 1); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; return t; }, warna = palet(p => p[0]), sifat = palet(p => [0, p[1], p[2]]); warna.colorSpace = T.SRGBColorSpace; return [warna, sifat]; }
-function buatBahan(aniso) {
+function buatBahan(aniso, R) {
   const [warna, sifat] = gambarPalet();
   const B = {}, std = (n, w, logam, kasar, o = {}) => { B[n] = new T.MeshStandardMaterial({ metalness: logam, roughness: kasar, vertexColors: true, ...o }); B[n].color.setRGB(...w); }, kilap = (n, w, al, kasar, f0) => { B[n] = new T.MeshPhysicalMaterial({ metalness: 0, roughness: kasar, transparent: true, opacity: al }); B[n].color.setRGB(...w); B[n].specularColor.setRGB(f0, f0, f0); };
-  B.paint = new T.MeshPhysicalMaterial({ metalness: 1, roughness: .56, clearcoat: .8, clearcoatRoughness: .05, vertexColors: true }); B.paint.color.setRGB(.45, .47, .495); // lapis beningnya sudah tua dan berdebu
+  { const { warna: w, ...o } = R.cat; B.paint = new T.MeshPhysicalMaterial({ ...o, vertexColors: true }); B.paint.color.setRGB(...w); }
   std('trim', [1, 1, 1], 1, 1, { map: warna, metalnessMap: sifat, roughnessMap: sifat }); std('kabin', [1, 1, 1], 1, 1, { map: warna, metalnessMap: sifat, roughnessMap: sifat, ...(aniso > 4 && { bumpMap: serat(), bumpScale: .08 }) });
   { const t = gambarPanel(aniso); std('panel', [1, 1, 1], 0, .5, { map: t, emissiveMap: t }); B.panel.emissive.setRGB(1, 1, 1); B.panel.emissiveIntensity = .22; }
-  std('chrome', [.83, .84, .85], 1, .055); B.plate = bahanPelat(T, { halus: aniso > 4, aniso, vertexColors: true });
+  std('chrome', [.83, .84, .85], 1, .055); B.plate = bahanPelat(T, { jenis: R.pelat, halus: aniso > 4, aniso, vertexColors: true });
   kilap('glass_clear', [.010, .014, .013], .80, .18, 7); kilap('glass_tint', [.006, .008, .008], .93, .05, 1.4); kilap('lens_clear', [.15, .157, .16], .17, .02, 7); kilap('lens_red', [.08, .001, .0015], .86, .04, 1);
   std('lamp_low', [.86, .87, .88], .2, .12); std('lamp_turn', [.75, .21, .015], 0, .22); std('lamp_fog', [.15, .14, .112], .1, .36); std('lamp_tail', [.20, .002, .004], .85, .30); std('lamp_brake', [.20, .002, .004], .85, .18); std('lamp_reverse', [.50, .51, .52], .2, .16); std('lamp_stop3', [.55, .005, .009], .8, .18);
   B.lens_red.emissive.setRGB(1, .010, .006); B.lens_red.emissiveIntensity = 0; B.reflektor = B.lens_red.clone(); B.reflektor.color.setRGB(.12, .001, .002);  // lensa merah: lampu di atas, mata kucing bumper di bawah
@@ -80,22 +82,23 @@ function buatBahan(aniso) {
 	iblIrradiance = mix( baur, iblIrradiance, .42 ) * mix( .60, 1.62, smoothstep( -.9, .9, inverseTransformDirection( normal, viewMatrix ).y ) ); /* kaca depan menerangi yang menghadap ke atas; plafon jauh lebih gelap */ radiance = mix( vec3( dot( radiance, vec3( .25, .6, .15 ) ) ), radiance, .5 ) * vColor.r * ( .62 + .30 * metalnessFactor );
 	#endif`); }; B[n].customProgramCacheKey = () => 'kabin'; }
   // kaca gelap: matahari tetap satu kilap kecil yang tajam, tapi pohon dan langitnya lembut. Gambar pantulannya diambil dari satu titik, jadi kalau dibuat tajam daun jadi goresan yang meloncat
-  B.glass_tint.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', 'material.roughness = max( material.roughness, .17 );\n#include <lights_fragment_maps>'); }; B.glass_tint.customProgramCacheKey = () => 'gelap';
+  B.glass_tint.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', `material.roughness = max( material.roughness, ${R.kacaKasar || '.17'} );\n#include <lights_fragment_maps>`); }; B.glass_tint.customProgramCacheKey = () => 'gelap' + (R.kacaKasar || '');
   // lampu mundur: seluruh ruang mika bening di belakang menyala putih hangat, paling terang di bohlamnya. Bohlamnya sendiri cuma 4 cm, dari kamera belakang di HP tinggal satu titik
   B.lens_clear.userData.mundur = { value: 0 }; B.lens_clear.onBeforeCompile = s => { s.uniforms.mundur = B.lens_clear.userData.mundur; s.vertexShader = 'varying vec3 vLensa;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLensa = position;');
-    s.fragmentShader = 'varying vec3 vLensa; uniform float mundur;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tif ( mundur > 0.0 && vLensa.x < 0.0 ) { vec2 q = vec2( abs( vLensa.z ) - .640, vLensa.y - .955 ), e = ( q - vec2( .045, .010 ) ) / vec2( .092, .062 ); float isi = mundur * ( 1.0 - smoothstep( .45, 1.10, dot( e, e ) ) ); totalEmissiveRadiance += vec3( 1.0, .92, .78 ) * isi * ( 1.5 - .6 * dot( e, e ) + 4.0 * exp( - dot( q, q ) / .0009 ) ); diffuseColor.a = mix( diffuseColor.a, .90, isi ); }'); }; B.lens_clear.customProgramCacheKey = () => 'mundur';
+    s.fragmentShader = 'varying vec3 vLensa; uniform float mundur;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tif ( mundur > 0.0 && vLensa.x < 0.0 ) { vec2 q = vec2( abs( vLensa.z ) - ${R.mundur.pusat} ), e = ( q - vec2( ${R.mundur.geser} ) ) / vec2( ${R.mundur.besar} ); float isi = mundur * ( 1.0 - smoothstep( .45, 1.10, dot( e, e ) ) ); totalEmissiveRadiance += vec3( 1.0, .92, .78 ) * isi * ( 1.5 - .6 * dot( e, e ) + 4.0 * exp( - dot( q, q ) / .0009 ) ); diffuseColor.a = mix( diffuseColor.a, .90, isi ); }`); }; B.lens_clear.customProgramCacheKey = () => 'mundur' + R.berkas;
   // celah yang gelap tidak memantulkan langit: di cat lewat lapisan beningnya, di plastik dan karet lewat kilapnya
   B.trim.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\t{ float celah = smoothstep( .0, .60, vColor.r ); reflectedLight.directSpecular *= celah; reflectedLight.indirectSpecular *= celah; }'); }; B.trim.customProgramCacheKey = () => 'celah';
   // serpih metalik di cat berukuran 0,8 mm, cuma terlihat dari dekat sekali; di mutu ringan tidak ada
   B.paint.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.clearcoat *= smoothstep( .10, .80, vColor.r );'); if (aniso <= 4) return;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBadan;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBadan = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBadan;').replace('#include <color_fragment>', '#include <color_fragment>\n\t{ vec3 u = vBadan * 1250.0; float dekat = 1.0 - smoothstep( .5, 1.4, max( length( dFdx( u ) ), length( dFdy( u ) ) ) ); if ( dekat > 0.0 ) { u = fract( floor( u ) * .1031 ); u += dot( u, u.yzx + 33.33 ); diffuseColor.rgb *= 1.0 + ( fract( ( u.x + u.y ) * u.z ) - .5 ) * .36 * dekat; } }'); }; B.paint.customProgramCacheKey = () => 'cat';
-  pasangDetail(B, aniso);
+  for (const [n, { warna: w, f0, ...o }] of Object.entries(R.bahan || {})) { Object.assign(B[n], o); if (w) B[n].color.setRGB(...w); if (f0) B[n].specularColor.setScalar(f0); }
+  pasangDetail(B, aniso, R);
   for (const n in B) B[n].name = n; for (const n in LAMPU) { B[n].emissive.setRGB(...LAMPU[n].slice(0, 3)); B[n].emissiveIntensity = 0; } return B;
 }
 
 // mata kucing di bumper tidak ikut menyala waktu mengerem, jadi segitiganya dipisah dari lensa lampu belakang
-function pisah(g) { const I = g.index.array, P = g.attributes.position, A = [], C = []; for (let i = 0; i < I.length; i += 3) (P.getY(I[i]) > .7 ? A : C).push(I[i], I[i + 1], I[i + 2]); I.set(A); I.set(C, A.length); g.addGroup(0, A.length, 0); g.addGroup(A.length, C.length, 1); return g; }
+function pisah(g) { const I = g.index.array, P = g.attributes.position, A = [], C = []; for (let i = 0; i < I.length; i += 3) (P.getY(I[i]) > .7 ? A : C).push(I[i], I[i + 1], I[i + 2]); I.set(A); I.set(C, A.length); g.addGroup(0, A.length, 0); if (C.length) g.addGroup(A.length, C.length, 1); return g; }
 
 // kaca asli melengkung rata. Arah permukaan dari bentuknya bergelombang 1-7 derajat dan pantulan pohon jadi goresan, jadi tiap lembar kaca dicocokkan ke satu lengkung (polinom derajat 3)
 // nomor = hanya bagian dengan warna PALET itu (bingkai hitam kacanya): cuma muka luarnya, dan cukup derajat 2 karena tengahnya bolong
@@ -113,11 +116,10 @@ function haluskan(g, nomor) {
 }
 
 // kaca spion di mutu ringan sebelum gambar cerminnya jadi: memantulkan gambar sekitar yang diam. Arah permukaannya diputar supaya yang terlihat dari mata sopir jalan dan langit di belakang, bukan paving di sampingnya
-function arahkanSpion(g, tengah) {
-  const { position: P, normal: N, uv: W } = g.attributes, p = new T.Vector3(), a = new T.Vector3(), mata = new T.Vector3(...MATA); let ada = 0;
+function arahkanSpion(g, [, [y0, z0], kena], M, tengah) {
+  const { position: P, normal: N, uv: W } = g.attributes, p = new T.Vector3(), a = new T.Vector3(), mata = new T.Vector3(...M); let ada = 0;
   for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const z = Math.abs(p.z), k = Math.sign(p.z);
-    if (tengah) { if ((W.getX(i) * 64 | 0) !== 10 || Math.abs(p.z - .036) > .12 || Math.abs(p.y - 1.38) > .035 || p.x < .40 || p.x > .53 || N.getX(i) > -.7) continue; a.set(-1, -.03 + (p.y - 1.380) * 6, (p.z - .036) * 3); }
-    else { if (z < .78 || z > .975 || p.y < 1.03 || p.y > 1.19 || Math.abs(p.x - .610 + (z - .785) * .30) > .02 || N.getX(i) > -.6) continue; a.set(-1, -.05 + (p.y - 1.110) * 5, k * (.15 + (z - .878) * 3)); }
+    if (!kena(p, z, W ? W.getX(i) * 64 | 0 : -1, N.getX(i))) continue; if (tengah) a.set(-1, -.03 + (p.y - y0) * 6, (p.z - z0) * 3); else a.set(-1, -.05 + (p.y - y0) * 5, k * (.15 + (z - z0) * 3));
     a.normalize().sub(p.sub(mata).normalize()).normalize(); N.setXYZ(i, a.x, a.y, a.z); ada++; }
   if (!ada) console.warn('kaca spion tidak ditemukan'); return g;
 }
@@ -125,23 +127,26 @@ function arahkanSpion(g, tengah) {
 // empat baut perak di tiap pelat (warna PALET 8) menembus garis tepinya; bingkai jepit tidak memakai baut, jadi segitiganya dikempiskan
 function tanpaBaut(g) { const I = g.index.array, P = g.attributes.position, W = g.attributes.uv; for (let i = 0; i < I.length; i += 3) { const v = I[i], x = P.getX(v), y = P.getY(v), z = Math.abs(P.getZ(v)); if ((W.getX(v) * 64 | 0) === 8 && z > .09 && z < .115 && (x > 2.11 && y > .47 && y < .61 || x < -2.09 && y > .78 && y < .92)) I[i + 1] = I[i + 2] = v; } return g; }
 
-// lampu rem dan mundur paling terang di bohlamnya: letak titik terhadap bohlam (tinggi, samping, jangkauan) dipakai untuk membaca gambar bulatan
-const BOHLAM = { lamp_brake: [1.085, .685, .085], lamp_reverse: [.955, .640, .024] };
-const siapkan = (nama, g) => { if (nama === 'glass_clear' || nama === 'glass_tint') return haluskan(g); if (nama === 'trim') return haluskan(tanpaBaut(g), 9); if (nama === 'lens_red') return pisah(g); if (nama === 'kabin' || nama === 'steering_wheel') return beriSerat(g); const b = BOHLAM[nama]; if (b) { const P = g.attributes.position, W = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { W[i * 2] = .5 + (Math.abs(P.getZ(i)) - b[1]) / b[2] / 2; W[i * 2 + 1] = .5 + (P.getY(i) - b[0]) / b[2] / 2; } g.setAttribute('uv', new T.BufferAttribute(W, 2)); } return g; };
+// sein Avanza: di lampu depan ada lembar amber, di spion dan lampu belakang bohlamnya bening. Bahannya satu, jadi warna matinya lewat warna titik
+function warnaiSein(g) { const C = g.attributes.color, P = g.attributes.position; for (let i = 0; i < C.count; i++) { const a = C.getX(i), w = P.getX(i) > 1.2 ? [.86, .20, .055] : [.62, .63, .65]; C.setXYZ(i, w[0] * a, w[1] * a, w[2] * a); } return g; }
 
-export async function buatErtiga({ renderer: r, scene, map, mutu }) {
-  const [F, B] = await Promise.all([buka('./mobil/ertiga-ringan.bin' + V), buatBahan(mutu === 'ringan' ? 4 : 8)]);
-  const mobil = new T.Group(), bodi = new T.Group(), setir = new T.Group(), roda = [], isi = new Map(); mobil.add(bodi); mobil.name = 'ertiga';
-  const taruh = (nama, induk, g) => { const m = new T.Mesh(siapkan(nama, g), nama === 'lens_red' ? [B.lens_red, B.reflektor] : B[nama] || (nama === 'steering_wheel' ? B.kabin : B.trim)); m.name = nama; m.receiveShadow = true; m.userData.tanpaBayangan = nama !== 'wheel'; induk.add(m); (isi.get(nama) || isi.set(nama, []).get(nama)).push(m); return m; };
+// kaca, bingkai, dan pelat Avanza sudah rata dari pembuatnya
+const siapkan = (nama, g, R) => { if (R.haluskan) { if (nama === 'glass_clear' || nama === 'glass_tint') return haluskan(g); if (nama === 'trim') return haluskan(tanpaBaut(g), 9); } if (nama === 'lamp_turn' && R.seinBening) return warnaiSein(g); if (nama === 'lens_red') return pisah(g); if (nama === 'kabin' || nama === 'steering_wheel') return beriSerat(g); const b = R.bohlam[nama]; if (b) { const P = g.attributes.position, W = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { W[i * 2] = .5 + (Math.abs(P.getZ(i)) - b[1]) / b[2] / 2; W[i * 2 + 1] = .5 + (P.getY(i) - b[0]) / b[2] / 2; } g.setAttribute('uv', new T.BufferAttribute(W, 2)); } return g; };
+
+export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, map, mutu }) {
+  const R = rupaMobil(jenis), U = spekMobil(jenis).UKURAN, { GANDAR, POROS, JEJAK, MATA, SETIR } = R, [F, B] = await Promise.all([buka(`./mobil/${R.berkas}-ringan.bin` + V), buatBahan(mutu === 'ringan' ? 4 : 8, R)]);
+  const mobil = new T.Group(), bodi = new T.Group(), setir = new T.Group(), roda = [], isi = new Map(); mobil.add(bodi); mobil.name = R.berkas;
+  const taruh = (nama, induk, g) => { const m = new T.Mesh(siapkan(nama, g, R), nama === 'lens_red' ? [B.lens_red, B.reflektor] : B[nama] || (nama === 'steering_wheel' ? B.kabin : B.trim)); m.name = nama; m.receiveShadow = true; m.userData.tanpaBayangan = nama !== 'wheel'; induk.add(m); (isi.get(nama) || isi.set(nama, []).get(nama)).push(m); return m; };
   // roda: p = sumbu belok dan pegas (rem ikut di sini), q = putaran. Urutannya sama dengan RODA di gerak.js
   for (const i of [0, 1, 2, 3]) { const p = new T.Group(), q = new T.Group(), b = i >> 1; p.position.set(POROS[b] + GANDAR, U.rodaR, (i & 1 ? 1 : -1) * JEJAK[b]); p.add(q); mobil.add(p); roda.push({ p, q, x: 0, z: 0, putar: 0 }); }
-  { const a = new T.Vector3(-.965422, .260664, 0), k = new T.Group(); k.position.set(SETIR[0] + GANDAR, SETIR[1], SETIR[2]); k.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(a.y, -a.x, 0), a)); k.add(setir); bodi.add(k); }
-  const RUAS = { knuckle_F_L: 0, knuckle_F: 1, knuckle_R_L: 2, knuckle_R: 3 };
+  { const a = new T.Vector3(...R.sumbuSetir, 0), k = new T.Group(); k.position.set(SETIR[0] + GANDAR, SETIR[1], SETIR[2]); k.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(a.y, -a.x, 0), a)); k.add(setir); bodi.add(k); }
+  let gandar = null; const RUAS = { knuckle_F_L: 0, knuckle_F: 1, knuckle_R_L: 2, knuckle_R: 3 };
   F.nama.forEach((nama, i) => { const g = F.satu(i);
     if (nama === 'wheel') roda.forEach(({ q }, j) => { const m = taruh(nama, q, g); if (!(j & 1)) m.rotation.y = Math.PI; });
     else if (nama in RUAS) taruh(nama, roda[RUAS[nama]].p, g); else if (nama === 'steering_wheel') taruh(nama, setir, g);
     else if (nama === 'bayang') { const m = new T.Mesh(g, new T.MeshBasicMaterial()); m.name = nama; m.position.x = GANDAR; m.layers.set(9); bodi.add(m); } // cuma untuk peta bayangan, tidak ada kamera yang melihat lapis 9
-    else { if (mutu === 'ringan' && (nama === 'chrome' || nama === 'kabin')) arahkanSpion(g, nama === 'kabin'); taruh(nama, bodi, g).position.x = GANDAR; } });
+    else if (nama === 'gandar') { gandar = new T.Group(); mobil.add(gandar); taruh(nama, gandar, g).position.x = GANDAR; } // gandar belakang kaku: naik turun dan miring bersama kedua rodanya, tidak ikut badan
+    else { if (mutu === 'ringan') for (const k in R.kaca) if (R.kaca[k][0] === nama) arahkanSpion(g, R.kaca[k], MATA, k === 'tengah'); taruh(nama, bodi, g).position.x = GANDAR; } });
   // kaca menutup isi kabin, lensa menutup lampunya
   for (const n of ['glass_clear', 'glass_tint', 'lens_clear', 'lens_red']) isi.get(n)[0].renderOrder = 6;
 
@@ -152,22 +157,24 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
   const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n * 2 - 1), y = Math.abs(((i / n | 0) + .5) / n * 2 - 1), q = Math.hypot(Math.max(0, x - .22), Math.max(0, y - .34)) / .66; d[i * 4 + 3] = 235 * Math.max(0, 1 - q) ** 2.2; }
   const tx = new T.DataTexture(d, n, n); tx.magFilter = tx.minFilter = T.LinearFilter; tx.needsUpdate = true; const tapak = new T.InstancedMesh(new T.PlaneGeometry(.72, .46).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }), 4); tapak.name = 'tapak'; tapak.renderOrder = 3; tapak.frustumCulled = false; mobil.add(tapak); const M = new T.Matrix4();
   // jarum putaran mesin dan laju di panel depan sopir: nol di 225 derajat, penuh di -45
-  const jarum = [.243, .424].map(z => { const k = new T.Group(), g = new T.BoxGeometry(.056, .0022, .0006).translate(.024, 0, 0); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); k.position.set(.8797 + GANDAR, .9877, z); k.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(.4027, .9153, 0), new T.Vector3(-.9153, .4027, 0))); const j = new T.Mesh(g, B.lamp_tail); j.userData.tanpaBayangan = true; k.add(j); k.visible = false; bodi.add(k); return { k, j }; }); let mesin = 800;
+  const jarum = R.jarum.letak.map(([x, y, z]) => { const [a, b] = R.jarum.atas, k = new T.Group(), g = new T.BoxGeometry(R.jarum.ukuran[0], .0022, .0006).translate(R.jarum.ukuran[1], 0, 0); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); k.position.set(x + GANDAR, y, z); k.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(a, b, 0), new T.Vector3(-b, a, 0))); const j = new T.Mesh(g, B.lamp_tail); j.userData.tanpaBayangan = true; k.add(j); k.visible = false; bodi.add(k); return { k, j }; }); let mesin = 800;
 
   // ---------- bentuk lengkap menyusul: bahannya sama, jadi yang diganti cuma titik-titiknya
   const jeda = () => new Promise(f => { const t = setTimeout(f, 200); requestAnimationFrame(() => { clearTimeout(t); f(); }); }); let siap; mobil.userData.siap = new Promise(f => { siap = f; }); let menyusul = mutu === 'ringan'; if (menyusul) siap();
-  async function lengkapi() { try { const G = await buka('./mobil/ertiga-lengkap.bin' + V); for (let i = 0; i < G.nama.length; i++) { const g = G.satu(i); await jeda(); const daftar = isi.get(G.nama[i]), lama = daftar[0].geometry; siapkan(G.nama[i], g); daftar.forEach(m => { m.geometry = g; }); if (G.nama[i] !== 'wheel') lama.dispose(); } } catch (e) { console.warn('bentuk lengkap Ertiga gagal dimuat, memakai yang ringan:', e); } siap(); }
+  async function lengkapi() { try { const G = await buka(`./mobil/${R.berkas}-lengkap.bin` + V); for (let i = 0; i < G.nama.length; i++) { const g = G.satu(i); await jeda(); const daftar = isi.get(G.nama[i]), lama = daftar[0].geometry; siapkan(G.nama[i], g, R); daftar.forEach(m => { m.geometry = g; }); if (G.nama[i] !== 'wheel') lama.dispose(); } } catch (e) { console.warn('bentuk lengkap mobil gagal dimuat, memakai yang ringan:', e); } siap(); }
 
   const lampu = (n, ya) => { B[n].emissiveIntensity = ya ? LAMPU[n][3] : 0; };
   // tiap gambar: setir, lampu rem, dan lampu mundur menurut keadaan mobil. lamp_low, lamp_tail, lamp_turn, dan lamp_fog siap dipakai lewat lampu()
-  let gosokTadi = null;
+  let gosokTadi = null, gosokBTadi = null;
   function langkah(m) {
     mundur = m.gigi === 'R';
     if (!menyusul) { menyusul = true; setTimeout(lengkapi, 300); }
     setir.rotation.z = m.s * 2 * Math.PI; const rem = m.tRem > 0 || m.gigi !== 'P' && m.rem > 1; lampu('lamp_brake', rem); lampu('lamp_stop3', rem); B.lens_red.emissiveIntensity = rem ? .38 : 0; lampu('lamp_reverse', mundur); B.lens_clear.userData.mundur.value = +mundur;
     // tiap roda berputar menurut jaraknya sendiri: waktu belok penuh roda depan luar menempuh jauh lebih panjang dari roda belakang dalam
-    const t = mobil.rotation.y, c = Math.cos(t), s = Math.sin(t), gosok = m.gosok - (gosokTadi ?? m.gosok); gosokTadi = m.gosok; for (const [i, w] of roda.entries()) { const { x, z } = w.p.position, X = mobil.position.x + x * c + z * s, Z = mobil.position.z - x * s + z * c, a = t + w.p.rotation.y, d = (X - w.x) * Math.cos(a) - (Z - w.z) * Math.sin(a); if (Math.abs(d) < 2) w.putar = (w.putar - (i < 2 ? d + gosok : d * putaranBelakang(m)) / U.rodaR) % (2 * Math.PI); w.x = X; w.z = Z; w.q.rotation.z = w.putar; }
+    const t = mobil.rotation.y, c = Math.cos(t), s = Math.sin(t), gosok = m.gosok - (gosokTadi ?? m.gosok); gosokTadi = m.gosok; const belakang = m.spek?.ATUR.penggerak === 'belakang', gosokB = m.gosokB - (gosokBTadi ?? m.gosokB); gosokBTadi = m.gosokB; // roda yang diputar mesin melebihi jarak tempuhnya waktu selip: depan di Ertiga, belakang di Avanza
+    for (const [i, w] of roda.entries()) { const { x, z } = w.p.position, X = mobil.position.x + x * c + z * s, Z = mobil.position.z - x * s + z * c, a = t + w.p.rotation.y, d = (X - w.x) * Math.cos(a) - (Z - w.z) * Math.sin(a); if (Math.abs(d) < 2) w.putar = (w.putar - (i < 2 ? d + gosok : belakang ? d * Math.min(1, putaranBelakang(m)) + gosokB : d * putaranBelakang(m)) / U.rodaR) % (2 * Math.PI); w.x = X; w.z = Z; w.q.rotation.z = w.putar; }
     roda.forEach(({ p }, i) => tapak.setMatrixAt(i, M.makeTranslation(p.position.x, p.position.y - U.rodaR + .014, p.position.z))); tapak.instanceMatrix.needsUpdate = true;
+    if (gandar) { const a = roda[3].p.position.y, b = roda[2].p.position.y, q = -Math.asin(Math.max(-.3, Math.min(.3, (a - b) / 2 / JEJAK[1]))); gandar.position.set(0, (a + b) / 2 - U.rodaR, -U.rodaR * Math.sin(q)); gandar.rotation.x = q; }
     const u = Math.abs(m.v) * 3.6; mesin += ((m.rpm ?? 800) - mesin) * .3; [mesin / 8000, u / 200].forEach((f, i) => { jarum[i].j.rotation.z = (225 - 270 * Math.min(1, f)) * Math.PI / 180; });
   }
 
@@ -183,12 +190,8 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
     const satu = (P, w, h, letak, arah, fov) => { const x = P.map(p => p[2]), y = P.map(p => p[1]), x0 = Math.min(...x), y0 = Math.min(...y), dx = Math.max(...x) - x0, dy = Math.max(...y) - y0, g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.flatMap(p => [1 - (p[2] - x0) / dx, (p[1] - y0) / dy]), 2)); g.setIndex(T.ShapeUtils.triangulateShape(P.map(p => new T.Vector2(p[2], p[1])), []).flat()); g.computeBoundingSphere();
       const k = new T.PerspectiveCamera(fov, dx / dy, .12, 1200), c = Object.assign(buatCermin(map, k, 4), { w, h, umur: 0, dari: new T.Matrix4() }), q = c.q = new T.Mesh(g); q.name = 'spion'; q.position.x = GANDAR; q.visible = false; bodi.add(q); k.position.set(letak[0] + GANDAR, letak[1], letak[2]); k.lookAt(k.position.x + arah[0], k.position.y + arah[1], k.position.z + arah[2]); bodi.add(k); cermin.push(c); };
-    // spion pintu kanan: garis tepi kacanya di bidang x = .610 - .30 (z - .785)
-    const R = [[.7985, 1.1715], [.825, 1.181], [.862, 1.185], [.90, 1.181], [.935, 1.166], [.960, 1.141], [.9705, 1.110], [.968, 1.075], [.957, 1.050], [.945, 1.0395], [.905, 1.0345], [.865, 1.034], [.838, 1.038], [.826, 1.045], [.793, 1.087], [.786, 1.105], [.7855, 1.1555]].map(([z, y]) => [.878 + (z - .878) * .93, 1.110 + (y - 1.110) * .93]).map(([z, y]) => [.610 - (z - .785) * .30 + .0075, y, z]);
-    satu(R, 288, 240, [.56, 1.11, .90], [-1, -.09, .15], 26);
-    const n = new T.Vector3(-.60, -.10, .22).normalize(), X = new T.Vector3(0, 1, 0).cross(n).normalize(), Y = n.clone().cross(X), D = [[-.0985, .0215], [-.093, .0243], [.0945, .0268], [.1002, .0240], [.1035, -.0190], [.0985, -.0255], [-.0925, -.0258], [-.0982, -.0235], [-.1008, .0140]].map(([a, b]) => v.set(.462, 1.380, .036).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(n, .0062).toArray());
-    satu(D, 448, 128, [.42, 1.37, .036], [-1, -.055, 0], 10);
-    satu(R.map(([x, y, z]) => [x, y, -z]), 288, 240, [.56, 1.11, -.90], [-1, -.09, -.15], 26); sesuaikan();
+    const { pintu: P, letak: [x, y, z], tengah, letakTengah } = R.cermin();
+    satu(P, 288, 240, [x, y, z], [-1, -.09, .15], 26); satu(tengah, 448, 128, letakTengah, [-1, -.055, 0], 10); satu(P.map(([x, y, z]) => [x, y, -z]), 288, 240, [x, y, -z], [-1, -.09, -.15], 26); sesuaikan();
     bingkai = buatBingkai(r, [cermin[2], cermin[0]], { nisbah: cermin[0].k.aspect, kabin: true });
   }
   // mutu yang dipakai sekarang, bukan waktu dimuat: turun ke Ringan di tengah jalan langsung meringankan cerminnya
@@ -211,5 +214,5 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
   const potongan = {}, sisi = s => potongan[s] ||= ['paint', 'trim', 'glass_tint'].map(n => { const m = isi.get(n)[0], { position: P, normal: N } = m.geometry.attributes, I = m.geometry.index.array, J = [], g = new T.BufferGeometry(); for (let i = 0; i < I.length; i += 3) { const V = [I[i], I[i + 1], I[i + 2]]; if (V.every(v => P.getZ(v) * s > .5 && P.getX(v) < .5) && V.reduce((a, v) => a + N.getZ(v) * s, 0) > .3) J.push(...V); }
     for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(J); g.computeBoundingSphere(); const q = new T.Mesh(g, m.material); q.name = 'sisi_' + n; q.position.x = GANDAR; q.receiveShadow = true; q.userData.tanpaBayangan = true; q.visible = false; bodi.add(q); return q; });
   const jeroan = [...[...isi.values()].flat(), tapak, ...jarum.map(j => j.k)];
-  scene.add(mobil); return { mobil, bodi, roda, bahan: new Set(Object.values(B)), langkah, lampu, mata, spion, bingkai: () => bingkai?.gambar(), panaskan };
+  scene.add(mobil); return { jenis, R, mobil, bodi, roda, bahan: new Set(Object.values(B)), langkah, lampu, mata, spion, bingkai: () => bingkai?.gambar(), panaskan };
 }
