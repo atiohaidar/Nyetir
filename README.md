@@ -20,7 +20,7 @@ Di main bareng tiap orang boleh memakai mobil yang berbeda, dan terlihat sesuai 
 
 Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-avanza.py`). Rekamannya sendiri tidak ada di repo. Putaran di atas 4050 rpm dan mesin yang memikul beban tidak terekam, jadi itu perkiraan.
 
-Motor punya latihannya sendiri (`js/latihan-motor.js`): gas dan rem, rem mendadak, keliling menara, slalom, angka 8, putar balik, dan menikung. Di balapan, lawannya campuran Ertiga dan Avanza, dan sekitar sepertiga balapan salah satunya motor. Di Main bareng, campurannya dihitung dari nomor balapan supaya sama di semua layar.
+Motor punya latihannya sendiri (`js/latihan-motor.js`): gas dan rem, rem mendadak, keliling menara, slalom, angka 8, putar balik, dan menikung. Di balapan, lawannya campuran Ertiga dan Avanza, dan sekitar sepertiga balapan salah satunya motor. Sekarang motor sedang disembunyikan: tombolnya (`hidden` di `index.html`) dan sebagai lawan (`PELUANG_MOTOR` di `js/balap.js`). Di Main bareng, campurannya dihitung dari nomor balapan supaya sama di semua layar.
 
 Suara motor dibuat dari satu rekaman jalan yang mesinnya bercampur angin (`alat/suara-motor.py`). Keduanya diukur terpisah lalu dibuat ulang, jadi `aset/suara/motor/angin.mp3` berdiri sendiri dan kerasnya mengikuti laju. Putaran di bawah 5600 rpm dan gas dilepas tidak terekam, jadi itu perkiraan.
 
@@ -356,6 +356,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Tombol pilih motor disembunyikan dulu. Yang disembunyikan tombolnya saja, motornya tetap ada di kode. Lawan balapan juga tanpa motor dulu. | Masih aneh |
 | 27 Des 2026 | Badan dan kaki pengendara motor menyesuaikan gerakannya, dengan teknik yang benar. | Biar sekalian belajar caranya |
 | 27 Des 2026, 20:08 WIB | W + ↑ dari diam jadi sentakan sesuai batas mobilnya: Ertiga burnout sebentar di roda depan, Avanza di roda belakang, motor bisa wheelie. Sesudah melaju, percepatannya menyesuaikan batas mesinnya. | Dorongan awalnya terasa kurang |
 | 27 Des 2026, 20:08 WIB | Wheelie mengikuti fisika: lebih susah dibelokkan, rem belakang menurunkannya, digas terus bisa terjengkang. Motor boleh jatuh, entah karena menabrak atau wheelie kelebihan. | |
