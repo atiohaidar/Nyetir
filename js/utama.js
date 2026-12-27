@@ -6,7 +6,7 @@ import { GAGAL_TRUK, saranTruk } from './latihan-truk.js';
 import { buatKendali, gambarSetir, gambarTuas, HP } from './kendali.js';
 import { pasangRemote } from './remote.js';
 import { CarSound } from './suara.js'; import { buatHentak, lunak } from './tanah.js';
-import { ubah, kabari, muatUlang, namaMutu } from './pilihan.js';
+import { buatPelatih } from './teknik.js'; import { ubah, kabari, muatUlang, namaMutu } from './pilihan.js';
 import { buatInfo } from './info.js'; import { MUTU } from '../maps/tult/grafis/mutu.js';
 import { BAWAAN, pasangPelat, pelatKini } from './pelat.js';
 import { contoh, isiPelat, batalPelat } from './isi-pelat.js';
@@ -139,7 +139,7 @@ addEventListener('keydown', e => { if (!demo || !main || e.repeat || e.ctrlKey |
 
 const PUTARAN = { ertiga: { idleRpm: 780, maxRpm: 6000 }, avanza: { idleRpm: 750, maxRpm: 6500 }, motor: { idleRpm: 1500, maxRpm: 12500 } }; let dengar = null;  // letak mobil dari kamera pembuka balapan: untuk nama di layar dan suara mesinnya
 function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
-let jamPesan = 0, ingatJungkit = -9; const pesan = (t, lama = 1800) => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), lama); };
+const pelatih = buatPelatih(); let jamPesan = 0, ingatJungkit = -9; const pesan = (t, lama = 1800) => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), lama); };
 // Bebas: tuasnya langsung pindah, juga selagi jalan, dan yang terjadi di roda urusan matic-nya (mesin() di gerak.js dan truk.js). Cuma P yang ditolak: selagi jalan gigi parkirnya cuma berderak. Injak rem dulu: seperti kunci tuas di mobil asli
 function pindahGigi(g) {
   if (!main || jeda || g === m.gigi) return; const v = Math.abs(m.v), lawan = g === 'R' ? m.v : g === 'D' ? -m.v : 0;
@@ -171,7 +171,7 @@ function putaran(kiniMs) {
   if (!main) return; if (!dunia.giliran(kiniMs)) return lanjut(); const mulaiKerja = performance.now(); // HP: dunianya digambar dengan irama rata, gambar setir tetap ikut jari di tiap gambar layar
   const stik = jeda ? null : kendali.baca(); if (demo && stik) ({ pilih: lewati, batal: menu, ulang: ulangi })[stik]?.(); if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += demo ? demo.waktu(dt) : dt; let h = null; const Br = L.bareng ? bareng.A : null; Br?.bingkai(kiniMs - sisa * 1000, dunia.K);
   while (sisa >= LANGKAH && main) {
-    const g0 = m.gigi, K = dunia.K; m.auto = !demo && kendali.i.auto; m.stik = kendali.i.arah != null;
+    if (motor() && !demo && !L.balap && !L.bareng && !jeda) { const t = pelatih(m, LANGKAH); if (t) pesan(t, 4200); } const g0 = m.gigi, K = dunia.K; m.auto = !demo && kendali.i.auto; m.stik = kendali.i.arah != null;
     // sesudah tabrakan kaki langsung ke rem, dan hukum fisika yang menyelesaikan sisanya
     let i = demo ? demo.langkah(m, LANGKAH) : nabrak ? { rem: waktu - nabrak.t > .25, setir: kendali.i.jari ? kendali.i.setir : m.s, jari: kendali.i.jari } : truk() ? kendaliTruk(m, kendali.i, LANGKAH) : m.auto ? otomatis(m, niatkan(kendali.i, L), LANGKAH) : kendali.i; if (jeda && !L.aku?.tamat) i = { auto: m.auto, rem: .6, setir: 0, laju: 1 }; if (L.balap) i = L.masukan(m, i);
     m.satu(LANGKAH, i, K); if (m.jungkit > .42 && !demo && waktu - ingatJungkit > 6) { ingatJungkit = waktu; pesan(HP || remote.hidup ? 'Hampir terjengkang! Lepas gas atau rem belakang' : 'Hampir terjengkang! Lepas gas atau tekan Spasi', 1600); } if (g0 !== m.gigi && g0 !== 'P' && (demo || m.auto && (kendali.i.gas || kendali.i.rem))) aman(() => suara.playGearShift());

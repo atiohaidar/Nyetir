@@ -227,6 +227,7 @@ Rumus geraknya ada di `js/gerak.js`. Radius putar 5,2 m, jarak sumbu 2,74 m, jej
 - **Rem tangan** (`js/rem-tangan.js`): menarik dua teromol belakang. Ban belakang baru terkunci kalau torsinya melebihi gesek ban, lalu menggesek melawan arah luncurnya, jadi tidak ada lagi yang menahan buntut. Lurus, perlambatannya sekitar 3,1 m/s² (20 m dari 40 km/jam). Untuk memutar mobil di 40 sampai 50 km/jam: tarik sambil belok, balas setirnya, lepas tuasnya, lalu gas. Ertiga berpenggerak roda depan, jadi gas menarik mobil lurus lagi dan drift tidak bisa ditahan lama. Di Avanza gasnya memutar ban belakang, jadi ikut menahan buntut tetap keluar. Torsi dan waktu tariknya perkiraan. Di truk, tombolnya menarik rem parkir angin.
 - **Melesat dari diam (`W` + `↑`):** seluruh tenaga mesin dilepas ke roda, jadi yang membatasi ban, bukan pengali tetap. Ban penggeraknya berputar di tempat sekitar 0,8 detik (Ertiga depan, Avanza belakang). 0-40 km/jam: Ertiga 3,5 jadi 2,5 detik, Avanza 3,8 jadi 2,3, motor 2,9 jadi 1,6. Dorongannya memudar sampai 58 km/jam.
 - **Wheelie:** motor berputar di tapak ban belakangnya. Percepatan mengangkat, berat menurunkan, dan makin mendongak makin sedikit gas yang perlu. Ditahan `W` + `↑` terus, terjengkang sekitar 2,6 detik sejak berangkat. Selama terangkat, roda depannya hampir tidak bisa membelokkan. Condongnya badan pengendara perkiraan.
+- **Badan dan kaki pengendara** (`js/teknik.js`): berhenti, kaki kiri turun dan kanan di rem belakang. Tikungan biasa, dua lutut menjepit tangki dan kepala melihat ke ujung tikungan. Rebah dalam (mulai sekitar 22 derajat), gaya sirkuit: pinggul ke dalam dan lutut dalam membuka. Putar balik pelan, badan ke sisi luar. Di latihan motor dan Jalan bebas, tiap teknik diterangkan sekali di layar. Ini gambar dan pelajaran saja, tidak mengubah hitungan geraknya.
 - **Truk:** kepala dan ekor dua benda yang tersambung di king pin (`js/truk.js`), dengan rem angin yang terlambat, delapan gigi, dan ekor yang memotong ke dalam. Berat dan pegasnya perkiraan.
 - Berat mobil lain, titik berat, dan pegas masih perkiraan. Bodi belum bisa penyok, dan pohon, tiang, serta motor tidak bisa roboh.
 
@@ -247,6 +248,7 @@ node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, 
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
 node uji/orang.mjs         # pemain mirip orang keliling menara, jalan lurus, dan zigzag: melenceng, ketukan, tabrakan
 node uji/tanah.mjs         # rumput, tanah, paving, aspal, dan kanstin: jenisnya di seluruh peta, cengkeram, getaran badan, dan kamera yang tenang
+node uji/teknik.mjs        # badan dan kaki pengendara motor mengikuti teknik yang benar
 node uji/sentak.mjs        # W + panah dari diam: burnout di roda penggerak, wheelie motor, dan cara menurunkannya
 node uji/ganti-mutu.mjs    # kualitas gambar diganti sambil main, lewat Chromium
 node uji/bareng-motor.mjs  # dua pemain motor dalam satu ruangan dan balapan dengan bot motor, lewat Chromium
@@ -354,6 +356,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026 | Badan dan kaki pengendara motor menyesuaikan gerakannya, dengan teknik yang benar. | Biar sekalian belajar caranya |
 | 27 Des 2026, 20:08 WIB | W + ↑ dari diam jadi sentakan sesuai batas mobilnya: Ertiga burnout sebentar di roda depan, Avanza di roda belakang, motor bisa wheelie. Sesudah melaju, percepatannya menyesuaikan batas mesinnya. | Dorongan awalnya terasa kurang |
 | 27 Des 2026, 20:08 WIB | Wheelie mengikuti fisika: lebih susah dibelokkan, rem belakang menurunkannya, digas terus bisa terjengkang. Motor boleh jatuh, entah karena menabrak atau wheelie kelebihan. | |
 | 27 Des 2026, 20:08 WIB | Kualitas gambar bisa dipindah-pindah sambil main. Sebisanya tanpa loading; kalau perlu, dimuat ulang. | Sudah pilih Ultra tapi gambarnya masih Super ringan |
