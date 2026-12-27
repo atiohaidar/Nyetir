@@ -280,6 +280,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 12:34 WIB | Super ringan masuk ke `master`. | Biar dicoba. |
 | 27 Des 2026, 11:35 WIB | Ada mode gambar yang lebih ringan dari Ringan, namanya Super ringan. | Ada laporan tersendat di vivo Y19s (dari game lain yang petanya sama). HP dengan spesifikasi seperti itu harus kuat menjalankan game ini. |
 | 27 Des 2026, 11:23 WIB | Kartu tips dan menu yang ditata ulang dimasukkan ke `master` | |
 | 27 Des 2026, 10:23 WIB | Kartu tips dipasang di layar muat: gaya kartu tikungan disetujui, ditambah masalah umum lain dan jurus di mode latihan (misalnya J-turn), masing-masing cara yang salah dan yang benar | |
