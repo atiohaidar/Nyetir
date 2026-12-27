@@ -21,7 +21,7 @@ export function nilai(d) {
   const jadi = (mutu, yakin, alasan, perkiraan = null) => ({ mutu, yakin, alasan, perkiraan });
   if (!d || d.gl2 === false) return jadi(null, 'tinggi', 'Browser ini tidak bisa membuka gambar 3D.');
   const nama = d.nama || '', { w = 1366, h = 768, dpr = 1 } = d.layar || {};
-  if (TANPA_KARTU.test(nama)) return jadi('ringan', 'tinggi', 'Browser ini berjalan tanpa bantuan kartu grafis.');
+  if (TANPA_KARTU.test(nama)) return jadi('ringan', 'tinggi', 'Perangkat ini paling lancar dengan gambar yang ringan.');
   if (d.hilang || !(d.isi > 0) || !(d.segitiga > 0)) return jadi('ringan', 'rendah', 'Perangkat ini belum bisa diperiksa, jadi dipilih yang paling ringan.');
   // telepon dan kartu yang menyatu dengan prosesor cepat panas lalu melambat, jadi hasilnya dianggap lebih lama. Ukuran yang goyah juga
   const goyah = !!d.kasar || d.sebar > .35 || !!d.sembunyi, kali = (d.tablet ? 1.4 : d.hp ? 1.7 : MENYATU.test(nama) ? 1.25 : 1) * (goyah ? 1.5 : 1), P = {};

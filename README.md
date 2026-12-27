@@ -10,7 +10,7 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 | Parkir mundur | Petak parkiran TULT |
 | Parkir paralel | Tepi jalan asrama |
 | Zigzag | Lajur kosong parkiran |
-| Keliling TULT | Jalan lingkar |
+| Keliling menara | Jalan lingkar |
 
 Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya hidup. Spion kiri dan kanan juga tampil lebih besar di layar. Untuk melihat ke belakang di laptop, tahan `C`.
 
@@ -60,7 +60,7 @@ Pilih **Truk** di layar awal: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 
 | Belok siku | Gerbang asrama ke jalan timur |
 | Mundur lurus | Jalan asrama, 24 meter |
 | Mundur masuk petak | Simpang timur parkiran |
-| Keliling TULT | Jalan lingkar |
+| Keliling menara | Jalan lingkar |
 
 Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul, dan garis putih menunjukkan jalur ban ekor. Setir yang dilepas menahan bengkoknya, jadi `A` dan `D` cukup untuk koreksi. Waktu maju, setir yang dilepas langsung pulang ke lurus seperti di mobil: makin kencang makin cepat, dan diam waktu berhenti. Dari kamera kabin, tahan `C` untuk menoleh ke kanan.
 
@@ -112,6 +112,18 @@ Di menu: stik ke atas dan bawah memilih, foto menekan, jeda atau rekam kembali.
 
 Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke S. Remote yang tidak punya sakelar terbaca sama dengan S, jadi dianggap N. Kodenya di `js/remote.js`. Yang diuji baru remote tiruan (`uji/remote.mjs`).
 
+## Tips nyetir
+
+Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu masalah, cara yang benar di sebelah cara yang salah. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. Tekan **Tunggu, masih baca** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
+
+Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, lalu disimpan. Isinya dicocokkan dengan buku panduan mengemudi, sumbernya tertulis di tiap kartu.
+
+| Berkas | Isi |
+| --- | --- |
+| `js/tips.js` | Isi 13 kartu, pemilihannya, dan pemutar gerakannya |
+| `js/layar-tips.js` | Layar muat, garis kemajuan, dan lembar Tips nyetir |
+| `alat/tips.mjs` | Menghitung gerakannya ke `aset/tips/`. Jalankan lagi tiap `js/gerak.js` atau `js/truk.js` berubah |
+
 ## Pelat nomor
 
 Bawaannya `D 2021 THH`. Ubah lewat pelatnya di samping judul layar awal atau **Pelat** di Menu: huruf, angka, dan spasi, paling banyak 11 tanda. `D2021THH` dirapikan sendiri jadi `D 2021 THH`, dan kosong berarti kembali ke bawaan. Mobil memakai pelat hitam, truk memakai pelat kuning. Angka kecil di bawahnya bulan dan tahun waktu game dibuka. Tulisannya disimpan di browser itu saja, tidak dikirim ke mana pun.
@@ -144,6 +156,7 @@ node uji/ngebut.mjs        # belok sambil ngebut dengan WASD: berapa persen bata
 node uji/dobel.mjs         # tombol dan panah ditekan bareng: lebih cepat dan tajam, J-turn, drift, tidak pernah melebihi gesek ban
 node uji/truk.mjs          # rumus gerak truk
 node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
+node uji/tips.mjs          # kartu tips: cara yang benar selamat, yang salah gagal, dan gerakan tersimpannya masih sama dengan fisikanya
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung bergerak, laju pulangnya, selip, J-turn
