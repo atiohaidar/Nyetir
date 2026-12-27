@@ -4,11 +4,11 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
-Layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+Yang pertama muncul pilihan mobil: Ertiga atau Avanza. Sesudah itu layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
 
 ### Mobil
 
-Pilih di layar depan. Pilihannya diingat dan dipakai di Balapan, Belajar, dan Bebas. Catatan waktu balapannya terpisah.
+Tekan salah satu kartunya di layar pertama. Yang terakhir dipakai ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti mobil** di layar depan, baris **Mobil** di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
 
 | Mobil | Roda yang diputar mesin | Rasanya |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | `js/rupa.js` | Bentuk, cat, letak roda dan setir, dan kaca spion tiap mobil |
 | `js/ertiga.js` | Pemuat dan penggambar mobil pemain, dipakai kedua mobil |
 | `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza` |
+| `alat/foto-mobil.mjs` | Memotret gambar mobil di layar pilihan (`aset/mobil/*.webp`) dari bentuk yang dipakai di game. Jalankan lagi tiap bentuk atau cat mobil berubah: `node alat/foto-mobil.mjs avanza`, lalu `node alat/versi.mjs` (butuh `playwright`) |
 | `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
 
 ### Belajar
@@ -56,7 +57,7 @@ Di laptop, setir penuh butuh huruf dan panah bareng. Putar balik rem tangan: `A`
 
 | Berkas | Isi |
 | --- | --- |
-| `js/menu.js` | Layar depan, Belajar, dan Pengaturan, dengan peta dan contoh dari atas |
+| `js/menu.js` | Pilihan mobil, layar depan, Belajar, dan Pengaturan, dengan peta dan contoh dari atas |
 | `js/manuver.js` | Ketiga latihannya: tempat, sopir contoh, petunjuk, penilaian, dan saran. Tanpa gambar, jadi bisa diuji di Node |
 | `js/demo.js`, `js/demo-layar.js` | Contoh sungguhan: masukannya tiap langkah, gerak lambat, dan kameranya; lalu tulisan dan kendali yang bergerak di layar |
 | `js/panduan.js` | Jalur contoh dan nomor langkahnya di aspal |
@@ -199,7 +200,7 @@ node uji/grip.mjs          # jarak rem, batas tikungan, dan sifat penggerak roda
 node uji/tangan.mjs        # rem tangan: jarak berhenti, putar 90 dan 180 derajat, slalom kon, beda penggerak depan dan belakang
 node uji/avanza.mjs        # Avanza: tenaga, rem, tikungan, dan selip penggerak belakang, latihan, balapan, dan main bareng dengan mobil campuran
 node uji/ertiga-tetap.mjs  # Ertiga tidak berubah sedikit pun: lintasan rekaman dibandingkan angka demi angka
-node uji/ganti-mobil.mjs   # memilih dan mengganti mobil tanpa memuat ulang, rekor terpisah, layar depan tetap muat, bentuk mobil teman (butuh playwright)
+node uji/ganti-mobil.mjs   # memilih mobil di layar pertama dan menggantinya tanpa memuat ulang, tombol kembali, menu jeda, rekor terpisah, kedua layarnya muat, bentuk mobil teman (butuh playwright)
 node uji/suara-avanza.mjs  # suara Avanza: putaran menyambung rata, nada pas dengan rpm, terang dan keras yang merata, stater, Ertiga dan truk tidak berubah, ganti mobil, berkas gagal (butuh playwright)
 node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, jalan tidak bolong, tidak ada undakan
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan

@@ -1,7 +1,7 @@
 // Lembar "Main bareng": bikin atau masuk ruangan, siapa saja yang ada, dan nama di atas mobil teman. Aturannya di arena.js, sambungannya di jaring.js (keduanya baru dimuat waktu dipakai).
 // Alamat berisi ?ruang=482913 membuka lembar ini langsung. Sebelum tombol "Buat ruangan" atau "Gabung" ditekan tidak ada satu pun sambungan keluar.
 const el = id => document.getElementById(id), rapi = k => k.slice(0, 3) + ' ' + k.slice(3), aman = f => { try { return f(); } catch { return null; } };
-// o: nama(), simpanNama(v), pelat(), jenis() mobil yang dipilih, siap() sebelum tersambung (dari ketukan), jalan() dan balap() tombol di lembar, ajakan(d, nama) balapan mulai dimuat, pesan(teks), berubah() daftar orangnya berubah, kena(laju), putus() keluar dari ruangan
+// o: nama(), simpanNama(v), pelat(), jenis() mobil yang dipilih dan mobil() namanya, gantiMobil() membuka pilihan mobil (null selagi main), siap() sebelum tersambung (dari ketukan), jalan() dan balap() tombol di lembar, ajakan(d, nama) balapan mulai dimuat, pesan(teks), berubah() daftar orangnya berubah, kena(laju), putus() keluar dari ruangan
 export function buatBareng(o) {
   const cari = new URLSearchParams(location.search), L = el('lembarBareng'), nama = el('namaKu'), kode = el('kodeTeman'), ket = el('ketBareng'), kanvas = el('qrBareng'); let A = null, G = null, menyambung = null, galat = '', diRuang = '', menutup = Promise.resolve(), undangan = '', sejak = 0, P = null, asal = null, jamTunggu = 0;
   { const k = String(cari.get('ruang') || '').replace(/\D/g, ''); if (k.length === 6) undangan = k; }
@@ -22,6 +22,7 @@ export function buatBareng(o) {
   const status = q => !q.jamSiap ? 'menyambung' : q.diri.lihat === false ? 'membuka aplikasi lain' : q.diri.adegan > 0 ? 'balapan' : q.diri.adegan === 0 ? 'di jalan' : 'di menu', baris = (hex, n, s) => { const l = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'), k = document.createElement('span'); i.style.background = hex; b.textContent = n; k.textContent = s; l.append(i, b, k); return l; };
   function segar() {
     if (L.hidden) return; const ada = !!A, T = A ? A.kawan() : [], sedang = !!menyambung; L.dataset.keadaan = diRuang ? 'ruang' : 'luar'; el('luarBareng').hidden = !!diRuang; el('dalamBareng').hidden = !diRuang; el('buatRuang').hidden = !!undangan; el('gabungUndangan').hidden = !undangan; el('gabungUndangan').textContent = undangan ? `Gabung ke ${rapi(undangan)}` : ''; el('punyaKode').hidden = !!undangan; el('buatSendiri').hidden = !undangan;
+    { const [n, g] = el('mobilBareng').children; n.textContent = o.mobil(); g.hidden = !o.gantiMobil(); }
     if (document.activeElement !== nama) nama.value = o.nama(); if (!diRuang) { ket.textContent = galat || (undangan ? 'Temanmu mengajak main bareng.' : 'Balapan atau jalan-jalan bareng, sampai 4 orang. Tiap orang dari HP atau laptopnya sendiri.'); return; }
     gambarQR(); el('kodeKu').textContent = rapi(diRuang); const lama = performance.now() - sejak > 14000;
     ket.textContent = sedang || !ada ? 'Menyiapkan ruangan…' : T.length ? T.length < G.MAKS - 1 ? 'Teman lain masih bisa ikut, sampai 4 orang.' : 'Sudah lengkap, 4 orang.' : lama ? 'Belum ada yang tersambung. Kalau temanmu sudah masuk tapi tidak muncul, coba pakai Wi-Fi yang sama.' : 'Temanmu cukup pindai QR ini atau buka tautannya.';
@@ -36,6 +37,7 @@ export function buatBareng(o) {
   function tutup(sendiri = false) { if (L.hidden) return; ingatNama(); L.hidden = true; P?.abort(); galat = ''; if (sendiri) { asal?.focus?.({ preventScroll: true }); o.tutup?.(); } }
   const ingatNama = () => { const v = nama.value.trim().slice(0, 14); if (v !== o.nama()) { o.simpanNama(v); A?.ubah({ nama: v }); } };
   nama.addEventListener('change', ingatNama); const masuk = k => { ingatNama(); o.siap(); return sambung(k); };
+  el('mobilBareng').lastElementChild.addEventListener('click', () => o.gantiMobil()?.());
   el('buatRuang').addEventListener('click', () => masuk('')); el('gabungUndangan').addEventListener('click', () => masuk(undangan)); el('buatSendiri').addEventListener('click', () => { undangan = ''; alamat(''); segar(); });
   el('punyaKode').addEventListener('submit', e => { e.preventDefault(); const k = kode.value.replace(/\D/g, ''); if (k.length !== 6) { galat = 'Kodenya 6 angka.'; segar(); return kode.focus(); } kode.value = ''; masuk(k); });
   el('keluarBareng').addEventListener('click', () => { keluar(); buka(); el('buatRuang').focus({ preventScroll: true }); }); el('tutupBareng').addEventListener('click', () => tutup(true)); el('jalanBareng').addEventListener('click', () => { tutup(); o.jalan(); }); el('balapBareng').addEventListener('click', () => { tutup(); o.balap(); });

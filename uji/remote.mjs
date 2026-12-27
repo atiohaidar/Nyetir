@@ -25,7 +25,7 @@ async function halaman(hp, P) {
     const R = (o = {}, sakelar = 0x10, t = 0) => p.evaluate(([s, t]) => { TIRUAN.stik = s; TIRUAN.tombol = t; }, [[...stikP(o)], [...tombolP(sakelar, t)]]), lihat = () => p.evaluate(() => ({ v: UJI.m.v, s: UJI.m.s, gigi: UJI.m.gigi, main: UJI.main, hidup: UJI.remote.hidup, ...UJI.kendali.i })), tunggu = t => p.waitForTimeout(t);
     // menunggu keadaannya tercapai, bukan sekian detik: tanpa kartu grafis permainannya berjalan lebih lambat dari jam
     const sampai = async syarat => { await p.waitForFunction(q => { const i = UJI.kendali.i, m = UJI.m; return (0, eval)('(i,m)=>' + q)(i, m); }, syarat, { timeout: 15000 }).catch(() => {}); return lihat(); };
-    await p.goto(`http://localhost:${P}/?uji&mutu=ringan`); await p.waitForFunction(() => window.UJI);
+    await p.goto(`http://localhost:${P}/?uji&mutu=ringan`); await p.waitForFunction(() => window.UJI); await p.click('[data-m=ertiga]');
     if (!hp) { if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '-awal.png' }); await p.click('[data-buka=pengaturan]'); await p.click('#remote'); } await p.waitForFunction(() => window.UJI?.remote.hidup); lapor(n + ' tersambung', await p.evaluate(() => document.getElementById('remote').hidden && /tersambung/.test(document.getElementById('kabarRemote').textContent)));
     await p.evaluate(() => { UJI.mulai('bebas'); }); await p.waitForFunction('window.UJI?.main');
     // gambarnya tidak perlu, jadi kartu grafis tiruannya dilewati
