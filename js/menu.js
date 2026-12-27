@@ -1,4 +1,4 @@
-// Layar depan, Belajar, dan Pengaturan: daftar latihannya, peta, dan contoh dari atas. Tanpa three.js. Yang menjalankan permainannya js/utama.js
+// Layar pilihan mobil, layar depan, Belajar, dan Pengaturan: daftar latihannya, peta, dan contoh dari atas. Tanpa three.js. Yang menjalankan permainannya js/utama.js
 import { LATIHAN } from './latihan.js'; import { LATIHAN_TRUK } from './latihan-truk.js'; import { MANUVER, jalurContoh } from './manuver.js';
 import { TINGKAT, jam } from './balap.js'; import { SIRKUIT } from './sirkuit.js'; import { KENDARAAN, spekMobil } from './kendaraan.js'; import { HP } from './kendali.js';
 const el = id => document.getElementById(id), A = el('awal');
@@ -11,7 +11,6 @@ const isi = (k, truk) => (truk ? LATIHAN_TRUK : MOBIL).filter(l => l.kelompok ==
 export const berikut = l => { if (!l.kelompok) return null; const d = isi(l.kelompok, untukTruk(l)); return d[d.indexOf(l) + 1] || null; };
 // waktu terbaik dicatat per lintasan, per lawan, dan per mobil. Ertiga memakai nama yang lama, jadi catatan sebelum ada Avanza tetap berlaku
 export const kunciRekor = (S, l) => l.id + '-' + S.tingkat + (S.jenisMobil === 'ertiga' ? '' : '-' + S.jenisMobil), rekor = (S, l = BALAPAN) => S.rekor[kunciRekor(S, l)];
-const tombolMobil = S => Object.values(KENDARAAN).map(k => `<button type="button" data-m="${k.id}" aria-pressed="${k.id === S.jenisMobil}"><b>${k.nama}</b><small>Roda ${k.ATUR.penggerak}</small></button>`).join('');
 export const tombolTingkat = S => Object.entries(TINGKAT).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === S.tingkat}">${t.nama}</button>`).join('');
 
 // ---------- peta. Gambar dari atas, utara di atas. ke = meter game (x utara, y barat) ke titik gambar. Latihan memakai peta TULT, balapan memakai peta kampus
@@ -70,9 +69,9 @@ function langkah(t) {
   if (b.tahap !== jalan.tahap) { jalan.tahap = b.tahap; for (const D of tanda) [...D].forEach((q, n) => q.classList.toggle('kini', n === b.tahap - 1)); } putar();
 }
 
-// ---------- layarnya. jalankan(latihan) memulai permainan; sibuk() = sedang main atau memuat; keluar() dipanggil waktu tombol kembali di browser ditekan selama itu, dan menjawab 'tetap' (tidak jadi keluar), 'muat', atau 'keluar'. saatTampil dipanggil tiap layar berganti. tutupLembar() menutup lembar yang sedang terbuka di atasnya (Ubah gambar, Pelat) dan menjawab ada tidaknya
+// ---------- layarnya. jalankan(latihan) memulai permainan; sibuk() = sedang main atau memuat; keluar() dipanggil waktu tombol kembali di browser ditekan selama itu, dan menjawab 'tetap' (tidak jadi keluar), 'muat', atau 'keluar'. saatTampil dipanggil tiap layar berganti, saatMobil waktu kartu mobil ditekan, dan boleh mengembalikan yang dijalankan sesudah layar berikutnya tampil. tutupLembar() menutup lembar yang sedang terbuka di atasnya (Ubah gambar, Pelat) dan menjawab ada tidaknya
 export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatMobil, tutupLembar }) {
-  const truk = () => S.kendaraan === 'truk'; let layar = 'depan', kelompok = '', terpilih = null, diSini = history.state?.layar || 'depan';  // diSini = tempat di riwayat browser yang terakhir
+  const truk = () => S.kendaraan === 'truk'; let layar = 'mobil', kelompok = '', terpilih = null, sesudah = 'depan', jamGanti = -999, diSini = history.state?.layar || 'mobil';  // diSini = tempat di riwayat browser yang terakhir
   const pertama = k => { const d = isi(k, truk()); return d.find(l => l.id === S.terakhir) || d.find(l => !S.selesai[l.id]) || d[0]; };
   // yang dibuka: latihan terakhir, kalau tidak ada yang pertama belum selesai
   const mulaiDari = () => { const l = cari(S.terakhir); terpilih = l?.kelompok && untukTruk(l) === truk() ? l : Object.keys(KELOMPOK).flatMap(k => isi(k, truk())).find((l, i, d) => !S.selesai[l.id] || i === d.length - 1); kelompok = terpilih.kelompok; };
@@ -82,30 +81,37 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
     el('daftar').innerHTML = isi(kelompok, truk()).map(l => `<li><button type="button" data-l="${l.id}" aria-pressed="${l === terpilih}"><span><b>${l.nama}</b><small>${l.tempat}</small></span>${S.selesai[l.id] ? '<i class="sudah">Selesai</i>' : ''}</button></li>`).join('') + (truk() ? [] : MENYUSUL[kelompok] || []).map(([n, t]) => `<li class="nanti"><span><b>${n}</b><small>${t}</small></span><i>Menyusul</i></li>`).join('');
   };
   const sisiKanan = () => { if (A.hidden) return; const l = layar === 'belajar' ? terpilih : BALAPAN, c = layar === 'belajar' && !!l.langkah; el('contoh').hidden = !c; A.classList.toggle('adaContoh', c); if (c) gambarContoh(l, S.jenisMobil); else { jalan = null; gambarPeta(l); } };
-  const tulisDepan = () => { const r = rekor(S); el('pilihMobil').innerHTML = tombolMobil(S); el('pilihTingkat').innerHTML = tombolTingkat(S); el('rekorAwal').hidden = !r; if (r) el('rekorAwal').lastElementChild.textContent = jam(r); };
+  // kartu mobil sudah ada di index.html, di sini cuma ditandai. Yang belum pernah main tidak punya mobil terakhir
+  const kartu = j => A.querySelector(`[data-m=${j}]`), tulisMobil = () => { const j = simpan.baca().jenisMobil; for (const b of el('pilihMobil').children) b.lastElementChild.hidden = b.dataset.m !== j; };
+  const tulisDepan = () => { const r = rekor(S); const K = kartu(S.jenisMobil), M = el('mobilKini'); M.querySelector('img').src = K.querySelector('img').src; M.querySelector('h2').textContent = KENDARAAN[S.jenisMobil].nama; M.querySelector('.sifat').textContent = K.querySelector('.sifat').textContent; A.querySelector('[data-mulai=bebas]').textContent = KENDARAAN[S.jenisMobil].nama; el('pilihTingkat').innerHTML = tombolTingkat(S); el('rekorAwal').hidden = !r; if (r) el('rekorAwal').lastElementChild.textContent = jam(r); };
   const pilih = l => { terpilih = l; kelompok = l.kelompok; S.terakhir = l.id; simpan.tulis(S); tulisDaftar(); sisiKanan(); };
   const fokus = e => e?.focus({ preventScroll: true, focusVisible: false });
   function tampil(baru = layar, dari = layar) {
-    layar = baru; A.hidden = false; A.querySelectorAll('.pilih').forEach(q => { q.hidden = q.dataset.layar !== layar; }); if (layar === 'depan') tulisDepan(); if (layar === 'belajar') { if (!terpilih || untukTruk(terpilih) !== truk()) mulaiDari(); tulisDaftar(); } saatTampil(layar); sisiKanan();
+    if (baru !== layar && [baru, layar].includes('mobil')) jamGanti = performance.now(); if (baru !== 'mobil') sesudah = 'depan'; layar = baru; A.hidden = false; A.querySelectorAll('.pilih').forEach(q => { q.hidden = q.dataset.layar !== layar; }); el('mobilKini').hidden = layar !== 'depan'; if (layar === 'mobil') tulisMobil(); if (layar === 'depan') tulisDepan(); if (layar === 'belajar') { if (!terpilih || untukTruk(terpilih) !== truk()) mulaiDari(); tulisDaftar(); } saatTampil(layar); sisiKanan();
     if (HP) return; // papan tik: langsung di pilihan yang wajar, dan kembali ke tombol yang tadi dipakai
-    fokus(layar === 'belajar' ? A.querySelector('#daftar [aria-pressed=true]') : layar === 'pengaturan' ? el('ubahMutu') : dari !== 'depan' ? A.querySelector(`[data-buka=${dari}]`) : el('mulai'));
+    fokus(layar === 'mobil' ? kartu(S.jenisMobil) : layar === 'belajar' ? A.querySelector('#daftar [aria-pressed=true]') : layar === 'pengaturan' ? el('ubahMutu') : A.querySelector(`[data-buka=${dari}]`) || el('mulai'));
   }
-  // riwayat browser: depan, lalu Belajar atau Pengaturan, lalu permainannya. Tombol kembali selalu mundur satu layar
-  const riwayat = () => history.state?.layar || 'depan', buka = l => { if (l !== riwayat()) { history.pushState({ layar: l }, ''); diSini = l; } tampil(l); }, kembali = () => { if (riwayat() !== 'depan') history.back(); else tampil('depan'); };
-  let sendiri = false; addEventListener('popstate', () => { const l = riwayat(), tadi = diSini, tekan = !sendiri; diSini = l; sendiri = false; if (tekan && tadi !== 'depan' && tutupLembar()) { diSini = tadi; return history.pushState({ layar: tadi }, ''); }  // tombol kembali menutup lembar yang terbuka dulu
+  // riwayat browser: pilihan mobil, depan, lalu Belajar atau Pengaturan, lalu permainannya. Layar depan selalu ada di antaranya, juga kalau langsung main dari undangan. Tombol kembali selalu mundur satu layar
+  const riwayat = () => history.state?.layar || 'mobil', dorong = l => { if (riwayat() === 'mobil' && l !== 'depan') history.pushState({ layar: 'depan' }, ''); if (l !== riwayat()) history.pushState({ layar: l }, ''); diSini = l; }, buka = l => { dorong(l); tampil(l); }, kembali = () => { if (riwayat() !== 'mobil') history.back(); };
+  let sendiri = false; addEventListener('popstate', () => { const l = riwayat(), tadi = diSini, tekan = !sendiri; diSini = l; sendiri = false; if (tekan && tadi !== 'mobil' && tutupLembar()) { diSini = tadi; return history.pushState({ layar: tadi }, ''); }  // tombol kembali menutup lembar yang terbuka dulu
     if (l === 'main') return sibuk() ? undefined : history.back(); if (sibuk()) { const k = keluar(); if (k === 'tetap') { diSini = 'main'; return history.pushState({ layar: 'main' }, ''); } if (k === 'muat') { layar = l; return; } } if (!A.hidden && l === layar) return; tampil(l); });
   addEventListener('resize', () => { if (!A.hidden) sisiKanan(); }); TENANG.addEventListener('change', () => { if (!A.hidden) sisiKanan(); });
-  addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !A.hidden && el('muat').hidden && layar !== 'depan') { e.preventDefault(); kembali(); } });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !A.hidden && el('muat').hidden && layar !== 'mobil') { e.preventDefault(); kembali(); } });
+  // kartu mobil: sekali tekan langsung lanjut. Ketukan atau Enter kedua, dan Enter yang ditahan, tidak boleh mengenai tombol di layar atau lembar berikutnya
+  const pakai = j => { S.jenisMobil = j; simpan.tulis(S); const lanjut = saatMobil(j); buka(sesudah); if (lanjut) lanjut(); };
+  addEventListener('click', e => { if (!A.hidden && e.timeStamp - jamGanti < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && !A.hidden && e.target.closest?.('button')) e.preventDefault(); }, true);
   A.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, lagi = q => fokus(A.querySelector(q)); // isinya ditulis ulang, jadi fokusnya dikembalikan
-    if (d.m) { S.jenisMobil = d.m; simpan.tulis(S); tulisDepan(); lagi(`[data-m=${d.m}]`); saatMobil(d.m); } else if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (d.mulai) jalankan(cari(d.mulai)); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') jalankan(terpilih);
+    if (d.m) pakai(d.m); else if (t.id === 'gantiMobil') kembali(); else if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (d.mulai) jalankan(cari(d.mulai)); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') jalankan(terpilih);
     else if (d.l) { pilih(cari(d.l)); lagi(`[data-l=${d.l}]`); } else if (d.kel) { pilih(pertama(d.kel)); lagi(`[data-kel=${d.kel}]`); }
     else if (d.k && d.k !== S.kendaraan) { S.kendaraan = d.k; const k = kelompok; pilih(pertama(isi(k, truk()).length ? k : Object.keys(KELOMPOK).find(k => isi(k, truk()).length))); }
   });
   // halaman dimuat ulang di tengah permainan: kembali ke layar asalnya
   if (riwayat() === 'main') { history.back(); tampil('depan'); } else tampil(riwayat());
-  return { tampil, buka, pilih,
-    masuk() { A.hidden = true; jalan = null; if (riwayat() !== 'main') history.pushState({ layar: 'main' }, ''); diSini = 'main'; },
+  return { tampil, buka, pilih, get layar() { return layar; },
+    // ke pilihan mobil dari tengah permainan (sesudah permainannya ditutup) atau dari lembar Main bareng. Sesudah memilih, pemain kembali ke layar asalnya
+    ganti() { const n = { mobil: 0, depan: 1, belajar: 2, pengaturan: 2 }[layar] + (riwayat() === 'main'); sesudah = layar === 'belajar' ? 'belajar' : 'depan'; tampil('mobil'); if (n) { sendiri = true; history.go(-n); } },
+    masuk() { A.hidden = true; jalan = null; if (layar === 'mobil') layar = 'depan'; dorong('main'); },
     // sesudah permainan ditutup: latihan kembali ke Belajar di tab yang sama, yang lain ke depan
     pulang() { tampil(layar, 'depan'); if (riwayat() === 'main') { sendiri = true; history.back(); } } };
 }
