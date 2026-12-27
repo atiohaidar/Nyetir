@@ -71,10 +71,11 @@ Di laptop, setir penuh butuh huruf dan panah bareng. Putar balik rem tangan: `A`
 **Drift** disusun dari yang paling dasar, dan caranya mengikuti mobilnya:
 
 - **Donat dan Angka delapan** hanya untuk Avanza. Ertiga berpenggerak depan: gasnya menarik mobil lurus lagi, jadi buntutnya tidak bisa ditahan di luar. Menunya bilang begitu, dan tombolnya menjadi Pakai Avanza.
+  Mulainya dari diam: setir mentok, gas penuh, lalu setirnya dikembalikan begitu buntutnya keluar. Donat lulus kalau satu putaran penuh ditahan tanpa putus. Kerucutnya cuma penanda tengah, tersenggol tidak menggagalkan.
 - **Drift tikungan** untuk keduanya. Avanza masuk 20 km/jam dan membuang buntutnya dengan gas. Ertiga masuk 30 km/jam, menarik rem tangan sebentar, lalu ditarik lurus roda depannya.
-- **Parkir drift** untuk keduanya: gas penuh 20 meter, belok sambil menarik rem tangan, dan berhenti di petak menghadap balik. Aspalnya kering, petaknya 8,4 x 3,6 meter.
+- **Parkir drift** untuk keduanya: gas penuh 20 meter, belok sambil menarik rem tangan, dan berhenti di petak menghadap balik. Aspalnya kering, petaknya 10 x 4,2 meter. Masuk pelan-pelan tidak dihitung: mobilnya harus berputar minimal 130 derajat sambil meluncur.
 
-Tiga latihan pertama memakai aspal basah yang terlihat gelap dan mengilap. Di aspal kering mesin 1.500 cc tidak kuat menahan drift. Licinnya 0,55 kali aspal kering untuk semua ban, tanpa bantuan lain. Yang dihitung putaran mobil selagi buntutnya keluar, jadi boleh putus-putus. Kerucut yang tersenggol membuatnya belum lulus. Ulasannya menambah sudut buntut sepanjang waktu dan tanda merah di tempat salahnya.
+Tiga latihan pertama memakai aspal basah yang terlihat gelap dan mengilap. Di aspal kering mesin 1.500 cc tidak kuat menahan drift. Licinnya 0,55 kali aspal kering untuk semua ban, tanpa bantuan lain. Yang dihitung satu luncuran yang tidak putus. Kerucut yang tersenggol cuma menggagalkan di drift tikungan dan parkir drift. Ulasannya menambah sudut buntut sepanjang waktu dan tanda merah di tempat salahnya.
 
 Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya hidup. Spion kiri dan kanan juga tampil lebih besar di layar. Untuk melihat ke belakang di laptop, tahan `C`.
 
