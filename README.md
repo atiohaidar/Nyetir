@@ -4,23 +4,52 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Mobilnya Su
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
-| Latihan | Tempat |
+Layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+
+### Belajar
+
+| Kelompok | Latihan | Tempat |
+| --- | --- | --- |
+| Parkir | Parkir mundur | Petak parkiran TULT |
+| | Parkir paralel | Tepi jalan asrama |
+| Dasar | Jalan dan berhenti | Lajur barat parkiran |
+| | Zigzag | Lajur kosong parkiran |
+| | Keliling menara | Jalan lingkar |
+| Kendali | Tangkap buntut | Halaman perpustakaan |
+| Manuver | Putar balik rem tangan | Halaman perpustakaan |
+| | J-turn | Halaman perpustakaan |
+
+Yang namanya tampil tetapi tidak bisa dipilih belum dibuat.
+
+Ketiga latihan di Halaman perpustakaan (Kendali dan Manuver) jalannya begini:
+
+1. **Contoh dari atas** di layar Belajar: empat langkahnya, tombolnya, dan peringatannya.
+2. **Contoh sungguhan** di tempatnya. Mobil yang sama melakukannya lewat rumus gerak yang sama, disetir sopir contoh. Bukan rekaman. Pedal, setir, rem tangan, dan giginya di layar ikut bergerak, dan langkah 2 dan 3 diperlambat. Jalurnya tergambar di aspal: putih = ban menggelinding, kuning = mobil meluncur menyamping. Lewati dengan `Enter`, `Spasi`, atau tombol Lewati.
+3. **Peringatan** sebelum mencoba di dunia nyata. Yang pertama kali selalu melihatnya, juga kalau contohnya dilewati.
+4. **Giliranmu**, dengan jalur contoh di aspal (ikut pilihan Garis bantu) dan petunjuk selagi menyetir. Ulangi tidak memutar contohnya lagi; **Lihat contoh** ada di Menu dan di kartu hasil.
+5. **Ulasan**: jalurmu dan jalur contoh dihimpitkan di tempat manuvernya mulai, dengan angkamu di sebelah angka contohnya dan satu saran. Kalau menabrak pun sarannya tentang manuvernya.
+
+Pandangan contoh dari belakang samping arah jalannya mobil. Di dua latihan yang maju, kiri di layar tetap kirinya sopir; di J-turn mobilnya mundur menghadap kamera, jadi terbalik sampai mobilnya berputar. Pandangan itu juga bisa dipakai waktu giliranmu (kamera Samping). Di Tangkap buntut kameranya mengikuti mobil, karena jalurnya panjang. Kalau perangkatmu diatur mengurangi gerakan, kameranya tidak pernah bergeser: ia diam, lalu berpindah ke tempat diam berikutnya tiap kira-kira 10 m.
+
+Di laptop, setir penuh butuh huruf dan panah bareng. Putar balik rem tangan: `A` + `←` + `Spasi`. J-turn: `S` + `↓`, lalu `A` + `←`, lalu `W` + `↑`. Dengan stik game, dorong stiknya sampai penuh waktu petunjuknya bilang penuh. Di HP giginya dipindah selagi mobil masih jalan, jadi pilihan Injak rem dulu tidak berlaku di latihan itu.
+
+| Berkas | Isi |
 | --- | --- |
-| Jalan dan berhenti | Lajur barat parkiran |
-| Parkir mundur | Petak parkiran TULT |
-| Parkir paralel | Tepi jalan asrama |
-| Zigzag | Lajur kosong parkiran |
-| Keliling menara | Jalan lingkar |
+| `js/menu.js` | Layar depan, Belajar, dan Pengaturan, dengan peta dan contoh dari atas |
+| `js/manuver.js` | Ketiga latihannya: tempat, sopir contoh, petunjuk, penilaian, dan saran. Tanpa gambar, jadi bisa diuji di Node |
+| `js/demo.js`, `js/demo-layar.js` | Contoh sungguhan: masukannya tiap langkah, gerak lambat, dan kameranya; lalu tulisan dan kendali yang bergerak di layar |
+| `js/panduan.js` | Jalur contoh dan nomor langkahnya di aspal |
+| `js/ulasan.js` | Gambar jalurmu dibanding contohnya di kartu hasil |
 
 Dari dalam mobil, pandangannya tetap ke depan waktu mundur dan ketiga spionnya hidup. Spion kiri dan kanan juga tampil lebih besar di layar. Untuk melihat ke belakang di laptop, tahan `C`.
 
 ### Balapan
 
-Tiga lawan bot di jalan kampus yang asli, dengan tiga tingkat: Santai, Sedang, dan Jago. Ini pilihan bawaan waktu game dibuka. Kamu start paling depan, ketiga lawan di belakangmu.
+Tiga lawan bot di jalan kampus yang asli, dengan tiga tingkat: Santai, Sedang, dan Jago. Ini pilihan utama di layar depan. Kamu start paling depan, ketiga lawan di belakangmu.
 
 Satu putaran, 3,4 km. Start di parkiran depan TULT: turun ke basemen, mengitari ruang liftnya, naik lagi lewat ramp di sebelahnya, lalu memutari TULT. Sesudah itu keliling kampus: jalan timur, jalan miring di depan gedung kuliah, jalan tengah, bundaran, boulevard gerbang, lalu jalan luar di selatan dan barat sampai kembali ke TULT. Tidak ada jalan yang dilewati dua kali, supaya mobil tidak pernah berpapasan.
 
-Sebelum start ada kamera pembuka 4 detik: dari atas asrama menghadap TULT, lalu di hitungan 3 turun ke belakang barisan start dengan TULT di depannya dan nama di atas tiap mobil, di hitungan 2 menyusuri samping mobil lawan, dan tepat di hitungan 1 sudah di kamera yang kamu pilih. Suara mesin ikut jarak dan arah kamera itu. Kalau perangkatmu diatur mengurangi gerakan, pembukanya dilewati.
+Sebelum start ada kamera pembuka 4 detik: dari atas asrama menghadap TULT, lalu di hitungan 3 turun ke belakang barisan start dengan TULT di depannya dan nama di atas tiap mobil, di hitungan 2 menyusuri samping mobil lawan, dan tepat di hitungan 1 sudah di kamera yang kamu pilih. Suara mesin ikut jarak dan arah kamera itu. Hitungannya 5 detik waktu masuk dari layar depan. Balapan yang diulang (Balapan lagi, Mulai balapan lagi, atau `R` di kartu hasil) cuma 3 detik, langsung dari pandangan TULT di hitungan 3. Kalau perangkatmu diatur mengurangi gerakan, pembukanya dilewati.
 
 Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
 
@@ -53,7 +82,7 @@ Batasnya: ini saling percaya, jadi tidak ada penjaga curang. Beberapa jaringan (
 
 ### Truk trailer
 
-Pilih **Truk** di layar awal: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
+Pilih **Truk** di layar Belajar atau waktu memilih Bebas: kepala 4x2 dengan ekor peti 20 kaki, panjang 10,9 m.
 
 | Latihan | Tempat |
 | --- | --- |
@@ -106,7 +135,7 @@ Di menu: stik ke atas dan bawah memilih, foto menekan, jeda atau rekam kembali.
 - Atas dan bawah di kedua stik = gas dan rem. Dua-duanya ke atas = ngebut, seperti `W` + `↑`.
 - Kedua stik searah: dipakai yang paling dalam. Berlawanan: saling mengurangi, sisanya condong ke yang lebih besar.
 
-- **Laptop:** sambungkan dengan kabel USB, nyalakan remotenya, lalu tekan **Sambungkan remote DJI** di layar awal atau di Menu (Chrome atau Edge). Kunjungan berikutnya tersambung sendiri. Tutup dulu tab simulator drone, karena kabelnya hanya bisa dibaca satu tab.
+- **Laptop:** sambungkan dengan kabel USB, nyalakan remotenya, lalu tekan **Sambungkan** di Pengaturan atau di Menu (Chrome atau Edge). Kunjungan berikutnya tersambung sendiri. Tutup dulu tab simulator drone, karena kabelnya hanya bisa dibaca satu tab.
 - **HP Android:** lewat aplikasi [Remote Kabel](https://github.com/atiohaidar/drone/tree/main/aplikasi) dari proyek drone, lalu buka Nyetir dari menu di dalamnya. Pedal dan setir di layar hilang selama remote dipakai, dan muncul lagi kalau layarnya disentuh. Sakelar dan tombol jeda mungkin tidak terbaca di HP.
 - **iPhone:** tidak bisa.
 
@@ -126,7 +155,7 @@ Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, l
 
 ## Pelat nomor
 
-Bawaannya `D 2021 THH`. Ubah lewat pelatnya di samping judul layar awal atau **Pelat** di Menu: huruf, angka, dan spasi, paling banyak 11 tanda. `D2021THH` dirapikan sendiri jadi `D 2021 THH`, dan kosong berarti kembali ke bawaan. Mobil memakai pelat hitam, truk memakai pelat kuning. Angka kecil di bawahnya bulan dan tahun waktu game dibuka. Tulisannya disimpan di browser itu saja, tidak dikirim ke mana pun.
+Bawaannya `D 2021 THH`. Ubah lewat Pengaturan atau **Pelat** di Menu: huruf, angka, dan spasi, paling banyak 11 tanda. `D2021THH` dirapikan sendiri jadi `D 2021 THH`, dan kosong berarti kembali ke bawaan. Mobil memakai pelat hitam, truk memakai pelat kuning. Angka kecil di bawahnya bulan dan tahun waktu game dibuka. Tulisannya disimpan di browser itu saja, tidak dikirim ke mana pun.
 
 Huruf dan pelatnya digambar di `js/pelat.js`, tanpa font atau gambar unduhan. Lembar isiannya di `js/isi-pelat.js`.
 
@@ -169,8 +198,10 @@ node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak 
 node uji/remote.mjs        # remote DJI tiruan: paket kabelnya, lalu menyetir di laptop dan HP (butuh playwright)
 node uji/memori.mjs        # memori HP tidak menumpuk waktu keliling bolak-balik antar daerah (butuh playwright)
 node uji/putar.mjs        # J-turn, putar balik, dan putar balik tiga langkah dengan tangan orang di HP, dan setir yang dilepas waktu mundur
+node uji/manuver.mjs       # putar balik rem tangan, J-turn, tangkap buntut: tempatnya kosong, contohnya lulus, orang yang hanya menurut petunjuk juga lulus, dan yang salah mendapat saran yang sesuai
+node uji/contoh.mjs        # contoh sungguhan: sama di kelancaran berapa pun, sempat dibaca, kameranya halus dan tidak terhalang. Tambah `layar` untuk mencobanya di permainan sungguhan (butuh playwright)
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
-node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain
+node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain, dan hitungan yang lebih pendek waktu diulang
 node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
 node uji/bareng.mjs        # main bareng lewat jaringan tiruan (Wi-Fi sampai sinyal jelek): beda letak mobil, tabrakan, empat orang saling seruduk
 node uji/bareng-balap.mjs  # balapan bareng: mulai serempak, hasil sama, sinyal putus, teman keluar, pesan rusak
@@ -187,7 +218,7 @@ Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-sav
 
 Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada tiga mutu: Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
 
-Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat **Ubah gambar** di layar awal atau Menu.
+Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat Pengaturan atau **Ubah gambar** di Menu.
 
 Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
 

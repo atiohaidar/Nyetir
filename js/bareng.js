@@ -5,7 +5,8 @@ const el = id => document.getElementById(id), rapi = k => k.slice(0, 3) + ' ' + 
 export function buatBareng(o) {
   const cari = new URLSearchParams(location.search), L = el('lembarBareng'), nama = el('namaKu'), kode = el('kodeTeman'), ket = el('ketBareng'), kanvas = el('qrBareng'); let A = null, G = null, menyambung = null, galat = '', diRuang = '', menutup = Promise.resolve(), undangan = '', sejak = 0, P = null, asal = null, jamTunggu = 0;
   { const k = String(cari.get('ruang') || '').replace(/\D/g, ''); if (k.length === 6) undangan = k; }
-  const alamat = k => { const u = new URL(location.href); if (k) u.searchParams.set('ruang', k); else u.searchParams.delete('ruang'); aman(() => history.replaceState(null, '', u)); }, tautan = () => { const u = new URL(location.origin + location.pathname); u.searchParams.set('ruang', diRuang); const uji = cari.get('perantara'); if (uji) { u.searchParams.set('perantara', uji); u.searchParams.set('uji', ''); } return u.href; };
+  const alamat = k => { const u = new URL(location.href); if (k) u.searchParams.set('ruang', k); else u.searchParams.delete('ruang'); aman(() => history.replaceState(history.state, '', u)); }, tautan = () => { const u = new URL(location.origin + location.pathname); u.searchParams.set('ruang', diRuang); const uji = cari.get('perantara'); if (uji) { u.searchParams.set('perantara', uji); u.searchParams.set('uji', ''); } return u.href; };
+  addEventListener('popstate', () => alamat(diRuang || undangan)); // tiap layar di riwayat browser punya alamat sendiri: tombol kembali tidak boleh menghidupkan lagi ruangan yang sudah ditinggal
   // relay buatan sendiri cuma untuk uji di komputer ini
   const atur = () => { const p = cari.has('uji') && cari.get('perantara'); return p && /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(p) ? { perantara: [p], aplikasi: 'nyetir-uji' } : {}; };
   async function sambung(k) {

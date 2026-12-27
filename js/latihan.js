@@ -165,14 +165,14 @@ const BEBAS = [[/^Injak rem, lalu pindah ke/, 'Pindah ke'], [/^Lepas rem, mobil 
 export const untukBebas = h => { const p = BEBAS.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: h.teks.replace(...p), tombol: '' } : h; };
 export const untukPapan = h => { if (h.papan) return { ...h, teks: h.papan[0], tombol: h.papan[1] }; const p = PAPAN.find(([r]) => r.test(h.teks)); return p ? { ...h, teks: p[1] || h.teks, tombol: p[2] } : h; };
 
-// balapan paling atas: itu yang terpilih waktu pertama dibuka
+// kelompok = tab-nya di layar Belajar (js/menu.js). Balapan dan jalan bebas tidak punya: tombolnya di layar depan
 export const LATIHAN = [
-  { id: 'balap-keliling', nama: 'Balapan kampus', ket: 'Lawan 3 mobil, satu putaran kampus', pin: [-3, 22], balap: 'kampus', buat: tingkat => buatBalapan('kampus', tingkat) },
-  { id: 'jalan', nama: 'Jalan dan berhenti', ket: 'Gas, rem, dan berhenti di garis', pin: [-28, 30], buat: jalan },
-  { id: 'mundur', nama: 'Parkir mundur', ket: 'Masuk petak parkir dengan mundur', pin: [-6, -.5], buat: mundur },
-  { id: 'paralel', nama: 'Parkir paralel', ket: 'Parkir di antara dua mobil', pin: [-46, -13], buat: paralel },
-  { id: 'zigzag', nama: 'Zigzag', ket: 'Lewati tiga kerucut tanpa kena', pin: [-16, 15.5], buat: zigzag },
-  { id: 'keliling', nama: 'Keliling menara', ket: 'Satu putaran, lalu berhenti', pin: [70, 42], buat: keliling },
-  { id: 'bebas', nama: 'Jalan bebas', ket: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
+  { id: 'balap-keliling', nama: 'Balapan kampus', tempat: 'Lawan 3 mobil, satu putaran kampus', pin: [-3, 22], balap: 'kampus', buat: (tingkat, ulang) => buatBalapan('kampus', tingkat, null, ulang) },
+  { id: 'jalan', kelompok: 'dasar', nama: 'Jalan dan berhenti', tempat: 'Gas, rem, dan berhenti di garis', pin: [-28, 30], buat: jalan },
+  { id: 'mundur', kelompok: 'parkir', nama: 'Parkir mundur', tempat: 'Masuk petak parkir dengan mundur', pin: [-6, -.5], buat: mundur },
+  { id: 'paralel', kelompok: 'parkir', nama: 'Parkir paralel', tempat: 'Parkir di antara dua mobil', pin: [-46, -13], buat: paralel },
+  { id: 'zigzag', kelompok: 'dasar', nama: 'Zigzag', tempat: 'Lewati tiga kerucut tanpa kena', pin: [-16, 15.5], buat: zigzag },
+  { id: 'keliling', kelompok: 'dasar', nama: 'Keliling menara', tempat: 'Satu putaran, lalu berhenti', pin: [70, 42], buat: keliling },
+  { id: 'bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
 ];
 export const GAGAL = { mobil: ['Kena mobil lain', 'Berhenti dulu waktu ragu. Setir boleh diputar sambil diam.'], benda: ['Kena benda di pinggir', 'Beri jarak lebih dari pinggir, dan berhenti dulu waktu ragu.'] };

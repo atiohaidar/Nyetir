@@ -14,4 +14,5 @@ for (const hp of [false, true]) {
   const q = jalan(-3, A), [dx, dy, dz] = arah(q), r = Math.hypot(dx, dy), layar = ([X, Y, t]) => { const a = X + 1.4 * Math.cos(t) - q.mata[0], b = Y + 1.4 * Math.sin(t) - q.mata[1], c = K.tinggi(X, Y) + .8 - q.mata[2], maju = a * dx + b * dy + c * dz, kanan = (a * dy - b * dx) / r, atas = (c - maju * dz) / r, k = Math.tan(q.fov * Math.PI / 360); return [kanan / maju / k / aspek, atas / maju / k, maju]; }, S = para.map(layar);
   const urut = S.map(s => s[0]).sort((a, b) => a - b), sela = Math.min(...urut.slice(1).map((v, i) => v - urut[i])); lapor('keempat mobil kelihatan di hitungan 3' + nama, S.every(s => s[2] > 0 && Math.abs(s[0]) < .85 && Math.abs(s[1]) < .8) && sela * aspek > .13, `letak kiri-kanan ${S.map(s => f(s[0], 2)).join(', ')}, sela tersempit ${f(sela, 2)}`);
 }
+{ const a = buatBalapan('kampus', 'sedang'), b = buatBalapan('kampus', 'sedang', null, true); lapor('hitungan start', a.t === -5 && b.t === -3 && b.hitung === 3, `baru main ${-a.t} detik, diulang ${-b.t} detik mulai dari ${b.hitung}`); }
 console.log(gagal ? gagal + ' gagal' : 'semua lulus'); process.exitCode = gagal ? 1 : 0;

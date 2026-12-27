@@ -134,11 +134,11 @@ function keliling() {
 function bebas() { const L = asal('bebas'), dulu = L.perbarui; return { ...L, perbarui(m, t) { const h = { ...dulu.call(L, m, t), tombol: '[W] maju, [S] mundur, [A] [D] setir' }; if (m.gigi === 'P' && !h.sepi) return { ...h, papan: ['Jalan bebas', h.tombol] }; return m.gigi === 'R' && Math.abs(m.bengkok) > 55 * RAD ? { fase: 0, ...MELIPAT } : h; } }; }
 
 export const LATIHAN_TRUK = [
-  { id: 'truk-belok', nama: 'Belok siku', ket: 'Tanpa naik trotoar', pin: [-20, -13.6], buat: belok },
-  { id: 'truk-lurus', nama: 'Mundur lurus', ket: '24 meter, ekornya lurus', pin: [-82, -13.6], buat: mundurLurus },
-  { id: 'truk-petak', nama: 'Mundur masuk petak', ket: 'Ekornya masuk petak', pin: [-2, -30], buat: mundurMasuk },
-  { id: 'truk-keliling', nama: 'Keliling menara', ket: 'Satu putaran penuh', pin: [70, 42], buat: keliling },
-  { id: 'truk-bebas', nama: 'Jalan bebas', ket: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
+  { id: 'truk-belok', kelompok: 'dasar', nama: 'Belok siku', tempat: 'Tanpa naik trotoar', pin: [-20, -13.6], buat: belok },
+  { id: 'truk-lurus', kelompok: 'parkir', nama: 'Mundur lurus', tempat: '24 meter, ekornya lurus', pin: [-82, -13.6], buat: mundurLurus },
+  { id: 'truk-petak', kelompok: 'parkir', nama: 'Mundur masuk petak', tempat: 'Ekornya masuk petak', pin: [-2, -30], buat: mundurMasuk },
+  { id: 'truk-keliling', kelompok: 'dasar', nama: 'Keliling menara', tempat: 'Satu putaran penuh', pin: [70, 42], buat: keliling },
+  { id: 'truk-bebas', nama: 'Jalan bebas', tempat: 'Ke mana saja, tanpa nilai', pin: [-28, 8], buat: bebas },
 ];
 // petunjuknya sudah ditulis untuk keyboard, jadi tidak perlu dicari lagi di untukPapan()
 // di HP truk yang bengkok tidak kuat merayap sendiri: petunjuknya minta gas kalau sudah berhenti lebih dari sedetik tanpa diinjak remnya

@@ -4,17 +4,17 @@ import { Mobil, UKURAN as U } from './gerak.js'; import { Lintasan, Sopir } from
 // grip = g yang berani dipakai di tikungan (lawan paling belakang sampai paling depan), rem dalam m/s2, puncak dalam m/s, kejar = seberapa santai kalau sudah jauh di depanmu dan seberapa ngotot kalau tertinggal. Yang diubah cuma sopirnya
 export const TINGKAT = { santai: { nama: 'Santai', grip: [.23, .26, .29], rem: 2.5, gas: .5, puncak: 13.5, goyah: .3, kejar: .12 }, sedang: { nama: 'Sedang', grip: [.35, .39, .43], rem: 3.6, gas: .78, puncak: 18, goyah: .22, kejar: .1 }, jago: { nama: 'Jago', grip: [.64, .68, .72], rem: 6, gas: 1, puncak: 50, goyah: .08, kejar: 0 } };
 export const LAWAN = [{ nama: 'Merah', cat: [.30, .012, .016] }, { nama: 'Putih', cat: [.80, .80, .78] }, { nama: 'Hitam', cat: [.012, .013, .015] }];
-const HITUNG = 5,  /* dua detik pertama untuk kamera pembuka (pembuka.js) */
+const HITUNG = 5, HITUNG_ULANG = 3,  /* baru main: dua detik pertama untuk kamera pembuka (pembuka.js). Diulang: langsung dari hitungan 3 */
    DEPAN = (U.L + U.depan - U.belakang) / 2, HIDUNG = U.L + U.depan - DEPAN;
 export const jam = t => { const s = Math.floor(t * 10 + 1e-6); return `${Math.floor(s / 600)}:${String(Math.floor(s / 10) % 60).padStart(2, '0')},${s % 10}`; };
 
 // B = sudut pandang main bareng (arena.js), atau null: sendirian lawan bot. Bareng: tiap kursi punya Rekan, dan yang dihitung penuh di sini cuma mobilku dan bot kalau akulah pengurusnya
-export function buatBalapan(id, tingkat = 'sedang', B = null) {
+export function buatBalapan(id, tingkat = 'sedang', B = null, ulang = false) {
   const S = SIRKUIT.find(s => s.id === id), J = new Lintasan(S), n = J.n, W = TINGKAT[tingkat] || TINGKAT.sedang, akhir = S.putaran * n;
   // susunan start: selang-seling kiri kanan di belakang garis. Pemain paling depan, di belakangnya lawan dari yang tercepat
   const kotak = no => { const f = -(HIDUNG + 1.2 + no * 5.6) / J.d, w = no % 2 ? -1.35 : 1.35, [x, y] = J.titik(f, w), t = J.arah(f); return { f, w, tempat: [x - DEPAN * Math.cos(t), y - DEPAN * Math.sin(t), t] }; };
   const para = (B ? B.kursi.map((l, no) => ({ ...l, no })).filter(l => l.no !== B.no) : LAWAN.map((l, i) => ({ ...l, no: i + 1 }))).map((l, i) => { const k = kotak(l.no), rekan = B?.buat(), m = rekan?.m || new Mobil(...k.tempat, 'D'); m.auto = true; if (rekan) { rekan.taruhDi(...k.tempat); rekan.ada = true; rekan.dengar = rekan.waktuKabar = -1e9; } const q = { ...l, m, k: rekan?.k || badanMobil(m), rekan, milik: !B, tampil: true, f: k.f, w: k.w, v: 0, tamat: 0, reaksi: .18 + .11 * i, sopir: new Sopir(J, { grip: W.grip[2 - i], rem: W.rem, gas: W.gas, puncak: W.puncak * (1 - .02 * i), goyah: W.goyah }, i + 1), kini: null, lalu: null }; taruh(q.k); q.lalu = q.kini = { x: m.x, y: m.y, t: m.t }; if (rekan) rekan.lalu = rekan.kini = q.kini; return q; });
-  const K0 = kotak(B?.no || 0), aku = { nama: 'Kamu', no: B?.no || 0, f: K0.f, w: K0.w, v: 0, tamat: 0, aku: true, m: null }, semua = [aku, ...para]; let t = -HITUNG, lapTadi = 0, lapDi = 0, luar = 0, benturan = 0, balik = 0, urut = [...semua], langkahKe = 0;
+  const K0 = kotak(B?.no || 0), aku = { nama: 'Kamu', no: B?.no || 0, f: K0.f, w: K0.w, v: 0, tamat: 0, aku: true, m: null }, semua = [aku, ...para]; let t = -(ulang ? HITUNG_ULANG : HITUNG), lapTadi = 0, lapDi = 0, luar = 0, benturan = 0, balik = 0, urut = [...semua], langkahKe = 0;
   const urutkan = () => { urut = [...semua].sort((a, b) => !!a.keluar - !!b.keluar || (a.tamat || 1e9) - (b.tamat || 1e9) || b.f - a.f); }, catat = q => { const x = q.m.x + DEPAN * Math.cos(q.m.t), y = q.m.y + DEPAN * Math.sin(q.m.t), p = J.cari(q.f, x, y); q.v = q.m.v; q.jauh = Math.abs(p.w) > 10; if (q.jauh) return; q.f = p.f; q.w = p.w; if (!q.tamat && q.f + HIDUNG / J.d >= akhir && t > 0 && (q.aku || q.milik)) { q.tamat = t; B?.finis(q.no, t); } };
   const kembalikan = (q, f = q.f) => { const t = J.arah(f), [x, y] = J.titik(f, 0); q.m.kembali([x - DEPAN * Math.cos(t), y - DEPAN * Math.sin(t), t]); q.m.z = null; q.f = f; q.w = 0; };
   const lainnya = q => semua.filter(r => r !== q && !r.keluar && r.tampil !== false);
