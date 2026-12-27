@@ -25,7 +25,8 @@ def jarak(P):
 def susun(q, D, bagian='badan'):
     x, y, z = q.T; samping = D['S']-tonjol(q)
     atas = gabung(D['H']-punggung(q), D['T'], .02); r = rusuk(q); c = iris(atas, samping, r)
-    birai = (y-.663+1.0*(x-XB(z)))/1.414; hidung = gabung(D['N'], iris(D['M'], birai, .009), .012+.05*(1-halus(.18, .30, z)))+ceruk(q); c = iris(c, hidung, .055)
+    # birai di bawah lampu: bidang miring yang menghadap langit, berlipat tajam di pertemuannya dengan muka bumper; makin ke sudut makin tegak
+    k = 1+.9*halus(.56, .74, z); lipat = .0045+.010*halus(.70, .80, z); birai = (y-.663+k*(x-XB(z)-.010*halus(.58, .72, z)))/np.sqrt(1+k*k); hidung = gabung(D['N']+.012*halus(.722, .690, y)*halus(.56, .70, z), iris(D['M']-.008*halus(.56, .70, z)*halus(.46, .60, y), birai, lipat), .006+.05*(1-halus(.18, .30, z)))+ceruk(q); c = iris(c, hidung, .055)
     bum = _bum(q, D); belakang = D['R']; belakang = belakang if bagian == 'bagasi' else gabung(iris(belakang, .555-y, .004), bum, .006); return iris(c, belakang, .045)
 BAK = dict(y=[.55, .65, .74, .84, .95], x=[-.790, -.757, -.733, -.717, -.712], yz=[.55, .62, .65, .68, .74, .84, .95], z=[.560, .582, .592, .598, .605, .613, .620])
 def bak_(x, y, z): return iris((z-lebar_bak(y)+1.15*np.maximum(x-np.interp(y, BAK['y'], BAK['x']), -.2))/1.52, (.584+.36*(x+.785)-y)/1.063, .028)

@@ -2,7 +2,8 @@
 Nomor palet trim sama dengan PALET di js/ertiga.js: 1 hitam kilap, 2 plastik, 3 karet, 4 karet kaca, 5 krom gelap, 7 cakram, 8 perak, 9 tepi kaca, 10 reflektor, 11 bohlam, 12 bingkai pelat, 13 kolong, 14 gelap, 26 putih, 45 sirip abu lampu, 46 reflektor lampu kebiruan, 47 prisma lampu belakang, 48 kaca spion dilihat dari luar."""
 import bpy
 from umum import *
-import bodi_bentuk as B, bodi_panel as Q
+import bodi_bentuk as B, bodi_panel as Q, lampu as G_
+from lampu import PD, PB, pod, hal, titik
 K = B.K; f = B.badan; TEPI['list'] = (0, .0022, .009, 0); TEPI['tipis'] = (0, .0010, .004, 0)
 DATA = {} # angka untuk pemuat game
 LURUS, DEPAN, SISI, ATAS = Q.LURUS, Q.DEPAN, Q.SISI, Q.ATAS; XY = Peta('sisi'); ZYD = Peta('depan')
@@ -117,7 +118,7 @@ def samping(O, M):
     # karet celah atap
     t = halusi_(K['talang_atap'], 60 if besar else 22); g = lambda P: iris((lambda q, D, _: gabung(D['H'], D['T'], .02))(*B.jarak(P)), B.jarak(P)[1]['S'], .05); t = ATAS.kulit(f, t[:, [0, 2]]); N = arah(f, t); O.tambah('trim', sapu(t-N*.0045, [(-.0072, -.004), (.0072, -.004), (.0068, .0025), (.003, .0035), (-.003, .0035), (-.0068, .0025)] if besar else [(-.0072, -.002), (.0072, -.002), (.0072, .003), (-.0072, .003)], N, W=3).dua())
     # lapisan gelap di balik celah supaya tidak tembus pandang
-    for kv, d, l in ((Q.REL, .024, .028), (Q.SEAM_T, .016, .016), (Q.ATAS_KISI, .020, .016), (K['celah_kap'], .024, .016)): k_ = rapat(kv, 18); nk = arah(B.bagasi, k_); O.tambah('trim', sapu(k_-nk*d, [(-l, -.001), (l, -.001), (l, .001), (-l, .001)], nk, W=14).dua())
+    for kv, d, l in ((Q.REL, .024, .028), (Q.SEAM_T, .016, .016), (Q.ATAS_KISI, .020, .016), (K['celah_kap'][:-2], .024, .010)): k_ = rapat(kv, 18); nk = arah(B.bagasi, k_); O.tambah('trim', sapu(k_-nk*d, [(-l, -.001), (l, -.001), (l, .001), (-l, .001)], nk, W=14).dua())
     # lepuh lumpur
     for x, y0, y1, z0, z1, w in ((2.205, .150, .33, .650, .785, .010), (-.345, .175, .40, .650, .785, .012)): O.tambah('trim', kotak((x, (y0+y1)/2, (z0+z1)/2), (.006, y1-y0, z1-z0), 3, rot_z(.10 if x > 1 else -.12)).dua())
 def rot_z(a): c, s = np.cos(a), np.sin(a); return A([[c, -s, 0], [s, c, 0], [0, 0, 1]])
@@ -133,41 +134,46 @@ def muka(O, M):
     besar = M.bulat > 1; n = 40 if besar else 16
     N_ = lambda P: arah(f, P)
     # rangka krom U, bilah tengah, sayap atas
-    u = rapat(Q.KISI, n); u[0, 2] = 0; nu = N_(u); t = satuan(np.gradient(u, axis=0)); t[0] = [0, 0, np.sign(t[0, 2])]; nu[0, 2] = 0; sm = satuan(np.cross(t, nu)); sm *= np.sign((sm*(A([3.2, .80, 0])-u)).sum(1))[:, None]; lebar = np.interp(u[:, 2], [0, .30, .399], [.021, .019, .010])
+    u = rapat(Q.KISI, n); u[0, 2] = 0; nu = N_(u); t = satuan(np.gradient(u, axis=0)); t[0] = [0, 0, np.sign(t[0, 2])]; nu[0, 2] = 0; sm = satuan(np.cross(t, nu)); sm *= np.sign((sm*(A([3.2, .80, 0])-u)).sum(1))[:, None]; lebar = np.interp(u[:, 2], [0, .22, .34, .399], [.0170, .0175, .0185, .013])
     G = np.stack([u+sm*(a*lebar)[:, None]+nu*b for a, b in ((.02, -.012), (.02, .0015), (.12, .0045), (.55, .0060), (.92, .0030), (1.0, -.003), (1.02, -.022))], 1); G[0, :, 2] = 0; O.tambah('chrome', lembar(G).hadap_ke(nu).di_tengah().dua())
     b = Q.dari_tengah(halusi_(K['kisi_tengah'][::-1], n)); b = np.r_[b, [b[-1]+satuan(b[-1]-b[-3])*.012]]; b = rapat(b, 4*n); b = b[b[:, 2] <= np.interp(b[:, 1], u[:, 1], u[:, 2])-.015]; b = rapat(b, n) # berhenti di tengah rangka U, tidak lewat ke sisi luarnya
-    nb = satuan(N_(b)+[.6, 0, 0]); tb_ = satuan(np.gradient(b, axis=0)); tb_[0] = [0, 0, np.sign(tb_[0, 2])]; nb[0, 2] = 0; nb = satuan(nb); up = np.cross(tb_, nb); up *= np.sign(up[:, 1])[:, None]; h = np.interp(b[:, 2], [0, .2, .36], [.011, .010, .007])
+    nb = satuan(N_(b)+[.6, 0, 0]); tb_ = satuan(np.gradient(b, axis=0)); tb_[0] = [0, 0, np.sign(tb_[0, 2])]; nb[0, 2] = 0; nb = satuan(nb); up = np.cross(tb_, nb); up *= np.sign(up[:, 1])[:, None]; h = np.interp(b[:, 2], [0, .10, .22, .36], [.0140, .0125, .0095, .0060])
     G = np.stack([b+up*(a*h)[:, None]+nb*c for a, c in ((-1.05, -.022), (-1, -.006), (-.8, .0005), (0, .003), (.8, .0005), (1, -.005), (1.03, -.011))], 1); O.tambah('chrome', lembar(G).hadap_ke(nb).di_tengah().dua())
-    ta = rapat(Q.ATAS_KISI, n); ta[0, 2] = 0; zz = ta[:, 2]; bz = np.interp(zz, [0, .072, .078, .14, .26, .39, .412], [.8585, .8450, .8345, .8325, .8395, .8475, .8560]) if True else 0
+    ta = rapat(Q.ATAS_KISI, n); ta[0, 2] = 0; zz = ta[:, 2]; bz = np.interp(zz, [0, .030, .055, .072, .084, .094, .14, .26, .39, .412], [.8480, .8455, .8380, .8285, .8175, .8150, .8165, .8245, .8315, .8370])
     bw = ZYD.kulit(beda(f, .0), np.c_[np.minimum(zz, .4125), bz]); R = []
-    for s, o in ((-.06, -.012), (0, .001), (.07, .0045), (.3, .0085), (.6, .0095), (.88, .0075), (1, .002), (1, -.022)): p = ta*(1-max(s, 0))+bw*max(s, 0); p = ZYD.kulit(f, p[:, [2, 1]]); nn = N_(p); tk = np.interp(zz, [0, .36, .405, .416], [1, 1, .6, .15]); q = p+nn*(o*(tk if o > 0 else np.ones(n)))[:, None]; R.append(q if s >= 0 else q+[-.012, .002, 0])
+    for s, o in ((-.06, -.012), (0, .001), (.07, .0045), (.3, .0085), (.6, .0095), (.88, .0075), (1, .002), (1, -.022)): p = ta*(1-max(s, 0))+bw*max(s, 0); p = ZYD.kulit(f, p[:, [2, 1]]); nn = N_(p); tk = np.interp(zz, [0, .36, .405, .416], [1, 1, .8, .45]); q = p+nn*(o*(tk if o > 0 else np.ones(n)))[:, None]; R.append(q if s >= 0 else q+[-.012, .002, 0])
     G = np.stack(R, 1); G[0, :, 2] = 0; O.tambah('chrome', lembar(G).hadap_ke(N_(ta)).di_tengah().dua())
-    # dudukan oval, cincin, dan cakram polos (tanpa lambang)
+    e_ = G[-1]; ce = e_[:-1].mean(0); lua = satuan(A([.35, 0, 1.])); R = [e_]+[ce+(e_-ce)*k+lua*o-[.004*(1-k), 0, 0] for k, o in ((.86, .007), (.55, .0115), (.1, .013))]; O.tambah('chrome', lembar(np.stack(R)).hadap_dari(ce-lua*.03).dua())
+    # dudukan oval, cincin, dan cakram hitam polos (tanpa lambang)
     c = A([3.226, .800, 0]); mx = satuan(A([.93, .37, 0])); v = satuan(np.cross([0, 0, 1.], mx)); v = v if v[1] > 0 else -v
-    O.tambah('chrome', putar([(.0560, -.020), (.0648, -.006), (.0670, .004), (.0655, .0095), (.0615, .0115), (.0570, .0085), (.0555, .003)], 44 if besar else 22, c, mx, tajam=60, skala=(1, .705), atas=v)); O.tambah('trim', putar([(.056, .004), (.046, .004)], 44 if besar else 22, c, mx, W=14, skala=(1, .69), atas=v)); O.tambah('chrome', putar([(0, .0115), (.018, .0110), (.036, .0092), (.045, .0066), (.0475, .003)], 40 if besar else 20, c, mx, tajam=60, skala=(1, .67), atas=v))
-    wp = A([[.0, -.070], [.062, -.052], [.088, .012], [.080, .016], [.0, .000]]); w = [c+[0, 0, 0]+A([0, 0, 1.])*a+v*b_*.62+mx*(-.006) for a, b_ in wp]; w2 = [p-mx*.02 for p in w]; O.tambah('chrome', datar(w+w2, [(0, 1, 2, 3, 4), (5, 6, 1, 0), (6, 7, 2, 1), (7, 8, 3, 2)], luar=True).dua())
+    O.tambah('chrome', putar([(.0560, -.020), (.0648, -.006), (.0670, .004), (.0655, .0095), (.0615, .0115), (.0570, .0085), (.0555, .003)], 44 if besar else 22, c, mx, tajam=60, skala=(1, .705), atas=v)); O.tambah('trim', putar([(.056, .004), (.046, .004)], 44 if besar else 22, c, mx, W=14, skala=(1, .69), atas=v)); O.tambah('trim', putar([(0, .0085), (.022, .0078), (.040, .0055), (.0475, .003)], 32 if besar else 18, c, mx, W=1, tajam=60, skala=(1, .67), atas=v))
+    # cawan krom V: dari bilah tengah naik ke kiri dan kanan oval, rapat ke cincinnya
+    t = np.linspace(0, 1, 13 if besar else 7); lu = mulus([(0, -.0600), (.034, -.0560), (.0580, -.0370), (.0740, -.0020), (.0850, .0300)], len(t)); dl = mulus([(0, -.0400), (.034, -.0330), (.0530, -.0170), (.0580, .0060), (.0500, .0300)], len(t)); G = []
+    for k, o in ((-.02, -.024), (0, -.004), (.10, .0020), (.5, .0035), (1.0, .0010)): q = lu+(dl-lu)*k; G.append(c+A([0, 0, 1.])*q[:, :1]+v*q[:, 1:]+mx*(o-.004)-A([1., 0, 0])*(.10*q[:, :1]**2*8))
+    G = np.stack(G, 1); G[0, :, 2] = 0; O.tambah('chrome', lembar(G).hadap_ke(mx[None]).di_tengah().dua()); e_ = G[-1]; O.tambah('chrome', Jaring(np.r_[e_, e_-mx*.02], np.tile([0, 1., 0], (2*len(e_), 1)), [q for i in range(len(e_)-1) for q in ([i, i+1, i+len(e_)], [i+1, i+len(e_)+1, i+len(e_)])]).hadap().dua())
     # jaring segi enam di belakang bilah
-    fg = lambda P: f(P)+.040; tepi = np.r_[Q.KISI-[0, 0, 0], Q.ATAS_KISI[::-1]]; pg = tepi[:, [2, 1]]; pg = np.r_[pg, pg[::-1]*[-1, 1]]
+    fg = lambda P: f(P)+.050; tepi = np.r_[Q.KISI-[0, 0, 0], Q.ATAS_KISI[::-1]]; pg = tepi[:, [2, 1]]; pg = np.r_[pg, pg[::-1]*[-1, 1]]
     if True:
-        bg = ZYD.kulit(lambda P: f(P)+.052, rapat(np.r_[Q.KISI[:, [2, 1]], Q.ATAS_KISI[::-1][:, [2, 1]]-[0, .004]], 40)); O.tambah('trim', Jaring(np.r_[[[3.13, .77, 0]], bg], np.tile([1, 0, 0.], (len(bg)+1, 1)), [[0, i+1, (i+1) % len(bg)+1] for i in range(len(bg))], 14).hadap().dua())
+        bg = ZYD.kulit(lambda P: f(P)+.066, rapat(np.r_[Q.KISI[:, [2, 1]], Q.ATAS_KISI[::-1][:, [2, 1]]-[0, .004]], 40)); O.tambah('trim', Jaring(np.r_[[[3.13, .77, 0]], bg], np.tile([1, 0, 0.], (len(bg)+1, 1)), [[0, i+1, (i+1) % len(bg)+1] for i in range(len(bg))], 14).hadap().dua())
         rg = ZYD.kulit(beda(f, -.006), bg[:, [2, 1]]); O.tambah('trim', lembar(np.stack([rg, bg], 1), (True, False), W=14).balik_ke((3.20, .77, .15)).dua())
-        w = .031 if besar else .040; hh = .0195 if besar else .025; S = []; tb = .0026 if besar else .0034
+        w = .0250 if besar else .036; hh = .0175 if besar else .0245; S = []; tb = .0019 if besar else .0028
         for i in range(int(1.0/w)):
             for j in range(int(.24/(hh*.75))+1): 
                 cz, cy = (i-int(.5/w))*w+(j % 2)*w/2, .665+j*hh*.75; P6 = [(cz+w*.5*np.cos(a)*1.0, cy+hh*.5*np.sin(a)) for a in np.radians([90, 30, -30, -90])]; S += [(P6[0], P6[1]), (P6[1], P6[2]), (P6[2], P6[3])]
         S = A(S); m = Q.di_dalam_(S.mean(1), pg); S = S[m]; P0, P1 = S[:, 0], S[:, 1]; d = satuan(P1-P0); s = np.c_[-d[:, 1], d[:, 0]]*tb; q = np.stack([P0-s, P1-s, P1+s, P0+s], 1); fr = ZYD.kulit(fg, q.reshape(-1, 2)).reshape(-1, 4, 3); L = [Jaring(fr.reshape(-1, 3), np.tile([.94, .33, 0], (len(fr)*4, 1)), np.concatenate([np.arange(len(fr))[:, None]*4+k for k in ([0, 1, 2], [0, 2, 3])]), 2).hadap()]
         if besar:
-            for a, b_ in ((0, 1), (2, 3)): bk = fr[:, [a, b_]]-[.012, 0, 0]; qq = np.stack([fr[:, a], fr[:, b_], bk[:, 1], bk[:, 0]], 1); sn = np.c_[np.zeros(len(s)), s[:, 1], s[:, 0]]/tb*(-1 if a == 0 else 1); L.append(Jaring(qq.reshape(-1, 3), np.repeat(sn, 4, 0), np.concatenate([np.arange(len(fr))[:, None]*4+k for k in ([0, 1, 2], [0, 2, 3])]), 2).hadap())
-        O.tambah('trim', jumlah(L))
+            for a, b_ in ((0, 1), (2, 3)): bk = fr[:, [a, b_]]-[.010, 0, 0]; qq = np.stack([fr[:, a], fr[:, b_], bk[:, 1], bk[:, 0]], 1); sn = np.c_[np.zeros(len(s)), s[:, 1], s[:, 0]]/tb*(-1 if a == 0 else 1); L.append(Jaring(qq.reshape(-1, 3), np.repeat(sn, 4, 0), np.concatenate([np.arange(len(fr))[:, None]*4+k for k in ([0, 1, 2], [0, 2, 3])]), 2).hadap())
+        O.tambah('trim', jumlah(L).warna(14 if not besar else 2))
+        for z in (.135, .215, .295) if besar else (): p = ZYD.kulit(lambda P: f(P)+.044, np.c_[np.full(6, z), np.linspace(np.interp(z, Q.KISI[:, 2], Q.KISI[:, 1])+.01, np.interp(z, Q.ATAS_KISI[:, 2], Q.ATAS_KISI[:, 1])-.03, 6)]); O.tambah('trim', sapu(p, [(-.0018, -.02), (.0018, -.02), (.0018, 0), (-.0018, 0)], (1, 0, 0), W=2, tajam=True, ujung=False).dua())
     # mulut bumper: latar gelap, dua bilah mengilap
-    m = Q.MULUT[:, [2, 1]]; bg = ZYD.kulit(lambda P: f(P)+.050, m); O.tambah('trim', Jaring(np.r_[[[3.235, .455, 0]], bg], np.tile([1, 0, 0.], (len(bg)+1, 1)), [[0, i+1, i+2] for i in range(len(bg)-1)], 14).hadap().dua())
-    for y, w, t_, d in ((.505, 1, .012, .022), (.420, 1, .010, .024)):
-        z = np.linspace(0, .338, 12 if besar else 6); p = ZYD.kulit(lambda P: f(P)+d, np.c_[z, np.full(len(z), y)]); p[0, 2] = 0; O.tambah('trim', sapu(p, [(-t_, -.02), (t_, -.02), (t_, 0), (t_*.4, .005), (-t_*.4, .005), (-t_, 0)], (1, 0, 0), W=1, tajam=True, ujung=False).dua())
-        O.tambah('chrome', sapu(p+[.006, -.003, 0], [(-.0022, -.002), (.0022, -.002), (0, .0022)], (1, 0, 0), ujung=False).dua())
+    m = Q.MULUT[:, [2, 1]]; bg = ZYD.kulit(lambda P: f(P)+.085, m*[.95, 1]); O.tambah('trim', Jaring(np.r_[[[3.205, .455, 0]], bg], np.tile([1, 0, 0.], (len(bg)+1, 1)), [[0, i+1, i+2] for i in range(len(bg)-1)], 14).hadap().dua())
+    rg = ZYD.kulit(beda(f, -.012), m); O.tambah('trim', lembar(np.stack([rg, bg], 1), W=14).balik_ke((3.24, .455, .1)).dua())
+    for y, t_, d in ((.513, .0050, .020), (.392, .0055, .030)): # satu bibir tipis di atas pelat, satu di bawah
+        z = np.linspace(0, .338, 12 if besar else 6); p = ZYD.kulit(lambda P: f(P)+d, np.c_[z, np.full(len(z), y)]); p[0, 2] = 0; O.tambah('trim', sapu(p, [(-t_, -.012), (t_, -.012), (t_, 0), (t_*.4, .004), (-t_*.4, .004), (-t_, 0)], (1, 0, 0), W=2, tajam=True, ujung=False).dua())
     # lubang di samping lampu kabut: kotak gelap
     c3 = Q.CERUK[:-1]; bk = c3-[.060, 0, 0]; O.tambah('trim', lembar(np.stack([c3-[.012, 0, 0], bk], 1), (True, False), W=14).balik_ke(c3.mean(0)).dua()); O.tambah('trim', Jaring(np.r_[bk.mean(0)[None], bk], np.tile([1, 0, 0.], (len(bk)+1, 1)), [[0, i+1, (i+1) % len(bk)+1] for i in range(len(bk))], 14).hadap().dua())
     # lampu kabut: cincin hitam, mangkuk, kaca cembung
-    p = Q.LUB_KABUT[:-1].mean(0); a = satuan(A([.95, -.02, .30])); c = p-a*.012; k = 36 if besar else 18; O.tambah('trim', putar([(.0545, -.004), (.0530, .008), (.0480, .009), (.0452, .004), (.0445, -.006)], k, c, a, W=1).dua()); O.tambah('lens_clear', cembung(c-a*.001, .0452, .012, M, a).dua()); O.tambah('trim', putar([(.0445, .0), (.036, -.018), (.0245, -.027)], k, c, a, W=10, tajam=60).dua()); O.tambah('lamp_fog', putar([(0, -.020), (.012, -.022), (.0245, -.027)], k, c, a, tajam=60).dua()); DATA['lampu_kabut'] = c
+    p = Q.LUB_KABUT[:-1].mean(0); a = satuan(A([.95, -.02, .30])); c = p-a*.012; k = 36 if besar else 18; O.tambah('trim', putar([(.0545, -.004), (.0530, .008), (.0480, .009), (.0452, .004), (.0445, -.006)], k, c, a, W=1).dua()); j = cembung(c-a*.001, .0448, .009, M, a); sb = satuan(np.cross([0, 1., 0], a)); d = j.P-c; j.U = np.c_[G_.BURAM[0]+d@sb/.0448*G_.BURAM[2]*.97, G_.BURAM[1]-(d-(d@a)[:, None]*a)[:, 1]/.0448*G_.BURAM[2]*.97]; O.tambah('lamp_fog', j.dua()); DATA['lampu_kabut'] = c
     # pelat depan dan dudukannya
     pelat(O, M, A([3.2880, .3954, -.0191]), 1, 0.05); O.tambah('trim', kotak((3.262, .395, -.019), (.036, .05, .30), 2))
 def _ke(s, n): return s.balik() if (s.N.mean(0)@A(n).mean(0)) < 0 else s
@@ -189,67 +195,58 @@ def lampu_depan(O, M):
     besar = M.bulat > 1; tep = [(Q.LA, 'polos'), (Q.LB, 'polos')]
     # lensa: kulit badan, sedikit di dalam celahnya
     L = np.r_[Q.LA, Q.LB[1:-1]]; q = DEPAN.ke(L); c = q.mean(0); ls = beda(f, .0005); lup = rapat(np.r_[L, L[:1]], 120); q = DEPAN.ke(lup); t = satuan(np.gradient(q, axis=0)); nn = np.c_[-t[:, 1], t[:, 0]]; nn *= np.sign(((c-q)*nn).sum(1).mean()); Ls = DEPAN.kulit(ls, q+nn*.0022); Ls[-1] = Ls[0]; O.tambah('lens_clear', panel(ls, DEPAN, [(Ls, 'tipis')], M).dua())
-    # reflektor utama mengisi hampir seluruh lampu; mangkuk sein lonjong duduk di sudut luar atasnya. Garis tepinya diukur dari foto (titik x, y, z di mika kiri)
-    m1 = A([3.068, .806, .583]); R1 = satuan(A([.93, 0, .36])); dasar = beda(f, -.018); Li = DEPAN.kulit(dasar, q+nn*.0045); Li[-1] = Li[0]; tp = lambda L, r: (lambda k: np.r_[k, k[:1]])(bulatkan_(DEPAN.ke(A(L, float)), r))
-    e2 = tp([(3.061, .853, .666), (3.022, .890, .672), (2.949, .919, .701), (2.880, .904, .741), (2.905, .868, .757), (2.989, .831, .744), (3.045, .829, .712)], .010); c2 = e2[:-1].mean(0)
-    luar_ = DEPAN.ke(Li)[:-1]; c1 = DEPAN.ke(A([[3.094, .836, .585]]))[0]; t = np.linspace(0, 2*np.pi, 193)[:-1]; ar = np.c_[np.cos(t), np.sin(t)]
-    def tembus_(P, c): # jarak dari c ke garis tepi P di tiap arah
-        a, b = P-c, np.roll(P, -1, 0)-P; D = ar[:, None, 0]*b[None, :, 1]-ar[:, None, 1]*b[None, :, 0]; D = np.where(np.abs(D) < 1e-12, 1e-12, D); r = (a[:, 0]*b[:, 1]-a[:, 1]*b[:, 0])[None]/D; u = (a[None, :, 0]*ar[:, None, 1]-a[None, :, 1]*ar[:, None, 0])/D; return np.where((r > 1e-6) & (u >= 0) & (u < 1), r, 9.).min(1)
-    r1 = np.minimum(tembus_(luar_, c1)-.011, tembus_(c2+(e2[:-1]-c2)*1.12, c1)-.004); k = np.exp(-.5*(np.arange(-9, 10)/3.)**2); r1 = np.minimum(np.convolve(np.r_[r1[-9:], r1, r1[:9]], k/k.sum(), 'valid'), r1+.002); e1 = c1+ar*r1[:, None]; e1 = np.r_[e1, e1[:1]]; e2 = rapat(e2, 97)
-    def reflektor(e, c, dalam, nb): # mangkuk dari garis tepi e di permukaan dasar sampai sedalam 'dalam'; hasil kisi (keliling, tengah ke tepi)
-        E, C = DEPAN.kulit(dasar, e), DEPAN.kulit(dasar, c[None])[0]; u = np.linspace(.04, 1, nb); return np.stack([C+(E-C)*k-R1*(dalam*(1-k**2.6)) for k in u], 1), E
-    def faset(G, ruas, W): # tiap ruas satu bidang pantul: arahnya digeser tetap, jadi batasnya tajam seperti cetakan reflektor
-        for i0, i1, j0, j1, dz, dy in ruas: j = lembar(G[i0:i1+1, j0:j1+1], W=W); j = j.balik_ke(G[:, -1].mean(0)+R1*.05); w = np.cross([0, 1., 0], R1); j.N = satuan(j.N*.72+R1*.28+w*dz+A([0, dy, 0])); O.tambah('trim', j.dua())
-    n1 = 9 if besar else 5; G1, E1 = reflektor(e1, c1, .072, n1); m = len(e1)-1; L = [(0, m*5//24, 0, n1-1, .02, -.10), (m*5//24, m*7//24, 0, n1-1, 0, -.04), (m*7//24, m//2, 0, n1-1, -.02, -.10)]; kb = [0, .30, .72, 1] # separuh bawah: tiga bidang besar yang batasnya hampir tegak, seperti di foto
-    for i in range(3): L.append((m//2+int(m//2*kb[i]), m//2+int(m//2*kb[i+1]), 0, n1-1, (-.34, .10, .36)[i], (.10, .30, .04)[i]))
-    faset(G1, L, 46)
-    n2 = 6 if besar else 4; G2, E2 = reflektor(e2, c2, .034, n2); m = len(e2)-1; faset(G2, [(m*i//8, m*(i+1)//8, 0, n2-1, (.09, -.09)[i % 2], (-.05, .05)[i//2 % 2]) for i in range(8)], 46)
-    O.tambah('trim', panel(dasar, DEPAN, [(Li, 'polos')], M, [[(E1, 'polos')], [(E2, 'polos')]], W=46).dua())
-    O.tambah('trim', sapu(ambil(E1[:-1], 60 if besar else 30), bundar(.0012, 4 if besar else 3), tutup=True, W=45).dua()); O.tambah('trim', sapu(ambil(E2[:-1], 40 if besar else 22), bundar(.0024, 5 if besar else 3), tutup=True, W=8).dua())
-    # dinding antara lensa dan mangkuk
-    w = lembar(np.stack([Ls, Li], 1), W=45); O.tambah('trim', w.balik_ke(m1-[.02, 0, 0]).dua())
-    # penutup bohlam abu di reflektor utama; bohlamnya sendiri (lamp_low) cincin terang di sekelilingnya
-    k = 20 if besar else 10; b = DEPAN.kulit(beda(f, -.058), DEPAN.ke(A([[3.092, .842, .580]])))[0]; O.tambah('trim', putar([(0, .014), (.0110, .013), (.0130, .009), (.0130, -.016)], k, b, R1, W=44).dua()); O.tambah('lamp_low', putar([(.0132, -.004), (.030, -.012), (.034, -.020)], k, b, R1).dua()); DATA['bohlam_utama'] = b+R1*.02
-    # sein: lembar amber bergaris di tengah mangkuknya, bukan bola
-    am = DEPAN.ke(A([(3.004, .884, .700), (2.944, .909, .717), (2.898, .893, .745), (2.906, .874, .751), (2.980, .856, .736)])); am = am.mean(0)+(sudut(am, .010, 4)-am.mean(0))*.92; dl_ = beda(f, -.030); P = DEPAN.kulit(dl_, am); C = P.mean(0); na = len(P); k = np.linspace(0, 1, 5 if besar else 3)[1:]; Ga = np.stack([C+R1*.007*(1-0)+0*P]+[C+(P-C)*x+R1*.007*(1-x*x) for x in k]+[C+(P-C)*1.02-R1*.016], 1)
-    O.tambah('lamp_turn', lembar(Ga, (True, False)).hadap_dari(C-R1*.03).dua()); DATA['bohlam_sein_depan'] = C; DATA['kotak_lampu_depan'] = [Ls.min(0), Ls.max(0)]
+    # isinya satu lembar cekung: mangkuk utama di sekeliling bohlam dan mangkuk sein lonjong. Segi pemantul, gelang, dan alurnya dari gambar (lampu.py) lewat uv
+    from scipy.spatial import cKDTree
+    q2 = PD.ke(Ls); tepi_ = cKDTree(rapat(q2, 500)); bl = G_.BOHLAM
+    def dalam(P):
+        q = PD.ke(P); p = pod(*q.T)[0]; m = tepi_.query(q)[0]; r = np.hypot((q[:, 0]-bl[0])/.20, (q[:, 1]-bl[1])/.125); a = .0075+.0125*hal(.004, .030, m)+.030*np.maximum(0, 1-r*r)*hal(0, .035, m); b = .013+.016*np.maximum(0, 1-p*p); k = hal(1.45, .95, p); return a*(1-k)+b*k
+    f2 = lambda P: f(P)+dalam(P); m2 = Mutu(13, .05, .006, .0008, .05, 2) if besar else Mutu(24, .08, .012, .0016, .10, 1); Li = PD.kulit(f2, q2); Li[-1] = Li[0]
+    t = np.linspace(0, 2*np.pi, 73); co, si = np.cos(G_.POD['a']), np.sin(G_.POD['a']); x, y = np.cos(t)*G_.POD['r'][0]*.92, np.sin(t)*G_.POD['r'][1]*.92; Lp = PD.kulit(f2, A(G_.POD['c'])+np.c_[x*co-y*si, x*si+y*co]); Lp[-1] = Lp[0] # isi mangkuk sein jaring tersendiri supaya menyala sendiri
+    for nama, j in (('lamp_low', panel(f2, PD, [(Li, 'polos')], m2, [[(Lp, 'polos')]])), ('lamp_turn', panel(f2, PD, [(Lp, 'polos')], m2))): j.N = satuan(j.N*.5+G_.DEPAN_*.5); j.U = G_.uv_depan(PD.ke(j.P)); O.tambah(nama, j.dua())
+    C1 = PD.kulit(f2, A([bl]))[0]
+    w = lembar(np.stack([Ls, Li], 1)).balik_ke(C1-[.02, 0, 0]); w.U = titik('abu', len(w.P)); O.tambah('lamp_low', w.dua())
+    # penutup bohlam abu
+    j = putar([(0, .015), (.0055, .0143), (.0078, .011), (.0085, -.004)], 18 if besar else 9, C1, G_.DEPAN_); j.U = titik('perak', len(j.P)); O.tambah('lamp_low', j.dua()); DATA['bohlam_utama'] = C1+G_.DEPAN_*.015
+    C = PD.kulit(f2, A([[-.411, .8775]]))[0]; DATA['bohlam_sein_depan'] = C; DATA['kotak_lampu_depan'] = [Ls.min(0), Ls.max(0)]
 def bulatkan_(P, r):
     """garis patah tertutup (bidang) jadi mulus"""
     P = rapat(np.r_[P, P[:1]], jarak=.002)[:-1]; n = int(np.ceil(3*r/.002)); k = np.exp(-.5*(np.arange(-n, n+1)*.002/r)**2); k /= k.sum(); return np.stack([np.convolve(np.r_[P[-n:, c], P[:, c], P[:n, c]], k, 'valid') for c in range(P.shape[1])], 1)
+def iris_y(j, y):
+    """belah segitiga yang melintasi ketinggian y supaya batas dua jaring lurus"""
+    P, N, I = list(j.P), list(j.N), []; T_ = {}
+    def di(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in T_: t = (y-P[k[0]][1])/(P[k[1]][1]-P[k[0]][1]); P.append(P[k[0]]*(1-t)+P[k[1]]*t); N.append(satuan(N[k[0]]*(1-t)+N[k[1]]*t)); T_[k] = len(P)-1
+        return T_[k]
+    for t in j.I.tolist():
+        s = [P[i][1] > y for i in t]
+        if s[0] == s[1] == s[2]: I.append(t); continue
+        k = next(i for i in range(3) if s[i] != s[i-1] and s[i] != s[(i+1) % 3]); a, b, c = t[k], t[(k+1) % 3], t[(k+2) % 3]; p, q = di(a, b), di(a, c); I += [[a, p, q], [p, b, c], [p, c, q]]
+    return Jaring(A(P), A(N), A(I), 0)
 def tutup_(P): return np.r_[P, P[:1]]
 def lampu_belakang(O, M):
     besar = M.bulat > 1; lu = halusi_(K['lampu_blk_luar'], 40)[2:-1]; at = K['lampu_blk_atas'][1:-1]; dl = halusi_(K['lampu_blk_dalam'], 40)[1:-1]; bw = K['lampu_blk_bawah'][1:-1]; f0 = lambda P: B.susun(*B.jarak(P)[:2], 'bagasi')
     PT = Peta('tegak', -.05, 1.04, -1); L = np.r_[lu, at, dl, bw]; L = rapat(np.r_[L, L[:1]], 140); q = PT.ke(L); c = q.mean(0); t = satuan(np.gradient(q, axis=0)); nn = np.c_[-t[:, 1], t[:, 0]]; nn *= np.sign(((c-q)*nn).sum(1).mean())
-    c1, c2 = A([-.690, 1.170, .672]), A([-.700, 1.036, .678]); r1, r2 = .0385, .0525; ax = satuan(A([-.90, .03, .43])); sm = satuan(np.cross([0, 1., 0], ax)); up = np.cross(ax, sm)
-    # permukaan mika: sedikit cembung keluar, cincin menonjol di sekeliling kaca bundar
+    K1, K2 = G_.KACA1, G_.KACA2; r1, r2 = K1['r'], K2['r']; ax = G_.BELAKANG_; f00 = lambda P: B.susun(*B.jarak(P)[:2], 'bagasi'); c1, c2 = PB.kulit(f00, A([K1['c'], K2['c']])); sm, up = PB.e, A([0, 1., 0])
+    # permukaan mika: rata sedikit di luar badan; gelang dan alurnya sudah di gambar isinya
     def jr(P, c): d = P-c; return np.hypot(d@sm, d@up)
-    def alur(y, a): return .0011*np.exp(-((y-a)/.0022)**2)
     def mika(P):
-        d = f0(P)-.0035; y = P[:, 1]; d = d+alur(y, .968)+alur(y, 1.236)
-        return d-.0032*(np.exp(-((jr(P, c1)-r1-.010)/.006)**2)+np.exp(-((jr(P, c2)-r2-.011)/.0065)**2))
+        return f0(P)-.0035
     Lm = PT.kulit(mika, q+nn*.0022); Lm[-1] = Lm[0]; lb = []
-    for c, r in ((c1, r1), (c2, r2)):
-        tt = np.linspace(0, 2*np.pi, 73); s = np.cos(tt)*r; batas = np.interp((c[1]+np.sin(tt)*r), dl[::-1, 1], dl[::-1, 2]); p = c+s[:, None]*sm+np.sin(tt)[:, None]*r*up; p[:, 2] = np.maximum(p[:, 2], batas+.009); p = PT.kulit(mika, PT.ke(p)); p[-1] = p[0]; lb.append(p)
-    kc = lambda P: np.where((np.abs(jr(P, c1)-r1-.01) < .014) | (np.abs(jr(P, c2)-r2-.01) < .014), .014 if besar else .05, 9)
-    O.tambah('lens_red', panel(mika, PT, [(Lm, 'tipis')], M if besar else Mutu(24, .10, .010, .0012, .10, 1), [[(lb[0], 'polos')], [(lb[1], 'polos')]], kunci=kc).dua())
+    for K_ in (K1, K2):
+        tt = np.linspace(0, 2*np.pi, 73); e = A(K_['c'])+np.c_[np.cos(tt), np.sin(tt)]*K_['r']; e[:, 0] = np.maximum(e[:, 0], K_['kiri']+.05*(K_['c'][1]-e[:, 1])*(K_ is K2)*-1); p = PB.kulit(mika, e); p[-1] = p[0]; lb.append(p)
+    O.tambah('lens_red', panel(mika, PT, [(Lm, 'tipis')], M if besar else Mutu(24, .10, .010, .0012, .10, 1), [[(lb[0], 'polos')], [(lb[1], 'polos')]]).dua())
     for p, r, nm in ((lb[0], r1, 1), (lb[1], r2, 2)):
-        fb = lambda P, r=r, p0=(c1, c2)[nm-1]: f0(P)-.0040-.006*np.maximum(0, 1-(jr(P, p0)/(r*1.02))**2); pq = PT.kulit(fb, PT.ke(p)); pq[-1] = pq[0]; O.tambah('lens_clear', panel(fb, PT, [(pq, 'polos')], M).dua()); O.tambah('trim', sapu(ambil(p[:-1], 40 if besar else 20), bundar(.0016, 5 if besar else 3), tutup=True, W=10).dua())
-    # di dalam: petak limas kecil di blok merah, mangkuk di belakang kaca bundar
-    dasar = beda(f0, -.014); Li = PT.kulit(dasar, q+nn*.0040); Li[-1] = Li[0]; tp = []
-    for c, r, p in ((c1, r1, lb[0]), (c2, r2, lb[1])):
-        e = ambil(p[:-1], 40 if besar else 18); w0 = (e-c)@ax; lat = (e-c)-w0[:, None]*ax; G = np.stack([c+lat*(1.03*k)+ax*(k**4*(w0-.004)-(1-k**4)*.034*(1-.45*k*k))[:, None] for k in np.linspace(.04, 1, 7 if besar else 4)], 1); j = lembar(G, (True, False)).balik_ke(c+ax*.05); lp = G.shape[1]
-        ki, kl = np.arange(len(j.P))//lp, np.arange(len(j.P)) % lp; j.N = satuan(j.N+sm*np.where(ki//2 % 2, .34, -.34)[:, None]+up*np.where((kl+ki//2) % 2, .30, -.30)[:, None]); O.tambah('trim', j.warna(47).dua()) # prisma: arah pantulnya berselang-seling, jadi bening kelabu seperti di foto
-        for i in range(4 if besar else 0): v = (-.62+.41*i)*r; b_ = np.sqrt(max(r*r*.86-v*v, 0)); zz_ = c+up*v-ax*.012+sm*np.linspace(-b_, b_, 5)[:, None]; zz_ = zz_[zz_[:, 2] > np.interp(zz_[:, 1], dl[::-1, 1], dl[::-1, 2])+.012]; O.tambah('trim', sapu(zz_, [(-.0011, -.001), (.0011, -.001), (0, .0016)], ax, W=47).dua()) # rusuk mendatar
-        tp.append(tutup_(PT.kulit(dasar, PT.ke(c+lat*1.05))))
-    O.tambah('lamp_tail', panel(dasar, PT, [(Li, 'polos')], M, [[(e, 'polos')] for e in tp]).dua()); du = .0125 if besar else .024; Lq = PT.ke(Li); tq = [PT.ke(e) for e in tp]; lo, hi = Lq.min(0), Lq.max(0); C = np.stack(np.meshgrid(np.arange(lo[0], hi[0], du), np.arange(lo[1], hi[1], du), indexing='ij'), -1).reshape(-1, 2); S = C[:, None]+A([[0, 0], [1, 0], [1, 1], [0, 1]])*du; k = di_dalam(S.reshape(-1, 2), [Lq, *tq]).reshape(-1, 4).all(1); S = S[k]; V = PT.kulit(beda(f0, -.0125), S.reshape(-1, 2)).reshape(-1, 4, 3); pc = PT.kulit(beda(f0, -.0125+.3*du), S.mean(1)); N0 = arah(f0, pc)
-    for nama, km in (('lamp_brake', pc[:, 1] < .955), ('lamp_tail', pc[:, 1] >= .955)):
-        L = []
-        for i in range(4): T3 = np.stack([V[km, i], V[km, (i+1) % 4], pc[km]], 1); n_ = satuan(np.cross(T3[:, 1]-T3[:, 0], T3[:, 2]-T3[:, 0])); n_ *= np.sign((n_*N0[km]).sum(1))[:, None]; L.append(Jaring(T3.reshape(-1, 3), np.repeat(n_, 3, 0), np.arange(len(T3)*3).reshape(-1, 3)).hadap())
-        O.tambah(nama, jumlah(L).dua())
-    w = lembar(np.stack([Lm, Li], 1)); O.tambah('lamp_tail', w.balik_ke(A([-.66, 1.04, .67])).dua())
-    k = 16 if besar else 9; tt = np.linspace(0, np.pi/2, 5 if besar else 3); pf = lambda r, h: np.r_[np.c_[np.sin(tt)*r, h+np.cos(tt)*r], [[r, 0], [r*1.4, -.01]]]
-    O.tambah('lamp_turn', putar(pf(.0072, .012), k, c1-ax*.030, ax, tajam=70).dua()); O.tambah('lamp_reverse', putar(pf(.0085, .013), k, c2-ax*.031, ax, tajam=70).dua())
-    DATA.update(bohlam_sein_belakang=c1-ax*.018, bohlam_mundur=c2-ax*.020, bohlam_rem=PT.kulit(f0, PT.ke(A([[-.70, .885, .672]])))[0]+[.02, 0, 0], kotak_lampu_belakang=[Lm.min(0), Lm.max(0)])
+        fb = lambda P, r=r, p0=(c1, c2)[nm-1]: f0(P)-.0040-.006*np.maximum(0, 1-(jr(P, p0)/(r*1.02))**2); pq = PT.kulit(fb, PT.ke(p)); pq[-1] = pq[0]; O.tambah('lens_clear', panel(fb, PT, [(pq, 'polos')], M).dua()); O.tambah('trim', sapu(ambil(p[:-1], 40 if besar else 20), bundar(.0010, 5 if besar else 3), tutup=True, W=10).dua())
+    # di dalam: lembar merah bergambar prisma, dan mangkuk di belakang tiap kaca bundar. Bagian bawahnya (blok bohlam rem) jaring tersendiri supaya menyala sendiri
+    dasar = beda(f0, -.013); q2 = PB.ke(Lm); Li = PB.kulit(dasar, q2); Li[-1] = Li[0]; m2 = Mutu(14, .05, .008, .0008, .05, 2) if besar else Mutu(26, .09, .014, .0016, .12, 1); tp = [PB.kulit(dasar, PB.ke(p)) for p in lb]
+    j = panel(dasar, PB, [(Li, 'polos')], m2, [[(e, 'polos')] for e in tp]); j = iris_y(j, .967); j.U = G_.uv_belakang(PB.ke(j.P)); bawah_ = j.P[j.I][:, :, 1].mean(1) < .967
+    for nama, k in (('lamp_brake', bawah_), ('lamp_tail', ~bawah_)): O.tambah(nama, Jaring(j.P, j.N, j.I[k], 0, j.U).dua())
+    w = lembar(np.stack([Lm, Li], 1)).balik_ke(A([-.66, 1.04, .67])); w.N = np.tile(ax, (len(w.P), 1)); w.U = titik('merah', len(w.P)); O.tambah('lamp_tail', w.dua()); k = 12 if besar else 7
+    for K_, e, nama, bo, h in ((K1, tp[0], 'lamp_turn', (.323, 1.178), .026), (K2, tp[1], 'lamp_reverse', (.3225, 1.046), .032)):
+        E_ = ambil(e[:-1], 40 if besar else 20); c = E_.mean(0); G = np.stack([c+(E_-c)*(1.02*t)-ax*(h*(1-t**2.4)+.0005) for t in np.linspace(.04, 1, 6 if besar else 4)], 1); j = lembar(G, (True, False)).balik_ke(c+ax*.05); j.N = satuan(j.N*.45+ax*.55); j.U = G_.uv_belakang(PB.ke(j.P)); O.tambah(nama, j.dua())
+        p = PB.kulit(dasar, A([bo]))[0]-ax*(h*.72); j = putar([(0, .017), (.0040, .0155), (.0062, .011), (.0066, -.004)], k, p, ax, tajam=70); j.U = titik('perak' if nama == 'lamp_reverse' else 'abu', len(j.P)); O.tambah(nama, j.dua()); DATA['bohlam_mundur' if nama == 'lamp_reverse' else 'bohlam_sein_belakang'] = p+ax*.012
+    DATA.update(bohlam_rem=PB.kulit(f0, A([[.318, .905]]))[0]+[.02, 0, 0], kotak_lampu_belakang=[Lm.min(0), Lm.max(0)])
 
 def spoiler(O, M):
     besar = M.bulat > 1; n = 56 if besar else 24; s = np.linspace(0, 1, n); z = .566*np.sin(s*np.pi/2)**.92; z[0] = 0; dep = K['sambung_spoiler'][::-1]; blk = K['spoiler_belakang'][::-1]; xd = np.interp(z, dep[:, 2], dep[:, 0]); yd = np.interp(z, dep[:, 2], dep[:, 1]); q = blk[blk[:, 2] >= 0]; e = np.linspace(0, 1, 200); bz = np.r_[0, q[:, 2]]; bx = np.r_[-.590, q[:, 0]]; by = np.r_[1.665, q[:, 1]]; xb = np.interp(z, bz, bx); yb = np.interp(z, bz, by)
@@ -269,7 +266,7 @@ def buritan(O, M):
     # strip krom di bawah kaca, melengkung melewati oval
     z = np.r_[np.linspace(-.617, -.13, 14 if besar else 6), np.linspace(-.10, .10, 13 if besar else 7), np.linspace(.13, .617, 14 if besar else 6)]; y = 1.169+.021*np.exp(-(np.abs(z)/.072)**3.); p = uv(z, y); O.tambah('chrome', sapu(p, [(-.0095, -.002), (.0095, -.002), (.009, .004), (.003, .0072), (-.003, .0072), (-.009, .004)] if besar else [(-.0095, -.002), (.0095, -.002), (.007, .006), (-.007, .006)], arah(g, p)))
     n = arah(g, uv([0.], [1.1235]))[0]; c = uv([0.], [1.1235])[0]; v = satuan(A([0, 1., 0])-n*n[1]); k = 40 if besar else 20
-    O.tambah('chrome', putar([(.0630, -.001), (.0625, .006), (.0595, .0088), (.0550, .0070), (.0540, .003)], k, c, n, tajam=60, skala=(1, .656), atas=v)); O.tambah('trim', putar([(.0545, .0035), (.045, .0035)], k, c, n, W=14, skala=(1, .640), atas=v)); O.tambah('chrome', putar([(0, .0085), (.020, .0082), (.038, .0064), (.0455, .0030)], k, c, n, tajam=60, skala=(1, .62), atas=v))
+    O.tambah('chrome', putar([(.0630, -.001), (.0625, .006), (.0595, .0088), (.0550, .0070), (.0540, .003)], k, c, n, tajam=60, skala=(1, .656), atas=v)); O.tambah('trim', putar([(.0545, .0035), (.045, .0035)], k, c, n, W=14, skala=(1, .640), atas=v)); O.tambah('trim', putar([(0, .0085), (.020, .0082), (.038, .0064), (.0455, .0030)], k, c, n, W=1, tajam=60, skala=(1, .62), atas=v))
     # tulisan tipe: huruf polos
     PB = Peta('belakang'); cr = lambda teks, t, cz, cy, w, tb, sh=.25, of=.0: (lambda j: tempelkan(Jaring((j.P*[-1, 1, 1])*[w/(np.ptp(j.P[:, 0])), 1, 1]*[-1, 1, 1]+[cz, cy, 0], j.N, j.I), g, PB))(tulisan(teks, t, tb, sh, 1.05, 3 if besar else 1, of))
     O.tambah('chrome', cr('AVANZA', .029, -.467, 1.090, .198, .0035, .32, .018)); O.tambah('chrome', cr('VVT-i', .023, .537, 1.0865, .080, .0028, .2, .008)); a = persegi(.068, .031, .006, 4 if besar else 2)+[.4505, 1.089]
@@ -323,7 +320,7 @@ def spion(O, M):
         return np.c_[C0[0]+lo-.26*q0, y, z]
     ty = np.interp(z, [.805, .812, .938, .945], [.006, .0115, .0115, .008]); yc = 1.134; lapis = lambda k, d, W, nama, zz=z, tt=ty: O.tambah(nama, lembar(np.stack([muka_(zz, yc+tt*a*k)+[d+.0012*(1-a*a), 0, 0] for a in (-1, -.5, 0, .5, 1)], 1), W=W).hadap_ke(A([[1, 0, 0.]])).dua())
     zl = (z-.875)*1.05+.875; lapis(1.22, .0016, 16, 'trim', zl); lapis(.98, .0026, 26, 'trim'); lapis(1.02, .0046, 0, 'lens_clear') # bingkai gelap, dasar putih, lalu mika bening
-    for zz in (.828, .857, .886, .915): p = muka_(A([zz-.005, zz+.005, zz+.005, zz-.005]), A([yc-.004, yc-.004, yc+.004, yc+.004]))+[.0043, 0, 0]; O.tambah('lamp_turn', Jaring(p, np.tile(satuan(A([1, 0, .25])), (4, 1)), [[0, 1, 2], [0, 2, 3]]).hadap().dua())
+    for zz in (.828, .857, .886, .915): p = muka_(A([zz-.005, zz+.005, zz+.005, zz-.005]), A([yc-.004, yc-.004, yc+.004, yc+.004]))+[.0043, 0, 0]; O.tambah('lamp_turn', Jaring(p, np.tile(satuan(A([1, 0, .25])), (4, 1)), [[0, 1, 2], [0, 2, 3]], 0, titik('perak', 4)).hadap().dua())
     DATA['sein_spion'] = A([2.09, yc, .875])
     # spion kecil titik buta: hanya sisi kanan, di atas rumah spion
     c = A([2.026, 1.268, .918]); q = se(3.6)*[.056, .0225]; mk = lambda x, k: np.c_[c[0]+x-q[:, 0]*.12*k, c[1]+q[:, 1]*k, c[2]+q[:, 0]*k]; G = A([mk(-.012, .93), mk(-.012, 1), mk(-.002, 1.03), mk(.010, .93), mk(.017, .70), mk(.020, .35)]); O.tambah('trim', lembar(G, (False, True), W=8).hadap_dari(c)); O.tambah('trim', Jaring(np.r_[G[-1].mean(0)[None], G[-1]], np.tile([1, 0, 0.], (na+1, 1)), [[0, i+1, (i+1) % na+1] for i in range(na)], 8).hadap()); n = satuan(A([-1, -.05, -.18])); r = G[0]+[.001, 0, 0]; O.tambah('trim', lembar(np.stack([G[0], mk(-.0095, .90)]), (False, True), W=2).hadap_ke(A([[-1, 0, 0.]]))); r = mk(-.0095, .90); O.tambah('trim', Jaring(np.r_[r.mean(0)[None]-[.0025, 0, 0], r], np.r_[[n], satuan(n+(r-r.mean(0))*7)], [[0, i+1, (i+1) % na+1] for i in range(na)], 48).hadap()); DATA['kaca_spion_kecil'] = dict(poligon=r[::max(1, na//16)], normal=n)

@@ -24,7 +24,7 @@ Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-ava
 | `js/kendaraan.js` | Ukuran, mesin, ban, dan berat tiap mobil |
 | `js/rupa.js` | Bentuk, cat, letak roda dan setir, dan kaca spion tiap mobil |
 | `js/ertiga.js` | Pemuat dan penggambar mobil pemain, dipakai kedua mobil |
-| `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza` |
+| `alat/avanza/` | Pembuat bentuk Avanza: `bodi.py`, `kabin.py`, dan `roda.py` (Python dengan `bpy` dan `numpy`) menulis ke satu folder, lalu `node alat/avanza/berkas.mjs <folder>` dan `node alat/lawan.mjs avanza`. `lampu.py` menggambar isi lampunya (`mobil/avanza-lampu*.webp`) dengan rumus |
 | `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
 
 ### Belajar

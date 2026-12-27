@@ -26,11 +26,12 @@ const ERTIGA = {
 const AVANZA = {
   berkas: 'avanza', lawan: 'lawan-avanza', GANDAR: 1.3275, POROS: [1.3275, -1.3275], JEJAK: [.7025, .7075], MATA: [.035, 1.352, .335], SETIR: [.435, 1.014, .335], sumbuSetir: [-.9135455, .4067366],
   jarum: { letak: [[.79566, .97004, .3922], [.79566, .97004, .2778]], atas: [.42507, .90516], ukuran: [.048, .020] },  // laju di kiri, putaran di kanan
-  bohlam: { lamp_brake: [.888, .659, .085], lamp_reverse: [1.035, .669, .05] }, mundur: { pusat: '.6694, vLensa.y - 1.0354', geser: '0., 0.', besar: '.056, .056' },
+  // isi lampunya bergambar (alat/avanza/lampu.py); nyala = kuat cahayanya, karena terang tiap titiknya sudah ada di gambar
+  bohlam: {}, lampu: 'avanza-lampu', nyala: { lamp_low: 2.4, lamp_turn: 3, lamp_tail: 1.6, lamp_brake: 3.2, lamp_reverse: 2.6, lens_red: .10 }, mundur: { pusat: '.6694, vLensa.y - 1.0354', geser: '0., 0.', besar: '.056, .056' },
   cat: { warna: [.0036, .0042, .0066], metalness: 0, roughness: .5, specularIntensity: 0, clearcoat: 1, clearcoatRoughness: .02 },  // hitam kilap, sedikit kebiruan
-  // bahan yang beda dari Ertiga: kaca depan gelap memantul tajam, mika belakang merah tua, bohlam sein bening waktu mati (seinBening di ertiga.js). hangat = warna pantulan jalan di cat, kacaKasar = kasar terkecil pantulan kaca gelap
-  bahan: { glass_clear: { warna: [.006, .009, .015], opacity: .955, roughness: .04, f0: 1.2 }, glass_tint: { warna: [.004, .006, .009], opacity: .97, f0: 1.2 }, lens_clear: { opacity: .12, f0: 3 }, lens_red: { warna: [.24, .003, .004], opacity: .74, f0: 1.1 }, lamp_tail: { warna: [.62, .012, .012], metalness: .45, roughness: .32 }, lamp_brake: { warna: [.62, .012, .012], metalness: .45, roughness: .22 }, lamp_turn: { warna: [1, 1, 1], roughness: .3 }, lamp_stop3: { warna: [.16, .003, .004], metalness: .3 } },
-  seinBening: true, hangat: '1.03, 1.0, .95', kacaKasar: '.09',
+  // bahan yang beda dari Ertiga: kaca depan gelap memantul tajam, mika belakang merah bening, isi lampu putih karena warnanya dari gambar. hangat = warna pantulan jalan di cat, kacaKasar = kasar terkecil pantulan kaca gelap
+  bahan: { glass_clear: { warna: [.006, .009, .015], opacity: .955, roughness: .04, f0: 1.2 }, glass_tint: { warna: [.004, .006, .009], opacity: .97, f0: 1.2 }, lens_clear: { warna: [.12, .15, .20], opacity: .15, f0: 4 }, lens_red: { warna: [.20, .002, .003], opacity: .24, f0: 1.5 }, lamp_low: { warna: [.94, .98, 1.04], metalness: .62, roughness: .12 }, lamp_turn: { warna: [1, 1, 1], metalness: .45, roughness: .16 }, lamp_reverse: { warna: [1, 1, 1], metalness: .85, roughness: .10 }, lamp_tail: { warna: [1, 1, 1], metalness: .12, roughness: .22 }, lamp_brake: { warna: [1, 1, 1], metalness: .12, roughness: .22 }, lamp_fog: { warna: [1, 1, 1], metalness: 0, roughness: .30 }, lamp_stop3: { warna: [.16, .003, .004], metalness: .3 } },
+  hangat: '1.03, 1.0, .95', kacaKasar: '.09',
   baret: false, debu: ' * .10', pelat: 'avanza', haluskan: false, kotak: [1.23, .92, 2.25, .94, 1.05],
   kaca: { tengah: ['kabin', [1.432, .020], (p, z, nomor, nx) => nomor === 10 && Math.abs(p.z - .020) <= .125 && Math.abs(p.y - 1.432) <= .035 && p.x >= .36 && p.x <= .48 && nx <= -.7], pintu: ['trim', [1.155, .884], (p, z, nomor, nx) => nomor === 48 && z >= .78 && z <= .985 && p.y >= 1.09 && p.y <= 1.22 && p.x >= .62 && p.x <= .71 && nx <= -.6] },
   cermin() {

@@ -49,7 +49,7 @@ LUB_D, LUB_B, LUB_Q = [tutup(xy(*bulatkan(p, r))) for p, r in ((JD, .010), (JB, 
 TUTUP_BENSIN = tutup(xy(*sudut([[.030, 1.060], [-.106, 1.077], [-.148, .911], [.026, .882]], .028)))
 MULUT = zyd((0, .5485), (.08, .549), (.162, .548), (.244, .546), (.318, .545), (.337, .532), (.340, .506), (.335, .458), (.328, .413), (.322, .378), (.300, .366), (.15, .362), (0, .361))
 MULUT = np.r_[MULUT[:4], halusi(MULUT[3:-2], .001, 40)[1:-1], MULUT[-2:]]
-CERUK = tutup(zyd(*sudut([[.412, .492], [.606, .496], [.590, .418], [.432, .404]], .016)))
+CERUK = tutup(zyd(*sudut([[.408, .500], [.612, .500], [.600, .410], [.428, .394]], .016)))
 KABUT = (.674, .460); t_ = np.linspace(0, 2*np.pi, 60)
 LUB_KABUT = zyd(*np.c_[KABUT[0]+.053*np.cos(t_), KABUT[1]+.053*np.sin(t_)])
 LIP_DEPAN = xy(*LIP_D); SAMBUNG = xy((2.981, .781), (2.955, .766), (2.92, .746), (2.88, .723), (2.84, .700), (2.80, .678), (2.772, .660))
@@ -69,6 +69,7 @@ def lipatan(M, dasar=9.):
     def u(P):
         x, y, z = np.abs(P[:, 2])*0+P[:, 0], P[:, 1], np.abs(P[:, 2]); o = np.full(len(P), dasar)
         for xc, yc, a, b in ((-.045, .300, .50, .625), (2.650, .285, .495, .605)): r = np.hypot(x-xc, y-yc); o = np.where((r > a) & (r < b) & (z > .45) & (y > .30), k, o)
+        o = np.where((x > 2.86) & (z > .30) & (np.abs(y-.663) < .022), k*.6, o) # lipatan birai di bawah lampu
         return np.where((x > 1.70) & (x < 2.42) & (y > 1.13) & (z > .5), k, o)
     return u
 def semua(M):

@@ -5,7 +5,8 @@ import sys, os, json, time; sys.path.insert(0, os.path.dirname(os.path.abspath(_
 import bodi_bentuk as B; B.cocokkan()
 import bodi_panel as Q, bodi_bagian as G
 from umum import *
-GANDAR = 1.3275; BENING = ('glass_clear', 'glass_tint', 'lens_clear', 'lens_red'); URUT = 'paint trim chrome lamp_fog plate glass_tint lamp_stop3 lens_clear lamp_low lamp_turn lens_red lamp_tail lamp_brake lamp_reverse glass_clear'.split()
+GANDAR = 1.3275; BERGAMBAR = ('trim', 'plate', 'lamp_low', 'lamp_turn', 'lamp_fog', 'lamp_tail', 'lamp_brake', 'lamp_reverse'); # punya uv: palet, pelat, atau gambar lampu (lampu.py)
+BENING = ('glass_clear', 'glass_tint', 'lens_clear', 'lens_red'); URUT = 'paint trim chrome lamp_fog plate glass_tint lamp_stop3 lens_clear lamp_low lamp_turn lens_red lamp_tail lamp_brake lamp_reverse glass_clear'.split()
 
 def bayangan(O, sinar, jauh=.42, kuat=.88):
     """gelap di celah dan kolong: bagian langit yang tertutup benda dekat, untuk tiap titik. Roda diwakili silinder. Wiper tidak ikut menutupi: titik cowl terlalu jarang, bayangannya jadi belang"""
@@ -21,7 +22,7 @@ def bayangan(O, sinar, jauh=.42, kuat=.88):
                 h = T.ray_cast(o, d, jauh)[3]
                 if h is not None: s += 1-h/jauh
             w[q] = s/sinar
-        w = 1-kuat*w; H[k] = np.maximum(w, .55 if k.startswith('lamp') or k == 'plate' else .10)[b.ravel()]
+        w = 1-kuat*w; H[k] = np.maximum(w, .82 if k.startswith('lamp') else .55 if k == 'plate' else .10)[b.ravel()]
     # cowl: titiknya jarang dan lekuknya dalam, jadi bayangannya diratakan supaya tidak belang
     j = O['trim']; k = np.flatnonzero((j.W == 2) & (j.P[:, 0] > 2.24) & (j.P[:, 0] < 2.58) & (j.P[:, 1] > 1.08)); w = np.exp(-((j.P[k][:, None]-j.P[k][None])**2).sum(2)/(2*.07**2)); H['trim'][k] = (w@H['trim'][k])/w.sum(1)
     return H
@@ -41,5 +42,5 @@ if __name__ == '__main__':
     D = sys.argv[1]; os.makedirs(D, exist_ok=True); mau = sys.argv[2:] or ['ringan', 'lengkap']
     for nama, M, n in (('ringan', RINGAN, 40), ('lengkap', LENGKAP, 56)):
         if nama not in mau: continue
-        t = time.time(); O = bangun(M); H = bayangan(O, n); H['trim'] = np.r_[H['trim'], H.pop('wiper')]; O['trim'] = O['trim']+O.pop('wiper'); tulis_glb(f'{D}/bodi_{nama}.glb', {k: (j, H[k], k in ('trim', 'plate')) for k, j in O.items()}, (-GANDAR, 0, 0)); print(nama, {k: len(j.I) for k, j in O.items()}, 'jumlah', sum(len(j.I) for j in O.values()), round(time.time()-t), 'detik')
+        t = time.time(); O = bangun(M); H = bayangan(O, n); H['trim'] = np.r_[H['trim'], H.pop('wiper')]; O['trim'] = O['trim']+O.pop('wiper'); tulis_glb(f'{D}/bodi_{nama}.glb', {k: (j, H[k], k in BERGAMBAR) for k, j in O.items()}, (-GANDAR, 0, 0)); print(nama, {k: len(j.I) for k, j in O.items()}, 'jumlah', sum(len(j.I) for j in O.values()), round(time.time()-t), 'detik')
     N = {k: angka(geser(k, v)) for k, v in G.DATA.items()}; json.dump(N, open(f'{D}/nilai_bodi.json', 'w'), indent=1)
