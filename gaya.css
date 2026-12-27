@@ -312,3 +312,8 @@ body:not(.auto) .pc{display:none}.pedal .pc{font-size:17px}body.auto .gigi butto
 @media(max-width:700px),(max-height:520px){.tengah .dialog:has(.jeda){padding:12px 18px}.jeda{gap:22px}.jeda .menu{gap:7px}.jeda .menu h2{margin-bottom:3px}.jeda .menu .tombol{min-height:44px;padding:4px 14px;font-size:16px}.jeda .menu .utama{min-height:50px;font-size:18px}.setelan h3{font-size:14px;margin:0}.baris2 button{min-height:40px;padding:3px 2px;font-size:14.5px}.baris2 small{font-size:12px}.baris2 b{font-size:14px}.tambah{margin-top:0}.tambah .tautan{min-height:40px}}
 .lulus{display:inline-block;margin-left:10px;padding:1px 9px;border-radius:6px;background:#F3DFDA;color:#7A3527;font:800 14px/1.5 Nunito,sans-serif}.lulus.ya{background:#DFE8E3;color:#244A3E}
 #ketBuat{margin:-2px 0 10px;font-size:14px;color:var(--redup);text-align:center}#luarBareng:has(#buatRuang[hidden]) #ketBuat{display:none}
+
+/* info kinerja (js/info.js): tidak menerima sentuhan, dan bidangnya terpisah supaya angkanya tidak membuat bagian lain disusun ulang */
+#main #info{position:absolute;left:max(12px,env(safe-area-inset-left));top:62px;width:270px;margin:0;padding:6px 9px;border-radius:8px;background:#1C1D1BD9;color:#F4F4F0;font:500 11px/1.42 Mono,monospace;font-variant-numeric:tabular-nums;pointer-events:none;contain:content;z-index:1}
+#info div{display:flex;justify-content:space-between;gap:8px}#info dt{color:#B8B8AE;flex:none}#info dd{margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (pointer:fine){#main #info{left:auto;right:20px;top:84px;width:310px;font-size:12px}}

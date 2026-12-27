@@ -8,7 +8,7 @@
 // lebar = 0 selaju layar (60, atau 90), 1 separuhnya (30, atau 45), 2 paling lambat 30. skala = ketajaman, rinci = jarak detail dan kerapatan bayangan (map.longgar, kalau ada)
 const LAJU = [[0, 1, 1], [0, .86, 1], [1, 1, 1], [1, .86, 1], [2, .74, .8], [2, .64, .65], [2, .56, .5]].map(([lebar, skala, rinci]) => ({ lebar, skala, rinci }));
 // super ringan boleh lebih kecil lagi. Ringan yang masih tersendat di ujung tangganya pindah ke super ringan: di tengah jalan cuma titiknya yang berkurang, hitungan sederhananya baru dipakai waktu dibuka lagi
-const SUPER = [...LAJU, { lebar: 2, skala: .48, rinci: .5 }], TURUN = [.8, .66].map(skala => ({ lebar: 2, skala, rinci: .5 }));
+const SUPER = [...LAJU, { lebar: 2, skala: .48, rinci: .5 }].map((q, i) => ({ ...q, rinci: [1, 1, 1, .8, .62, .48, .38, .3][i] })), TURUN = [.8, .66].map(skala => ({ lebar: 2, skala, rinci: .5 }));
 // mutu yang lebih tinggi menumpang ke tangga ringan sesudah dua tingkat 30 bingkai pertamanya, kecuali orangnya mengunci mutu itu
 export const tanggaHP = (mutu = 'ringan', kunci = true) => { const isi = (L, m) => L.map(q => ({ ...q, mutu: m })); if (mutu === 'super') return isi(SUPER, mutu); if (kunci) return isi(LAJU, mutu); return [...(mutu === 'ringan' ? isi(LAJU, mutu) : [...isi(LAJU.slice(0, 4), mutu), ...isi(LAJU.slice(2), 'ringan')]), ...isi(TURUN, 'super')]; };
 // berapa gambar layar untuk satu gambar dunia. p = jarak antar gambar layar dalam milidetik
@@ -55,6 +55,6 @@ export function buatIrama({ tangga = tanggaHP(), i = 2, tunggu = TUNGGU } = {}) 
       const d = t - layar; if (d <= 0) return false; layar = t; detik += d / 1000; if (lewat) { semuaLewat++; if (d < 1.5 * p) tepat++; } ukurLayar(d);
       if (t - dunia < (n - .5) * p) { lewat = true; return false; } jarak.push(t - dunia); if (jarak.length > JENDELA) jarak.shift(); dunia = t; lewat = false; return true;
     },
-    selesai, get kini() { return tangga[i]; }, get i() { return i; }, get tunggu() { return tunggu; }, get hz() { return 1000 / p; }, get langkah() { return n; }, get mantap() { return tahan === 0 && detik - naikPada > UJI; },
+    selesai, get kini() { return tangga[i]; }, get i() { return i; }, get banyak() { return tangga.length; }, get tunggu() { return tunggu; }, get hz() { return 1000 / p; }, get langkah() { return n; }, get mantap() { return tahan === 0 && detik - naikPada > UJI; },
   };
 }

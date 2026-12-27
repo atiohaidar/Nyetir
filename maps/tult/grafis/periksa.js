@@ -6,7 +6,7 @@
 // Beban satu gambar: lapis = berapa kali shader uji per titik layar, juta = segitiga termasuk bayangannya, titik = batas titik (sama dengan js/gambar.js).
 // Segitiga diukur dari map ini di kampus; lapis PERKIRAAN dari perbandingan biaya di js/gambar.js (0,4 : 1 : 1,7), belum disetel dengan perangkat sungguhan.
 export const BEBAN = {
-  super: { lapis: 1.9, juta: .6, rasio: 1.25, titik: 5e5 },
+  super: { lapis: 1.9, juta: .6, rasio: 1.25, titik: 4e5 },
   ringan: { lapis: 5.5, juta: .8, rasio: 1.5, titik: 1.6e6 },
   tinggi: { lapis: 13.5, juta: 1.8, rasio: 1.5, titik: 2.4e6 },
   ultra: { lapis: 23, juta: 3.4, rasio: 2, titik: 3.7e6 },

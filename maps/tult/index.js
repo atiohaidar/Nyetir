@@ -149,6 +149,7 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
     // bergerak(objek, ya) dan sentuh(objek) = kendaraan yang berjalan, perlu muat({ bergerak: true })
     bayangan: L && { tambah: g => L.bayang.tambah(g), goyang: () => L.bayang.goyang(), kotor: () => L.segarkan(), bergerak: (o, ya = true) => L.gerak?.bergerak(o, ya), sentuh: (o, opsi) => L.gerak?.sentuh(o, opsi), biaya: () => ({ ...L.bayang.biaya(), gerak: L.gerak?.biaya().panggil || 0 }) },
     mutu,
+    longgar: v => D?.longgar(v), // v di bawah 1 = benda jauh lebih cepat disederhanakan; hanya untuk mutu yang punya irit
     olah: nama => { tanah(nama); return L?.olah(MUTU[nama]) || false; }, // ganti pengolahan akhir ke tingkat mutu lain tanpa memuat ulang; bayangan dan rumput tetap
     hemat: () => { tanah('ringan'); return L?.hemat() || false; },          // matikan pengolahan akhir; dipanggil halaman kalau perangkatnya keberatan
     siap: async (x, z, radius) => { C.buru(1); try { await W.siap(x - akar.position.x, z - akar.position.z, radius); } finally { C.buru(-1); } }, // tunggu daerah di sekitar titik ini selesai dimuat

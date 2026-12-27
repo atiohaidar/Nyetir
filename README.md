@@ -218,11 +218,13 @@ Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-sav
 
 Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada empat mutu: Super ringan, Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
 
-Super ringan untuk HP dengan kartu grafis kecil, misalnya vivo Y19s. Titik gambarnya lebih sedikit, dan hitungan cahaya, bayangan, tanah, dan daun di tiap titik diganti dengan yang jauh lebih sederhana. Bangunan, mobil, dan yang bisa ditabrak tetap sama. Tanpa kartu grafis di komputer uji, satu gambar perlu sekitar 0,3 kali waktu Ringan; di HP sungguhan belum diukur. HP yang memilih Ringan lalu tetap tersendat pindah sendiri ke sini, dan hitungan sederhananya dipakai mulai kunjungan berikutnya.
+Super ringan untuk HP dengan kartu grafis kecil, misalnya vivo Y19s. Titik gambarnya lebih sedikit, dan hitungan cahaya, bayangan, tanah, dan daun di tiap titik diganti dengan yang jauh lebih sederhana. Bangunan, mobil, dan yang bisa ditabrak tetap sama. Tanpa kartu grafis di komputer uji, satu gambar perlu sekitar 0,17 kali waktu Ringan. Di HP yang dicoba, versi pertamanya masih tersendat (kira-kira 13 gambar per detik dari rekaman); versi sekarang belum dicoba di HP itu. Kalau masih berat, benda jauh ikut disederhanakan bertahap (`rinci` di `js/irama.js`), bukan cuma ketajamannya. HP yang memilih Ringan lalu tetap tersendat pindah sendiri ke sini, dan hitungan sederhananya dipakai mulai kunjungan berikutnya.
 
 Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Three.js baru diunduh sesudah kamu memilih. Sambil menunggu, perangkatmu diuji kira-kira satu detik dengan gambar kecil yang tidak terlihat, lalu pilihan yang cocok diberi tanda. Hasil ujinya tidak dikirim ke mana pun. Pilihannya diingat; mengubahnya lewat Pengaturan atau **Ubah gambar** di Menu.
 
 Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
+
+**Info kinerja** di Pengaturan dan Menu menampilkan angka langsung waktu main: gambar per detik, jeda terlama, waktu kerja prosesor dan kartu grafis, titik gambar, segitiga, memori, dan kuota internet sejak dibuka (`js/info.js`, `js/kuota.js`). Semuanya terukur. Yang tidak disediakan browser, seperti persen CPU, suhu, dan RAM terpakai, tidak ditampilkan.
 
 Di laptop, gambar diturunkan sampai dapat 60 per detik: ketajamannya dulu, lalu mutunya (`maps/tult/grafis/lancar.js`). Kalau ternyata tidak menolong, misalnya karena layarnya memang 50 Hz atau yang lambat bukan kartu grafisnya, gambarnya dikembalikan. Tingkat terakhir diingat enam jam. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
 
@@ -280,6 +282,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 12:59 WIB | Info kinerja juga menampilkan kuota yang dipakai, misalnya waktu online. Kalau tidak ada yang dipakai, tulis 0. | |
+| 27 Des 2026, 12:45 WIB | Di setelan ada tombol untuk melihat info lengkap langsung waktu main (CPU, fps, dan lainnya), hanya data yang memang ada, jangan dikarang. | Super ringan masih tersendat di HP yang dicoba. |
 | 27 Des 2026, 12:34 WIB | Super ringan masuk ke `master`. | Biar dicoba. |
 | 27 Des 2026, 11:35 WIB | Ada mode gambar yang lebih ringan dari Ringan, namanya Super ringan. | Ada laporan tersendat di vivo Y19s (dari game lain yang petanya sama). HP dengan spesifikasi seperti itu harus kuat menjalankan game ini. |
 | 27 Des 2026, 11:23 WIB | Kartu tips dan menu yang ditata ulang dimasukkan ke `master` | |

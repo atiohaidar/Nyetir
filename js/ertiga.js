@@ -1,7 +1,7 @@
 // Ertiga pemain: bentuk, bahan, roda, setir, lampu, mata sopir, dan kaca spion. Berkasnya ditulis alat/ertiga.mjs.
 // Sumbu model: +X depan, +Y atas, +Z kanan (sisi sopir). Bentuk ringan dipasang dulu; di komputer bentuk lengkap menyusul, satu bagian tiap gambar.
 import * as T from 'three';
-import { hematkah } from '../maps/tult/grafis/mutu.js';
+import { hematkah, MUTU } from '../maps/tult/grafis/mutu.js';
 import { mekarkan } from '../maps/tult/jaring.js';
 import { rapatkan } from '../maps/tult/jarak.js';
 import { UKURAN as U } from './gerak.js';
@@ -147,7 +147,8 @@ export async function buatErtiga({ renderer: r, scene, map, mutu }) {
   for (const n of ['glass_clear', 'glass_tint', 'lens_clear', 'lens_red']) isi.get(n)[0].renderOrder = 6;
 
   // mutu ringan, dilihat dari luar: isi kabin di balik kaca gelap memakai bentuk yang dirapatkan, dan yang tertutup bodi tidak digambar. Dari kursi sopir semuanya lengkap
-  const luar = []; if (hematkah(mutu)) { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
+  const luar = []; if (MUTU[mutu].enteng) for (const [nama, sel] of [['paint', .012], ['trim', .03], ['wheel', .03], ['chrome', .02]]) { const D = isi.get(nama), dekat = D[0].geometry, jauh = rapatkan(T, dekat, sel); luar.push(ya => { for (const m of D) m.geometry = ya ? jauh : dekat; }); }
+  if (hematkah(mutu)) { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
 
   // gelap sentuh di bawah keempat ban: 1 gambar
   const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n * 2 - 1), y = Math.abs(((i / n | 0) + .5) / n * 2 - 1), q = Math.hypot(Math.max(0, x - .22), Math.max(0, y - .34)) / .66; d[i * 4 + 3] = 235 * Math.max(0, 1 - q) ** 2.2; }
