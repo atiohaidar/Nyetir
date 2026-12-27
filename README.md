@@ -282,6 +282,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 13:32 WIB | Suara baru dari rekaman masuk ke `master`. | Yang penting suaranya sudah kepakai di game |
 | 27 Des 2026, 13:28 WIB | Rekaman pintu, rem, dan gigi dimasukkan; aset yang belum terpakai disimpan dulu. | Siapa tahu nanti kepakai |
 | 27 Des 2026, 13:26 WIB | Dua rekaman lagi (badan mobil dipukul) dicoba untuk menggantikan suara sintesis. | |
 | 27 Des 2026, 13:19 WIB | Suara roda waktu ngepot memakai rekaman sendiri, bukan sintesis lagi. | |
