@@ -164,13 +164,26 @@ Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke 
 
 ## Tips nyetir
 
-Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu masalah, cara yang benar di sebelah cara yang salah. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. Tekan **Tunggu, masih baca** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
+Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu pertanyaan, pilihannya berjajar, dan satu kalimat. Kartu rem tangan membandingkan FWD (Ertiga) dan RWD (Avanza), digas atau tanpa gas. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. Tekan **Tunggu, masih baca** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
 
-Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, lalu disimpan. Isinya dicocokkan dengan buku panduan mengemudi, sumbernya tertulis di tiap kartu.
+Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, lalu disimpan. Isinya dicocokkan dengan sumber ini:
+
+- Mobil mulai berputar. Setirnya ke mana? [Panduan SIM komersial Georgia](https://dds.georgia.gov/node/34306)
+- Terlalu ngebut masuk tikungan. Harus apa? [Panduan SIM komersial Georgia](https://dds.georgia.gov/node/34231)
+- Seberapa jauh jarak aman? [Buku panduan California DMV](https://www.dmv.ca.gov/portal/handbook/california-driver-handbook/safe-driving/)
+- Kena genangan air. Harus apa? [AAA, Amerika](https://magazine.northeast.aaa.com/daily/life/cars-trucks/what-is-hydroplaning/)
+- Rem blong. Gimana berhentinya? [RACV, Australia](https://www.racv.com.au/royalauto/transport/cars/what-to-do-if-your-brakes-fail.html)
+- J-turn: mundur, lalu berbalik maju [Driving Fast](https://drivingfast.net/j-turn/)
+- Parkir mundur: kapan mulai belok? [Buku panduan Manitoba](https://apps.mpi.mb.ca/comms/drivershandbook/reverse-angle-parking.html)
+- Parkir paralel: kapan setir dibalas? [Buku panduan Saskatchewan](https://sgi.sk.ca/handbook/-/knowledge_base/drivers/parking)
+- Zigzag: kapan mulai belok? [Jaguar Clubs of North America](https://www.jcna.com/node/1495)
+- Truk belok kiri: kapan setir diputar? [Panduan SIM komersial Georgia](https://dds.georgia.gov/section-6)
+- Truk mundur: setirnya ke mana? [Panduan SIM komersial Georgia](https://dds.georgia.gov/section-6)
+- Mesin kepanasan. Boleh buka radiator? [Buku manual Honda](https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3V02323IOM/enu/details/131237047-15886.html)
 
 | Berkas | Isi |
 | --- | --- |
-| `js/tips.js` | Isi 13 kartu, pemilihannya, dan pemutar gerakannya |
+| `js/tips.js` | Isi 12 kartu, pemilihannya, dan pemutar gerakannya |
 | `js/layar-tips.js` | Layar muat, garis kemajuan, dan lembar Tips nyetir |
 | `alat/tips.mjs` | Menghitung gerakannya ke `aset/tips/`. Jalankan lagi tiap `js/gerak.js` atau `js/truk.js` berubah |
 
@@ -210,7 +223,7 @@ node uji/ngebut.mjs        # belok sambil ngebut dengan WASD: berapa persen bata
 node uji/dobel.mjs         # tombol dan panah ditekan bareng: lebih cepat dan tajam, J-turn, drift, tidak pernah melebihi gesek ban
 node uji/truk.mjs          # rumus gerak truk
 node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
-node uji/tips.mjs          # kartu tips: cara yang benar selamat, yang salah gagal, dan gerakan tersimpannya masih sama dengan fisikanya
+node uji/tips.mjs          # kartu tips: cara yang benar selamat, yang salah gagal, tulisan hasilnya sesuai, dan gerakan tersimpannya masih sama dengan fisikanya
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun
 node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung bergerak, laju pulangnya, selip, J-turn
@@ -308,6 +321,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 16:07 WIB | Kartu tips disederhanakan mengikuti contoh buatan sendiri (kotak pilihan setir, FWD dan RWD saja), semua kartu disesuaikan. Menggantikan gaya kartu 27 Des 10:21 dan 10:23 | Yang sekarang bikin bingung, terlalu banyak informasi |
 | 27 Des 2026, 13:32 WIB | Suara baru dari rekaman masuk ke `master`. | Yang penting suaranya sudah kepakai di game |
 | 27 Des 2026, 13:28 WIB | Rekaman pintu, rem, dan gigi dimasukkan; aset yang belum terpakai disimpan dulu. | Siapa tahu nanti kepakai |
 | 27 Des 2026, 13:26 WIB | Dua rekaman lagi (badan mobil dipukul) dicoba untuk menggantikan suara sintesis. | |

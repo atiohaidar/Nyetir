@@ -4,29 +4,32 @@
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { Mobil, UKURAN as U, ATUR as A, MENTOK, LANGKAH as H } from '../js/gerak.js'; import { Truk, KEPALA as K, EKOR, ATUR_TRUK as AT } from '../js/truk.js';
 const G = 180 / Math.PI, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), keSetir = d => A.putaran * Math.tan(jepit(d, -MENTOK, MENTOK)) / Math.tan(MENTOK), dekat = (s, tuju, laju) => s + jepit(tuju - s, -laju * H, laju * H);
-export const TIKUNG = { R: 40, x: 22 }, KM = { tikungan: 55, buntut: 50, tuas: 60, jarak: 40, licin: 70, blong: 45, putar: 40 };
+// tiap baris kartu = satu mobil di game: FWD Ertiga, RWD Avanza
+export const BARIS = { FWD: 'ertiga', RWD: 'avanza' };
+export const TIKUNG = { R: 40, x: 22 }, KM = { tikungan: 55, tuas: 45, jarak: 40, licin: 70, blong: 45, putar: 40 };
 // jalankan satu adegan: tiap langkah sopir(m, t) mengembalikan masukan, setirnya sudah dalam putaran. henti(m) = benturan, adegannya berhenti di situ
-function rekam({ m, lama, sopir, pg = 'depan', mu = null, henti = null, sebelum = null, dari = 0 }) {
-  const c0 = A.cengkeram, l0 = A.luncur, P = []; A.penggerak = pg; const gesek = v => { A.cengkeram = v ?? c0; A.luncur = v == null ? l0 : v * .8; }; gesek(typeof mu === 'number' ? mu : null);
-  try { for (let t = 0; t < lama; t += H) { if (typeof mu === 'function') gesek(mu(m)); sebelum?.(m, t); const i = sopir(m, t), ex = m.x, ey = m.y, L = m.ekor ? K.L : U.L, dx0 = m.x + Math.cos(m.t) * L, dy0 = m.y + Math.sin(m.t) * L; m.satu(H, { jari: true, ...i }); const dx = m.x + Math.cos(m.t) * L - dx0, dy = m.y + Math.sin(m.t) * L - dy0, laju = Math.hypot(m.x - ex, m.y - ey) / H;
+function rekam({ m, lama, sopir, mu = null, henti = null, sebelum = null, dari = 0 }) {
+  const Q = m.spek?.ATUR ?? A, c0 = Q.cengkeram, l0 = Q.luncur, P = [], gesek = v => { Q.cengkeram = v ?? c0; Q.luncur = v == null ? l0 : v * .8; }; gesek(typeof mu === 'number' ? mu : null);
+  try { for (let t = 0; t < lama; t += H) { if (typeof mu === 'function') gesek(mu(m)); sebelum?.(m, t); const i = sopir(m, t), ex = m.x, ey = m.y, L = m.ekor ? K.L : m.spek.UKURAN.L, dx0 = m.x + Math.cos(m.t) * L, dy0 = m.y + Math.sin(m.t) * L; m.satu(H, { jari: true, ...i }); const dx = m.x + Math.cos(m.t) * L - dx0, dy = m.y + Math.sin(m.t) * L - dy0, laju = Math.hypot(m.x - ex, m.y - ey) / H;
     if (t >= dari) P.push({ t: t - dari, x: m.x, y: m.y, a: m.t, s: m.s, gas: +(i.gas || 0), rem: +(i.rem || 0), tuas: m.tuas || 0, v: laju, w: Math.hypot(dx, dy) / H > .4 ? sudut(Math.atan2(dy, dx) - m.t) : null, e: m.ekor?.t, lain: i.lain, no: m.gigi === 'R' ? 1 : 0 }); if (henti?.(m)) { P.kena = true; break; } }
-  } finally { gesek(null); A.penggerak = 'depan'; } return P;
+  } finally { gesek(null); } return P;
 }
 // ---------- tikungan ke kanan di jalan basah, R 40 m
 const jalurTikung = (x, y) => { if (x < TIKUNG.x) return { e: y, arah: 0, s: x - TIKUNG.x }; const dx = x - TIKUNG.x, dy = y + TIKUNG.R, q = Math.atan2(dx, dy); return { e: Math.hypot(dx, dy) - TIKUNG.R, arah: -q, s: q * TIKUNG.R }; };
-function tikungan(pilih, pg) {
-  const m = Object.assign(new Mobil(0, 0, 0, 'D'), { v: KM.tikungan / 3.6, no: 2 }); let gas = .25, s = 0, e = 0;
-  const P = rekam({ m, pg, mu: .5, lama: 6, sopir: () => { const f = jalurTikung(m.x + Math.cos(m.t) * U.L, m.y + Math.sin(m.t) * U.L), V = Math.max(3, m.v), selip = Math.atan2(m.vl + m.w * U.L, m.v), de = sudut(m.t + selip - f.arah), mulai = f.s > 3; e = Math.max(e, f.e); let rem = 0, ke = -(f.s + V * .18 > 0 ? U.L / TIKUNG.R : 0) - .9 * de - Math.atan(.55 * f.e / V * 2);
+function tikungan(pilih, jenis) {
+  const m = Object.assign(new Mobil(0, 0, 0, 'D', jenis), { v: KM.tikungan / 3.6, no: 2 }); let gas = .25, s = 0, e = 0;
+  const P = rekam({ m, mu: .5, lama: 6, sopir: () => { const f = jalurTikung(m.x + Math.cos(m.t) * U.L, m.y + Math.sin(m.t) * U.L), V = Math.max(3, m.v), selip = Math.atan2(m.vl + m.w * U.L, m.v), de = sudut(m.t + selip - f.arah), mulai = f.s > 3; e = Math.max(e, f.e); let rem = 0, ke = -(f.s + V * .18 > 0 ? U.L / TIKUNG.R : 0) - .9 * de - Math.atan(.55 * f.e / V * 2);
     if (pilih === 'dulu') { rem = m.v * 3.6 > 43 && f.s < -1 ? .42 : 0; gas = f.s > 0 ? .18 : 0; ke = Math.max(ke + selip * .35, selip - .16); }
-    if (pilih === 'gas') { if (mulai) gas = Math.min(1, gas + H * 2.5); ke = pg === 'depan' && mulai ? -.5 : Math.max(ke + selip * .3, selip - .17); }
-    if (pilih === 'terlanjur') { if (f.s > -1) { gas = 0; rem = .3; } ke = Math.max(ke + selip * .3, selip - .1); }
+    if (pilih === 'gas') { if (mulai) gas = Math.min(1, gas + H * 2.5); ke = jenis === 'ertiga' && mulai ? -.5 : Math.max(ke + selip * .3, selip - .17); }
+    if (pilih === 'telat') { if (f.s > -1) { gas = 0; rem = .3; } ke = Math.max(ke + selip * .3, selip - .1); }
     s = dekat(s, keSetir(ke), 1.4); return { setir: s, gas, rem }; } });
   P.ukur = { lebar: e }; return P;
 }
-// ---------- buntut keluar di jalan lurus: tuasnya disentak sebentar supaya buntutnya lepas, lalu sopirnya memilih
-function buntut({ km, pg = 'depan', mu = null, saat, awal = .2, lepas = true, pilih, gas = 0, lama = 5 }) {
-  const m = Object.assign(new Mobil(0, 0, 0, 'D'), { v: km / 3.6, no: km > 45 ? 2 : 1 }); let s = 0;
-  return rekam({ m, pg, mu, lama, sopir: (_, t) => { const tuju = t < .3 ? 0 : t < saat || pilih === 'kanan' ? -awal : pilih === 'lurus' ? 0 : m.v < .8 ? 0 : jepit(keSetir(Math.atan2(m.vl + m.w * U.L, m.v)) + (t < saat + .35 ? 0 : jepit(-m.t * .45 - m.y * .035, -.3, .3)), -1.4, 1.4); s = dekat(s, tuju, 1.6); return { setir: s, tangan: t > .3 && (t < saat || !lepas), gas: t < saat ? 0 : gas }; } });
+// ---------- ngebut lurus, lalu rem tangan ketarik 0,4 detik sambil belok kanan. Sesudah itu setirnya ditahan, diluruskan, atau dibanting ke kiri mengikuti buntutnya
+export const TARIK = [.6, 1];
+function tuas(pilih, jenis, gas) {
+  const m = Object.assign(new Mobil(0, 0, 0, 'D', jenis), { v: KM.tuas / 3.6, no: 2 }), { UKURAN: u, ATUR: a, MENTOK: k } = m.spek, ke = d => a.putaran * Math.tan(jepit(d, -k, k)) / Math.tan(k); let s = 0;
+  return rekam({ m, lama: 5, sopir: (_, t) => { const tuju = t < TARIK[0] ? 0 : t < TARIK[1] || pilih === 'kanan' ? -.35 : pilih === 'lurus' || m.v < .8 ? 0 : jepit(ke(Math.atan2(m.vl + m.w * u.L, m.v) - (t > TARIK[1] + .5 ? jepit(m.t * .35 + m.y * .02, -.25, .25) : 0)), -1.4, 1.4); s = dekat(s, tuju, 2); return { setir: s, tangan: t > TARIK[0] && t < TARIK[1], gas: t < TARIK[1] ? 0 : gas }; } });
 }
 // ---------- mobil depan mengerem mendadak. Orangnya baru mengerem `reaksi` detik sesudah lampu remnya menyala
 function jarak(detik, reaksi = 1.3) {
@@ -92,9 +95,8 @@ function trukMundur(salah) {
   const P = rekam({ m, lama: 13, henti: () => salah && Math.abs(q) > 62, sopir: (_, t) => { q = sudut(m.t - m.ekor.t) * G; const tuju = t < 1 ? 0 : salah ? Math.sign(m.ekor.t) * 1.1 * jepit((t - 1) / 2, 0, 1) : jepit((q - 1.3 * m.ekor.t * G) * .11, -1.4, 1.4); s = dekat(s, tuju, .9); return { setir: s, ...lajuTruk(m, .9) }; } }); P.ukur = { bengkok: q, ekor: m.ekor.t * G, y: m.y }; return P;
 }
 export const buat = () => ({
-  tikungan: Object.fromEntries(['depan', 'belakang'].flatMap(p => ['dulu', 'terlanjur', 'gas'].map(q => [p + '-' + q, tikungan(q, p)]))),
-  buntut: { 'depan-benar': buntut({ km: KM.buntut, mu: .5, saat: .65, pilih: 'balas', gas: .3 }), 'depan-salah': buntut({ km: KM.buntut, mu: .5, saat: .65, pilih: 'kanan' }), 'belakang-benar': buntut({ km: KM.buntut, mu: .5, saat: .65, pilih: 'balas', pg: 'belakang' }), 'belakang-salah': buntut({ km: KM.buntut, mu: .5, saat: .65, pilih: 'lurus', gas: 1, pg: 'belakang' }) },
-  tuas: { benar: buntut({ km: KM.tuas, saat: .58, pilih: 'balas' }), salah: buntut({ km: KM.tuas, saat: .58, lepas: false, pilih: 'balas' }) },
+  tikungan: Object.fromEntries(['dulu', 'telat', 'gas'].map(q => [q, tikungan(q, 'ertiga')])),
+  tuas: Object.fromEntries(Object.entries(BARIS).flatMap(([b, j]) => ['kanan', 'lurus', 'kiri'].flatMap(q => [[`${b}-${q}-gas`, tuas(q, j, .5)], [`${b}-${q}-lepas`, tuas(q, j, 0)]]))),
   jarak: { benar: jarak(3), salah: jarak(1) },
   licin: { benar: licin(false), salah: licin(true) }, blong: { benar: blong(false), salah: blong(true) },
   putar: { benar: putar('benar'), salah: putar('kurang') },

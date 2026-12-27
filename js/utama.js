@@ -22,7 +22,7 @@ const suara = new CarSound(), layarBalap = buatLayarBalap(([f, lama]) => aman(()
 if (!TINGKAT[S.tingkat]) S.tingkat = 'sedang'; S.jenisMobil = rapikanJenis(S.jenisMobil);
 
 // kartu tips (layar-tips.js). Yang sudah dilihat diingat, supaya tidak berulang
-const layarTips = buatLayarTips({ dilihat: () => S.tips || [], simpan: id => { S.tips = [...(S.tips || []).filter(q => q !== id), id]; simpan.tulis(S); }, roda: () => S.jenisMobil === 'avanza' ? 'belakang' : 'depan' }), tahap = t => { el('tahap').textContent = t; layarTips.tahap(t); };
+const layarTips = buatLayarTips({ dilihat: () => S.tips || [], simpan: id => { S.tips = [...(S.tips || []).filter(q => q !== id), id]; simpan.tulis(S); } }), tahap = t => { el('tahap').textContent = t; layarTips.tahap(t); };
 
 // ---------- layar depan, Belajar, dan Pengaturan
 const tandai = () => { const n = bareng.orang, truk = document.querySelector('[data-mulai=truk-bebas]'); el('mulai').textContent = n > 1 ? 'Balapan bareng' : 'Mulai balapan'; el('bareng').textContent = bareng.A ? `Bareng (${n})` : 'Main bareng'; truk.disabled = !!bareng.A; };  // truk belum ikut main bareng
