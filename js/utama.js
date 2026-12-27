@@ -53,7 +53,7 @@ async function bukaDunia() {
   } return true;
 }
 async function jalankan(l) {
-  if (memuat || !el('muat').hidden) return; el('kabarAwal').hidden = true; ketuk(); if (bareng.A && l.balap) return bareng.A.ajak(l.balap, S.tingkat);
+  if (memuat || !el('muat').hidden || !untukTruk(l) && l.tanpa?.[S.jenisMobil]) return; el('kabarAwal').hidden = true; ketuk(); if (bareng.A && l.balap) return bareng.A.ajak(l.balap, S.tingkat);
   if (titip && !bareng.A) { titip = false; simpan.tulis(S); } // main sendiri dengan mobil: sekarang memang itu pilihannya
   pilih = l; memuat = true; const ada = await bukaDunia(); memuat = false; if (ajakan) return ikutBalapan(); if (ada) await mulai(true);
 }

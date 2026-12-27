@@ -86,7 +86,7 @@ function setirTombol(m, mau, stik, h, diam, niat) {
 }
 export function otomatis(m, i, h) {
   const S = m.spek, A = S.ATUR, NIAT = S.NIAT, HALUS = S.HALUS, MUNDUR = S.TOMBOL.mundur;
-  const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), o = { auto: true, tangan: !!i.diam, niat: !!i.niat }, pijak = i.pijak ?? 1, u = Math.abs(m.v);
+  const mau = i.arah ?? (i.kiri ? 1 : 0) - (i.kanan ? 1 : 0), o = { auto: true, tangan: !!i.diam, niat: !!i.niat, belok: !!mau }, pijak = i.pijak ?? 1, u = Math.abs(m.v);
   if (i.setir != null) { o.setir = i.setir; o.laju = A.kembali; if (i.langsung) o.jari = true; else m.vTangan = 0; } else { o.setir = setirTombol(m, mau, i.arah != null, h, i.diam, i.niatBelok); o.laju = 99; }
   if (i.gas || i.rem || i.diam) m.jeda = 0; else if (m.v === 0) m.jeda += h;
   // kaki mengendurkan pedal secukupnya supaya ban depan masih punya sisa untuk berbelok. Gas: dari pelan banyak (W + A berputar di tempat, bukan melebar), makin cepat makin sedikit karena tenaga mesin di roda makin kecil, dan mulai 75 km/jam penuh.
@@ -199,11 +199,11 @@ export class Mobil {
     const g = this.spek.ATUR.g, tuju = this.jatuh > R.bangun ? this.sisiJatuh * R.tergeletak : jepit(Math.atan(this.aSamping / g), -R.maks, R.maks), w = R.sigap; this.vRebah += (w * w * (tuju - this.rebah) - 2 * w * this.vRebah) * h; this.rebah += this.vRebah * h;
   }
   jatuhkan(sisi = 0) { const R = this.spek.REBAH; if (!R || this.jatuh > 0) return; this.jatuh = R.lama; this.sisiJatuh = sisi || Math.sign(this.rebah) || 1; }
-  // Melesat dari diam: gas niat diinjak waktu mobilnya berhenti dan lurus. Selesai kalau gasnya dilepas, direm, atau lajunya sudah 58 km/jam (mesin())
+  // Melesat dari diam: gas niat diinjak waktu mobilnya berhenti dan setirnya lurus. Setir dibelokkan (donat, js/drift.js) = sentakannya batal, kaki biasa. Selesai kalau gasnya dilepas, direm, atau lajunya sudah 58 km/jam (mesin())
   // Motor: berputar di tapak ban belakang. Yang mengangkat: percepatan x tinggi titik berat. Yang menurunkan: berat x jarak titik berat di depan roda belakang, makin kecil waktu makin mendongak, dan lewat titik imbang (sekitar 50 derajat) beratnya malah ikut menarik ke belakang
   // Jadi ditahan digas = makin mendongak sampai terjengkang, gas dilepas = turun sendiri, rem belakang = turun cepat. Pengendaranya condong ke belakang (condong, m) cuma waktu sengaja melesat, dan sesudah itu condong ke depan 8 cm
   lesatkan(h, i, v1, N) {
-    const A = this.spek.ATUR, Q = this.spek.NIAT, boleh = i.niat && this.gigi === 'D' && this.gas > .3 && !i.rem && !i.tahan && !i.dua && !this.parkiran && !i.diam && !i.tangan && !(this.jatuh > 0);
+    const A = this.spek.ATUR, lurus = !i.belok && Math.abs(this.delta) < .15, boleh = lurus && i.niat && this.gigi === 'D' && this.gas > .3 && !i.rem && !i.tahan && !i.dua && !this.parkiran && !i.diam && !i.tangan && !(this.jatuh > 0);
     if (!boleh) this.sentak = 0; else if (this.sentak) this.sentak += h; else if (v1 < .8 && Math.abs(this.w) < .3) this.sentak = h;
     const R = this.spek.REBAH; if (!R) return;
     if (this.jatuh > 0) { this.jungkit *= Math.exp(-3 * h); this.vJungkit = 0; if (this.jungkit < .01) this.jungkit = 0; return; }

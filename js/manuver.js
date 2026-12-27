@@ -269,8 +269,8 @@ const buntut = (tingkat, ulang, jenis) => latihan('buntut', jenis, {
 
 // kendali di layar HP yang diminta petunjuknya: gas, rem, setir, remtangan, atau gigi R dan D. Yang disuruh lepas tidak ikut. Di laptop tombolnya sudah tertulis di petunjuknya
 export function mintaHP(teks) {
-  const t = teks.replace(/[Ll]epas (rem tangan dan setir|rem tangan|setir|gas)/g, ''), g = t.match(/[Pp]indah ke ([PRD])/)?.[1], B = []; if (g) return [g]; if (/berhenti$|dulu$|injak rem$/i.test(t)) return ['rem'];
-  if (/[Gg]as\b/.test(t)) B.push('gas'); if (/[Bb]elok|setir|[Ll]uruskan|^Ke k/i.test(t)) B.push('setir'); if (/[Tt]arik rem tangan|^Tahan, terus/.test(t)) B.push('remtangan'); return B;
+  const t = teks.replace(/[Ll]epas (rem tangan dan setir|rem tangan|setir|gas)/g, ''), g = t.match(/[Pp]indah ke ([PRD])/)?.[1], B = []; if (g) return [g]; if (/berhenti$|dulu$|injak rem$/i.test(t) && !/tahan rem tangan/i.test(t)) return ['rem'];
+  if (/[Gg]as(nya)?\b/.test(t)) B.push('gas'); if (/[Bb]elok|setir|[Ll]uruskan|^Ke k/i.test(t)) B.push('setir'); if (/[Tt](arik|ahan) rem tangan|^Tahan, terus/.test(t)) B.push('remtangan'); return B;
 }
 
 // ---------- daftarnya. langkah = isi kartu contoh, tuts = tombol papan tiknya. pin = letak di peta

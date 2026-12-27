@@ -1,6 +1,6 @@
 // Tabrakan: peta 10 cm dari bentuk asli map (maps/tult/jalur/mobil.bin), ditambah kotak mobil parkir dan kerucut.
 // Isi petak: 0 jalan, 1 kanstin atau tanah tinggi (ban harus memanjat), 2 tertutup (bodi tidak bisa lewat), 3 tanpa lantai.
-import { UKURAN as U, ATUR as A } from './gerak.js'; import { ERTIGA, KENDARAAN } from './kendaraan.js'; import { JENIS, kekasaran } from './tanah.js'; import { KOTAK, MASUK, KELUAR, bawah, tinggiLantai, batasKamera, teduh, keDenah } from '../maps/tult/basemen.js';
+import { UKURAN as U, ATUR as A } from './gerak.js'; import { ERTIGA, KENDARAAN } from './kendaraan.js'; import { JENIS, kekasaran, licin } from './tanah.js'; import { KOTAK, MASUK, KELUAR, bawah, tinggiLantai, batasKamera, teduh, keDenah } from '../maps/tult/basemen.js';
 // mobil parkir = benda padat berbobot, keempat bannya terkunci. Beratnya perkiraan menurut jenis
 const BERAT = { hatch: 1050, suv: 1350, mpv: 1250, sedan: 1200, klasik: 1000, pembatas: 110 /* plastik, airnya sedikit */ };
 const kotak = m => { const M = BERAT[m.tipe] || 1200, p = m.panjang, l = m.lebar; return { x: m.x, y: m.y, t: m.t, c: Math.cos(m.t), s: Math.sin(m.t), p: p / 2, l: l / 2, vx: 0, vy: 0, w: 0, M, im: 1 / M, ii: 12 / (M * (p * p + l * l)), bangun: false, x0: m.x, y0: m.y, miring: 0, vMiring: 0, angguk: 0, vAngguk: 0 }; };
@@ -44,7 +44,8 @@ export class Tabrakan {
   gelap(x, y) { return this.bawah ? teduh(x + this.bawah[0], this.bawah[1] - y) : 0; }
   // truk setinggi 4 m tertahan ambang mulut basemen yang 2,4 m
   ambang(tutup) { if (!this.bawah) return; const D = this.D, [u, v] = this.bawah; for (const [a, b] of [MASUK, KELUAR]) for (let p = a + .05; p < b; p += .06) for (let q = 34.3; q < 35.2; q += .06) { const [x, z] = keDenah(p, q), i = Math.floor((x - u - D.x) / D.petak), j = Math.floor((z - v - D.z) / D.petak); this.isi[j * D.lebar + i] = tutup ? 2 : 0; this.blok[(j >> 3) * this.lebarBlok + (i >> 3)] = NaN; } }
-  pasang(mobil, kerucut = []) { this.mobil = mobil.map(kotak); this.kerucut = kerucut.map(([x, y]) => ({ x, y, r: .14, vx: 0, vy: 0, jatuh: false, rebah: 0, ax: 1, ay: 0 })); }
+  // basah = aspal yang disiram di latihan drift (js/drift.js), dipasang sesudah pasang()
+  pasang(mobil, kerucut = []) { this.basah = null; this.mobil = mobil.map(kotak); this.kerucut = kerucut.map(([x, y]) => ({ x, y, r: .14, vx: 0, vy: 0, jatuh: false, rebah: 0, ax: 1, ay: 0 })); }
   petak(x, y) { const D = this.D, i = Math.floor((x - D.x) / D.petak), j = Math.floor((-y - D.z) / D.petak); return i < 0 || j < 0 || i >= D.lebar || j >= D.tinggi ? 3 : this.isi[j * D.lebar + i]; }
   // tinggi jalan (m) dari petak 1 m, dihaluskan
   tinggi(x, y) { if (this.bawah) { const h = tinggiLantai(x + this.bawah[0], this.bawah[1] - y); if (h !== undefined) return h; } const D = this.D, { W, H, awal: o, isi } = this, u = x - D.x - .5, v = -y - D.z - .5, i = Math.floor(u), j = Math.floor(v); let a = 0, b = 0; for (let n = 0; n < 4; n++) { const p = n & 1, q = n >> 1, I = i + p, J = j + q; if (I < 0 || J < 0 || I >= W || J >= H) continue; const h = isi[o + J * W + I]; if (h === 127) continue; const k = (p ? u - i : 1 - u + i) * (q ? v - j : 1 - v + j); a += k * (h > 127 ? h - 256 : h); b += k; } return b > .01 ? a / b / 100 : 0; }
@@ -69,7 +70,7 @@ export class Tabrakan {
   // ban bundar menggelinding di permukaan: tinggi titik bawah ban dan kemiringannya. Pinggir kanstin jadi lengkungan seukuran ban
   ban(x, y, c, s, r = U.rodaR, bahu = .08, maks = .24) {
     const D = this.D, R = Math.ceil(r / .1 - .2), z0 = this.tinggi(x, y), o = { z: z0, x: (this.tinggi(x + .1, y) - z0) / .1, y: (this.tinggi(x, y + .1) - z0) / .1, naik: false }, I = Math.floor((x - D.x) / D.petak), J = Math.floor((-y - D.z) / D.petak);
-    { const h = this.puncak(I, J); o.naik = h !== null && h > z0 && h - z0 <= maks; o.jenis = this.jenis(x, y, h !== null); o.gesek = o.jenis.gesek; o.gulir = o.jenis.gulir; o.bintik = kekasaran(x, y); o.halus = this.tenang; }  // naik = petak di bawah as rodanya sendiri, jadi tidak berkedip di tanah tinggi yang permukaannya naik turun setengah senti
+    { const h = this.puncak(I, J); o.naik = h !== null && h > z0 && h - z0 <= maks; o.jenis = this.jenis(x, y, h !== null); o.gesek = this.basah && !o.jenis.lunak ? o.jenis.gesek * licin(this.basah, x, y) : o.jenis.gesek; o.gulir = o.jenis.gulir; o.bintik = kekasaran(x, y); o.halus = this.tenang; }  // naik = petak di bawah as rodanya sendiri, jadi tidak berkedip di tanah tinggi yang permukaannya naik turun setengah senti
     if (this.tertinggi(I - R, I + R, J - R, J + R) === -Infinity) return o;
     for (let j = J - R; j <= J + R; j++) for (let i = I - R; i <= I + R; i++) {
       const h = this.puncak(i, j); if (h === null || h - z0 > maks) continue;
