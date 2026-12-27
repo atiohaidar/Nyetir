@@ -234,6 +234,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 27 Des 2026, 10:14 WIB | Contoh pertama yang dibandingkan: oversteer saja dulu, cara mengendalikan yang benar dan yang salah, di FWD dan RWD | |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: perbandingan FWD dan RWD dibahas dulu, animasinya jangan dibuat dulu | Biar cepat |
 | 27 Des 2026, 10:13 WIB | Kartu rem tangan: dilihat dari dekat sampai arah rodanya kelihatan, keempat pilihan setir tampil sekaligus, nanti dibandingkan FWD dan RWD | Biar gampang membandingkan |
 | 27 Des 2026, 08:50 WIB | Layar muat diisi informasi mobil yang bermanfaat, dengan rumus dan sumbernya. Tampilan kartunya sudah bagus. Isinya juga cara mengendalikan mobil dan kesalahan fatal, misalnya ban belakang terkunci, pakai animasi. | Menunggu tetap bermanfaat, kesan pertama yang bagus. |
