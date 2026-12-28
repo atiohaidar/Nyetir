@@ -6,7 +6,7 @@ import { Mobil, ATUR, TANGAN } from './gerak.js'; import { Lintasan } from './bo
 export const ATURAN = { batas: 40 / 3.6, sabar: .7 /* detik di atas batas sebelum dikejar */, pandang: 75, keliling: 6.2, puncak: 25, hilang: 15 /* detik tidak kelihatan = lolos */, busted: 3 /* detik berhenti di dekatnya */, dekat: 9.5, jeda: 8 /* detik sesudahnya tidak langsung dikejar lagi */ };
 const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), RUAS = 1.5, INGAT = 400, JAUH = 170;
 
-export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'ertiga' } = {}) {
+export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'avanza' } = {}) {
   const J = new Lintasan(SIRKUIT[0]), lajur = Float32Array.from(LAJUR, v => v / 100), jejak = [], kabari = (n, ...a) => saat[n]?.(...a);
   // baling-baling keadaan: tidur (belum ada di dunia), keliling, kejar, diam (sesudah pengejaran, menunggu pemainnya pergi)
   let fase = 'tidur', tunggu = 1, putarBalik = false, kebal = 0, ngebut = 0, takLihat = 0, isi = 0, lihat = false, lama = 0, puncak = 0, bintang = 0, tPikir = 0, tLihat = 0, tSekitar = 0, parkir = [], u = 0, vPemain = [0, 0], potong = false;

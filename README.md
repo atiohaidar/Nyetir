@@ -148,7 +148,7 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 ## Patroli
 
-Di Jalan bebas (main sendiri) selalu ada satu mobil patroli yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
+Di Jalan bebas (main sendiri) selalu ada satu mobil patroli hitam doff (biasanya Avanza, kadang Ertiga) yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
 
 - **Busted**: berhenti di dekatnya sekitar 3 detik. Muncul catatan lama pengejaran dan laju tertinggi, lalu lanjut dari tempat yang sama.
 - **Lolos**: tidak kelihatan selama 15 detik.

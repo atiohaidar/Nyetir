@@ -4,6 +4,9 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Cahaya strobo di grill keluar dari lubang di antara krom, tidak tertahan atau melumuri kromnya. | Yang lama ketutup krom |
+| 28 Des 2026 | Mobil patroli biasanya Avanza, kadang Ertiga, dua-duanya hitam doff. | Avanza yang utama, Ertiga tetap ada |
+| 28 Des 2026 | Mobil patroli dominan hitam doff. Strobo belakang di tepi atas kacanya; yang di depan tetap di bawah dan di grill. | Lebih disukai begitu |
 | 28 Des 2026 | Wadah strobonya tidak kelihatan, cuma cahayanya. Di kaca depan dan belakang letaknya di tepi bawah dekat wiper, di grill di bagian hitam antara bilahnya. | Biar menyaru, kacanya tidak ramai |
 | 28 Des 2026 | Strobo patroli biru semua, tidak ada merah. Letaknya di kaca depan, kaca belakang, dan grill. | Letak yang lama aneh, dan strobo memang biasanya di situ |
 | 28 Des 2026 | Mode bebas selalu punya mobil patroli yang berkeliling, bukan bersembunyi. Namanya patroli, bukan polisi, dan tidak menyamar. | Biar ada yang mengejar kalau ngebut |
