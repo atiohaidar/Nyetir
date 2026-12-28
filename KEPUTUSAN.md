@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Wadah strobonya tidak kelihatan, cuma cahayanya. Di kaca depan dan belakang letaknya di tepi bawah dekat wiper, di grill di bagian hitam antara bilahnya. | Biar menyaru, kacanya tidak ramai |
 | 28 Des 2026 | Strobo patroli biru semua, tidak ada merah. Letaknya di kaca depan, kaca belakang, dan grill. | Letak yang lama aneh, dan strobo memang biasanya di situ |
 | 28 Des 2026 | Mode bebas selalu punya mobil patroli yang berkeliling, bukan bersembunyi. Namanya patroli, bukan polisi, dan tidak menyamar. | Biar ada yang mengejar kalau ngebut |
 | 28 Des 2026 | Patroli mengejar yang kelihatan ngebut di atas 40 km/jam atau yang menabrak mobil patroli. Strobonya lampu biasa, bukan sirene di atap, dan baru menyala waktu mengejar. | Yang ingin kejar-kejaran bisa memancingnya dengan sengaja menabrak |
