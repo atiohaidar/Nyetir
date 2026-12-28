@@ -112,9 +112,23 @@ const TANAH = `
 		diffuseColor.rgb = mix( diffuseColor.rgb, wD, dD ); metalnessFactor *= 1. - dD; roughnessFactor = mix( roughnessFactor, .95, dD ); }
 	vec2 hd = vec2( dFdx( tH ), dFdy( tH ) ); if ( dot( hd, hd ) > 0. ) { vec3 sx = - dFdx( vViewPosition ), sy = - dFdy( vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dd = dot( sx, r1 ); normal = normalize( max( abs( dd ), 1e-12 ) * normal - sign( dd ) * ( hd.x * r1 + hd.y * r2 ) ); } }
 `;
+// mutu ringan dan super ringan: bannya satu warna karet berdebu. Tapak bergambar di atas itu shader terpanjang di seluruh game, dan di sebagian HP (Mali) semua bagian berbahan trim, termasuk roda dan kisi depan, tidak tergambar
+const TANAH_RINGAN = `
+	{ int nomor = int( vMapUv.x * 64. );
+	if ( nomor == 38 || nomor == 39 ) {
+		diffuseColor.rgb = nomor == 38 ? vec3( .062, .053, .045 ) : vec3( .034, .031, .029 ); roughnessFactor = .92;
+		#ifdef USE_COLOR
+		diffuseColor.rgb *= vColor.r;
+		#endif
+	} else { float dD = debuJalan( vTrim ) * ( nomor == 40 || nomor == 41 ? .35 : 1. ); vec3 wD = warnaDebu( vTrim );
+		#ifdef USE_COLOR
+		wD *= vColor.r;
+		#endif
+		diffuseColor.rgb = mix( diffuseColor.rgb, wD, dD ); metalnessFactor *= 1. - dD; roughnessFactor = mix( roughnessFactor, .95, dD ); } }
+`;
 function pasangBan(m, ringan, R) {
   const lama = m.onBeforeCompile, k0 = m.customProgramCacheKey.call(m); m.defines.GF_MULUS = ''; // butir permukaan map menempel di dunia dan tertarik jadi serat kayu di permukaan lengkung
-  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); s.vertexShader = 'varying vec3 vTrim;\n' + sisip(s.vertexShader, '#include <begin_vertex>', '\nvTrim = position;'); s.fragmentShader = sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + BAN), '#include <fog_pars_fragment>', debu(ringan, R.POROS, R.debu)), '#include <normal_fragment_maps>', TANAH); };
+  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); s.vertexShader = 'varying vec3 vTrim;\n' + sisip(s.vertexShader, '#include <begin_vertex>', '\nvTrim = position;'); s.fragmentShader = sisip(sisip(sisip(s.fragmentShader, '#include <common>', '\n' + (ringan ? 'varying vec3 vTrim;' : BAN)), '#include <fog_pars_fragment>', debu(ringan, R.POROS, R.debu)), '#include <normal_fragment_maps>', ringan ? TANAH_RINGAN : TANAH); };
   m.customProgramCacheKey = () => k0 + '|ban' + +!!ringan + R.berkas; m.needsUpdate = true;
 }
 // ---------- isi lampu bergambar (Avanza): satu gambar untuk semua ruang lampu, dibuat rumus alat/avanza/lampu.py. Paruh atas = warna; paruh bawah = kemiringan segi pemantulnya (R, G) dan terangnya waktu menyala (B).

@@ -2,8 +2,10 @@
 // Perantara umum (relay Nostr, lewat lib/trystero.js, MIT) cuma dipakai supaya perangkat saling menemukan; isinya disandi dengan kode ruangan. Sesudah itu data jalan langsung antar perangkat. Tidak ada satu pun sambungan keluar sebelum buka() dipanggil.
 //   J = await buka(kode, diri)   diri = keterangan sendiri { nama, warna, pelat, adegan, lihat }
 //   J.id, J.diri, J.teman: Map id -> { id, diri, ping (ms), geser (jam dia - jam sini, ms), dengar (jam terakhir ada data) }
-//   J.ubah({...}) kabarkan perubahan diri; J.kirim(jenis, isi, ke?) andal dan berurutan; J.kirimGerak(ke, buf) cepat, yang hilang dibiarkan; J.pada(nama, f): masuk, keluar, diri, penuh, gerak, dan jenis pesan apa pun; J.tutup()
-const APLIKASI = 'nyetir-bareng-5e27b0', kini = () => performance.now(), PESAN = new Set(['ajak', 'siap', 'mulai', 'finis', 'tabrak']);
+//   J.ubah({...}) kabarkan perubahan diri; J.kirim(jenis, isi, ke?) andal dan berurutan; J.kirimGerak(ke, buf) cepat, yang hilang dibiarkan; J.halangan: null, atau kenapa temannya tidak ketemu: 'internet' (HP-nya tidak tersambung), 'blokir' (jaringan ini menutup perantara atau sambungan langsung), 'langsung' (temannya ketemu, sambungannya gagal)
+//   J.pada(nama, f): masuk, keluar, diri, penuh, gerak, halangan, dan jenis pesan apa pun; J.tutup()
+import { soketTerbuka } from './kuota.js';
+const APLIKASI = 'nyetir-bareng-5e27b0', kini = () => performance.now(), PESAN = new Set(['ajak', 'siap', 'mulai', 'finis', 'tabrak', 'minta', 'tempat']);
 export const PERANTARA = ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.data.haus', 'wss://yabu.me'];
 let pustaka = null; const muat = () => pustaka ||= window.Trystero ? Promise.resolve() : new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = new URL('../lib/trystero.js', import.meta.url).href; s.onload = () => ok(); s.onerror = () => { pustaka = null; s.remove(); gagal(new Error('pustaka tidak termuat')); }; document.head.append(s); });
 export const kodeBaru = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294000000); return String(a[0] % 1e6).padStart(6, '0'); };
@@ -14,15 +16,17 @@ export async function buka(kode, diri, { maks = 4, aplikasi = APLIKASI, perantar
   const J = { kode, id: '', diri: { ...diri, masuk: Date.now() }, teman: new Map(), hidup: true, pada(n, f) { if (!dengar.has(n)) dengar.set(n, []); dengar.get(n).push(f); return J; } };
   const ruang = window.Trystero.joinRoom({ appId: aplikasi, password: kode, identity: 'none', relayConfig: { urls: perantara, warnOnRelayFailure: false } }, kode);
   const aDiri = ruang.makeAction('diri'), aAcara = ruang.makeAction('acara'), diam = p => p && p.catch && p.catch(() => { });
-  const urut = J.urut = () => [{ id: J.id, diri: J.diri }, ...J.teman.values()].filter(q => q.diri).sort((a, b) => a.diri.masuk - b.diri.masuk || (a.id < b.id ? -1 : 1));
+  // masuk hampir bersamaan: lamanya pesan di jalan bisa membalik urutannya di tiap layar, jadi nomornya yang dipakai. Yang pertama = admin, jadi semua layar harus sepakat
+  const urut = J.urut = () => [{ id: J.id, diri: J.diri }, ...J.teman.values()].filter(q => q.diri).sort((a, b) => (Math.abs(a.diri.masuk - b.diri.masuk) > 400 ? a.diri.masuk - b.diri.masuk : 0) || (a.id < b.id ? -1 : 1));
   const kirimBuf = (q, b) => { const c = q.jalur; if (c && c.readyState === 'open' && c.bufferedAmount < 4096) try { c.send(b); } catch { } };
   // jam: yang bolak-baliknya paling cepat yang dipercaya. Sepuluh kali di detik pertama, lalu tiap 1,5 detik
   const ping = q => { if (!J.hidup || J.teman.get(q.id) !== q) return; const b = new DataView(new ArrayBuffer(9)); b.setUint8(0, 1); b.setFloat64(1, kini()); kirimBuf(q, b.buffer); setTimeout(ping, ++q.nPing < 10 ? 120 : 1500, q); };
-  function jalurCepat(q) {          // satu jalur tanpa urutan dan tanpa kirim ulang, dibuat dengan nomor yang sama di kedua sisi
-    const pc = ruang.getPeers()[q.id]?.connection; if (!pc) return; const c = pc.createDataChannel('gerak', { negotiated: true, id: 900, ordered: false, maxRetransmits: 0 }); c.binaryType = 'arraybuffer'; q.jalur = c;
+  // sambungannya kadang belum ada waktu temannya baru muncul: dicoba lagi, karena tanpa jalur ini mobilnya tidak pernah kelihatan
+  function jalurCepat(q, n = 0) {          // satu jalur tanpa urutan dan tanpa kirim ulang, dibuat dengan nomor yang sama di kedua sisi
+    const pc = ruang.getPeers()[q.id]?.connection; if (!pc) { if (n < 60) setTimeout(() => { if (J.hidup && J.teman.get(q.id) === q) jalurCepat(q, n + 1); }, 500); return; } const c = pc.createDataChannel('gerak', { negotiated: true, id: 900, ordered: false, maxRetransmits: 0 }); c.binaryType = 'arraybuffer'; q.jalur = c;
     c.onopen = () => { q.nPing = 0; ping(q); }; c.onmessage = e => { if (!(e.data instanceof ArrayBuffer) || !e.data.byteLength) return; const v = new DataView(e.data), j = v.getUint8(0), n = v.byteLength, t = kini(); q.dengar = t;
       if (j === 1 && n === 9) { const b = new DataView(new ArrayBuffer(17)); b.setUint8(0, 2); b.setFloat64(1, v.getFloat64(1)); b.setFloat64(9, t); kirimBuf(q, b.buffer); }
-      else if (j === 2 && n === 17) { const t0 = v.getFloat64(1), r = t - t0, g = v.getFloat64(9) - (t + t0) / 2; if (!(r >= 0 && r < 1e4) || !Number.isFinite(g)) return; q.contoh.push([r, g]); if (q.contoh.length > 12) q.contoh.shift(); let m = q.contoh[0]; for (const s of q.contoh) if (s[0] < m[0]) m = s; q.geser = m[1]; q.ping = m[0]; q.jamSiap = true; }
+      else if (j === 2 && n === 17) { const t0 = v.getFloat64(1), r = t - t0, g = v.getFloat64(9) - (t + t0) / 2; if (!(r >= 0 && r < 1e4) || !Number.isFinite(g)) return; if (q.jamSiap && Math.abs(g - q.geser) > (r + q.ping) / 2 + 25) q.contoh.length = 0; /* jamnya sempat berhenti (HP tidur): contoh yang lama tidak berlaku, dan kalau tetap dipakai mobilnya tidak kelihatan */ q.contoh.push([r, g]); if (q.contoh.length > 12) q.contoh.shift(); let m = q.contoh[0]; for (const s of q.contoh) if (s[0] < m[0]) m = s; q.geser = m[1]; q.ping = m[0]; q.jamSiap = true; }
       else if (j === 3) kabarkan('gerak', q, v, t); };
   }
   aDiri.onMessage((d, { peerId }) => { const q = J.teman.get(peerId); if (!q || !d || typeof d !== 'object') return; const baru = !q.diri; q.diri = { ...d, masuk: q.diri ? q.diri.masuk : Date.now() - Math.max(0, Number.isFinite(d.lama) ? d.lama : 0) }; // urutan datang memakai lamanya di ruangan, karena jam tiap HP bisa salah
@@ -32,11 +36,16 @@ export async function buka(kode, diri, { maks = 4, aplikasi = APLIKASI, perantar
   J.kirim = (jenis, isi, ke) => { if (J.hidup && J.teman.size && (!ke || J.teman.has(ke))) diam(aAcara.send([jenis, isi], ke ? { target: ke } : undefined)); };
   J.kirimGerak = (ke, b) => { const q = J.teman.get(ke); if (q) kirimBuf(q, b); };
   J.tutup = () => { if (!J.hidup) return Promise.resolve(); J.hidup = false; removeEventListener('pagehide', J.tutup); J.teman.clear(); return Promise.resolve(ruang.leave()).catch(() => { }); };
+  // ---------- jaringan yang memblokir (sering di Wi-Fi kampus dan kantor): dikabarkan, tidak didiamkan
+  const gagal = new Set(), mulaiDi = kini(); let pernah = false, buta = false; J.halangan = null;
+  const periksa = () => { if (!J.hidup) return clearInterval(jamPeriksa); if (soketTerbuka()) pernah = true; const macet = [...J.teman.values()].some(q => !q.jamSiap && kini() - q.sejak > 12000), ada = [...J.teman.values()].some(q => q.jamSiap), h = navigator.onLine === false ? 'internet' : gagal.size || macet ? 'langsung' : ada ? null : buta || !pernah && kini() - mulaiDi > 10000 ? 'blokir' : null; if (h !== J.halangan) { J.halangan = h; kabarkan('halangan', h); } }, jamPeriksa = setInterval(periksa, 1000);
+  // sambungan langsung butuh UDP: kalau server STUN tidak pernah menjawab, jaringannya menutupnya. Yang dipakai server yang sama dengan pustakanya
+  if (perantara === PERANTARA) (async () => { let p; try { p = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] }); let luar = false; p.onicecandidate = e => { if (/ typ srflx /.test(e.candidate?.candidate || '')) luar = true; }; p.createDataChannel('x'); await p.setLocalDescription(await p.createOffer()); for (let i = 0; i < 24 && !luar; i++) await new Promise(f => setTimeout(f, 500)); buta = !luar; } catch { /* tidak bisa diperiksa: tidak menuduh */ } finally { p?.close(); } })();
   // nomor diri harus sudah ada sebelum teman pertama masuk: susunan start memakainya
   const s = await ruang.getSelf(); J.id = s.peerId || s.id || '';
-  ruang.onPeerJoin(({ peerId }) => { if (!J.hidup) return; const q = { id: peerId, diri: null, ping: 0, geser: 0, contoh: [], dengar: kini(), jalur: null, nPing: 0 }; J.teman.set(peerId, q); try { jalurCepat(q); } catch (e) { console.warn('jaring', e); } diam(aDiri.send({ ...J.diri, lama: Date.now() - J.diri.masuk }, { target: peerId })); }, { replay: true });
+  ruang.onPeerJoin(({ peerId }) => { if (!J.hidup) return; gagal.delete(peerId); const q = { id: peerId, diri: null, ping: 0, geser: 0, contoh: [], sejak: kini(), dengar: kini(), jalur: null, nPing: 0 }; J.teman.set(peerId, q); try { jalurCepat(q); } catch (e) { console.warn('jaring', e); } diam(aDiri.send({ ...J.diri, lama: Date.now() - J.diri.masuk }, { target: peerId })); }, { replay: true });
   ruang.onPeerLeave(({ peerId }) => { const q = J.teman.get(peerId); if (!q) return; J.teman.delete(peerId); if (q.diri) kabarkan('keluar', q); });
-  ruang.onError(e => { kabarkan('galat', e); }); addEventListener('pagehide', J.tutup); return J;
+  ruang.onError(e => { if (e?.code === 'peer-connect-failed' && !J.teman.has(e.peerId)) { gagal.add(e.peerId); setTimeout(() => gagal.delete(e.peerId), 45000); periksa(); } else if (e?.code === 'relay-failed') { buta = true; periksa(); } kabarkan('galat', e); }); addEventListener('pagehide', J.tutup); return J;
 }
 
 // ---------- QR: teks bita, koreksi M, versi 3 sampai 6 (paling panjang 106 huruf) ----------

@@ -109,7 +109,13 @@ Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, ber
 
 ### Main bareng
 
-Sampai 4 orang di kampus yang sama, tanpa akun. Tekan Main bareng, Buat ruangan, lalu temannya memindai QR, membuka tautannya, atau mengetik kode 6 angkanya. Ada dua cara main: Jalan bebas, dan Balapan (kursi yang kosong diisi bot). Mobilnya bisa saling tabrak. Truk belum ikut: dari undangan yang ditawarkan cuma Ertiga dan Avanza, dan kalau sebelumnya memilih truk, pilihan itu tetap ditandai di layar pertama.
+Sampai 4 orang di kampus yang sama, tanpa akun. Tekan Main bareng, Buat ruangan, lalu temannya memindai QR, membuka tautannya, atau mengetik kode 6 angkanya. Ada dua cara main: Jalan bebas, dan Balapan (kursi yang kosong diisi bot). Mobilnya bisa saling tabrak.
+
+Yang memilih cara mainnya admin ruangan: yang membuatnya, dan kalau ia keluar, yang masuk sesudahnya. Yang lain ikut otomatis, juga kalau baru masuk di tengah jalan: di jalan bebas mulai di dekat temannya, di balapan menggantikan satu bot dan mulai di belakang pemain terakhir. Yang keluar ke menu tidak ditarik lagi sampai adminnya memilih yang baru, atau menekan tombol Ikut.
+
+Jaringan yang memblokir sambungannya (sering di Wi-Fi kampus dan kantor) diberitahukan di lembar ruangan dan di layar main, dengan saran memakai data seluler atau hotspot.
+
+Truk belum ikut: dari undangan yang ditawarkan cuma Ertiga dan Avanza, dan kalau sebelumnya memilih truk, pilihan itu tetap ditandai di layar pertama.
 
 Tidak ada server game. Perantara umum Nostr hanya dipakai untuk mempertemukan browser (Trystero), sesudah itu letak mobil dikirim langsung dari HP ke HP (WebRTC), sekitar 1,2 KB per detik untuk tiap orang. Sebelum "Buat ruangan" atau "Gabung" ditekan tidak ada sambungan keluar. Yang terhubung bisa saling mengetahui alamat internetnya, jadi bagikan kodenya ke teman saja.
 
@@ -280,6 +286,7 @@ node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sen
 node uji/bareng.mjs        # main bareng lewat jaringan tiruan (Wi-Fi sampai sinyal jelek): beda letak mobil, tabrakan, empat orang saling seruduk
 node uji/bareng-balap.mjs  # balapan bareng: mulai serempak, hasil sama, sinyal putus, teman keluar, pesan rusak
 node uji/bareng-lancar.mjs # beban hitungan main bareng (jalankan sendirian)
+node uji/shader-gagal.mjs  # shader yang ditolak kartu grafis: bahannya diganti versi polos, rodanya tetap tergambar (butuh playwright)
 node uji/bareng-browser.mjs # dua browser, sambungan langsung sungguhan, dari undangan sampai kartu hasil (butuh playwright)
 node uji/patuh.mjs         # pemain yang hanya menurut petunjuk, dengan reaksi lambat sampai cepat, keyboard dan HP
 node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk

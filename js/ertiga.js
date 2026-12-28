@@ -94,7 +94,7 @@ function buatBahan(aniso, R) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBadan;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBadan = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBadan;').replace('#include <color_fragment>', '#include <color_fragment>\n\t{ vec3 u = vBadan * 1250.0; float dekat = 1.0 - smoothstep( .5, 1.4, max( length( dFdx( u ) ), length( dFdy( u ) ) ) ); if ( dekat > 0.0 ) { u = fract( floor( u ) * .1031 ); u += dot( u, u.yzx + 33.33 ); diffuseColor.rgb *= 1.0 + ( fract( ( u.x + u.y ) * u.z ) - .5 ) * .36 * dekat; } }'); }; B.paint.customProgramCacheKey = () => 'cat';
   for (const [n, { warna: w, f0, ...o }] of Object.entries(R.bahan || {})) { Object.assign(B[n], o); if (w) B[n].color.setRGB(...w); if (f0) B[n].specularColor.setScalar(f0); }
-  pasangDetail(B, aniso, R);
+  for (const n in B) B[n].name ||= n; pasangDetail(B, aniso, R);
   for (const n in B) B[n].name = n; for (const n in LAMPU) { B[n].emissive.setRGB(...LAMPU[n].slice(0, 3)); B[n].emissiveIntensity = 0; } return B;
 }
 

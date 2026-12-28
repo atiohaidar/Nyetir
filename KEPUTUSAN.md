@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Jaringan yang memblokir main bareng diberitahukan ke pemainnya, dengan saran pindah jaringan. | Diduga Wi-Fi kampus memblokir, dan game-nya diam saja |
+| 28 Des 2026 | Di ruangan main bareng cuma admin yang memilih balapan atau jalan bebas: yang membuat ruangan, lalu yang masuk berikutnya kalau ia keluar, atau yang pertama masuk ke ruangan kosong. Yang baru bergabung ikut otomatis dan tidak bisa mengubah. | Satu ruangan harus selalu ketemu |
 | 27 Des 2026 | Motor tidak boleh langsung jatuh cuma karena direm sambil belok, tetapi tetap realistis. | Menyusahkan pemain |
 | 27 Des 2026 | Log keputusan dipisah dari README ke file ini. | Biar jadi file sendiri |
 | 27 Des 2026 | Burnout W + ↑ dari diam dibuat realistis untuk mobil matic standar, menggantikan burnout 0,8 detik. | Disesuaikan sama realistisnya |

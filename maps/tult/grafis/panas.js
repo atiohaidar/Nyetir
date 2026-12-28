@@ -34,6 +34,9 @@ export function panas(T, { renderer: r, scene, L, C }) {
       if (!m.castShadow || b.transparent || m.userData.tanpaBayangan) continue; const d = L.bayang.dalam(b), kd = tanda(m, d); if (jenis.has(kd)) continue; jenis.add(kd); const q = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, d, 1) : new T.Mesh(m.geometry, d); q.visible = false; gelap.add(q); W.push(q); kePeta(() => r.compile(q, kam, gelap)); }
     // 2. tunggu kartu grafis selesai menyusun
     for (let t0 = performance.now(); performance.now() - t0 < 20000 && r.info.programs.some(p => !p.isReady());) await C.napas();
+    // 2b. shader yang ditolak kartu grafisnya: bendanya tidak tergambar sama sekali dan tanpa pesan apa pun. Bahannya diganti versi polos, namanya dicatat (r.userData.gagal, dibaca Info kinerja)
+    { const G = r.getContext(), rusak = b => { const p = r.properties.get(b).currentProgram; return p && p.isReady() && !G.getProgramParameter(p.program, G.LINK_STATUS); }, U = new Set(); for (const m of M) for (const b of [].concat(m.material)) if (!b.isShaderMaterial && !U.has(b) && rusak(b)) { U.add(b); b.onBeforeCompile = () => {}; b.customProgramCacheKey = () => 'polos'; b.needsUpdate = true; keLayar(() => r.compile(m, kam, scene)); }
+      if (U.size) { ((r.userData ||= {}).gagal ||= new Set()); for (const b of U) r.userData.gagal.add(b.name || b.type); for (let t0 = performance.now(); performance.now() - t0 < 8000 && r.info.programs.some(p => !p.isReady());) await C.napas(); } }
     // 3. pemakaian pertama dan unggahan, dicicil menurut besarnya. Shader yang baru satu per satu
     const baru = new Set(B); let D = [], n = 0; const kirim = async () => { if (!D.length) return; keLayar(() => gambar(D, scene)); D = []; n = 0; await jeda(); };
     for (const q of W) { await jeda(); kePeta(() => gambar([q], gelap)); q.removeFromParent(); }

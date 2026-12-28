@@ -12,7 +12,7 @@ export const muatUlang = () => { const u = I.ulang(); u === location.href ? loca
 
 // ---------- pemberitahuan; tombolnya mengembalikan mutu dan menguncinya
 let jam = 0; const tutup = () => { clearTimeout(jam); el('kabar').hidden = true; };
-export function kabari(pakai, lama, tetap) {
+export function kabari(pakai, lama, tetap, muat) { // muat = memuat ulang sekarang juga supaya ringannya penuh, kalau boleh
   const [teks, tombol] = kabarTurun(pakai, lama), k = el('kabar'), p = document.createElement('p'), b = document.createElement('button'); p.textContent = teks; b.textContent = tombol; b.className = 'tombol';
-  b.onclick = () => { tutup(); I.pilih(lama); I.tetapkan(); tetap(lama); }; k.replaceChildren(p, b); k.hidden = false; clearTimeout(jam); jam = setTimeout(tutup, 14000);
+  b.onclick = () => { tutup(); I.pilih(lama); I.tetapkan(); tetap(lama); }; k.replaceChildren(p, b); if (muat) { const c = document.createElement('button'); c.textContent = 'Muat ulang sekarang'; c.className = 'tombol'; c.onclick = () => { tutup(); muat(); }; k.append(c); } k.hidden = false; clearTimeout(jam); jam = setTimeout(tutup, 14000);
 }

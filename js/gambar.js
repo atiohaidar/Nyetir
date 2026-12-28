@@ -12,6 +12,8 @@ export function pilihMutu(hp) { const mutu = I.mutu || baku(hp); return { mutu, 
 let saatTurun = null; export const padaTurun = f => { saatTurun = f; }; // f(mutu sekarang, mutu sebelumnya)
 let aktif = null;
 // true = lebih berat dari waktu dimuat, jadi berkasnya belum ada: halamannya perlu dimuat ulang
+// true = tadi turun ke mutu yang lebih ringan dari yang dimuat. Hitungan sederhananya baru dipakai sesudah halamannya dimuat ulang (utama.js), jadi sampai itu masih seberat semula di kartu grafis
+export const perluRingan = () => !!aktif && !I.paksa && !!I.mutu && URUT.indexOf(I.mutu) < URUT.indexOf(aktif.muatAwal);
 export function setMutu(v) { return aktif ? aktif.setMutu(v) : false; }
 export const mutuKini = () => ({ pilihan: I.pilihan, dipakai: aktif?.mutu || null, skala: aktif?.skala || 1 });
 
@@ -50,7 +52,7 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
 
   addEventListener('resize', ukur); siapkanIrama(true); if (irama) { adaBaru = false; skala = irama.kini.skala; map.longgar?.(irama.kini.rinci); } ukur();
   return aktif = {
-    ukur, hemat, catat, giliran: t => irama ? irama.giliran(t) : true, get irama() { return irama; }, waktuKartu: () => kartuKini.splice(0), gambar(dt) { P.mulai(); gambar(dt); P.selesai(); }, get mutu() { return mutu; }, get skala() { return skala; },
+    ukur, hemat, catat, giliran: t => irama ? irama.giliran(t) : true, get irama() { return irama; }, waktuKartu: () => kartuKini.splice(0), gambar(dt) { P.mulai(); gambar(dt); P.selesai(); }, muatAwal, get mutu() { return mutu; }, get skala() { return skala; },
     kecil(v) { kecilkah = v; if (!v) { contoh.length = 0; return ukur(); } const P = olah(); if (P) P.skala = .2; else r.setPixelRatio(.2); }, // gladi (utama.js): yang dipanaskan prosesornya, jadi gambarnya cukup kecil
     fokus(v) { tuju = olah() ? v : 0; return !!olah(); },
     kotakMobil(...a) { a.forEach((v, i) => { kotak[i] = v; }); }, // kendaraan lain, misalnya truk
