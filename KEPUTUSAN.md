@@ -4,6 +4,9 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | Tampilan menu dirancang ulang lewat beberapa opsi dulu: kesan pertamanya harus wah, sekelas menu Forza tetapi tidak boleh terlihat meniru Forza. | Yang sekarang terasa biasa saja |
+| 29 Des 2026 | Motor tampil lagi di pilihan kendaraan. Sebagai lawan balapan masih belum. | |
+| 29 Des 2026 | Pengendara motor memakai hoodie biru dongker "Activity Machine" seperti di foto, agak kusut. | |
 | 28 Des 2026 | Adegan dikawal berangkat dari tempat mobilnya ditangkap: mobilnya menyetir sendiri keluar ke jalan, tidak tiba-tiba sudah di jalan. | Yang langsung di jalan terasa ujug-ujug |
 | 28 Des 2026 | Mobil patroli satu tim selang-seling Avanza dan Ertiga. | Jangan Avanza saja |
 | 28 Des 2026 | Sesudah BUSTED layarnya jadi adegan film: mobilnya dikawal, patroli di depan dan mobil pemain di belakangnya, disorot dari beberapa sisi sampai Lanjut ditekan. Lanjutnya dari posisi terakhir iring-iringan. | Kartu BUSTED yang lama terasa biasa saja |

@@ -20,7 +20,7 @@ Di main bareng tiap orang boleh memakai mobil yang berbeda, dan terlihat sesuai 
 
 Suara mesin dan stater Avanza dibuat dari rekaman mobil aslinya (`alat/suara-avanza.py`). Rekamannya sendiri tidak ada di repo. Putaran di atas 4050 rpm dan mesin yang memikul beban tidak terekam, jadi itu perkiraan.
 
-Motor punya latihannya sendiri (`js/latihan-motor.js`): gas dan rem, rem mendadak, keliling menara, slalom, angka 8, putar balik, dan menikung. Di balapan, lawannya campuran Ertiga dan Avanza, dan sekitar sepertiga balapan salah satunya motor. Sekarang motor sedang disembunyikan: tombolnya (`hidden` di `index.html`) dan sebagai lawan (`PELUANG_MOTOR` di `js/balap.js`). Di Main bareng, campurannya dihitung dari nomor balapan supaya sama di semua layar.
+Motor punya latihannya sendiri (`js/latihan-motor.js`): gas dan rem, rem mendadak, keliling menara, slalom, angka 8, putar balik, dan menikung. Di balapan, lawannya campuran Ertiga dan Avanza, dan sekitar sepertiga balapan salah satunya motor. Sekarang motor belum jadi lawan balapan (`PELUANG_MOTOR` di `js/balap.js`). Di Main bareng, campurannya dihitung dari nomor balapan supaya sama di semua layar.
 
 Suara motor dibuat dari satu rekaman jalan yang mesinnya bercampur angin (`alat/suara-motor.py`). Keduanya diukur terpisah lalu dibuat ulang, jadi `aset/suara/motor/angin.mp3` berdiri sendiri dan kerasnya mengikuti laju. Putaran di bawah 5600 rpm dan gas dilepas tidak terekam, jadi itu perkiraan.
 
@@ -33,7 +33,7 @@ Suara motor dibuat dari satu rekaman jalan yang mesinnya bercampur angin (`alat/
 | `alat/foto-mobil.mjs` | Memotret gambar mobil di layar pilihan (`aset/mobil/*.webp`, termasuk truk) dari bentuk yang dipakai di game. Jalankan lagi tiap bentuk atau cat mobil berubah: `node alat/foto-mobil.mjs avanza`, lalu `node alat/versi.mjs` (butuh `playwright`) |
 | `aset/suara/avanza/` | Suara Avanza, baru diunduh kalau mobilnya dipilih |
 | `aset/suara/motor/`, `alat/suara-motor.py` | Suara mesin motor dan angin helmnya, baru diunduh kalau motornya dipilih |
-| `js/motor.js`, `alat/motor/` | Gambar motor dan pengendaranya, dan pembuat berkasnya (`mobil/motor-*.bin`, `mobil/lawan-motor.bin`) dari model 3D aslinya |
+| `js/motor.js`, `alat/motor/` | Gambar motor dan pengendaranya, dan pembuat berkasnya (`mobil/motor-*.bin`, `mobil/lawan-motor.bin`) dari model 3D aslinya. Jaket pengendaranya hoodie dari foto (`aset/mobil/sablon.webp`); mengganti pengendaranya saja cukup dengan `alat/motor/jaket.mjs` |
 
 ### Belajar
 

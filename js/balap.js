@@ -7,7 +7,7 @@ export const LAWAN = [{ nama: 'Merah', cat: [.30, .012, .016] }, { nama: 'Putih'
 // pemain memakai Avanza atau motor, dua-duanya hitam: lawan yang hitam diganti biru supaya tidak tertukar
 const BIRU = { nama: 'Biru', cat: [.016, .10, .42] }, lawanUntuk = jenis => jenis !== 'ertiga' ? LAWAN.map(l => l.nama === 'Hitam' ? BIRU : l) : LAWAN;
 // kendaraan ketiga lawan: Ertiga dan Avanza, yang ketiga salah satunya. Kadang (sekitar sepertiga balapan) satu di antaranya motor. acak = 0 sampai 1; di main bareng dihitung dari nomor balapannya supaya semua layar sepakat
-export const PELUANG_MOTOR = 0;  // motor sedang disembunyikan (tombolnya di index.html juga). Dulu .35: sekitar sepertiga balapan ada motornya
+export const PELUANG_MOTOR = 0;  // motor belum jadi lawan balapan. Dulu .35: sekitar sepertiga balapan ada motornya
 export function acakLawan(acak) { const J = ['ertiga', 'avanza', acak() < .5 ? 'ertiga' : 'avanza']; for (let i = 2; i > 0; i--) { const k = Math.min(i, Math.floor(acak() * (i + 1))); [J[i], J[k]] = [J[k], J[i]]; } if (acak() < PELUANG_MOTOR) J[Math.min(2, Math.floor(acak() * 3))] = 'motor'; return J; }
 export const lawanDariNomor = nomor => { let s = nomor * 7919 % 2147483647 || 1; const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r(); return acakLawan(r); };
 let lawanTadi = null; export const pilihLawan = ulang => lawanTadi = ulang && lawanTadi || acakLawan(Math.random);  // diulang: lawannya sama

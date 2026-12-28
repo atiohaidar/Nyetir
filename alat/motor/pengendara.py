@@ -1,4 +1,4 @@
-"""Pengendara motor: badan, jaket, celana, sarung tangan, sepatu, dan helm. Tidak dimodel tangan: tiap ruas = kapsul yang tebalnya berubah, disatukan halus, lalu dijadikan segitiga (marching cubes).
+"""Pengendara motor: hoodie, celana, sarung tangan, sepatu, dan helm. Tidak dimodel tangan: tiap ruas = kapsul yang tebalnya berubah, disatukan halus, lalu dijadikan segitiga (marching cubes).
 Posenya menurut ukuran motornya: duduk di jok, tangan di grip, kaki di pijakan. Sumbu: x maju dari gandar belakang, y atas, z kanan (meter).
 Jalankan: python3 alat/motor/pengendara.py KELUAR.json (butuh numpy dan scikit-image), lalu alat/motor/berkas.mjs"""
 import json, sys
@@ -14,10 +14,33 @@ def bulat(X, c, r, putar=0.):  # elipsoid, dimiringkan di bidang x-y
 def satu(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h)
 def cermin(X): Y = X.copy(); Y[..., 2] = np.abs(Y[..., 2]); return Y
 def kerut(X, kuat, f): return kuat * (np.sin(X[..., 0] * f + 2.1 * np.sin(X[..., 1] * f * .7)) * np.sin(X[..., 1] * f * 1.3 + 1.7 * np.sin(X[..., 2] * f)) )
+# ---------- hoodie: longgar, kusut, tudungnya terlipat di punggung. Dicontoh dari foto jaket aslinya; sablonnya di js/motor.js
+SUMBU, MUKA = P([.646, .763, 0]), P([.763, -.646, 0])  # sepanjang badan dari pinggang ke leher, dan arah dada
+def lipat(f):  # penampang lipatan kain: punggungnya sempit, lembahnya lebar
+    return np.exp(2.2 * (np.cos(f) - 1)) - .33
+def jendela(t, a, b, l): return np.clip((t - a) / l, 0, 1) * np.clip((b - t) / l, 0, 1)
+def gelombang(X, f, s): return np.sin(X[..., 0] * f + s) * np.cos(X[..., 1] * f * .83 + 1.7 * s) + np.sin(X[..., 2] * f * 1.17 + 2.3 * s + X[..., 0] * f * .4)
+def lengan_baju(X, Y):
+    out = []
+    for a, b, ra, rb, no in ((BAHU, SIKU, .083, .068, 0), (SIKU, SIKU + (TANGAN - SIKU) * .86, .068, .047, 1)):
+        d = b - a; pj = np.linalg.norm(d); d = d / pj; q = Y - a; t = q @ d; s1 = np.cross(d, P([0, 0, 1.])); s1 /= np.linalg.norm(s1); s2 = np.cross(d, s1); sudut = np.arctan2(q @ s2, q @ s1); g = gelombang(X, 17, no * 2.1 + 1)
+        # lipatan melingkar miring, paling rapat di siku dan di pergelangan
+        w = (jendela(t, pj * .42, pj * 1.25, .06) if no == 0 else np.maximum(jendela(t, -.06, pj * .38, .05), .8 * jendela(t, pj * .58, pj * .97, .03))); k = kapsul(Y, a, b, ra, rb) - .0110 * w * np.clip(.62 + .55 * np.sin(sudut * 1.0 + t * 19 + no * 2 + .8 * g), .05, 1.1) * lipat(t * 105 + 2.3 * np.sin(sudut + no) + 1.5 * g) - .0028 * g
+        if no: k = np.maximum(k, t - pj)  # ujung lengan dipotong lurus
+        out.append(k)
+    return satu(out[0], out[1], .022)
 def jaket(X):
-    Y = cermin(X); d = bulat(Y, [.36, .985, 0], [.135, .165, .165], -.75); d = satu(d, bulat(Y, [.50, 1.135, 0], [.135, .195, .185], -.85), .09); d = satu(d, bulat(Y, [.62, 1.245, 0], [.105, .125, .195], -.75), .07)
-    d = satu(d, kapsul(Y, BAHU, SIKU, .072, .054), .055); d = satu(d, kapsul(Y, SIKU, SIKU + (TANGAN - SIKU) * .80, .054, .037), .03); d = satu(d, kapsul(Y, P([.67, 1.325, 0]), P([.725, 1.375, 0]), .068, .064), .03)
-    return d + kerut(X, .0032, 34) + .0025 * np.sin(np.linalg.norm(Y - SIKU, axis=-1) * 130) * np.exp(-((np.linalg.norm(Y - SIKU, axis=-1) - .02) / .09) ** 2)
+    Y = cermin(X); g = gelombang(X, 11, .7); g2 = gelombang(X, 23, 2.2); s = (X - HIP * P([1, 1, 0])) @ SUMBU; m = (X - HIP * P([1, 1, 0])) @ MUKA
+    d = bulat(Y, [.335, .975, 0], [.150, .180, .188], -.70); d = satu(d, bulat(Y, [.485, 1.125, 0], [.148, .200, .204], -.80), .09); d = satu(d, bulat(Y, [.615, 1.238, 0], [.112, .135, .200], -.75), .07); d = satu(d, bulat(Y, [.47, 1.02, 0], [.105, .13, .165], -.6), .06)
+    kuat = np.clip(.55 + .45 * gelombang(X, 8, 3.1), 0, 1.2); d = d - .0175 * jendela(s, -.04, .27, .10) * kuat * lipat(s * 62 + 2.2 * g + 9 * X[..., 2] * np.sign(X[..., 2] + .04)) - .0125 * jendela(s, .14, .50, .10) * np.clip(1.1 - kuat, 0, 1) * lipat((s * .75 - Y[..., 2] * 1.15) * 46 + 1.8 * g + 1.2 * np.sin(X[..., 2] * 11)) - .0032 * g - .0012 * g2
+    # kantong depan: selapis kain lagi di perut, tepi sampingnya miring
+    d = d - .0045 * np.clip((.150 - Y[..., 2] - .28 * np.clip(s - .10, 0, 1)) / .008, 0, 1) * np.clip((s - .05) / .008, 0, 1) * np.clip((.24 - s) / .008, 0, 1) * (m > .02)
+    d = np.maximum(d, .838 + .26 * (Y[..., 0] - .20) - Y[..., 1])  # kelim bawah: lurus tanpa karet, belakangnya menutup pinggul
+    d = satu(d, lengan_baju(X, Y), .045)
+    # kerah dan tudung yang jatuh ke belakang: dua lapis kain dengan lipatan di antaranya
+    q = Y - P([.675, 1.318, 0]); h = q @ P([.52, .854, 0]); r = np.hypot(q @ P([.854, -.52, 0]), q[..., 2] * .92); kerah = np.hypot(r - .083, h * .8) - .027 - .003 * g; d = satu(d, kerah, .02)
+    tudung = bulat(Y, [.545, 1.338, 0], [.050, .125, .138], -.95) - .006 * np.clip(.6 + .5 * g2, 0, 1) * lipat(((X - P([.545, 1.338, 0])) @ SUMBU) * 48 + 150 * Y[..., 2] ** 2 + 1.4 * g) - .003 * g
+    bibir = bulat(Y, [.600, 1.392, 0], [.026, .070, .120], -1.0) - .002 * g2; tudung = satu(tudung, bibir, .012); return satu(d, tudung, .014)
 def celana(X):
     Y = cermin(X); d = bulat(Y, [.31, .90, 0], [.14, .10, .165], -.2); d = satu(d, kapsul(Y, HIP, LUTUT, .092, .064), .05); d = satu(d, kapsul(Y, LUTUT, MATAKAKI, .062, .047), .03); return d + kerut(X, .003, 40)
 def sarung(X):
@@ -31,7 +54,7 @@ KEPALA = P([.80, 1.465, 0])
 def helm(X):
     Y = cermin(X); d = bulat(Y, KEPALA, [.150, .138, .125], .10); d = satu(d, bulat(Y, KEPALA + P([.070, -.075, 0]), [.098, .062, .088], -.12), .05); d = satu(d, bulat(Y, KEPALA + P([-.105, .035, 0]), [.075, .040, .055], .25), .03)
     d = np.maximum(d, -(Y[..., 1] - (KEPALA[1] - .142))); q = Y - KEPALA; celah = np.maximum(np.abs(q[..., 1] - .005 + q[..., 0] * .10) - .050, .035 - q[..., 0]); return d + .0045 * np.clip(1 - np.abs(celah) / .004, 0, 1)
-def baju(X):  # jaket hitam polos; garis merah dan putihnya dilukis shader (js/motor.js) supaya tepinya halus di segitiga yang besar
+def baju(X):  # satu warna; sablon dan jahitannya dilukis shader (js/motor.js) supaya tepinya halus di segitiga yang besar
     return np.full(len(X), 'jaket', object)
 def topi(X):
     q = cermin(X) - KEPALA; w = np.full(len(X), 'helm', object); w[q[:, 1] < -.128] = 'karet'; return w
@@ -42,8 +65,8 @@ def buat(nama, f, warna, kotak, sel, bobot=None):
     # warna per segitiga, jadi batasnya tajam; titik di batas digandakan di berkas.mjs
     keluar.append(dict(nama=nama, P=np.round(V, 5).ravel().tolist(), N=np.round(N, 4).ravel().tolist(), I=F.ravel().tolist(), W=warna(V[F].mean(1)).tolist() if callable(warna) else [warna] * len(F), B=(bobot(V) if bobot else np.zeros(len(V))).round(3).tolist())); print(nama, len(F), 'segitiga')
 def lengan(V):  # bagian yang ikut setang: 0 di bahu, 1 di tangan
-    Y = cermin(V); t = np.clip(((Y - BAHU) @ (SIKU - BAHU)) / np.sum((SIKU - BAHU) ** 2), 0, 1); u = np.clip(((Y - SIKU) @ (TANGAN - SIKU)) / np.sum((TANGAN - SIKU) ** 2), 0, 1); return np.where(Y[:, 2] > .15, np.where(u > 0, .35 + .65 * u, .35 * t ** 2), 0)
-buat('orang', jaket, baju, [[.15, .78, -.46], [1.0, 1.46, .46]], .0085, lengan)
+    Y = cermin(V); t = np.clip(((Y - BAHU) @ (SIKU - BAHU)) / np.sum((SIKU - BAHU) ** 2), 0, 1); u = np.clip(((Y - SIKU) @ (TANGAN - SIKU)) / np.sum((TANGAN - SIKU) ** 2), 0, 1); dekat = np.clip((.125 - np.minimum(kapsul(Y, BAHU, SIKU, 0, 0), kapsul(Y, SIKU, TANGAN, 0, 0))) / .04, 0, 1); return np.where(Y[:, 2] > .15, np.where(u > 0, .35 + .65 * u, .35 * t ** 2), 0) * dekat  # sisi badan hoodie yang longgar tidak ikut
+buat('orang', jaket, baju, [[.10, .76, -.48], [1.0, 1.50, .48]], .0065, lengan)
 buat('orang', celana, 'celana', [[.12, .30, -.34], [.76, 1.04, .34]], .0095)
 buat('orang', sarung, 'sarung', [[.83, .76, -.40], [1.04, .97, .40]], .0055, lambda V: np.ones(len(V)))
 buat('orang', sepatu, 'sepatu', [[.22, .28, -.28], [.56, .53, .28]], .0075)
