@@ -105,6 +105,10 @@ Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, ber
 | `js/bot.js` | Sopir lawan |
 | `js/patroli.js` | Mobil patroli di jalan bebas: keliling, melihat, mengejar, busted, dan lolos |
 | `js/strobo.js` | Strobo dan tulisan mobil patroli |
+| `js/patroli-mata.js` | Mata patroli: titik rintangan di sekitarnya, dan pencari jalan di peta jalan |
+| `js/kawal.js` | Sudut-sudut kamera adegan sesudah tertangkap |
+| `alat/peta-patroli.mjs` | Membuat `js/peta-patroli.js`, peta jalan yang bisa dilewati patroli |
+| `alat/sirine.py` | Membuat suara sirine di `aset/suara` dari dua rekaman CC0 |
 | `alat/patroli.mjs` | Membuat `js/rute-patroli.js`: lajur patroli yang menghindari mobil parkir. Jalankan sesudah `sirkuit.mjs` |
 | `js/balap.js` | Aturan: susunan start, putaran, posisi, hasil |
 | `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, `mobil/lawan-avanza.bin`, butuh paket `meshoptimizer`) |
@@ -150,12 +154,13 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 Di Jalan bebas (main sendiri) selalu ada mobil patroli hitam doff (biasanya Avanza, kadang Ertiga) yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
 
-- **Busted**: berhenti di dekatnya sekitar 2,5 detik. Muncul catatan lama pengejaran dan laju tertinggi, lalu lanjut dari tempat yang sama.
+- **Busted**: berhenti di dekatnya sekitar 2,5 detik. Muncul catatan lama pengejaran, laju tertinggi, dan bintangnya.
 - **Cara mengejarnya**: mesinnya 2,3 kali lebih kuat dan bannya lebih menggigit, selebihnya fisika yang sama dengan mobilmu. Ia menyenggol buntutmu supaya melintir (PIT), menghadang yang merayap, J-turn, putar balik rem tangan, dan membuang buntut di tikungan tajam. Kalau kamu hilang dari pandangan, paling banyak dua kali ia muncul lagi di belakangmu, seperti mobil patroli lain yang meneruskan.
 - **Bintang 2**: sesudah 20 detik belum berhenti, atau menabrak patrolinya. Patroli kedua muncul dari luar pandangan, diutamakan dari jalan samping, lalu ikut memepet.
 - **Bintang 3**: sesudah 55 detik, atau menabrak lagi. Patroli ketiga melintang memblokade jalan (selalu ada celah), atau mengintai di jalan samping dengan lampu mati lalu keluar waktu kamu lewat.
 - **Membaca rintangan**: tiang, pohon, rambu, bangku, dan mobil parkir dicatat sebagai titik tiap 10 cm (`js/patroli-mata.js`), lalu lengkungan setir dipilih yang kosong. Jalannya dicari di peta jalan `js/peta-patroli.js`, dibuat `alat/peta-patroli.mjs`; jalankan lagi kalau jalan, benda, atau mobil parkir di map berubah.
 - **Sirine**: nada panjang di bintang 1, nada cepat mulai bintang 2 atau waktu sudah menempel. Dibuat `alat/sirine.py` dari dua rekaman CC0.
+- **Sesudah tertangkap**: mobilnya dikitari kamera, lalu dikawal keliling kampus (patroli di depan, mobil pemain di belakangnya, patroli lain di belakang lagi) dan disorot bergantian dari enam sudut. **Lanjut** meneruskan dari letak terakhirnya. Sudut kameranya di `js/kawal.js`; yang memilih gerak dikurangi cuma mendapat satu sudut. Truk tidak dikawal.
 - **Lolos**: tidak kelihatan selama 15 detik oleh semua patroli.
 
 Patroli di main bareng belum ada.
@@ -267,6 +272,7 @@ node uji/suara-avanza.mjs  # suara Avanza: putaran menyambung rata, nada pas den
 node uji/motor.mjs          # motor: tenaga, rem, rebah, jatuh, dan kabar main bareng
 node uji/motor-latihan.mjs  # semua latihan motor diselesaikan pengendara tiruan, dan campuran lawan balapan
 node uji/motor-balap.mjs    # balapan penuh memakai motor melawan Ertiga, Avanza, dan motor
+node uji/kawal.mjs          # adegan sesudah tertangkap: iring-iringan tanpa benturan, kamera tidak di dalam tembok, lanjut dengan aman (juga: hp)
 node uji/sirine.mjs         # sirine patroli: menyambung, mengecil menurut jarak, diam waktu dijeda, berkas gagal (butuh playwright)
 node uji/suara-motor.mjs    # suara motor dan anginnya (butuh playwright)
 node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, jalan tidak bolong, tidak ada undakan

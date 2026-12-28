@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Sesudah BUSTED layarnya jadi adegan film: mobilnya dikawal, patroli di depan dan mobil pemain di belakangnya, disorot dari beberapa sisi sampai Lanjut ditekan. Lanjutnya dari posisi terakhir iring-iringan. | Kartu BUSTED yang lama terasa biasa saja |
+| 28 Des 2026 | Patroli selebihnya berjalan di belakang mobil pemain. Truk tidak dikawal, cuma dikitari kamera di tempatnya. | Pilihan Claude: gandengan truk terlalu panjang untuk iring-iringan |
 | 28 Des 2026 | Patroli harus pintar membaca rintangan, dan bantuannya datang dari arah yang tidak disangka (jalan samping, mengintai), bukan cuma dari depan. | Patrolinya menabrak tiang; level berikutnya harus lebih asik |
 | 28 Des 2026 | Bintang 2 = patroli kedua, bintang 3 = patroli ketiga yang memblokade atau mengintai. Paling banyak tiga mobil. | Lanjutan rancangan patroli; jalan kampus sempit dan HP harus kuat |
 | 28 Des 2026 | Sirine memakai rekaman gratis berlisensi CC0 dari Freesound, bukan buatan sendiri. | Yang lisensinya aman dan gratis ternyata ada |

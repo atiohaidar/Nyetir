@@ -1,0 +1,18 @@
+// Adegan sesudah tertangkap, tanpa layar: iring-iringannya jalan rapi tanpa menabrak, kameranya tidak di dalam tembok dan mobilnya kelihatan, lalu lanjut dengan aman. Jalankan: node uji/kawal.mjs [hp]
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { pasangBenda } from '../js/benda.js'; import { Mobil, LANGKAH as H } from '../js/gerak.js'; import { buatPatroli } from '../js/patroli.js'; import { buatAdegan, LAMA_SUDUT } from '../js/kawal.js'; import { PARKED } from '../maps/tult/cars.js';
+const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), DL = JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), hp = process.argv[2] === 'hp' ? pakaiHP : q => q;
+const K = new Tabrakan(D, hp(buka('mobil.bin'), D.lebar * D.tinggi)); pasangBenda(K, JSON.parse(fs.readFileSync(p('mobil/benda.json')))); luaskan(K, DL, async n => hp(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 220, 900); const parkir = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
+let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); }, f1 = v => v.toFixed(1);
+for (const [jenis, banyak] of [['avanza', 1], ['ertiga', 2], ['motor', 3], ['avanza', 3]]) {
+  let kena = 0, dekat = 99, jauh = 0, diam = 0, diamLama = 0, bersih = 0, semua = 0, jarak = 0, lanjut = 0; const sudut = {};
+  for (const [no, [x, y]] of [[55, 34], [-300, 200], [-150, 300], [-450, 150], [-520, 330]].entries()) {
+    const P = buatPatroli({ jenis: no % 2 ? 'ertiga' : 'avanza', acak: () => .4 }); K.pasang(parkir); K.mobil.push(...P.lawan.map(q => q.k)); const [a, b, t] = P.kawal.mulai({ x, y }, banyak, K), m = new Mobil(a, b, t, 'D', jenis), A = buatAdegan({ K }); m.v = 5; let v0 = 5;
+    for (let i = 0; i < 60 / H; i++) { P.kawal.langkah(m, H, K); K.gerakkan(H); if (v0 - Math.abs(m.v) > 1) kena++; v0 = Math.abs(m.v); jarak += v0 * H; const L = P.lawan.filter(q => q.tampil).map(q => q.m), d = Math.min(...L.map(q => Math.hypot(q.x - m.x, q.y - m.y))); dekat = Math.min(dekat, d); jauh = Math.max(jauh, Math.hypot(L[0].x - m.x, L[0].y - m.y)); diam = v0 < .3 ? diam + H : 0; diamLama = Math.max(diamLama, diam);
+      if (i % 4 === 0) { const k = A.langkah(i * H, H * 4, L[0], m, P.kawal.nanti, 6.5); if (i % 24 === 0) { semua++; if (A.bebas(k.mata, [m.x, m.y])) bersih++; sudut[A.nama] = (sudut[A.nama] || 0) + 1; } } }
+    // Lanjut ditekan: mobilnya berhenti di tempat, patrolinya pergi, tidak ada yang menabraknya
+    P.kawal.selesai(); m.v = m.vl = m.w = 0; const x0 = m.x, y0 = m.y; for (let i = 0; i < 20 / H; i++) { m.satu(H, { auto: true, rem: 1, setir: 0, laju: 3 }, K); K.tumbuk(m, H); K.gerakkan(H); P.langkah(m, H, K); } lanjut = Math.max(lanjut, Math.hypot(m.x - x0, m.y - y0)); if (P.lawan.some(q => q.strobo) || P.bintang) lanjut = 99;
+  }
+  lapor(`${jenis}, ${banyak} patroli: iring-iringan`, !kena && dekat > 5.5 && jauh < 20 && diamLama < 3 && jarak > 1100, `${kena} benturan, jarak ${f1(dekat)} sampai ${f1(jauh)} m, berhenti paling lama ${f1(diamLama)} detik, ${Math.round(jarak / 5)} m per menit`);
+  lapor(`${jenis}, ${banyak} patroli: kameranya`, bersih / semua > .95 && Object.keys(sudut).length >= 5, `mobilnya kelihatan ${f1(bersih / semua * 100)}%, ${JSON.stringify(sudut)}`); lapor(`${jenis}, ${banyak} patroli: lanjut`, lanjut < .3, `bergeser ${f1(lanjut)} m dalam 20 detik`);
+}
+console.log(gagal ? gagal + ' gagal' : 'semua lulus'); process.exit(gagal ? 1 : 0);

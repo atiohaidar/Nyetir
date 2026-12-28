@@ -10,12 +10,16 @@ const setel = S => ({ ...S, DAYA: S.DAYA * 2.3, MESIN: { ...S.MESIN, torsi: S.ME
 const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), RUAS = 1.5, INGAT = 400, JAUH = 170;
 
 const tepiKotak = (b, o) => { const n = Math.ceil(b.p * 2 / .4), l = Math.ceil(b.l * 2 / .4), t = (f, w) => o.push(b.x + f * b.c - w * b.s, b.y + f * b.s + w * b.c); for (let i = 0; i <= n; i++) for (const g of [-1, 1]) t(-b.p + 2 * b.p * i / n, g * b.l); for (let i = 1; i < l; i++) for (const g of [-1, 1]) t(g * b.p, -b.l + 2 * b.l * i / l); };
+const LAJU_KAWAL = 6.5, JARAK_KAWAL = 9.5;  // iring-iringan sesudah tertangkap: 23 km/jam, dan meter antar tengah mobil
 export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'avanza', banyak = 3 } = {}) {
   const J = new Lintasan(SIRKUIT[0]), lajur = Float32Array.from(LAJUR, v => v / 100), jejak = [], kabari = (n, ...a) => saat[n]?.(...a), unit = [];
   // yang dipakai bersama satu tim
   let kebal = 0, takLihat = 0, isi = 0, lihatTim = false, lama = 0, puncak = 0, bintang = 0, vPemain = [0, 0], kebalTabrak = 0, peta = null, mata = null, jalan = null, medan = null, umurMedan = 9;
   // jarak lewat jalan ke tempat pemainnya sebentar lagi berada, dipakai bersama: dihitung ulang paling cepat tiap .6 detik, dan cuma kalau ada yang memerlukannya
   const keMedan = m => { if (umurMedan < .6) return medan; jalan ||= buatPeta(); umurMedan = 0; const v = Math.abs(m.v), c = vPemain[0] / (v || 1), s = vPemain[1] / (v || 1); for (let j = v > 3 ? Math.min(40, v * 1.8) : 0; ; j -= 8) { const x = m.x + c * Math.max(0, j), y = m.y + s * Math.max(0, j); if (j <= 0 || jalan.ada(x, y)) return medan = jalan.medan(x, y); } };
+  const ruteDekat = (x, y) => { let d = 1e9, f = 0; for (let i = 0; i < J.n; i++) { const e = (J.x[i] - x) ** 2 + (J.y[i] - y) ** 2; if (e < d) { d = e; f = i; } } return { f, d: Math.sqrt(d) }; }, diRute = f => { const [x, y] = J.titik(f, J.di(lajur, f)), t = J.arah(f); return [x, y, t]; };
+  // iring-iringan sesudah tertangkap (kawal.js): satu mobil mengikuti lajur patroli dengan laju vt, setir dan pedalnya lewat fisika yang sama. f = letaknya di rute, ikut diperbarui
+  const iring = (m, a, vt) => { const { UKURAN: U, MENTOK, ATUR } = m.spek, v = Math.max(0, m.v), p = J.cari(a.f, m.x, m.y), f = p.f + (4.2 + v * .5) / J.d; a.f = (p.f % J.n + J.n) % J.n; let tajam = 0; for (let i = 0; i < 6; i++) tajam = Math.max(tajam, Math.abs(putar(J.arah(f + i + 1) - J.arah(f + i - 1))) / (2 * J.d)); vt = Math.min(vt, Math.sqrt(1.5 / (tajam + 1e-3))); const [x, y] = diRute(f), dx = x - m.x, dy = y - m.y, k = 2 * Math.sin(putar(Math.atan2(dy, dx) - m.t)) / Math.max(2.5, Math.hypot(dx, dy)), d = Math.atan(U.L * k) + .003 * v * v * k, kurang = vt - v; m.gigi = 'D'; m.auto = true; return { auto: true, laju: TANGAN, setir: jepit(ATUR.putaran * Math.tan(jepit(d, -MENTOK, MENTOK)) / Math.tan(MENTOK), -ATUR.putaran, ATUR.putaran), gas: kurang < -.4 ? 0 : jepit(.1 + kurang * .5, 0, .8), rem: vt < .3 ? 1 : kurang < -.7 ? jepit(-(kurang + .5) * .3, .08, 1) : 0 }; };
   const buatUnit = no => {
   // baling-baling keadaan: tidur (belum ada di dunia), keliling, kejar, diam (sesudah pengejaran, menunggu pemainnya pergi)
   let fase = 'tidur', tunggu = 1, bantuan = 0, ikut = 0, ngebut = 0, buta = 0, lihat = false, tPikir = 0, tLihat = 0, tSekitar = 0, parkir = [], u = 0, potong = false, blokade = 0, antre = 0, intai = false, terjepit = 0, lain = [], kPilih = 0, bersih = 99, tJalur = 0, jalur = [];
@@ -57,7 +61,6 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'avanza', b
   const PIKIR = 1 / 30;
 
   // ---------- keliling
-  const ruteDekat = (x, y) => { let d = 1e9, f = 0; for (let i = 0; i < J.n; i++) { const e = (J.x[i] - x) ** 2 + (J.y[i] - y) ** 2; if (e < d) { d = e; f = i; } } return { f, d: Math.sqrt(d) }; }, diRute = f => { const [x, y] = J.titik(f, J.di(lajur, f)), t = J.arah(f); return [x, y, t]; };
   // muncul di rute, cukup jauh dari pemain, dan kalau bisa di balik gedung sambil menuju ke arahnya
   function munculkan(m, K) {
     let terbaik = null, nilai = -1; for (let n = 0; n < 40; n++) { const f = acak() * J.n, [x, y, t] = diRute(f), d = Math.hypot(x - m.x, y - m.y); if (d < 70 || d > 125) continue; const v = acak() * .5 + (kelihatan(K, m, { x, y }) ? 0 : 2) + (Math.cos(t) * (m.x - x) + Math.sin(t) * (m.y - y) > 0 ? 1 : 0) + (Math.abs(m.v) > 3 ? 2.5 * ((x - m.x) * vPemain[0] + (y - m.y) * vPemain[1]) / d / Math.abs(m.v) : 0) /* pemain yang jalan bertemu dengannya di depan, bukan ditinggalkan di belakang */; if (v > nilai) { nilai = v; terbaik = [f, x, y, t]; } }
@@ -165,6 +168,9 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'avanza', b
 
   return {
     q, get fase() { return fase; }, get lihat() { return lihat; }, get pit() { return nPit; }, get manuver() { return { ...hitungMan, kini: man?.id || (buang > 0 ? 'buang' : blokade > 0 ? intai ? 'intai' : 'blokade' : '') }; }, mulai, sudah, datang,
+    // dikawal: mulai di letak f, digerakkan timnya, lalu yang di depan keliling lagi dan yang lain menunggu pemainnya pergi
+    kawal(f) { taruhDi(...diRute(f), LAJU_KAWAL); q.f = f; fase = 'kawal'; q.strobo = true; }, antar(vt, h, K) { const { m: a, k } = q; a.satu(h, iring(a, q, vt), K); K.tumbuk(a, h, K.mobil.filter(b => !b.lawan && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 64)); taruh(k); k.ax = k.vx; k.ay = k.vy; k.kena = false; q.lalu = q.kini; q.kini = { x: a.x, y: a.y, t: a.t }; },
+    lepas() { if (fase !== 'kawal') return; fase = no ? 'diam' : 'keliling'; tunggu = 0; q.strobo = false; }, pulang() { if (fase !== 'tidur') { fase = 'tidur'; tunggu = 1; q.strobo = false; jauhkan(); } },
     geserJejak(kosong) { u = kosong ? 0 : Math.max(0, u - 1); },
     langkah(m, h, K) {
       const { m: a, k } = q, laju = Math.abs(m.v);
@@ -179,7 +185,7 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'avanza', b
         else if (fase === 'kejar') { kejar(m, K); buta = lihat || blokade > 0 ? 0 : buta + PIKIR;
           // tertinggal: selama ada teman yang masih melihat pemainnya boleh menyusul tiga kali, dari belakang atau dari depan. Kalau semuanya kehilangan jejak cuma patroli pertama yang boleh, dua kali
           if (takLihat < 1 ? no && ikut < 3 && buta > 5 && d > 60 && (datang2(m, K) || susul(m, K)) || !no && ikut < 3 && buta > 5 && d > 60 && susul(m, K) : !no && (!lihat || kali > 4 && d > 60) && (kali > 2 || bantuan < 2 && lama > 3 && buta > (bantuan ? 6 : 2.5) && d > 50) && susul(m, K)) { if (takLihat < 1) ikut++; else bantuan++; kali = 0; buta = 0; } }
-        else { o.gas = 0; o.rem = 1; tunggu += PIKIR; const p = ruteDekat(a.x, a.y); if (!kebal && p.d < 14 && tunggu % 1 < PIKIR && (tunggu > 14 || kosong(K, ...diRute(p.f + 9 / J.d)))) { q.f = p.f; fase = 'keliling'; } else if (!kebal && (d > 55 || !lihat && tunggu > 12)) return tidurkan(2 + acak() * 5); } }
+        else { o.gas = 0; o.rem = 1; tunggu += PIKIR; const p = ruteDekat(a.x, a.y); if (!kebal && p.d < 14 && (!no || d > 20) /* bantuannya menunggu pemainnya pergi dulu */ && tunggu % 1 < PIKIR && (tunggu > 14 || kosong(K, ...diRute(p.f + 9 / J.d)))) { q.f = p.f; fase = 'keliling'; } else if (!kebal && (d > 55 || !lihat && tunggu > 12)) return tidurkan(2 + acak() * 5); } }
       if (tLihat === 0) tLihat = .2;
       const x = a.x, y = a.y, t = a.t; a.satu(h, man && fase === 'kejar' && jalankanManuver(h) || o, K); K.tumbuk(a, h, K.mobil.filter(b => b !== k && (!b.lawan || unit.some(c => c.q.k === b && c.q.tampil)) && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 64)); if (!Number.isFinite(a.x + a.y + a.t + a.v + a.w)) taruhDi(x, y, t); taruh(k); k.ax = k.vx; k.ay = k.vy; q.lalu = q.kini; q.kini = { x: a.x, y: a.y, t: a.t };
     },
@@ -195,9 +201,17 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis = 'avanza', b
   function mulaiKejar(sebab) { bintang = 1; lama = puncak = takLihat = isi = tDatang = 0; minta = false; kebalTabrak = 4; for (const b of unit) if (b.fase !== 'tidur') b.mulai(); kabari('kejar', sebab); }
   const ditabrak = () => { if (!kebalTabrak) { kebalTabrak = 12; minta = true; } };
   function selesai(nama) { const h = { lama, laju: puncak * 3.6, bintang }; for (const b of unit) b.sudah(); bintang = 0; isi = takLihat = 0; kebal = ATURAN.jeda; kabari(nama, h); }
+  // sesudah tertangkap: patroli pertama di depan, pemainnya di belakangnya, sisanya di belakang pemain. Berangkat dari titik rute yang paling dekat, bukan di basemen
+  let rombongan = null; const kawal = {
+    siap() { for (const b of unit) if (b.q.tampil) b.q.strobo = true; },
+    mulai(m, banyak, K) { let f = 0, d = 1e9; for (let i = 0; i < J.n; i++) { const e = (J.x[i] - m.x) ** 2 + (J.y[i] - m.y) ** 2; if (e < d && !K.gelap?.(J.x[i], J.y[i])) { d = e; f = i; } } const di = i => f + (JARAK_KAWAL - i * JARAK_KAWAL) / J.d; unit.forEach((b, i) => { if (i < banyak) b.kawal(di(i ? i + 1 : 0)); else b.pulang(); }); rombongan = { ku: { f: di(1) }, lain: unit.slice(0, banyak) }; return diRute(di(1)); },
+    langkah(m, h, K) { const R = rombongan, n = J.n, jarak = (a, b) => (((a.f - b.f) % n + n * 1.5) % n - n / 2) * J.d, susul = (dia, aku, v) => jepit(v + (jarak(dia, aku) - JARAK_KAWAL) * .6, 0, LAJU_KAWAL + 2), [awal, ...lain] = R.lain, renggang = jarak(awal.q, R.ku); awal.antar(renggang > 16 ? 2 : LAJU_KAWAL, h, K); m.satu(h, iring(m, R.ku, susul(awal.q, R.ku, awal.q.m.v)), K); K.tumbuk(m, h, K.mobil.filter(b => !b.lawan)); let depan = R.ku, v = m.v; for (const b of lain) { b.antar(susul(depan, b.q, v), h, K); depan = b.q; v = b.q.m.v; } },
+    // letak di rute sejauh j meter di depan mobil terdepan: untuk memilih tempat kamera
+    nanti: j => diRute(rombongan.lain[0].q.f + j / J.d), selesai() { rombongan = null; for (const b of unit) b.lepas(); kebal = ATURAN.jeda; jejak.length = 0; for (const b of unit) b.geserJejak(true); },
+  };
   const terdepan = () => unit.find(b => b.fase === 'kejar') || unit[0];
   return {
-    unit, lawan: unit.map(b => b.q), mobil: unit[0].q, get fase() { return bintang ? 'kejar' : unit[0].fase; }, get bintang() { return bintang; }, get isi() { return isi; }, get lihat() { return lihatTim; }, get lama() { return lama; }, get pit() { return unit.reduce((a, b) => a + b.pit, 0); }, get manuver() { const o = {}; for (const b of unit) for (const [n, v] of Object.entries(b.manuver)) if (n !== 'kini') o[n] = (o[n] || 0) + v; return { ...o, kini: terdepan().manuver.kini }; }, get sisa() { return Math.max(0, ATURAN.hilang - takLihat); },
+    unit, kawal, lawan: unit.map(b => b.q), mobil: unit[0].q, get fase() { return bintang ? 'kejar' : unit[0].fase; }, get bintang() { return bintang; }, get isi() { return isi; }, get lihat() { return lihatTim; }, get lama() { return lama; }, get pit() { return unit.reduce((a, b) => a + b.pit, 0); }, get manuver() { const o = {}; for (const b of unit) for (const [n, v] of Object.entries(b.manuver)) if (n !== 'kini') o[n] = (o[n] || 0) + v; return { ...o, kini: terdepan().manuver.kini }; }, get sisa() { return Math.max(0, ATURAN.hilang - takLihat); },
     langkah(m, h, K) {
       if (peta !== K) { peta = K; mata = buatMata(K); } umurMedan += h; catatJejak(m); kebal = Math.max(0, kebal - h); kebalTabrak = Math.max(0, kebalTabrak - h);
       for (const b of unit) b.langkah(m, h, K); vPemain = [m.v * Math.cos(m.t), m.v * Math.sin(m.t)];
