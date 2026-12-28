@@ -150,7 +150,8 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 Di Jalan bebas (main sendiri) selalu ada satu mobil patroli hitam doff (biasanya Avanza, kadang Ertiga) yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
 
-- **Busted**: berhenti di dekatnya sekitar 3 detik. Muncul catatan lama pengejaran dan laju tertinggi, lalu lanjut dari tempat yang sama.
+- **Busted**: berhenti di dekatnya sekitar 2,5 detik. Muncul catatan lama pengejaran dan laju tertinggi, lalu lanjut dari tempat yang sama.
+- **Cara mengejarnya**: mesinnya 2,3 kali lebih kuat dan bannya lebih menggigit, selebihnya fisika yang sama dengan mobilmu. Ia menyenggol buntutmu supaya melintir (PIT), menghadang yang merayap, J-turn, putar balik rem tangan, dan membuang buntut di tikungan tajam. Kalau kamu hilang dari pandangan, paling banyak dua kali ia muncul lagi di belakangmu, seperti mobil patroli lain yang meneruskan.
 - **Lolos**: tidak kelihatan selama 15 detik.
 
 Bintang 2 dan 3, dan patroli di main bareng, belum ada.

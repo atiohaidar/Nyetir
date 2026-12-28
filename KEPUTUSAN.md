@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Patroli dibuat jauh lebih gesit dan pintar: PIT, J-turn, drift, sesuai kebutuhan, tapi semuanya lewat fisika yang sama. | Yang pertama terlalu gampang ditinggal |
+| 28 Des 2026 | Bintang dan keadaan pengejaran di kanan atas, bukan di tengah layar. | Di tengah menutupi jalan dan terasa aneh |
 | 28 Des 2026 | Cahaya strobo di grill keluar dari lubang di antara krom, tidak tertahan atau melumuri kromnya. | Yang lama ketutup krom |
 | 28 Des 2026 | Mobil patroli biasanya Avanza, kadang Ertiga, dua-duanya hitam doff. | Avanza yang utama, Ertiga tetap ada |
 | 28 Des 2026 | Mobil patroli dominan hitam doff. Strobo belakang di tepi atas kacanya; yang di depan tetap di bawah dan di grill. | Lebih disukai begitu |
