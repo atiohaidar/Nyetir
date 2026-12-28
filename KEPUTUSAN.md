@@ -4,6 +4,11 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Mode bebas selalu punya mobil patroli yang berkeliling, bukan bersembunyi. Namanya patroli, bukan polisi, dan tidak menyamar. | Biar ada yang mengejar kalau ngebut |
+| 28 Des 2026 | Patroli mengejar yang kelihatan ngebut di atas 40 km/jam atau yang menabrak mobil patroli. Strobonya lampu biasa, bukan sirene di atap, dan baru menyala waktu mengejar. | Yang ingin kejar-kejaran bisa memancingnya dengan sengaja menabrak |
+| 28 Des 2026 | Makin lama tidak tertangkap, bintangnya naik dan patrolinya bertambah, sampai tertangkap (busted) seperti di Need for Speed Most Wanted. | Terinspirasi bintang di GTA 5 |
+| 28 Des 2026 | Sesudah busted muncul catatan singkat: lama pengejaran (bukan "kabur"), laju tertinggi, bintang, lalu peringatan supaya tidak ngebut dan berbuat onar. Lanjut dari tempat yang sama. | Pelajarannya jangan kebut-kebutan di jalan |
+| 28 Des 2026 | Patroli juga ada di main bareng, dan yang dikejar cuma yang bandel. | Yang lain tidak ikut kena |
 | 28 Des 2026 | Jaringan yang memblokir main bareng diberitahukan ke pemainnya, dengan saran pindah jaringan. | Diduga Wi-Fi kampus memblokir, dan game-nya diam saja |
 | 28 Des 2026 | Di ruangan main bareng cuma admin yang memilih balapan atau jalan bebas: yang membuat ruangan, lalu yang masuk berikutnya kalau ia keluar, atau yang pertama masuk ke ruangan kosong. Yang baru bergabung ikut otomatis dan tidak bisa mengubah. | Satu ruangan harus selalu ketemu |
 | 27 Des 2026 | Motor tidak boleh langsung jatuh cuma karena direm sambil belok, tetapi tetap realistis. | Menyusahkan pemain |
