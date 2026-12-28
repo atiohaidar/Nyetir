@@ -103,6 +103,9 @@ Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, ber
 | --- | --- |
 | `alat/sirkuit.mjs` | Membuat `js/sirkuit.js`: lebar jalan, garis balap, dan letak pembatas, dihitung dari peta tabrakan |
 | `js/bot.js` | Sopir lawan |
+| `js/patroli.js` | Mobil patroli di jalan bebas: keliling, melihat, mengejar, busted, dan lolos |
+| `js/strobo.js` | Strobo dan tulisan mobil patroli |
+| `alat/patroli.mjs` | Membuat `js/rute-patroli.js`: lajur patroli yang menghindari mobil parkir. Jalankan sesudah `sirkuit.mjs` |
 | `js/balap.js` | Aturan: susunan start, putaran, posisi, hasil |
 | `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, `mobil/lawan-avanza.bin`, butuh paket `meshoptimizer`) |
 | `js/balap-layar.js` | Posisi, putaran, waktu, dan peta kecil di layar |
@@ -142,6 +145,15 @@ Pilih kartu **Truk** di layar pertama: kepala 4x2 dengan ekor peti 20 kaki, panj
 | Keliling menara | Jalan lingkar |
 
 Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul, dan garis putih menunjukkan jalur ban ekor. Setir yang dilepas menahan bengkoknya, jadi `A` dan `D` cukup untuk koreksi. Waktu maju, setir yang dilepas langsung pulang ke lurus seperti di mobil: makin kencang makin cepat, dan diam waktu berhenti. Dari kamera kabin, tahan `C` untuk menoleh ke kanan.
+
+## Patroli
+
+Di Jalan bebas (main sendiri) selalu ada satu mobil patroli yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
+
+- **Busted**: berhenti di dekatnya sekitar 3 detik. Muncul catatan lama pengejaran dan laju tertinggi, lalu lanjut dari tempat yang sama.
+- **Lolos**: tidak kelihatan selama 15 detik.
+
+Bintang 2 dan 3, dan patroli di main bareng, belum ada.
 
 ## Kendali
 
@@ -272,6 +284,8 @@ node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju be
 node uji/benda.mjs         # bangku, rambu, pohon kecil, dan perdu: terdorong, roboh, atau diterobos menurut beratnya, tidak seperti dinding
 node uji/basemen.mjs       # basemen TULT: lantai gambar = lantai fisika, mobil turun, memutar, dan naik sendiri, jalan atas tertutup pembatas
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
+node uji/patroli.mjs       # patroli: keliling, mengejar, busted, lolos (tambah hp untuk map HP)
+node uji/patroli-browser.mjs  # patroli di layar: strobo, bintang, kartu BUSTED
 node uji/lancar.mjs        # irama gambar di HP: kuat, lemah, naik turun, panas, layar 60/90/120 Hz
 node uji/lancar-komputer.mjs  # pengatur gambar di komputer: mengejar 60, tidak bolak-balik
 node uji/remote.mjs        # remote DJI tiruan: paket kabelnya, lalu menyetir di laptop dan HP (butuh playwright)
@@ -343,7 +357,7 @@ Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutny
 
 Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`. Jenis permukaan dibaca dari bahan lantainya di `alat/lantai.mjs`, dipakai keduanya.
 
-Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, `sirkuit.mjs`, `node uji/balap.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
+Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, `sirkuit.mjs`, `patroli.mjs`, `node uji/balap.mjs`, `node uji/patroli.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
 
 Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
 

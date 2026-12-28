@@ -173,7 +173,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
   return { K, map, renderer: r, scene, kam, get mobil() { return mobil; }, asap, pasang, siapkanBalap, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : aktif.R.kotak)); },
-    gambarMobil(m, s, dt) { if (!pakaiTruk) { gambarMobil(m, s, dt); if (L1.lawan) lawan.langkah(L1, s.a ?? 1, dt, kam, m); return; } truk.gambarMobil(m, s, dt); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
+    gambarMobil(m, s, dt) { if (!pakaiTruk) { gambarMobil(m, s, dt); if (L1.lawan) lawan.langkah(L1, s.a ?? 1, dt, kam, m, r.getRenderTarget()?.height || r.domElement.height); return; } truk.gambarMobil(m, s, dt); if (L1.lawan) lawan.langkah(L1, s.a ?? 1, dt, kam, m, r.domElement.height); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), pandang, get panduan() { return panduan?.userData; }, bantu: (v, contoh = false) => { garisJalur.visible = v && !contoh && !pakaiTruk && !L1.balap; if (panduan) panduan.visible = v; truk?.bantu(v); lawan?.bantu(v); },
     pembuka: bukaBalap, namaTeman, warnai, pelatLawan: a => lawan?.pelat(a),
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
