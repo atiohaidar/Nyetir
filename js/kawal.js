@@ -26,14 +26,17 @@ export function buatAdegan({ K, tenang = false }) {
       for (const S of calon) { const n = nilai(S, nanti, laju, selisih); if (n > terbaik) { terbaik = n; cadangan = { ...S, k }; } if (n > .95) { no = k; return S; } } }
     no = cadangan.k; return cadangan;
   }
+  // waktu mobilnya berangkat dari tempat ia dihentikan: kamera diam yang melihat seluruh jalan keluarnya, tidak berdiri di jalurnya sendiri
+  let diam = null; function berdiri(jalur) { const T = []; for (let s = 0; s <= 15; s += 1.5) T.push(jalur(s)); let n0 = -1e9; const A = T[0], B = T[5]; for (const [r, z] of [[7.5, 1.7], [10, 2.6], [6, 2.2], [12, 4.5]]) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = (A[0] + B[0]) / 2 + Math.cos(a) * r, y = (A[1] + B[1]) / 2 + Math.sin(a) * r, mata = [x, y, tinggi(x, y) + z]; let n = 0, dekat = 1e9; for (const p of T) { const q = dari({ x: p[0], y: p[1], t: p[2] }, 0, 0, 0); dekat = Math.min(dekat, Math.hypot(q[0] - x, q[1] - y)); if (bebas(mata, q)) n += 1; } if (dekat < 3.6) n -= 20; n += .8 * Math.cos(Math.atan2(y - B[1], x - B[0]) - B[2]) /* lebih enak dari depan */ - r * .05; if (n > n0) { n0 = n; diam = mata; } } }
   // mengitari mobil yang baru dihentikan: dari delapan arah dipilih yang paling terbuka
   let mulaiDari = null; const LEBAR = .7, mengitari = (P, a, q) => { const r = campur(8.2, 6.6, q); return { mata: [P.x + 1.2 * Math.cos(P.t) + Math.cos(a) * r, P.y + 1.2 * Math.sin(P.t) + Math.sin(a) * r, tinggi(P.x, P.y) + campur(1, 1.5, q)], lihat: dari(P, 0, 0, .75), fov: 46 }; };
   return {
     get nama() { return kini?.nama || ''; }, bebas,
     tangkap(t, P, lain = []) { const q = halus(t / LAMA_TANGKAP) * (tenang ? 0 : 1); if (mulaiDari == null) { let n0 = -1; for (let i = 0; i < 12; i++) { const a = P.t + .5 + i * Math.PI / 6; let n = 0; for (const e of [0, .5, 1]) { const k = mengitari(P, a + e * LEBAR, e); if (bebas(k.mata, k.lihat)) n += 2; for (const b of lain) { const p = dari(b, 0, 0, 0); if (Math.hypot(p[0] - k.mata[0], p[1] - k.mata[1]) < 3.2) n -= 3; /* di dalam mobil patrolinya */ else { const u = Math.cos(Math.atan2(p[1] - k.mata[1], p[0] - k.mata[0]) - Math.atan2(k.lihat[1] - k.mata[1], k.lihat[0] - k.mata[0])); if (u > .86) n += .4; } } } if (n > n0) { n0 = n; mulaiDari = a; } } mulaiDari ??= P.t + 2.5; } return mengitari(P, mulaiDari + q * LEBAR, q); },
+    berangkat(P, jalur) { if (!diam) berdiri(jalur); const l = dari(P, 1, 0, .7), d = Math.hypot(l[0] - diam[0], l[1] - diam[1]); return { mata: diam, lihat: l, fov: Math.min(58, Math.max(30, 2 * Math.atan(4.4 / d) * 180 / Math.PI)) }; },
     // waktu sejak iring-iringannya mulai. nanti(j) = letak di rute j meter di depan patroli terdepan
     langkah(t, dt, D, P, nanti, laju) {
-      const s = Math.max(5, Math.hypot(D.x - P.x, D.y - P.y)); if (!kini || !tenang && t - t0 >= LAMA_SUDUT) { kini = pilih(nanti, laju, s); t0 = t; arah = D.t; arahP = P.t; }
+      diam = null; const s = Math.max(5, Math.hypot(D.x - P.x, D.y - P.y)); if (!kini || !tenang && t - t0 >= LAMA_SUDUT) { kini = pilih(nanti, laju, s); t0 = t; arah = D.t; arahP = P.t; }
       const ikut = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * (1 - Math.exp(-dt * 3.5)); arah = ikut(arah, D.t); arahP = ikut(arahP, P.t); return hitung(kini, (t - t0) / LAMA_SUDUT, { ...D, t: arah }, { ...P, t: arahP });
     },
   };

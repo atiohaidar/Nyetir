@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Adegan dikawal berangkat dari tempat mobilnya ditangkap: mobilnya menyetir sendiri keluar ke jalan, tidak tiba-tiba sudah di jalan. | Yang langsung di jalan terasa ujug-ujug |
+| 28 Des 2026 | Mobil patroli satu tim selang-seling Avanza dan Ertiga. | Jangan Avanza saja |
 | 28 Des 2026 | Sesudah BUSTED layarnya jadi adegan film: mobilnya dikawal, patroli di depan dan mobil pemain di belakangnya, disorot dari beberapa sisi sampai Lanjut ditekan. Lanjutnya dari posisi terakhir iring-iringan. | Kartu BUSTED yang lama terasa biasa saja |
 | 28 Des 2026 | Patroli selebihnya berjalan di belakang mobil pemain. Truk tidak dikawal, cuma dikitari kamera di tempatnya. | Pilihan Claude: gandengan truk terlalu panjang untuk iring-iringan |
 | 28 Des 2026 | Patroli harus pintar membaca rintangan, dan bantuannya datang dari arah yang tidak disangka (jalan samping, mengintai), bukan cuma dari depan. | Patrolinya menabrak tiang; level berikutnya harus lebih asik |
