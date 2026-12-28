@@ -27,6 +27,7 @@ const smoothstep = (edge0, edge1, x) => {
     return t * t * (3 - 2 * t);
 };
 
+const KERAS_SIRINE = 1.2, LAMA_SIRINE = [5.195, 3.032925]; // detik satu putaran sirine-panjang.mp3 dan sirine-cepat.mp3, dari alat/sirine.py
 const KERAS_DECIT = 0.32; // sedikit lebih keras dari decit buatan yang digantikan
 
 export class CarSound {
@@ -854,6 +855,42 @@ export class CarSound {
         g.gain.setTargetAtTime(this._stopped || jarak > 60 ? 0 : 0.16 / (1 + (jarak / 7) ** 2), now, 0.08);
     }
 
+    // sirine mobil patroli, paling banyak tiga. Rekamannya baru diunduh waktu jalan bebas dimulai; kalau gagal, pengejarannya tetap jalan tanpa sirine
+    async _muatSirine() {
+        if (this._sirineMuat || typeof fetch !== 'function' || !this.ctx?.decodeAudioData) return;
+        this._sirineMuat = true;
+        try {
+            const ambil = async nama => { const r = await fetch(new URL('../aset/suara/' + nama, import.meta.url)); if (!r.ok) throw new Error(`HTTP ${r.status}`); return this.ctx.decodeAudioData(await r.arrayBuffer()); };
+            const isi = await Promise.all([ambil('sirine-panjang.mp3'), ambil('sirine-cepat.mp3')]), c = this.ctx;
+            this.sirineAda = [0, 1, 2].map(no => {
+                const saring = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+                saring.type = 'lowpass'; saring.frequency.value = 9000; saring.Q.value = 0; g.gain.value = 0; saring.connect(g);
+                if (p) { g.connect(p); p.connect(this.masterGain); } else g.connect(this.masterGain);
+                if (this.basementSend) g.connect(this.basementSend);
+                const nada = isi.map((b, i) => { const s = c.createBufferSource(), k = c.createGain(), lama = LAMA_SIRINE[i]; s.buffer = b; s.loop = true; s.loopStart = 0.25; s.loopEnd = 0.25 + lama; k.gain.value = i ? 0 : 1; s.connect(k); k.connect(saring); s.start(0, 0.25 + lama * no * 0.37); return { s, k }; });
+                return { saring, g, p, nada };
+            });
+        } catch (e) {
+            console.warn('Sirine tidak bisa dimuat:', e?.message || e);
+        }
+    }
+
+    // daftar = [{ jarak (m), sisi -1 kiri sampai 1 kanan, dekat = laju mendekatnya (m/dtk), cepat = nada yelp, halang = tertutup gedung }], kosong = diam
+    sirine(daftar = []) {
+        if (!this.isInitialized) return;
+        if (!this.sirineAda) { if (daftar.length) this._muatSirine(); return; }
+        const now = this.ctx.currentTime;
+        this.sirineAda.forEach((S, i) => {
+            const d = this._stopped ? null : daftar[i];
+            S.g.gain.setTargetAtTime(d ? KERAS_SIRINE / (1 + (d.jarak / 16) ** 1.3) * (d.halang ? 0.55 : 1) * (i ? 0.75 : 1) : 0, now, d ? 0.1 : 0.06);
+            if (!d) return;
+            S.p?.pan.setTargetAtTime(clamp(d.sisi, -1, 1) * 0.75, now, 0.08);
+            S.saring.frequency.setTargetAtTime(d.halang ? 1300 : 9000 / (1 + (d.jarak / 55) ** 2), now, 0.15);
+            const laju = 1 + clamp(d.dekat, -40, 40) / 343; // nadanya naik waktu mendekat, turun waktu menjauh
+            S.nada.forEach(({ s, k }, n) => { s.playbackRate.setTargetAtTime(laju, now, 0.1); k.gain.setTargetAtTime(n === (d.cepat ? 1 : 0) ? 1 : 0, now, 0.04); });
+        });
+    }
+
     klaksonkan(nyala) {
         if (this.isInitialized) {
             this.klakson.gain.setTargetAtTime(nyala && !this._stopped ? 0.13 : 0, this.ctx.currentTime, 0.012);
@@ -1292,6 +1329,7 @@ export class CarSound {
         if (this.udara?.g) this.udara.g.gain.setTargetAtTime(0, now, 0.03);
         if (this.klakson) this.klakson.gain.setTargetAtTime(0, now, 0.03);
         if (this.mesinLawan?.g) this.mesinLawan.g.gain.setTargetAtTime(0, now, 0.03);
+        this.sirine();
         this.isContinuousBeep = false;
         this.reverseBeepTimer = 0;
     }

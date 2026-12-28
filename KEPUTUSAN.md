@@ -4,6 +4,10 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 28 Des 2026 | Patroli harus pintar membaca rintangan, dan bantuannya datang dari arah yang tidak disangka (jalan samping, mengintai), bukan cuma dari depan. | Patrolinya menabrak tiang; level berikutnya harus lebih asik |
+| 28 Des 2026 | Bintang 2 = patroli kedua, bintang 3 = patroli ketiga yang memblokade atau mengintai. Paling banyak tiga mobil. | Lanjutan rancangan patroli; jalan kampus sempit dan HP harus kuat |
+| 28 Des 2026 | Sirine memakai rekaman gratis berlisensi CC0 dari Freesound, bukan buatan sendiri. | Yang lisensinya aman dan gratis ternyata ada |
+| 28 Des 2026 | Strobo jadi deretan LED tajam, kaca dan grill menyala bersilang, birunya jatuh di jalan. | Yang lama kurang bagus |
 | 28 Des 2026 | Patroli dibuat jauh lebih gesit dan pintar: PIT, J-turn, drift, sesuai kebutuhan, tapi semuanya lewat fisika yang sama. | Yang pertama terlalu gampang ditinggal |
 | 28 Des 2026 | Bintang dan keadaan pengejaran di kanan atas, bukan di tengah layar. | Di tengah menutupi jalan dan terasa aneh |
 | 28 Des 2026 | Cahaya strobo di grill keluar dari lubang di antara krom, tidak tertahan atau melumuri kromnya. | Yang lama ketutup krom |

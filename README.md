@@ -148,13 +148,17 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 ## Patroli
 
-Di Jalan bebas (main sendiri) selalu ada satu mobil patroli hitam doff (biasanya Avanza, kadang Ertiga) yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
+Di Jalan bebas (main sendiri) selalu ada mobil patroli hitam doff (biasanya Avanza, kadang Ertiga) yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
 
 - **Busted**: berhenti di dekatnya sekitar 2,5 detik. Muncul catatan lama pengejaran dan laju tertinggi, lalu lanjut dari tempat yang sama.
 - **Cara mengejarnya**: mesinnya 2,3 kali lebih kuat dan bannya lebih menggigit, selebihnya fisika yang sama dengan mobilmu. Ia menyenggol buntutmu supaya melintir (PIT), menghadang yang merayap, J-turn, putar balik rem tangan, dan membuang buntut di tikungan tajam. Kalau kamu hilang dari pandangan, paling banyak dua kali ia muncul lagi di belakangmu, seperti mobil patroli lain yang meneruskan.
-- **Lolos**: tidak kelihatan selama 15 detik.
+- **Bintang 2**: sesudah 20 detik belum berhenti, atau menabrak patrolinya. Patroli kedua muncul dari luar pandangan, diutamakan dari jalan samping, lalu ikut memepet.
+- **Bintang 3**: sesudah 55 detik, atau menabrak lagi. Patroli ketiga melintang memblokade jalan (selalu ada celah), atau mengintai di jalan samping dengan lampu mati lalu keluar waktu kamu lewat.
+- **Membaca rintangan**: tiang, pohon, rambu, bangku, dan mobil parkir dicatat sebagai titik tiap 10 cm (`js/patroli-mata.js`), lalu lengkungan setir dipilih yang kosong. Jalannya dicari di peta jalan `js/peta-patroli.js`, dibuat `alat/peta-patroli.mjs`; jalankan lagi kalau jalan, benda, atau mobil parkir di map berubah.
+- **Sirine**: nada panjang di bintang 1, nada cepat mulai bintang 2 atau waktu sudah menempel. Dibuat `alat/sirine.py` dari dua rekaman CC0.
+- **Lolos**: tidak kelihatan selama 15 detik oleh semua patroli.
 
-Bintang 2 dan 3, dan patroli di main bareng, belum ada.
+Patroli di main bareng belum ada.
 
 ## Kendali
 
@@ -263,6 +267,7 @@ node uji/suara-avanza.mjs  # suara Avanza: putaran menyambung rata, nada pas den
 node uji/motor.mjs          # motor: tenaga, rem, rebah, jatuh, dan kabar main bareng
 node uji/motor-latihan.mjs  # semua latihan motor diselesaikan pengendara tiruan, dan campuran lawan balapan
 node uji/motor-balap.mjs    # balapan penuh memakai motor melawan Ertiga, Avanza, dan motor
+node uji/sirine.mjs         # sirine patroli: menyambung, mengecil menurut jarak, diam waktu dijeda, berkas gagal (butuh playwright)
 node uji/suara-motor.mjs    # suara motor dan anginnya (butuh playwright)
 node uji/lintasan.mjs      # lintasan balapan bersih: tidak ada benda di jalur, jalan tidak bolong, tidak ada undakan
 node uji/pemain.mjs        # pemain tiruan dengan keyboard: melenceng berapa, berapa kali menekan
@@ -370,6 +375,7 @@ Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan 
 - Foto aspal, paving, rumput, tembok, dan atap, semuanya CC0 dari Poly Haven, disiapkan dengan `alat/bahan/bahan.py`: [Herringbone Pavement 03](https://polyhaven.com/a/herringbone_pavement_03) (Rob Tuytel), [Interlocking Concrete Pavers](https://polyhaven.com/a/interlocking_concrete_pavers) (Amal Kumar), [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) (Rob Tuytel), [Grass Ground](https://polyhaven.com/a/grass_ground) (Charlotte Baglioni), [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) (Dimitrios Savva), [Brushed Concrete 2](https://polyhaven.com/a/brushed_concrete_2) (Dario Barresi, Dimitrios Savva), [Painted Concrete](https://polyhaven.com/a/painted_concrete) (Dario Barresi, Dimitrios Savva), [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) (Amal Kumar), [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) (Jenelle van Heerden, Sergej Majboroda), [Clay Roof Tiles 03](https://polyhaven.com/a/clay_roof_tiles_03) (Amal Kumar).
 - Bentuk Suzuki Ertiga dibuat khusus untuk proyek ini dan dipadatkan dengan `alat/ertiga.mjs`. Acuan bentuknya foto di Wikimedia Commons oleh [Alex Neman](https://commons.wikimedia.org/wiki/User:Alex_Neman) dan オーバードライブ83, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), ditambah foto mobil sendiri. Fotonya cuma dilihat dan diukur, tidak ada yang ikut di dalam berkas. Baret, bercak bemper, dan tulisan tipe di belakang mengikuti foto mobil sendiri itu, digambar ulang. Logo merek tidak dipasang, dan proyek ini tidak terkait dengan Suzuki.
 - Bentuk Toyota Avanza dibuat khusus untuk proyek ini dengan `alat/avanza/`. Bodinya diukur dari foto mobil aslinya, yang tidak ikut di dalam repo; kabinnya mengikuti Avanza 2006 sampai 2011 pada umumnya karena hampir tidak terlihat di foto. Tanpa lambang pabrik.
+- Sirine patroli: [SS2000_wail_seamless](https://freesound.org/s/800708/) (ThePeasantJoe) dan [Whelen Yelp](https://freesound.org/s/157866/) (Jefflix), Freesound, keduanya [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - Three.js r170, MIT (`lib/LICENSE-three.txt`).
 - Trystero 0.27.0, MIT (`lib/LICENSE-trystero.txt`).
 
