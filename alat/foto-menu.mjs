@@ -8,9 +8,9 @@ const A = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), { ch
 const SEMUA = ['ertiga', 'avanza', 'motor', 'truk'], a = process.argv.slice(2), siapa = SEMUA.filter(j => a.includes(j)), apa = ['bebas', 'belajar', 'balapan', 'bareng'].filter(p => a.includes(p));
 // kamera dari kendaraannya: [arah (0 = dari depan, 180 = dari belakang), jarak, tinggi, sudut pandang, tinggi yang dilihat, geser supaya kendaraannya di kanan], dalam ukuran mobil. balik = kendaraannya diputar menghadap kamera, latarnya tetap menara TULT
 const besar = j => j === 'truk' ? 1.9 : j === 'motor' ? .72 : 1, FOTO = {
-  bebas: j => j === 'truk' ? { latihan: 'truk-bebas', kam: [-26, 6.4, .85, 46, .95, -1.6] } /* trailernya tidak ikut diputar, jadi truk dipotret dari depan */ : ({ latihan: 'bebas', balik: true, kam: [158, 6.2, .8, 46, 1.75 / Math.sqrt(besar(j)), -1.7] }),
-  belajar: j => j === 'truk' ? { latihan: 'truk-petak', kam: [62, 8, 4, 44, .5, -1.6] } : j === 'motor' ? { latihan: 'motor-slalom', kam: [150, 5.4, 2.4, 46, .9, -1.5] } : { latihan: 'mundur', kam: [62, 7.6, 3.4, 44, .5, -1.9] },
-  balapan: () => ({ latihan: 'balap-keliling', kam: [-24, 6.6, 1.1, 48, 1.3, -1.8] }), bareng: () => ({ latihan: 'balap-keliling', kam: [-9, 8.2, 1.5, 44, 1.2, -1.9] }) };
+  bebas: j => j === 'truk' ? { latihan: 'truk-petak', kam: [28, 6.6, 1.1, 46, 1, -1.8] } /* trailernya tidak ikut diputar, jadi truk dipotret dari depan */ : ({ latihan: 'bebas', balik: true, kam: [158, 6.2, .8, 46, 1.75 / Math.sqrt(besar(j)), -1.7] }),
+  belajar: j => j === 'truk' ? { latihan: 'truk-petak', kam: [58, 6.6, 3, 50, .5, -1.6] } : j === 'motor' ? { latihan: 'motor-slalom', kam: [150, 5.4, 2.4, 46, .9, -1.5] } : { latihan: 'mundur', kam: [62, 7.6, 3.4, 44, .5, -1.9] },
+  balapan: () => ({ latihan: 'balap-keliling', kam: [-24, 6.6, 1.1, 48, 1.3, -1.8] }), bareng: () => ({ latihan: 'balap-keliling', kam: [-48, 7.4, 1.5, 50, 1, -1.9] }) };
 const P = 9600 + process.pid % 300, srv = spawn('node', [A + '/server.js', P]); await new Promise(f => setTimeout(f, 900)); const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   for (const j of siapa.length ? siapa : SEMUA) {
