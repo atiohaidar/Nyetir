@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | Mode developer di Pengaturan (atau `?dev`): statistik, perekam, dan motor cuma muncul kalau nyala. Perekam mencatat letak, FPS, beban, dan tiap patah-patah dengan dugaan sebabnya, disimpan di browser pemain saja dan diunduh sebagai JSON untuk dianalisis AI | |
+| 29 Des 2026 | Layar muat, menu jeda, lembar, Belajar, dan Pengaturan memakai gaya gelap yang sama dengan menu baru | |
 | 29 Des 2026 | Latar gambar di kartu kendaraan setengah transparan, bukan putih. | Supaya menyatu dengan latar belakangnya |
 | 29 Des 2026 | Di foto Ertiga (latar pilihan kendaraan dan Jalan-jalan), mobilnya menghadap ke belakang. Kendaraan lain tetap menghadap depan. | |
 | 29 Des 2026 | Kartu kendaraan cuma gambar dan nama, tanpa keterangan. | Narasinya terasa aneh, dan data singkat (penggerak, cc) juga tidak jadi dipakai |

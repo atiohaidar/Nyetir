@@ -22,12 +22,13 @@ export function susunInfo({ jarak, kerja, kartu, biaya, tingkat, render, memori,
 // "ANGLE (ARM, Mali-G57, OpenGL ES 3.2)" -> "Mali-G57"
 export const ringkasKartu = s => { const m = /^ANGLE \(([^,]*), (.*), [^,]*\)$/.exec(s || ''); return (m ? m[2] : s || '').replace(/ \(0x[0-9a-f]+\).*$/i, '').slice(0, 40); };
 
-export function buatInfo(wadah, dunia, namaMutu) {
-  let hidup = false, jam = 0, akhir = 0, nama = null, r = null, sel = []; const jarak = [], kerja = []; let panggil = 0, segitiga = 0;
+// saat(data) = dipanggil tiap detik dengan angka mentahnya, untuk perekam Mode developer. Jalan juga waktu tulisannya tidak ditampilkan
+export function buatInfo(wadah, dunia, namaMutu, saat) {
+  let hidup = false, tampak = false, merekam = false, jam = 0, akhir = 0, nama = null, r = null, sel = []; const jarak = [], kerja = []; let panggil = 0, segitiga = 0;
   function tulis() {
     const D = dunia(), G = D?.olah; if (!D) return; if (nama === null) { const g = D.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); nama = ringkasKartu(String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || '')); }
     const irama = G.irama, b = G.biaya();
-    const B = susunInfo({ jarak, kerja, kartu: G.waktuKartu(), biaya: b, namaMutu: namaMutu(b.mutu), tingkat: irama && [irama.i + 1, irama.banyak], render: kerja.length && segitiga ? { segitiga, panggil } : null, memori: D.renderer.info.memory, heap: performance.memory?.usedJSHeapSize, inti: navigator.hardwareConcurrency, ram: navigator.deviceMemory, namaKartu: nama, gagal: D.renderer.userData?.gagal, kuota: kuota() });
+    const data = { jarak, kerja, kartu: G.waktuKartu(), biaya: b, namaMutu: namaMutu(b.mutu), tingkat: irama && [irama.i + 1, irama.banyak], render: kerja.length && segitiga ? { segitiga, panggil } : null, memori: D.renderer.info.memory, heap: performance.memory?.usedJSHeapSize, inti: navigator.hardwareConcurrency, ram: navigator.deviceMemory, namaKartu: nama, gagal: D.renderer.userData?.gagal, kuota: kuota() }; if (merekam) saat?.(data); if (!tampak) { jarak.length = kerja.length = 0; return; } const B = susunInfo(data);
     if (sel.length !== B.length) { wadah.replaceChildren(...B.map(() => { const d = document.createElement('div'); d.append(document.createElement('dt'), document.createElement('dd')); return d; })); sel = [...wadah.children].map(d => [...d.children]); }
     B.forEach(([a, v], i) => { if (sel[i][0].textContent !== a) sel[i][0].textContent = a; if (sel[i][1].textContent !== v) sel[i][1].textContent = v; }); jarak.length = kerja.length = 0;
   }
@@ -35,7 +36,7 @@ export function buatInfo(wadah, dunia, namaMutu) {
   const lepas = () => { if (r) { r.info.autoReset = true; r = null; } };
   return {
     get hidup() { return hidup; },
-    nyala(v) { v = !!v; wadah.hidden = !v; if (v === hidup) return; hidup = v; jarak.length = kerja.length = 0; akhir = 0; if (v) jam = performance.now(); else lepas(); },
+    nyala(v, rekam = false) { tampak = !!v; merekam = !!rekam; wadah.hidden = !v; v = tampak || merekam; if (v === hidup) return; hidup = v; jarak.length = kerja.length = 0; akhir = 0; if (v) jam = performance.now(); else lepas(); },
     jeda() { akhir = 0; jarak.length = kerja.length = 0; jam = performance.now(); }, // dari menu: waktu berhentinya bukan jeda gambar
     bingkai(ms) { if (!hidup) return; const t = performance.now(), R = dunia()?.renderer; if (akhir) jarak.push(t - akhir); akhir = t; kerja.push(ms);
       if (R) { if (r !== R) { lepas(); r = R; R.info.autoReset = false; } else { panggil = R.info.render.calls; segitiga = R.info.render.triangles; } R.info.reset(); } if (t - jam >= 1000) { jam = t; tulis(); } },
