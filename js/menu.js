@@ -121,7 +121,7 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
     if (d.m) pakai(d.m); else if (d.p) { if (d.p === pilihan) mulaiPilihan().click(); /* ditekan lagi = mulai */ else pilihUbin(d.p); } else if (t.id === 'gantiMobil') kembali(); else if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (t.id === 'mulaiBebas') jalankan(cari(truk() ? 'truk-bebas' : 'bebas')); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') { if (!truk() && terpilih.tanpa?.[S.jenisMobil]) { S.jenisMobil = terpilih.bisa; saatMobil(S.kendaraan); simpan.tulis(S); tulisDaftar(); sisiKanan(); } else jalankan(terpilih); }
     else if (d.l) { pilih(cari(d.l)); lagi(`[data-l=${d.l}]`); } else if (d.kel) { pilih(pertama(d.kel)); lagi(`[data-kel=${d.kel}]`); }
   });
-  const efek = pasangEfek(A, () => S.suara);
+  const efek = pasangEfek(A, () => S.suara); pasangEfek(el('tirai'), () => S.suara); // menu jeda juga
   // panah kiri dan kanan pindah pilihan
   addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (!n || e.repeat || A.hidden || layar !== 'depan' || !el('muat').hidden || !e.target.closest?.('#ubin, .pilihan, body') || e.target.closest?.('.lembar, #lembarTips, input')) return; const U = UBIN.filter(u => !u.hidden), u = U[(U.findIndex(q => q.dataset.p === pilihan) + n + U.length) % U.length]; e.preventDefault(); pilihUbin(u.dataset.p); u.focus({ preventScroll: true }); });
   // latar di pilihan kendaraan mengikuti kartu yang ditunjuk, dan menunggu sebentar supaya kartu yang cuma dilewati tidak ikut diunduh

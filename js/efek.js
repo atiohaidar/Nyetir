@@ -1,6 +1,6 @@
 // Efek menu seperti di game: bunyi kecil waktu ditunjuk, dipilih, dan dimulai, kilat di tombol yang ditekan, dan foto yang ikut bergeser sedikit mengikuti mouse. Gerakannya di gaya.css.
 // Bunyinya dibuat langsung, tanpa berkas, jadi tidak menambah kuota. Mengikuti setelan Suara. Browser baru membolehkan bunyi sesudah layarnya pernah ditekan
-const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), MOUSE = matchMedia('(hover:hover) and (pointer:fine)'), BISA = '.mobil, #ubin [data-p], .pilihan .utama, #mulaiLatihan';
+const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), MOUSE = matchMedia('(hover:hover) and (pointer:fine)'), BISA = '.mobil, #ubin [data-p], .pilihan .utama, #mulaiLatihan, .jeda .menu .tombol';
 export function pasangEfek(A, nyala) {
   let C = null, lama = null; const siap = () => { try { C ??= new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); } catch { /* tanpa suara */ } };
   const nada = (f, ke, lama, keras, tunda = 0, bentuk = 'triangle') => { const t = C.currentTime + tunda, o = C.createOscillator(), g = C.createGain(); o.type = bentuk; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(ke, t + lama); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(keras, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + lama); o.connect(g).connect(C.destination); o.start(t); o.stop(t + lama + .02); };
