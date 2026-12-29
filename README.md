@@ -4,11 +4,11 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Kendaraanny
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
-Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, motor, atau truk kontainer. Sesudah itu layar depannya punya tiga pilihan: **Balapan**, **Belajar**, dan **Bebas**. Dengan truk cuma Belajar dan Bebas. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, motor, atau truk kontainer. Sesudah itu layar depannya punya tiga gambar, satu untuk tiap pilihan: **Belajar nyetir**, **Jalan-jalan**, dan **Balapan**, lalu **Main bareng** di bawahnya. Dengan truk cuma Belajar nyetir dan Jalan-jalan. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
 
 ### Mobil
 
-Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti mobil** di layar depan atau di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
+Tekan salah satu kartunya di layar pertama. Yang terakhir dipilih ditandai, dan dipakai di Balapan, Belajar, dan Bebas. Menggantinya lewat **Ganti** di layar depan, **Ganti mobil** di menu jeda, atau lembar Main bareng. Catatan waktu balapannya terpisah.
 
 | Mobil | Roda yang diputar mesin | Rasanya |
 | --- | --- | --- |
@@ -214,9 +214,13 @@ Di menu: stik ke atas dan bawah memilih, foto menekan, jeda atau rekam kembali.
 
 Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke S. Remote yang tidak punya sakelar terbaca sama dengan S, jadi dianggap N. Kodenya di `js/remote.js`. Yang diuji baru remote tiruan (`uji/remote.mjs`).
 
+## Menu yang ringan
+
+Gambar di layar depan (`aset/menu/`) diam dan diambil dari game: AVIF sekitar 72 KB bertiga, WebP untuk browser lama. Pilihan kendaraannya ada di `index.html`, jadi tampil sebelum kodenya selesai diunduh, dan tombol yang ditekan terlalu cepat diingat. `alat/versi.mjs` juga menuliskan daftar kode yang diminta bersamaan.
+
 ## Tips nyetir
 
-Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu pertanyaan, pilihannya berjajar, dan satu kalimat. Kartu rem tangan membandingkan FWD (Ertiga) dan RWD (Avanza), digas atau tanpa gas. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. Tekan **Tunggu, masih baca** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
+Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu pertanyaan, pilihannya berjajar, dan satu kalimat. Kartu rem tangan membandingkan FWD (Ertiga) dan RWD (Avanza), digas atau tanpa gas. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. **Tips berikutnya** (atau panah kanan) menggantinya selagi memuat. Tekan **Tunda mulai** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
 
 Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, lalu disimpan. Isinya dicocokkan dengan sumber ini:
 
@@ -289,6 +293,7 @@ node uji/ngebut.mjs        # belok sambil ngebut dengan WASD: berapa persen bata
 node uji/dobel.mjs         # tombol dan panah ditekan bareng: lebih cepat dan tajam, J-turn, drift, tidak pernah melebihi gesek ban
 node uji/truk.mjs          # rumus gerak truk
 node uji/batas.mjs         # tidak ada batas yang tidak kelihatan: tiap tempat jalan habis ada pembatasnya, semua jalan terjangkau, mobil dan truk melaju acak
+node uji/menu.mjs          # menu: tampil sebelum kodenya datang, ukuran gambarnya, muat di semua layar, dan tips berikutnya
 node uji/tips.mjs          # kartu tips: cara yang benar selamat, yang salah gagal, tulisan hasilnya sesuai, dan gerakan tersimpannya masih sama dengan fisikanya
 node uji/periksa.mjs       # saran mutu gambar untuk perangkat rekaan
 node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera mana pun

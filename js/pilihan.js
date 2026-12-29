@@ -3,7 +3,7 @@ import { ingatan, kabarTurun } from '../maps/tult/grafis/pilihan.js';
 import { tanya, perlu } from '../maps/tult/grafis/layar.js';
 import { MUTU, baku } from '../maps/tult/grafis/mutu.js';
 export const I = ingatan('nyetir-mutu');
-const el = id => document.getElementById(id), hp = matchMedia('(pointer:coarse)').matches, opsi = { judul: 'Nyetir', ingat: I, contoh: './aset/mutu/', slogan: 'Belajar nyetir dan parkir di Telkom University.' };
+const el = id => document.getElementById(id), hp = matchMedia('(pointer:coarse)').matches, opsi = { judul: 'Nyetir', ingat: I, contoh: './aset/mutu/', slogan: 'Game nyetir di Telkom University.' };
 export const namaMutu = () => MUTU[I.mutu || baku(hp)].nama;
 // kunjungan pertama; daftar latihan baru dimuat di lanjut()
 export const mulaiDulu = async lanjut => perlu(I) ? tanya({ ...opsi, lanjut }) : lanjut();

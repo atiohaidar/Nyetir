@@ -26,7 +26,7 @@ if (!TINGKAT[S.tingkat]) S.tingkat = 'sedang'; S.jenisMobil = rapikanJenis(S.jen
 const layarTips = buatLayarTips({ dilihat: () => S.tips || [], simpan: id => { S.tips = [...(S.tips || []).filter(q => q !== id), id]; simpan.tulis(S); } }), tahap = t => { el('tahap').textContent = t; layarTips.tahap(t); };
 
 // ---------- layar depan, Belajar, dan Pengaturan
-const tandai = () => { const n = bareng.orang, A = bareng.A; el('mulai').textContent = A && !A.admin ? A.kegiatan > 0 ? 'Ikut balapan' : A.kegiatan === 0 ? 'Ikut jalan bebas' : 'Menunggu admin' : n > 1 ? 'Balapan bareng' : 'Mulai balapan'; el('bareng').textContent = bareng.A ? `Bareng (${n})` : 'Main bareng'; tulisAjak(); };
+const tandai = () => { const n = bareng.orang, A = bareng.A; el('mulai').textContent = A && !A.admin ? A.kegiatan > 0 ? 'Ikut balapan' : A.kegiatan === 0 ? 'Ikut jalan bebas' : 'Menunggu admin' : n > 1 ? 'Balapan bareng' : 'Mulai balapan'; el('bareng').firstElementChild.textContent = bareng.A ? `Main bareng (${n})` : 'Main bareng teman'; tulisAjak(); };
 // truk belum ikut main bareng. Selama di ruangan, dari lembarnya, atau dari undangan, yang ditawarkan cuma dua mobil
 const cumaMobil = () => !!bareng.A || sesudahMobil || diajak && !!bareng.undangan;
 function tulisAjak() { const ya = cumaMobil(); document.querySelector('[data-m=truk]').hidden = ya; el('ajakMobil').hidden = !ya; el('ajakMobil').textContent = (bareng.undangan ? 'Temanmu mengajak main bareng. ' : '') + (S.kendaraan === 'truk' || titip ? `Truk belum bisa ikut${bareng.undangan ? '' : ' main bareng'}, jadi pilih mobil dulu.` : bareng.undangan ? 'Pilih mobilmu dulu.' : 'Pilih mobil untuk main bareng.'); }

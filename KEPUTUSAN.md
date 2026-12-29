@@ -4,6 +4,12 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | Warna menunya tetap gaya awal (putih gading, arang, Nunito), bukan senja. Yang diganti susunannya saja. | |
+| 29 Des 2026 | Menu diuji buta ke agen yang berperan sebagai orang awam, dan dibetulkan sampai tidak ada yang bingung. | |
+| 29 Des 2026 | Menu memakai opsi E, "tiga gambar": tiap pilihan (Belajar nyetir, Jalan-jalan, Balapan) satu gambar dari game dengan tombolnya sendiri. Dipasang ke game. | Orang awam langsung paham harus menekan apa; opsi A, B, dan C keren tetapi membingungkan |
+| 29 Des 2026 | Menunya tidak boleh menguras kuota atau lambat: layar pertama langsung muncul, gambarnya diam dan kecil. | |
+| 29 Des 2026 | Urutannya tetap: pilih kendaraan dulu, baru menu (belajar, jalan-jalan, balapan, atau main bareng online). | |
+| 29 Des 2026 | Tips waktu memuat bisa dilanjutkan ke tips berikutnya. | Tadinya cuma satu kartu sampai selesai |
 | 29 Des 2026 | Tampilan menu dirancang ulang lewat beberapa opsi dulu: kesan pertamanya harus wah, sekelas menu Forza tetapi tidak boleh terlihat meniru Forza. | Yang sekarang terasa biasa saja |
 | 29 Des 2026 | Motor tampil lagi di pilihan kendaraan. Sebagai lawan balapan masih belum. | |
 | 29 Des 2026 | Pengendara motor memakai hoodie biru dongker "Activity Machine" seperti di foto, agak kusut. | |
