@@ -1,5 +1,5 @@
 // Layar pilihan mobil, layar depan, Belajar, dan Pengaturan: daftar latihannya, peta, dan contoh dari atas. Tanpa three.js. Yang menjalankan permainannya js/utama.js
-import { LATIHAN } from './latihan.js'; import { LATIHAN_TRUK } from './latihan-truk.js'; import { LATIHAN_MOTOR } from './latihan-motor.js'; import { MANUVER, jalurContoh } from './manuver.js'; import { DRIFT, versi } from './drift.js';
+import { pasangEfek } from './efek.js'; import { LATIHAN } from './latihan.js'; import { LATIHAN_TRUK } from './latihan-truk.js'; import { LATIHAN_MOTOR } from './latihan-motor.js'; import { MANUVER, jalurContoh } from './manuver.js'; import { DRIFT, versi } from './drift.js';
 import { TINGKAT, jam } from './balap.js'; import { KENDARAAN, spekMobil } from './kendaraan.js'; import { HP } from './kendali.js';
 const el = id => document.getElementById(id), A = el('awal');
 const MOBIL = [...LATIHAN, ...Object.values(MANUVER), ...Object.values(DRIFT)], KELOMPOK = { dasar: 'Dasar', parkir: 'Parkir', tikungan: 'Tikungan', kendali: 'Kendali', manuver: 'Manuver', drift: 'Drift' };
@@ -16,10 +16,14 @@ export const namaPakai = S => S.kendaraan === 'truk' ? 'Truk' : KENDARAAN[S.jeni
 export const kunciRekor = (S, l) => l.id + '-' + S.tingkat + (S.jenisMobil === 'ertiga' ? '' : '-' + S.jenisMobil), rekor = (S, l = BALAPAN) => S.rekor[kunciRekor(S, l)];
 export const tombolTingkat = S => Object.entries(TINGKAT).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === S.tingkat}">${t.nama}</button>`).join('');
 
+// ---------- foto layar depan: aset/menu/<pilihan>-<kendaraan>, dan yang berakhiran -k untuk kotak kecilnya. Dibuat alat/foto-menu.mjs. Browser lama memakai WebP
+const BISA_TRUK = ['bebas', 'belajar'], AVIF = await new Promise(f => { const g = new Image(); g.onload = () => f(g.width > 0); g.onerror = () => f(false); g.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKG1kYXQSAAoIGAA2iAhoNCAyEh7Hh4VZ3///4sAAAJA1jjx+rQ=='; });
+const foto = (p, kendaraan, kecil) => `aset/menu/${p}-${kendaraan}${kecil ? '-k' : ''}.${AVIF ? 'avif' : 'webp'}${new URL(import.meta.url).search}`;
+
 // ---------- di sebelah kanan daftar: peta TULT untuk latihan tanpa contoh, atau foto jalan kampus yang sudah diunduh layar depan untuk Pengaturan. ke = meter game (x utara, y barat) ke titik gambar, utara di atas
 const PETA = { isi: 'aset/peta.webp', w: 1200, h: 1000, ke: (x, y) => [600 + (-y - 39) * 3.75, 500 - (x + 29) * 3.75] };
 function gambarPeta(l) {
-  const P = el('peta'), w = P.clientWidth, h = P.clientHeight, [g, pin] = P.children; if (!w) return; pin.hidden = !l; if (!l) { g.src = el('kotakBebas').querySelector('img').currentSrc || 'aset/menu/bebas.webp'; g.alt = 'Jalan kampus Telkom University'; g.style.cssText = 'width:100%;height:100%;object-fit:cover'; return; }
+  const P = el('peta'), w = P.clientWidth, h = P.clientHeight, [g, pin] = P.children; if (!w) return; pin.hidden = !l; if (!l) { g.src = el('latar').firstElementChild.currentSrc; g.alt = 'Jalan kampus Telkom University'; g.style.cssText = 'width:100%;height:100%;object-fit:cover'; return; }
   if (!g.src.endsWith(PETA.isi)) g.src = PETA.isi; g.alt = 'Peta Telkom University dari atas'; pin.textContent = l.nama;
   const kaki = A.querySelector('figcaption').offsetHeight + 12, geser = (v, layar, isi) => Math.min(0, Math.max(layar - isi, v)), k = Math.max(w / 720, h / 690), [cx, cy] = PETA.ke(...l.pin), x = geser(w / 2 - cx * k, w, PETA.w * k), y = geser((h - kaki) / 2 - cy * k, h, PETA.h * k), s = pin.offsetWidth / 2 + 6;
   g.style.cssText = `width:${PETA.w * k}px;height:${PETA.h * k}px;left:${x}px;top:${y}px`; pin.style.left = Math.min(w - s, Math.max(s, x + cx * k)) + 'px'; pin.style.top = Math.max(20, y + cy * k) + 'px';
@@ -85,16 +89,20 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
   const sisiKanan = () => { if (A.hidden) return; if (layar === 'mobil' || layar === 'depan') { jalan = null; return; } const l = layar === 'belajar' ? terpilih : null, c = layar === 'belajar' && !!l.langkah; el('contoh').hidden = !c; A.classList.toggle('adaContoh', c); const t = c && l.tanpa?.[S.jenisMobil]; el('mulaiLatihan').textContent = t ? `Pakai ${KENDARAAN[l.bisa].nama}` : 'Mulai latihan'; if (c) gambarContoh(l, S.jenisMobil); else { jalan = null; gambarPeta(l); } };
   // kartu mobil sudah ada di index.html, di sini cuma ditandai. Yang sedang memakai mobil karena undangan melihat mobilnya yang ditandai, walau simpanannya truk. Yang belum pernah main tidak punya mobil terakhir
   const kartu = j => A.querySelector(`[data-m=${j}]`), tulisMobil = () => { const d = simpan.baca(), j = d.kendaraan === 'truk' && truk() ? 'truk' : d.jenisMobil; for (const b of el('pilihMobil').children) b.lastElementChild.hidden = b.dataset.m !== j; };
+  // satu foto besar memenuhi layar, dan isinya kendaraan yang dipilih. Yang diunduh cuma foto pilihan yang sedang dibuka; sebelum fotonya datang, foto kecilnya yang diburamkan mengisi tempatnya
+  let pilihan = 'bebas'; const LATAR = el('latar'), G = LATAR.firstElementChild, UBIN = [...el('ubin').querySelectorAll('[data-p]')], latar = () => { const b = foto(pilihan, pakaiApa()); if (G.dataset.f === b) return; G.dataset.f = b; LATAR.style.backgroundImage = `url(${foto(pilihan, pakaiApa(), true)})`; G.classList.remove('ada'); G.onload = () => G.classList.add('ada'); G.src = b; };
   const tulisDepan = () => { const r = rekor(S), T = truk(), M = el('mobilKini'); M.querySelector('img').src = kartu(pakaiApa()).querySelector('img').src; M.querySelector('h2').textContent = namanya();
-    // truk tidak ikut balapan dan main bareng
-    el('kotakBalapan').hidden = el('bareng').hidden = T; el('tanpaBalap').hidden = !T; el('kotakBelajar').querySelector('.ket').textContent = T ? 'Dipandu belok, mundur, dan parkir.' : S.jenisMobil === 'motor' ? 'Dipandu slalom, angka 8, dan menikung.' : 'Dipandu dari gas dan rem sampai parkir.';
+    if (T && !BISA_TRUK.includes(pilihan)) pilihan = 'bebas'; // truk tidak ikut balapan dan main bareng
+    for (const u of UBIN) { const p = u.dataset.p; u.hidden = T && !BISA_TRUK.includes(p); u.setAttribute('aria-pressed', p === pilihan); if (!u.hidden) u.firstElementChild.src = foto(p, pakaiApa(), true); } for (const q of A.querySelectorAll('[data-isi]')) q.hidden = q.dataset.isi !== pilihan; latar();
+    el('tanpaBalap').hidden = !T; A.querySelector('[data-isi=belajar] .ket').textContent = T ? 'Dipandu belok, mundur, dan parkir.' : S.jenisMobil === 'motor' ? 'Dipandu slalom, angka 8, dan menikung.' : 'Dipandu dari gas dan rem sampai parkir.';
     el('pilihTingkat').innerHTML = tombolTingkat(S); el('rekorAwal').hidden = !r; if (r) el('rekorAwal').lastElementChild.textContent = jam(r); };
+  const pilihUbin = p => { pilihan = p; tulisDepan(); }, mulaiPilihan = () => A.querySelector('.pilihan:not([hidden]) .utama');
   const pilih = l => { terpilih = l; kelompok = l.kelompok; S.terakhir = l.id; simpan.tulis(S); tulisDaftar(); sisiKanan(); };
   const fokus = e => e?.focus({ preventScroll: true, focusVisible: false });
   function tampil(baru = layar, dari = layar) {
     if (baru !== layar && [baru, layar].includes('mobil')) jamGanti = performance.now(); if (baru !== 'mobil') sesudah = 'depan'; layar = baru; A.hidden = false; A.querySelectorAll('.pilih').forEach(q => { q.hidden = q.dataset.layar !== layar; }); if (layar === 'mobil') tulisMobil(); if (layar === 'depan') tulisDepan(); if (layar === 'belajar') { if (!terpilih || milik(terpilih) !== daftarnya()) mulaiDari(); tulisDaftar(); } saatTampil(layar); sisiKanan();
     if (HP) return; // papan tik: langsung di pilihan yang wajar, dan kembali ke tombol yang tadi dipakai
-    fokus(layar === 'mobil' ? [kartu(pakaiApa()), kartu(S.jenisMobil)].find(q => !q.hidden) : layar === 'belajar' ? A.querySelector('#daftar [aria-pressed=true]') : layar === 'pengaturan' ? el('ubahMutu') : A.querySelector(`[data-buka=${dari}]`) || A.querySelector('[data-buka=belajar]'));
+    fokus(layar === 'mobil' ? [kartu(pakaiApa()), kartu(S.jenisMobil)].find(q => !q.hidden) : layar === 'belajar' ? A.querySelector('#daftar [aria-pressed=true]') : layar === 'pengaturan' ? el('ubahMutu') : dari === 'pengaturan' ? A.querySelector('[data-buka=pengaturan]') : mulaiPilihan());
   }
   // riwayat browser: pilihan mobil, depan, lalu Belajar atau Pengaturan, lalu permainannya. Layar depan selalu ada di antaranya, juga kalau langsung main dari undangan. Tombol kembali selalu mundur satu layar
   const riwayat = () => history.state?.layar || 'mobil', dorong = l => { if (riwayat() === 'mobil' && l !== 'depan') history.pushState({ layar: 'depan' }, ''); if (l !== riwayat()) history.pushState({ layar: l }, ''); diSini = l; }, buka = l => { dorong(l); tampil(l); }, kembali = () => { if (riwayat() !== 'mobil') history.back(); };
@@ -107,16 +115,20 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
   addEventListener('click', e => { if (!A.hidden && e.timeStamp - jamGanti < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && !A.hidden && e.target.closest?.('button')) e.preventDefault(); }, true);
   A.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, lagi = q => fokus(A.querySelector(q)); // isinya ditulis ulang, jadi fokusnya dikembalikan
-    if (d.m) pakai(d.m); else if (t.id === 'gantiMobil') kembali(); else if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (t.id === 'mulaiBebas') jalankan(cari(truk() ? 'truk-bebas' : 'bebas')); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') { if (!truk() && terpilih.tanpa?.[S.jenisMobil]) { S.jenisMobil = terpilih.bisa; saatMobil(S.kendaraan); simpan.tulis(S); tulisDaftar(); sisiKanan(); } else jalankan(terpilih); }
+    if (d.m) pakai(d.m); else if (d.p) { if (d.p === pilihan) mulaiPilihan().click(); /* ditekan lagi = mulai */ else pilihUbin(d.p); } else if (t.id === 'gantiMobil') kembali(); else if (d.t) { S.tingkat = d.t; simpan.tulis(S); tulisDepan(); lagi(`[data-t=${d.t}]`); } else if (d.buka) buka(d.buka); else if ('kembali' in d) kembali(); else if (t.id === 'mulaiBebas') jalankan(cari(truk() ? 'truk-bebas' : 'bebas')); else if (t.id === 'mulai') jalankan(BALAPAN); else if (t.id === 'mulaiLatihan') { if (!truk() && terpilih.tanpa?.[S.jenisMobil]) { S.jenisMobil = terpilih.bisa; saatMobil(S.kendaraan); simpan.tulis(S); tulisDaftar(); sisiKanan(); } else jalankan(terpilih); }
     else if (d.l) { pilih(cari(d.l)); lagi(`[data-l=${d.l}]`); } else if (d.kel) { pilih(pertama(d.kel)); lagi(`[data-kel=${d.kel}]`); }
   });
-  for (const g of A.querySelectorAll('.panel img')) g.loading = 'eager';  // gambar layar depan diunduh selagi kendaraannya dipilih, sesudah kodenya siap
+  const efek = pasangEfek(A, () => S.suara);
+  // panah kiri dan kanan pindah pilihan
+  addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (!n || e.repeat || A.hidden || layar !== 'depan' || !el('muat').hidden || !e.target.closest?.('#ubin, .pilihan, body') || e.target.closest?.('.lembar, #lembarTips, input')) return; const U = UBIN.filter(u => !u.hidden), u = U[(U.findIndex(q => q.dataset.p === pilihan) + n + U.length) % U.length]; e.preventDefault(); pilihUbin(u.dataset.p); u.focus({ preventScroll: true }); });
+  // foto kendaraan yang ditunjuk diambil lebih dulu, jadi biasanya sudah ada waktu layarnya terbuka
+  el('pilihMobil').addEventListener('pointerdown', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m) new Image().src = foto(truk() || m !== 'truk' ? pilihan : 'bebas', m); });
   // halaman dimuat ulang di tengah permainan: kembali ke layar asalnya
   if (riwayat() === 'main') { history.back(); tampil('depan'); } else tampil(riwayat());
   return { tampil, buka, pilih, get layar() { return layar; },
     // ke pilihan mobil dari tengah permainan (sesudah permainannya ditutup) atau dari lembar Main bareng. Sesudah memilih, pemain kembali ke layar asalnya
     ganti() { const n = { mobil: 0, depan: 1, belajar: 2, pengaturan: 2 }[layar] + (riwayat() === 'main'); sesudah = layar === 'belajar' ? 'belajar' : 'depan'; tampil('mobil'); if (n) { sendiri = true; history.go(-n); } },
-    masuk() { A.hidden = true; jalan = null; if (layar === 'mobil') layar = 'depan'; dorong('main'); },
+    masuk() { A.hidden = true; efek.diam(); jalan = null; if (layar === 'mobil') layar = 'depan'; dorong('main'); },
     // sesudah permainan ditutup: latihan kembali ke Belajar di tab yang sama, yang lain ke depan
     pulang() { tampil(layar, 'depan'); if (riwayat() === 'main') { sendiri = true; history.back(); } } };
 }

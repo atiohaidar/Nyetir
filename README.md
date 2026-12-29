@@ -4,7 +4,7 @@ Belajar nyetir dan parkir di Telkom University, langsung di browser. Kendaraanny
 
 **Main:** https://atiohaidar.github.io/Nyetir/
 
-Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, motor, atau truk kontainer. Sesudah itu layar depannya punya tiga gambar, satu untuk tiap pilihan: **Belajar nyetir**, **Jalan-jalan**, dan **Balapan**, lalu **Main bareng** di bawahnya. Dengan truk cuma Belajar nyetir dan Jalan-jalan. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
+Yang pertama muncul pilihan kendaraan: Ertiga, Avanza, motor, atau truk kontainer. Sesudah itu layar depannya satu foto besar kendaraan itu dengan empat kotak di bawahnya: **Jalan-jalan**, **Belajar nyetir**, **Balapan**, dan **Main bareng**. Tekan kotaknya (atau panah kiri dan kanan) untuk pindah, lalu tekan tombol merahnya atau kotaknya sekali lagi untuk mulai. Dengan truk cuma Belajar nyetir dan Jalan-jalan. Pengaturan (gambar, pelat, suara, garis bantu, pindah gigi, remote) terpisah. Tombol kembali di browser juga jalan: selagi menyetir ia membuka Menu dulu.
 
 ### Mobil
 
@@ -69,6 +69,7 @@ Di laptop, setir penuh butuh huruf dan panah bareng. Putar balik rem tangan: `A`
 | Berkas | Isi |
 | --- | --- |
 | `js/menu.js` | Pilihan mobil, layar depan, Belajar, dan Pengaturan, dengan peta dan contoh dari atas |
+| `js/efek.js` | Efek menu waktu ditunjuk dan ditekan: bunyi, kilat, dan foto yang ikut mouse |
 | `js/manuver.js` | Ketiga latihannya: tempat, sopir contoh, petunjuk, penilaian, dan saran. Tanpa gambar, jadi bisa diuji di Node |
 | `js/drift.js` | Keempat latihan drift: tempat, sopir contoh per mobil, petunjuk, penilaian, dan saran |
 | `js/basah.js` | Gambar aspal basahnya. Licinnya di `js/tanah.js` dan `js/tabrak.js` |
@@ -216,7 +217,11 @@ Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke 
 
 ## Menu yang ringan
 
-Gambar di layar depan (`aset/menu/`) diam dan diambil dari game: AVIF sekitar 72 KB bertiga, WebP untuk browser lama. Pilihan kendaraannya ada di `index.html`, jadi tampil sebelum kodenya selesai diunduh, dan tombol yang ditekan terlalu cepat diingat. `alat/versi.mjs` juga menuliskan daftar kode yang diminta bersamaan.
+Layar depannya satu foto besar dari game, dan kendaraan di fotonya selalu yang dipilih pemain. Tiap kendaraan punya fotonya sendiri di `aset/menu/<pilihan>-<kendaraan>`, AVIF paling besar sekitar 90 KB dan WebP untuk browser lama. Yang diunduh cuma foto kendaraan yang dipilih, dan foto besar pilihan lain baru diambil waktu kotaknya ditekan. Kalau kendaraan atau kampusnya berubah, potret ulang dengan `node alat/foto-menu.mjs [kendaraan] [pilihan]` (butuh `playwright` dan Pillow).
+
+Pilihan kendaraannya ada di `index.html`, jadi tampil sebelum kodenya selesai diunduh, dan tombol yang ditekan terlalu cepat diingat. `alat/versi.mjs` juga menuliskan daftar kode yang diminta bersamaan.
+
+Efek waktu ditunjuk dan ditekan ada di `js/efek.js` dan bagian akhir `gaya.css`. Bunyinya dibuat langsung tanpa berkas dan mengikuti setelan Suara. Gerakannya mati kalau perangkatnya diatur mengurangi gerakan.
 
 ## Tips nyetir
 

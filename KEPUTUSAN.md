@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | Menu ditunjuk atau ditekan ada efeknya seperti di game: terangkat, kilau, kilat, dan bunyi kecil. | |
+| 29 Des 2026 | Layar depan memakai opsi H, Layar penuh: satu foto besar dan barisan kotak seperti di konsol. Kendaraan yang disorot di fotonya mengikuti kendaraan yang dipilih. Menggantikan tiga gambar (opsi E) dan warna gading di layar itu. | |
 | 29 Des 2026 | Warna menunya tetap gaya awal (putih gading, arang, Nunito), bukan senja. Yang diganti susunannya saja. | |
 | 29 Des 2026 | Menu diuji buta ke agen yang berperan sebagai orang awam, dan dibetulkan sampai tidak ada yang bingung. | |
 | 29 Des 2026 | Menu memakai opsi E, "tiga gambar": tiap pilihan (Belajar nyetir, Jalan-jalan, Balapan) satu gambar dari game dengan tombolnya sendiri. Dipasang ke game. | Orang awam langsung paham harus menekan apa; opsi A, B, dan C keren tetapi membingungkan |
