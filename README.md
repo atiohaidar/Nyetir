@@ -217,7 +217,7 @@ Kalau sakelarnya sudah di S waktu disambungkan, geser dulu ke N lalu kembali ke 
 
 ## Menu yang ringan
 
-Layar depannya satu foto besar dari game, dan kendaraan di fotonya selalu yang dipilih pemain. Tiap kendaraan punya fotonya sendiri di `aset/menu/<pilihan>-<kendaraan>`, AVIF paling besar sekitar 90 KB dan WebP untuk browser lama. Yang diunduh cuma foto kendaraan yang dipilih, dan foto besar pilihan lain baru diambil waktu kotaknya ditekan. Kalau kendaraan atau kampusnya berubah, potret ulang dengan `node alat/foto-menu.mjs [kendaraan] [pilihan]` (butuh `playwright` dan Pillow).
+Layar depannya satu foto besar dari game, dan kendaraan di fotonya selalu yang dipilih pemain. Tiap kendaraan punya fotonya sendiri di `aset/menu/<pilihan>-<kendaraan>`, AVIF paling besar sekitar 90 KB dan WebP untuk browser lama. Layar pilihan kendaraan memakai foto yang sama sebagai latar, mengikuti kartu yang ditunjuk. Yang diunduh cuma foto kendaraan yang dipilih, dan foto besar pilihan lain baru diambil waktu kotaknya ditekan. Kalau kendaraan atau kampusnya berubah, potret ulang dengan `node alat/foto-menu.mjs [kendaraan] [pilihan]` (butuh `playwright` dan Pillow).
 
 Pilihan kendaraannya ada di `index.html`, jadi tampil sebelum kodenya selesai diunduh, dan tombol yang ditekan terlalu cepat diingat. `alat/versi.mjs` juga menuliskan daftar kode yang diminta bersamaan.
 

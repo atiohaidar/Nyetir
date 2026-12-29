@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | Keterangan kendaraan berisi data singkat (penggerak dan cc), bukan narasi. | |
+| 29 Des 2026 | Latar di pilihan kendaraan juga foto, dan ikut kendaraan yang ditunjuk atau dipilih. | |
 | 29 Des 2026 | Menu ditunjuk atau ditekan ada efeknya seperti di game: terangkat, kilau, kilat, dan bunyi kecil. | |
 | 29 Des 2026 | Layar depan memakai opsi H, Layar penuh: satu foto besar dan barisan kotak seperti di konsol. Kendaraan yang disorot di fotonya mengikuti kendaraan yang dipilih. Menggantikan tiga gambar (opsi E) dan warna gading di layar itu. | |
 | 29 Des 2026 | Warna menunya tetap gaya awal (putih gading, arang, Nunito), bukan senja. Yang diganti susunannya saja. | |

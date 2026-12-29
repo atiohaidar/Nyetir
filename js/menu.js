@@ -23,7 +23,7 @@ const foto = (p, kendaraan, kecil) => `aset/menu/${p}-${kendaraan}${kecil ? '-k'
 // ---------- di sebelah kanan daftar: peta TULT untuk latihan tanpa contoh, atau foto jalan kampus yang sudah diunduh layar depan untuk Pengaturan. ke = meter game (x utara, y barat) ke titik gambar, utara di atas
 const PETA = { isi: 'aset/peta.webp', w: 1200, h: 1000, ke: (x, y) => [600 + (-y - 39) * 3.75, 500 - (x + 29) * 3.75] };
 function gambarPeta(l) {
-  const P = el('peta'), w = P.clientWidth, h = P.clientHeight, [g, pin] = P.children; if (!w) return; pin.hidden = !l; if (!l) { g.src = el('latar').firstElementChild.currentSrc; g.alt = 'Jalan kampus Telkom University'; g.style.cssText = 'width:100%;height:100%;object-fit:cover'; return; }
+  const P = el('peta'), w = P.clientWidth, h = P.clientHeight, [g, pin] = P.children; if (!w) return; pin.hidden = !l; if (!l) { g.src = el('latar').lastElementChild.currentSrc; g.alt = 'Jalan kampus Telkom University'; g.style.cssText = 'width:100%;height:100%;object-fit:cover'; return; }
   if (!g.src.endsWith(PETA.isi)) g.src = PETA.isi; g.alt = 'Peta Telkom University dari atas'; pin.textContent = l.nama;
   const kaki = A.querySelector('figcaption').offsetHeight + 12, geser = (v, layar, isi) => Math.min(0, Math.max(layar - isi, v)), k = Math.max(w / 720, h / 690), [cx, cy] = PETA.ke(...l.pin), x = geser(w / 2 - cx * k, w, PETA.w * k), y = geser((h - kaki) / 2 - cy * k, h, PETA.h * k), s = pin.offsetWidth / 2 + 6;
   g.style.cssText = `width:${PETA.w * k}px;height:${PETA.h * k}px;left:${x}px;top:${y}px`; pin.style.left = Math.min(w - s, Math.max(s, x + cx * k)) + 'px'; pin.style.top = Math.max(20, y + cy * k) + 'px';
@@ -90,7 +90,10 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
   // kartu mobil sudah ada di index.html, di sini cuma ditandai. Yang sedang memakai mobil karena undangan melihat mobilnya yang ditandai, walau simpanannya truk. Yang belum pernah main tidak punya mobil terakhir
   const kartu = j => A.querySelector(`[data-m=${j}]`), tulisMobil = () => { const d = simpan.baca(), j = d.kendaraan === 'truk' && truk() ? 'truk' : d.jenisMobil; for (const b of el('pilihMobil').children) b.lastElementChild.hidden = b.dataset.m !== j; };
   // satu foto besar memenuhi layar, dan isinya kendaraan yang dipilih. Yang diunduh cuma foto pilihan yang sedang dibuka; sebelum fotonya datang, foto kecilnya yang diburamkan mengisi tempatnya
-  let pilihan = 'bebas'; const LATAR = el('latar'), G = LATAR.firstElementChild, UBIN = [...el('ubin').querySelectorAll('[data-p]')], latar = () => { const b = foto(pilihan, pakaiApa()); if (G.dataset.f === b) return; G.dataset.f = b; LATAR.style.backgroundImage = `url(${foto(pilihan, pakaiApa(), true)})`; G.classList.remove('ada'); G.onload = () => G.classList.add('ada'); G.src = b; };
+  let pilihan = 'bebas'; const LATAR = el('latar'), UBIN = [...el('ubin').querySelectorAll('[data-p]')];
+  // foto lamanya tetap tampil sampai yang baru datang, lalu berganti pelan. data-f = kendaraannya, atau pilihan-kendaraan
+  let dituju = LATAR.lastElementChild?.dataset.f || ''; const ganti = (p, m) => { const f = p === 'bebas' ? m : `${p}-${m}`; if (f === dituju) return; dituju = f; LATAR.style.backgroundImage = `url(${foto(p, m, true)})`; const g = new Image(), buang = () => { for (const q of [...LATAR.children]) if (q !== g) q.remove(); }; g.alt = ''; g.draggable = false; g.dataset.f = f; g.onload = () => { if (f !== dituju) return; LATAR.append(g); g.classList.add('ada'); setTimeout(() => { if (LATAR.lastElementChild === g) buang(); }, 450); }; g.onerror = () => { if (f === dituju) buang(); }; g.src = foto(p, m); };
+  const latar = () => ganti(pilihan, pakaiApa()), latarMobil = m => ganti('bebas', m || pakaiApa());
   const tulisDepan = () => { const r = rekor(S), T = truk(), M = el('mobilKini'); M.querySelector('img').src = kartu(pakaiApa()).querySelector('img').src; M.querySelector('h2').textContent = namanya();
     if (T && !BISA_TRUK.includes(pilihan)) pilihan = 'bebas'; // truk tidak ikut balapan dan main bareng
     for (const u of UBIN) { const p = u.dataset.p; u.hidden = T && !BISA_TRUK.includes(p); u.setAttribute('aria-pressed', p === pilihan); if (!u.hidden) u.firstElementChild.src = foto(p, pakaiApa(), true); } for (const q of A.querySelectorAll('[data-isi]')) q.hidden = q.dataset.isi !== pilihan; latar();
@@ -121,8 +124,8 @@ export function buatMenu({ S, simpan, jalankan, sibuk, keluar, saatTampil, saatM
   const efek = pasangEfek(A, () => S.suara);
   // panah kiri dan kanan pindah pilihan
   addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (!n || e.repeat || A.hidden || layar !== 'depan' || !el('muat').hidden || !e.target.closest?.('#ubin, .pilihan, body') || e.target.closest?.('.lembar, #lembarTips, input')) return; const U = UBIN.filter(u => !u.hidden), u = U[(U.findIndex(q => q.dataset.p === pilihan) + n + U.length) % U.length]; e.preventDefault(); pilihUbin(u.dataset.p); u.focus({ preventScroll: true }); });
-  // foto kendaraan yang ditunjuk diambil lebih dulu, jadi biasanya sudah ada waktu layarnya terbuka
-  el('pilihMobil').addEventListener('pointerdown', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m) new Image().src = foto(truk() || m !== 'truk' ? pilihan : 'bebas', m); });
+  // latar di pilihan kendaraan mengikuti kartu yang ditunjuk, dan menunggu sebentar supaya kartu yang cuma dilewati tidak ikut diunduh
+  let jamLatar = 0; for (const [n, tunda] of [['pointerover', 120], ['pointerdown', 0], ['focusin', 0]]) el('pilihMobil').addEventListener(n, e => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m || n === 'pointerover' && e.pointerType !== 'mouse') return; clearTimeout(jamLatar); jamLatar = setTimeout(() => { if (layar === 'mobil') latarMobil(m); }, tunda); });
   // halaman dimuat ulang di tengah permainan: kembali ke layar asalnya
   if (riwayat() === 'main') { history.back(); tampil('depan'); } else tampil(riwayat());
   return { tampil, buka, pilih, get layar() { return layar; },
