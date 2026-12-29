@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | Latar gambar di kartu kendaraan setengah transparan, bukan putih. | Supaya menyatu dengan latar belakangnya |
 | 29 Des 2026 | Di foto Ertiga (latar pilihan kendaraan dan Jalan-jalan), mobilnya menghadap ke belakang. Kendaraan lain tetap menghadap depan. | |
 | 29 Des 2026 | Kartu kendaraan cuma gambar dan nama, tanpa keterangan. | Narasinya terasa aneh, dan data singkat (penggerak, cc) juga tidak jadi dipakai |
 | 29 Des 2026 | Latar di pilihan kendaraan juga foto, dan ikut kendaraan yang ditunjuk atau dipilih. | |
