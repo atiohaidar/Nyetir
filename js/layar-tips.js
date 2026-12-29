@@ -27,6 +27,7 @@ export function buatLayarTips({ dilihat, simpan }) {
     siapkan(id, truk) { giliran = pilihTips(id, truk, dilihat()); siapkanTips(giliran).catch(() => {}); },
     // penuh = map pertama kali disusun, cukup lama untuk membaca satu kartu. Sesudah itu muatnya sebentar, jadi cukup satu kalimat
     mulai(id, truk, penuh) {
+      const f = el('latar').lastElementChild?.currentSrc; if (f) el('muat').style.setProperty('--foto', `url("${f}")`); // foto menu yang tadi, sudah diunduh, jadi layar muatnya terasa lanjutannya
       maju = 0; minta = false; garis(0); el('judulMuat').textContent = 'Menyiapkan game'; el('tipsSingkat').textContent = ''; bersih(); const K = pilihTips(id, truk, dilihat()); if (!penuh) { el('tipsSingkat').textContent = K.ringkas; simpan(K.id); kini = { id, truk, penuh }; siapBerikut(); el('tipsBerikut').hidden = false; return; }
       pasangTips(el('tipsMuat'), sambil(K)).then(b => { if (el('muat').hidden || el('muat').classList.contains('gagal')) return b(); buang = b; simpan(K.id); el('muat').classList.add('kartu'); el('judulMuat').textContent = 'Menyiapkan game. Nanti mulai sendiri'; el('bacaDulu').textContent = 'Mulai kalau aku siap'; el('bacaDulu').disabled = false; el('bacaDulu').hidden = el('tipsBerikut').hidden = false; kini = { id, truk, penuh }; siapBerikut(); }).catch(() => { el('tipsSingkat').textContent = K.ringkas; });
     },
