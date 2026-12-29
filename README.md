@@ -342,7 +342,7 @@ Waktu pertama dibuka, yang tampil cuma layar pilihan gambar. Map, mobil, dan Thr
 
 Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau tidak dikunci di 30. Setir di layar tetap mengikuti jari di setiap bingkai layar (`js/irama.js`). Kalau masih tersendat, ketajaman diturunkan bertahap. Tingkat terakhir diingat untuk kunjungan berikutnya.
 
-**Mode developer** di Pengaturan (atau alamat berakhiran `?dev`) membuka statistik Info kinerja, perekam, dan motor. Selama nyala, `js/rekaman.js` mencatat letak, laju, FPS, dan beban perangkat tiap detik, serta tiap patah-patah dengan dugaan sebabnya. Rekamannya tetap di browser pemain, paling banyak 3 jam terakhir, tanpa nama, pelat, atau kode ruangan. Tekan **Unduh**, lalu berkas JSON-nya bisa langsung diberikan ke AI karena penjelasan kolomnya ada di dalam. Ujinya `node uji/dev.mjs`.
+**Mode developer** di Pengaturan (atau alamat berakhiran `?dev`) membuka statistik Info kinerja, perekam, dan motor. Selama nyala, `js/rekaman.js` mencatat letak, laju, FPS, beban perangkat, waktu fisika, detail benda jauh, dan bintang patroli tiap detik, serta tiap patah-patah dengan dugaan sebabnya. Rekamannya tetap di browser pemain, paling banyak 3 jam terakhir, tanpa nama, pelat, atau kode ruangan. Tekan **Unduh**, lalu berkas JSON-nya bisa langsung diberikan ke AI karena penjelasan kolomnya ada di dalam. Ujinya `node uji/dev.mjs`.
 
 **Info kinerja** di Mode developer menampilkan angka langsung waktu main: gambar per detik, jeda terlama, waktu kerja prosesor dan kartu grafis, titik gambar, segitiga, memori, dan kuota internet sejak dibuka (`js/info.js`, `js/kuota.js`). Semuanya terukur. Yang tidak disediakan browser, seperti persen CPU, suhu, dan RAM terpakai, tidak ditampilkan.
 

@@ -14,7 +14,7 @@ const LAJU_KAWAL = 6.5, JARAK_KAWAL = 9.5;  // iring-iringan sesudah tertangkap:
 export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'avanza' /* atau daftar: dipakai bergantian, ['avanza', 'ertiga'] = selang-seling */, banyak = 3 } = {}) {
   const J = new Lintasan(SIRKUIT[0]), lajur = Float32Array.from(LAJUR, v => v / 100), jejak = [], kabari = (n, ...a) => saat[n]?.(...a), unit = [];
   // yang dipakai bersama satu tim
-  let kebal = 0, takLihat = 0, isi = 0, lihatTim = false, lama = 0, puncak = 0, bintang = 0, vPemain = [0, 0], kebalTabrak = 0, peta = null, mata = null, jalan = null, medan = null, umurMedan = 9;
+  let kebal = 0, takLihat = 0, isi = 0, lihatTim = false, lama = 0, puncak = 0, bintang = 0, vPemain = [0, 0], kebalTabrak = 0, peta = null, mata = null, jalan = null, medan = null, umurMedan = 9, giliranMata = 0; const tandaMata = new WeakMap();
   // jarak lewat jalan ke tempat pemainnya sebentar lagi berada, dipakai bersama: dihitung ulang paling cepat tiap .6 detik, dan cuma kalau ada yang memerlukannya
   const keMedan = m => { if (umurMedan < .6) return medan; jalan ||= buatPeta(); umurMedan = 0; const v = Math.abs(m.v), c = vPemain[0] / (v || 1), s = vPemain[1] / (v || 1); for (let j = v > 3 ? Math.min(40, v * 1.8) : 0; ; j -= 8) { const x = m.x + c * Math.max(0, j), y = m.y + s * Math.max(0, j); if (j <= 0 || jalan.ada(x, y)) return medan = jalan.medan(x, y); } };
   const ruteDekat = (x, y) => { let d = 1e9, f = 0; for (let i = 0; i < J.n; i++) { const e = (J.x[i] - x) ** 2 + (J.y[i] - y) ** 2; if (e < d) { d = e; f = i; } } return { f, d: Math.sqrt(d) }; }, diRute = f => { const [x, y] = J.titik(f, J.di(lajur, f)), t = J.arah(f); return [x, y, t]; };
@@ -246,9 +246,12 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'av
   }
   const terdepan = () => unit.find(b => b.fase === 'kejar') || unit[0];
   return {
+    // di layar muat: peta jalannya disusun dan sebarannya dihitung beberapa kali, supaya yang pertama tidak menyentak waktu pengejaran dimulai
+    hangat([x, y]) { jalan ||= buatPeta(); for (let i = 0; i < 6; i++) jalan.medan(x + i * 20 - 50, y); medan = null; umurMedan = 9; },
     unit, kawal, lawan: unit.map(b => b.q), mobil: unit[0].q, get fase() { return bintang ? 'kejar' : unit[0].fase; }, get bintang() { return bintang; }, get isi() { return isi; }, get lihat() { return lihatTim; }, get lama() { return lama; }, get pit() { return unit.reduce((a, b) => a + b.pit, 0); }, get manuver() { const o = {}; for (const b of unit) for (const [n, v] of Object.entries(b.manuver)) if (n !== 'kini') o[n] = (o[n] || 0) + v; return { ...o, kini: terdepan().manuver.kini }; }, get sisa() { return Math.max(0, ATURAN.hilang - takLihat); },
     langkah(m, h, K) {
       if (peta !== K) { peta = K; mata = buatMata(K); } umurMedan += h; catatJejak(m); kebal = Math.max(0, kebal - h); kebalTabrak = Math.max(0, kebalTabrak - h);
+      { const Q = [m, ...unit.filter(b => b.q.tampil).map(b => b.q.m)], a = Q[giliranMata++ % Q.length], s = tandaMata.get(a) || {}, d = Math.min(20, Math.abs(a.v) * .9) * Math.sign(a.v); tandaMata.set(a, s); mata.cicil(a.x + d * Math.cos(a.t), a.y + d * Math.sin(a.t), s, 8); }
       for (const b of unit) b.langkah(m, h, K); vPemain = [m.v * Math.cos(m.t), m.v * Math.sin(m.t)];
       if (!bintang) return; const laju = Math.abs(m.v), kejar = unit.filter(b => b.fase === 'kejar'); lihatTim = kejar.some(b => b.lihat); lama += h; puncak = Math.max(puncak, laju); takLihat = lihatTim ? 0 : takLihat + h;
       isi = laju < 2 && kejar.some(b => b.lihat && Math.hypot(m.x - b.q.m.x, m.y - b.q.m.y) < ATURAN.dekat) ? isi + h / ATURAN.busted : Math.max(0, isi - h / 2);

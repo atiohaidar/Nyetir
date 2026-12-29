@@ -3,7 +3,7 @@
 //   const P = buatPeta(); P.medan(x, y) = jarak lewat jalan dari tiap petak ke titik itu
 // Rintangan dicatat sebagai titik tepi tiap 10 cm, bukan diperiksa berkala di sepanjang jalan: tiang setipis apa pun tidak bisa lolos di sela pemeriksaan
 import { PETA } from './peta-patroli.js';
-const BLOK = 2, N = 20, KOSONG = [];
+const BLOK = 2, N = 20, KOSONG = [], SEKITAR = []; for (let a = -20; a <= 20; a++) for (let b = -20; b <= 20; b++) if (a * a + b * b <= 400) SEKITAR.push([a, b]); SEKITAR.sort((p, q) => p[0] ** 2 + p[1] ** 2 - q[0] ** 2 - q[1] ** 2);
 
 export function buatMata(K) {
   const D = K.D, simpan = new Map(), x1 = D.x + D.lebar * D.petak, z1 = D.z + D.tinggi * D.petak;
@@ -14,7 +14,7 @@ export function buatMata(K) {
     const n = i * 100000 + j; let q = simpan.get(n); if (q) return q; const X = i * BLOK, Y = j * BLOK, s = BLOK / N, B = new Uint8Array((N + 2) ** 2); let banyak = 0; q = [];
     for (let b = -1; b <= N; b++) for (let a = -1; a <= N; a++) if (halang(X + (a + .5) * s, Y + (b + .5) * s)) { B[(b + 1) * (N + 2) + a + 1] = 1; banyak++; }
     if (banyak) for (let b = 1; b <= N; b++) for (let a = 1; a <= N; a++) { const c = b * (N + 2) + a; if (B[c] && !(B[c - 1] && B[c + 1] && B[c - N - 2] && B[c + N + 2])) q.push(X + (a - .5) * s, Y + (b - .5) * s); }
-    if (!q.length) q = banyak === B.length ? [X + 1, Y + 1] : KOSONG; if (termuat(X, -Y) && termuat(X + BLOK, -Y - BLOK)) { if (simpan.size > 9000) simpan.clear(); simpan.set(n, q); } return q;
+    if (!q.length) q = banyak === B.length ? [X + 1, Y + 1] : KOSONG; if (termuat(X, -Y) && termuat(X + BLOK, -Y - BLOK)) { if (simpan.size > 16000) { let n = 200; for (const k of simpan.keys()) { simpan.delete(k); if (!--n) break; } } /* yang paling lama saja: dikosongkan sekaligus berarti menyusun ratusan blok lagi di satu gambar */ simpan.set(n, q); } return q;
   }
   // panggil f(depan, samping) untuk tiap titik rintangan di kotak itu; f yang mengembalikan true menghentikannya. lain = [x, y, x, y, ...] benda yang tidak ada di peta
   function tiap(x, y, c, s, f0, f1, w0, w1, lain, f) {
@@ -24,8 +24,10 @@ export function buatMata(K) {
     for (let i = Math.floor((X - rx) / BLOK); i <= Math.floor((X + rx) / BLOK); i++) for (let j = Math.floor((Y - ry) / BLOK); j <= Math.floor((Y + ry) / BLOK); j++) { const u = (i + .5) * BLOK - X, v = (j + .5) * BLOK - Y; if (Math.abs(u * c + v * s) > luar || Math.abs(v * c - u * s) > lebar) continue; const q = blok(i, j); if (q.length && uji(q)) return true; }
     return false;
   }
+  // blok di sekitar satu mobil disusun sedikit demi sedikit sebelum diperlukan, yang terdekat dulu. Tanpa ini pengejaran di tempat baru menyusun ratusan blok dalam satu gambar (sampai 25 ms). s = penanda milik mobil itu, n = paling banyak yang disusun sekarang
+  function cicil(x, y, s, n) { const i = Math.floor(x / BLOK), j = Math.floor(y / BLOK); if (s.i === undefined || Math.abs(i - s.i) + Math.abs(j - s.j) > 2) { s.i = i; s.j = j; s.k = 0; } for (let c = 0; n > 0 && s.k < SEKITAR.length && c < 400; c++, s.k++) { const a = s.i + SEKITAR[s.k][0], b = s.j + SEKITAR[s.k][1]; if (!simpan.has(a * 100000 + b)) { blok(a, b); n--; } } }
   const ya = () => true;
-  return { tiap, ada: (x, y, c, s, f0, f1, w0, w1, lain) => tiap(x, y, c, s, f0, f1, w0, w1, lain, ya),
+  return { cicil, tiap, ada: (x, y, c, s, f0, f1, w0, w1, lain) => tiap(x, y, c, s, f0, f1, w0, w1, lain, ya),
     // titik rintangan di depan mobil, untuk lengkung()
     depan(m, jauh, lain, sempit = 1e9) { const q = []; tiap(m.x, m.y, Math.cos(m.t), Math.sin(m.t), -.5, jauh + 5, -Math.min(sempit, jauh * .6 + 4), Math.min(sempit, jauh * .6 + 4), lain, (f, w) => { q.push(f, w); return false; }); return q; } };
 }

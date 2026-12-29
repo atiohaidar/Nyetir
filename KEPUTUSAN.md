@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 29 Des 2026 | FPS yang turun di laptop: rumah jauh punya bentuk sederhana, mutu Ringan boleh mengurangi detail yang jauh sesudah ketajamannya mentok, dan peta rintangan patroli dicicil | Dari dua rekaman Mode developer: kartu grafis 20 ms di tempat yang kotanya padat, dan patroli menyusun ratusan petak dalam satu gambar begitu mengejar |
 | 29 Des 2026 | Mode developer di Pengaturan (atau `?dev`): statistik, perekam, dan motor cuma muncul kalau nyala. Perekam mencatat letak, FPS, beban, dan tiap patah-patah dengan dugaan sebabnya, disimpan di browser pemain saja dan diunduh sebagai JSON untuk dianalisis AI | |
 | 29 Des 2026 | Layar muat, menu jeda, lembar, Belajar, dan Pengaturan memakai gaya gelap yang sama dengan menu baru | |
 | 29 Des 2026 | Latar gambar di kartu kendaraan setengah transparan, bukan putih. | Supaya menyatu dengan latar belakangnya |

@@ -5,8 +5,8 @@
 //   G.kartu(ms)                                               waktu kartu grafis, kalau browsernya bisa mengukur (pengukur() di bawah)
 // kunci = mutunya tidak boleh berganti, hanya ketajamannya. hp = cukup 30 bingkai per detik
 
-// [mutu, ketajaman, perkiraan beban]
-export const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79], ['tinggi', .74, .63], ['tinggi', .62, .49], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25], ['ringan', .62, .21], ['super', 1, .17], ['super', .8, .12], ['super', .64, .08]];
+// [mutu, ketajaman, perkiraan beban, detail yang jauh (map.longgar; hanya mutu ringan)]. Titik gambar yang mengecil tidak menolong kalau yang berat banyaknya bentuk, jadi di ujung bawah detail jauhnya ikut dikurangi
+export const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79], ['tinggi', .74, .63], ['tinggi', .62, .49], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25, .85], ['ringan', .62, .21, .7], ['ringan', .62, .19, .5], ['ringan', .54, .175, .4], ['super', 1, .17], ['super', .8, .12], ['super', .64, .08]];
 const tengah = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 // rata-rata tanpa beberapa bingkai terlama: sentakan sekali-sekali (daerah baru dimuat) bukan tanda gambarnya kebesaran.
 // Bukan nilai tengah, karena di batas 60 bingkainya berselang 17 dan 33 milidetik dan nilai tengahnya tetap kelihatan bagus
@@ -38,7 +38,7 @@ export function penjaga({ mutu, kunci = false, hp = false, ingat = null }) {
     asal = null; if (f < Math.max(17.6, lantai) && (ms === null || ms < 10)) tenang += f * n / 1000; else tenang = 0;
     let j = i - 1; while (j >= 0 && !boleh(j)) j--; if (j < 0 || tenang < tunggu) return false; if (ms !== null && ms * beban(j) > 13) { tenang = 0; return false; } return pindah(j);
   }
-  return { bingkai, kartu: ms => { K.push(ms); }, get kini() { return { mutu: TANGGA[i][0], skala: TANGGA[i][1] }; }, get i() { return i; },
+  return { bingkai, kartu: ms => { K.push(ms); }, get kini() { return { mutu: TANGGA[i][0], skala: TANGGA[i][1], rinci: TANGGA[i][3] || 1 }; }, get i() { return i; },
     // mutu dipilih orangnya di tengah jalan. false = lebih berat dari waktu dimuat, jadi menunggu muat ulang
     pilih(v, tetap = false) { const k = TANGGA.findIndex(a => a[0] === v); kunci = tetap; B.length = K.length = 0; tenang = 0; tunggu = 12; curiga = false; tahan = 15; asal = null; diam = 0; if (k < atas) return false; i = k; return true; } };
 }
