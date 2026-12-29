@@ -220,7 +220,7 @@ Gambar di layar depan (`aset/menu/`) diam dan diambil dari game: AVIF sekitar 72
 
 ## Tips nyetir
 
-Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu pertanyaan, pilihannya berjajar, dan satu kalimat. Kartu rem tangan membandingkan FWD (Ertiga) dan RWD (Avanza), digas atau tanpa gas. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. **Tips berikutnya** (atau panah kanan) menggantinya selagi memuat. Tekan **Tunda mulai** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
+Selama map disiapkan, layar muat menampilkan satu kartu tips yang cocok dengan latihannya: satu pertanyaan, pilihannya berjajar, dan satu kalimat. Kartu rem tangan membandingkan FWD (Ertiga) dan RWD (Avanza), digas atau tanpa gas. Kartu yang sudah dilihat tidak diulang sampai semuanya kebagian. **Tips berikutnya** (atau panah kanan) menggantinya selagi memuat. Tekan **Mulai kalau aku siap** kalau gamenya jangan mulai dulu. Semua kartu bisa dibaca lagi lewat **Tips nyetir** di layar awal dan menu jeda.
 
 Gerakan mobil di kartu bukan gambar karangan: dihitung dengan fisika game ini, lalu disimpan. Isinya dicocokkan dengan sumber ini:
 
