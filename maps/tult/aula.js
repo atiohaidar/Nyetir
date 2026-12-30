@@ -12,7 +12,8 @@ const di = (s, l) => [M[0] + d[0] * s + p[0] * l, M[1] + d[1] * s + p[1] * l];
 const lengkung = (s, u, y = 0) => { const [x, z] = di(s, u * lebar(s)); return [x, puncak(s) * (1 - Math.abs(u) ** 2.2) + y, z]; };
 // lapangan latihan (drift, manuver, slalom, angka 8): tidak ada pohon, bangku, atau rambu, supaya contohnya tidak rusak waktu jalan di dekatnya berubah
 const LAPANGAN = (x, z) => x > -285 && x < -205 && z > 345 && z < 445;
-const RUMPUT = [[-168, 282], [-146.4, 300.7], [-159.3, 319], [-183.2, 299.8], [-173.6, 285.9]]; // sudut baratnya dipotong mengikuti tepi jalan
+// pelataran parkir di depan pintu Convention Hall (letaknya dari OpenStreetMap): jalur bata di tepi, grass-block di tengah
+const PELATARAN = [[-173, 281], [-145, 299.3], [-158.3, 320], [-186, 303]], RUMPUT = [[-172.4, 283.6], [-147.8, 299.8], [-159, 317.2], [-183.2, 302.4]];
 // gedung: denah dari foto satelit
 const FIK = [[[-303.6, 261.4], [-274, 283.6], [-286, 300], [-315, 278]], [[-268, 291], [-257, 300], [-267, 313.5], [-279, 303.5]], [[-255, 300], [-225, 320.5], [-236.5, 336], [-265, 315]]], STUDIO = [[-329, 251], [-309, 259], [-323, 285], [-342, 280]], FEB = [[-200, 338], [-165.7, 362], [-178.6, 379.5], [-213, 355.5]];
 
@@ -27,7 +28,7 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
   // halaman tenda dan jalan di depannya
   await jeda(); jalanDaerah('aula', { datar, garis, kanstin, smooth });
   await jeda(); datar(7, 3, [di(-2, 31), di(-9, 26), di(-10.5, 0), di(-9, -26), di(-2, -31), di(84, -14), di(84, 14)], .035, { e: () => [3, 3], sd: 1 });
-  await jeda(); datar(3, 2, [[-167.6, 279.4], [-143.6, 300.6], [-158.8, 321.8], [-184.8, 301], [-171.9, 282.5]], .03, { sd: 1 }); datar(5, 1, RUMPUT, .045, { sd: 5 }); for (const g of luarJalan([[-167.6, 279.2], [-143.4, 300.6], [-158.8, 322], [-191.2, 296]], smooth, { tutup: true })) kanstin(g, false, { sisi: 1, sd: 23 });
+  await jeda(); datar(3, 2, PELATARAN, .03, { sd: 1 }); datar(5, 1, RUMPUT, .045, { sd: 5 }); for (const g of luarJalan(PELATARAN, smooth, { tutup: true })) kanstin(g, false, { sisi: 1, sd: 23 });
   await jeda(); datar(6, 3, [[-226, 336], [-206, 352], [-215, 366], [-232, 390], [-246, 384], [-246, 352], [-238, 342]], .025); for (const q of FIK) datar(7, 3, q.map(([x, z]) => [x + (x + 268) * .06, z + (z - 298) * .1]), .03, { e: () => [3, 3], sd: 1 });
 }
 
@@ -71,7 +72,7 @@ async function gedung(K) {
 }
 
 async function pohon(K, tanam) {
-  const { R, keGaris, dalam } = K, G = [...FIK, STUDIO, FEB, [[-169, 279], [-144, 300.7], [-158, 321], [-190, 297]], [[-226, 334], [-206, 350], [-215, 368], [-232, 392], [-248, 386], [-248, 352]]], dekat = (x, z) => G.some(q => dalam(q, x, z) || keGaris([...q, q[0]], x, z) < 4), tenda = (x, z) => { const a = x - M[0], b = z - M[1], s = a * d[0] + b * d[1], l = Math.abs(a * p[0] + b * p[1]); return s > -14 && s < PJ + 5 && l < lebar(s) + 4; };
+  const { R, keGaris, dalam } = K, G = [...FIK, STUDIO, FEB, PELATARAN, [[-226, 334], [-206, 350], [-215, 368], [-232, 392], [-248, 386], [-248, 352]]], dekat = (x, z) => G.some(q => dalam(q, x, z) || keGaris([...q, q[0]], x, z) < 4), tenda = (x, z) => { const a = x - M[0], b = z - M[1], s = a * d[0] + b * d[1], l = Math.abs(a * p[0] + b * p[1]); return s > -14 && s < PJ + 5 && l < lebar(s) + 4; };
   await K.jeda(); const no = (x, z) => LAPANGAN(x, z) || diJalan(x, z, 2) || dekat(x, z) || tenda(x, z) || JALAN.aula.some(([g, w]) => keGaris(g, x, z) < w / 2 + 2.4) || keGaris(JALAN.selatan[0], x, z) < 7 || Math.hypot(x + 341, z - 246) < 11, hijau = (a, b) => { const k = R(a, b); return [k * R(.92, 1.2), k, k * R(.72, .95)]; }, W = (L, a, b, c, e) => L.map(([x, z]) => [x, z, R(a, b), R(0, 6.28), hijau(c, e), 0]);
   await K.jeda(); const hutan = await K.tebarAlon([[-130, 250], [-206, 237], [-262, 226], [-300, 232], [-344, 250], [-344, 392], [-262, 392], [-200, 400], [-152, 398], [-124, 368], [-110, 300], [-126, 262]], 9, no), depan = [di(-15, 13), di(-15.5, 7), di(-15, -10), di(-14, -17), di(-13, 19), di(-12, 25), di(-12, -24)].filter(([x, z]) => keGaris(JALAN.aula[0][0], x, z) > 4.6);
   await K.jeda(); return [tanam('peneduhaula', 'peneduhjauh', W(hutan, .85, 1.45, .22, .42)), tanam('pohonaula', 'pohonhalaman', W(depan, .9, 1.15, .4, .6))];

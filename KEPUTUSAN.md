@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 30 Des 2026 | Lintasan balap mengikuti jalan yang dilewati mobil perekam foto 360, dengan urutan dan arah yang sama, bukan rute lama. | Ruas yang dilewati bolak-balik (kolam, depan GKU) dan putaran di dalam parkiran tidak ikut, supaya mobil tidak berpapasan. Awalnya tetap dari parkiran dan basemen TULT |
 | 30 Des 2026 | Foto 360 jalan kampus (30 Des 2026) jadi acuan peta: yang tidak sesuai aslinya disesuaikan, termasuk lintasan balapnya. Fotonya tidak ikut disimpan di repo ini. | Peta harus cocok dengan kampus aslinya |
 | 30 Des 2026 | Urutan pembaruan peta: jalur dulu, lalu bangunan, lalu grafik. Tiap kemajuan yang lulus tes langsung masuk ke `master`, sepotong demi sepotong. | Supaya langsung bisa dimainkan |
 | 29 Des 2026 | FPS yang turun di laptop: rumah jauh punya bentuk sederhana, mutu Ringan boleh mengurangi detail yang jauh sesudah ketajamannya mentok, dan peta rintangan patroli dicicil | Dari dua rekaman Mode developer: kartu grafis 20 ms di tempat yang kotanya padat, dan patroli menyusun ratusan petak dalam satu gambar begitu mengejar |

@@ -167,7 +167,7 @@ export class Mobil {
     const searah = T && T.maju * v0 >= 0, ab = searah ? T.maju / A.massa : 0, remB = T ? (searah ? T.tahan : Math.abs(T.maju)) / A.massa : remKaki, a = ad + ab;
     const seret = A.gulir * A.g * this.gulir + A.udara * v0 * v0 + remD + remB, luar = a + F[0] / A.massa;
     if (Math.abs(v0) < 1e-6 && Math.abs(luar) <= seret) this.v = 0;
-    else { this.v += (luar - (Math.sign(v0) || Math.sign(luar)) * seret) * h; if (v0 && Math.sign(this.v) !== Math.sign(v0)) this.v = 0; }
+    else { this.v += (luar - (Math.sign(v0) || Math.sign(luar)) * seret) * h; if (v0 && Math.sign(this.v) !== Math.sign(v0) && !(Math.abs(v0) < 1e-3 && Math.abs(luar) > seret)) this.v = 0; }  // sisa laju yang nyaris nol ke arah lain tidak boleh menahan mobil yang digas: dulu bisa macet selamanya waktu setirnya terbelokkan
 
     // Menyamping dan berputar. Gaya ban F = C(sudut selip) x sudut selip, terlambat sejauh panjang endapnya, dihitung implisit supaya tenang di laju berapa pun.
     // Pelan (di bawah 2 m/s) kelenturannya nol: ban menggelinding tepat menurut geometri, jadi parkir dan radius 5,2 m tetap persis
