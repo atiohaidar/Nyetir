@@ -4,6 +4,11 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 30 Des 2026, 20:20 WIB | Jangan membuat lahan baru yang tidak ada di kampus aslinya. Kalau ada lahan yang tidak jelas itu apa, tanya dulu. | |
+| 30 Des 2026, 20:15 WIB | Latihan drift, manuver, dan slalom motor memakai halaman di depan Gedung Serba Guna (GSG), bukan lapangan rekaan. | Tempatnya asli dan luas |
+| 30 Des 2026, 19:00 WIB | FEB, FIK, dan FKS (dulu Open Library) dibangun ulang, gedung dan jalannya, sesuai video dan foto. | Gedung dan jalannya belum sesuai |
+| 30 Des 2026, 18:05 WIB | Tanjakan dan turunan jalan ikut disamakan dengan aslinya. | Aslinya jalan kampus ada yang nanjak dan ada yang turun |
+| 30 Des 2026, 18:00 WIB | Bangunan, pohon, dan tanah semua kawasan disamakan dengan foto 360 sampai selesai, langsung ke `master` tiap bagian yang lulus tes. | |
 | 30 Des 2026, 15:55 WIB | Kalau rute mentok atau menabrak karena petanya, petanya yang dibetulkan (bangunan, pohon, atau taman digeser), bukan rutenya yang dibelokkan. | Rute tetap mengikuti jalan aslinya |
 | 30 Des 2026 | Lintasan balap mengikuti jalan yang dilewati mobil perekam foto 360, dengan urutan dan arah yang sama, bukan rute lama. | Ruas yang dilewati bolak-balik (kolam, depan GKU) dan putaran di dalam parkiran tidak ikut, supaya mobil tidak berpapasan. Awalnya tetap dari parkiran dan basemen TULT |
 | 30 Des 2026 | Foto 360 jalan kampus (30 Des 2026) jadi acuan peta: yang tidak sesuai aslinya disesuaikan, termasuk lintasan balapnya. Fotonya tidak ikut disimpan di repo ini. | Peta harus cocok dengan kampus aslinya |

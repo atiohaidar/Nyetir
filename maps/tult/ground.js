@@ -97,7 +97,7 @@ const FRAG_ISI=`
 vec3 C=vec3(.3);vec2 nr=vec2(0.);float rg=.93,ao=1.;{
 int K=int(vK.x+.5);float sd=vK.y;vec2 P=vU.xy,E=vU.zw,dX=dFdx(P),dY=dFdy(P);float px=max(length(dX),length(dY)),dkt=1.-smoothstep(.02,.075,px),jh=smoothstep(.014,.05,px);gM=sqrt(length(dX)*length(dY));gF=smoothstep(.07,.13,gM);gN=1.+(.65+1.*smoothstep(.002,.013,gM))*(1.-smoothstep(.030,.095,gM));
 vec2 mu=(vW-uM.xy)/uM.zw,te=smoothstep(vec2(.499),vec2(.44,.45),abs(mu-.5));vec4 mc=mix(vec4(1.,K==0?.36:.5,K==4?.24:K==0?.9:.5,.5),texture2D(tM,clamp(mu,.002,.998)),K==0?te.x*te.y:step(.0001,te.x*te.y));
-float dk=mc.r*1.25,rl=mc.g*2.,fm=mc.b;
+float dk=mc.r*1.25,rl=mc.g*2.,fm=mc.b,kb=0.;if(K==4&&sd>39.){sd-=28.;kb=1.;} // jenis 4 sd 40 ke atas = tanah kebun yang selalu teduh: corak sd - 28, jauh lebih gelap
 float k8=mc.a*9.+vW.x*.021+vW.y*.013;vec4 t,r;vec4 d=ul(0.,P/6.1,6.1),e=ul(0.,P*mat2(.8,.6,-.6,.8)/2.3+.37,2.3);d.a=mix(d.a,.5,jh);e.a=mix(e.a,.5,jh*.8);
 if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
  vec2 o;tulang(P,dX,dY,o,t,r);vec2 h=hs2(o+7.),k=hs2(o.yx+91.);float lp=K==0||sd>.5?mix(.30,.90,fm):fm*.45;
@@ -123,7 +123,7 @@ if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
 }else if(K==4||K==5){ // tanah berserasah jerami, atau rumput
  float tk=0.;float z=K==4?1.7:2.5,gm,n;acakf(K==4?5.:7.,P/z,dX/z,dY/z,k8,t,r);gm=(d.a-.5)*1.1+(e.a-.5)*1.5;vec3 f=nb(t)*mix(vec3(1.),nb(ul(K==4?5.:7.,P.yx/(z*5.3)+.2,z*5.3)),.75)*(1.+gm*.60*(1.-.3*jh));nr=lr(r)*(K==4?.75:.9);n=(mc.a*2.-1.)*.95+(d.a*2.-1.+gm*.5)*.75*(1.-jh);
  if(K==4){float w=clamp(fm*1.2-.10+n*.40,0.,1.),gl=smoothstep(2.,5.,sd),tp=smoothstep(.62-.40*w,.30-.30*w,t.a+.30*(e.a-.5));vec3 js=mix(mix(mix(vec3(.275,.160,.082),vec3(.335,.228,.125),gl),vec3(.42,.292,.165),smoothstep(0.,.5,w)),vec3(.54,.405,.250),smoothstep(.5,1.,w)),so=mix(mix(vec3(.118,.062,.034),vec3(.175,.112,.062),gl),vec3(.34,.232,.142),w);
-  C=mix(js,so,tp*.8)*f*max(.34,.86-.36*smoothstep(3.,9.,sd)-.035*max(0.,sd-9.))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd));float hj=smoothstep(.10,.55,n*.9*min(1.,sd/8.)+sd/32.-.35);if(hj>.01){vec4 q=ft(7.,P/2.1,dX/2.1,dY/2.1);C=mix(C,vec3(.120,.128,.046)*nb(q),hj*.75);}C=mix(C,vec3(dot(C,vec3(.34)))*vec3(1.14,1.,.82),.25*jh);C=mix(C,vec3(.090,.066,.042)*f,smoothstep(.56,.74,e.a*.55+d.a*.45)*.65);C=mix(vec3(dot(C,vec3(.34))),C,.84)*vec3(.77,.765,.74);}
+  C=mix(js,so,tp*.8)*f*max(.34,.86-.36*smoothstep(3.,9.,sd)-.035*max(0.,sd-9.))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd));float hj=smoothstep(.10,.55,n*.9*min(1.,sd/8.)+sd/32.-.35);if(hj>.01){vec4 q=ft(7.,P/2.1,dX/2.1,dY/2.1);C=mix(C,vec3(.120,.128,.046)*nb(q),hj*.75);}C=mix(C,vec3(dot(C,vec3(.34)))*vec3(1.14,1.,.82),.25*jh);C=mix(C,vec3(.090,.066,.042)*f,smoothstep(.56,.74,e.a*.55+d.a*.45)*.65);C=mix(vec3(dot(C,vec3(.34))),C,.84)*vec3(.77,.765,.74)*mix(vec3(1.),vec3(.50,.52,.46),kb);}
  else{C=mix(vec3(.098,.112,.040),vec3(.185,.178,.078),smoothstep(-.3,.5,n))*f;
   if(sd==13.){vec2 q=(vW-vec2(-80.,60.))/vec2(30.,15.);float gs=exp(-dot(q,q))*.95+bh(mat2(.8,.6,-.6,.8)*vW/11.)*.34+bh(vW/3.7+7.)*.26+bh(vW/1.3)*.14+gm*.22-.52;tk=smoothstep(.02,.80,gs)*.8;C=mix(C*vec3(1.10,1.16,.92),vec3(.270,.215,.118)*f,tk);C*=.86+.30*bh(vW/19.+3.);}
   else{tk=smoothstep(.22,.95,n+sd/16.-.45)*.8;C=mix(C,vec3(.235,.182,.112)*f,tk);}C*=1.+.28*smoothstep(8.,14.,sd);C*=sd==13.?vec3(.70,.76,.54):vec3(.84,.91,.62);
@@ -137,7 +137,7 @@ if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
 #endif
  rg=r.b*1.05;ao=mix(1.,r.a,dkt*(K==5?.6:1.));
 }else{
- if(K==6){acakf(9.,P/1.9,dX/1.9,dY/1.9,k8*1.3,t,r);vec3 f=nb(t);f=tajam(mix(vec3(dot(f,vec3(.33))),f,.45));C=vec3(.112,.101,.086)*(1.+.45*sd)*f*(.66+.68*d.a)*(.80+.40*e.a);nr=lr(r)*(1.05+.45*gN);rg=r.b*.98;ao=mix(1.,r.a,dkt);
+ if(K==6){acakf(9.,P/1.9,dX/1.9,dY/1.9,k8*1.3,t,r);vec3 f=nb(t);f=tajam(mix(vec3(dot(f,vec3(.33))),f,.45));C=vec3(.086,.081,.073)*(1.+.45*sd)*f*(.66+.68*d.a)*(.80+.40*e.a);nr=lr(r)*(1.05+.45*gN);rg=r.b*.98;ao=mix(1.,r.a,dkt);
 #ifndef HEMAT
   // tepi yang tertimbun tanah, tambalan yang lebih gelap, dan retak halus
   float n1=bh(vW/3.4+11.),n2=bh(vW/.9+5.)*.6+bh(vW/.31)*.4,ts=smoothstep(.80,1.02,abs(E.x)+(n1-.5)*.26+(n2-.5)*.24);
@@ -154,7 +154,7 @@ if(K<=1||K==11||K==12){ // batako tulang ikan; cat = lapisan aus di atasnya
   vec4 u=ft(11.,P/2.5,dX/2.5,dY/2.5);vec3 cb=mix(vec3(.225,.172,.148),vec3(.262,.205,.176),e.a)*nb(u)*(.80+.40*d.a);if(P.x>.125){vec2 g=abs(fract(P/vec2(6.,3.125))-.5)*vec2(6.,3.125);cb*=1.-.45*grs(min(3.-g.x,1.5625-g.y),.006,px);}cb*=mix(1.,.72,smoothstep(.55,.8,d.a*.6+e.a*.4)*step(0.,P.x));
   C=mix(cp*(.74+.52*d.a),cb,bs);nr=mix(np*.9,lr(e)*.25,bs);C=mix(C,vec3(.07,.055,.04),grs(abs(pt),.004,px)*.6*step(P.x,0.));rg=mix(rp,.84,bs);}
  else{acakf(11.,P/2.3,dX/2.3,dY/2.3,k8,t,r);vec3 f=tajam(nb(t));vec4 b=ub(P/1.1,dX/1.1,dY/1.1);float l=tr(b.b);nr=lr(r)*1.6+lr(b)*.22;rg=r.b;
-  if(K==7){C=mix(vec3(.168,.152,.128),vec3(.204,.188,.161),d.a)*(1.+.3*sd)*f*(.62+.76*e.a)*mix(1.,l,.35);if(E.x>0.){vec2 g=abs(fract(P/E.xy)-.5)*E.xy,j=E.xy*.5-g;float s=min(j.x,j.y);C*=1.-.62*grs(s+(b.a-.5)*.004,.005,px);C*=1.-.16*smoothstep(.12,.0,s);}}
+  if(K==7){float cr=step(.5,sd)*step(sd,1.5);f*=1.-.22*cr;f=mix(f,vec3(.80+.30*(dot(f,vec3(.33))-.8)),cr);nr*=1.-.7*cr;C=mix(vec3(.168,.152,.128),vec3(.204,.188,.161),d.a)*(1.+.3*sd)*f*(.62+.76*e.a)*mix(1.,l,.35);C=mix(C,C*vec3(.66,.72,.56),cr*smoothstep(.42,.70,d.a*.6+bh(vW/1.7+23.)*.45));if(E.x>0.){vec2 g=abs(fract(P/E.xy)-.5)*E.xy,j=E.xy*.5-g;float s=min(j.x,j.y);C*=1.-.62*grs(s+(b.a-.5)*.004,.005,px);C*=1.-.16*smoothstep(.12,.0,s);}}
   else if(K==8){vec2 g=P/vec2(.21,.105);g.x+=mod(floor(g.y),2.)*.5;vec2 o=floor(g),q=fract(g),j=min(q,1.-q)*vec2(.21,.105),h=hs2(o+sd*7.);t=ft(11.,P/1.3+h,dX/1.3,dY/1.3);float s=min(j.x,j.y)+(b.a-.5)*.004,bv=smoothstep(.010,.002,s)*dkt;C=mix(vec3(.134,.122,.103),vec3(.152,.132,.108),h.y)*(1.+(h.x-.5)*.30*mix(.35,1.,dkt))*(.62+.76*d.a)*mix(tajam(nb(t)),vec3(1.),.35*jh)*mix(1.,l,.6*(1.-jh))*(.75+.5*mix(e.a,.5,smoothstep(.006,.028,px)))*(.88+.24*bh(P/4.3));nr=lr(b)*.45*(1.-.7*jh)+(h-.5)*.05*dkt+(j.x<j.y?vec2(q.x<.5?1.:-1.,0.):vec2(0.,q.y<.5?1.:-1.))*bv*.45;C=mix(C,mix(vec3(.07,.06,.045),vec3(.060,.072,.026),smoothstep(.45,.62,d.a)),grs(s,.0024,px)*.8);if(sd==6.)C*=vec3(1.32,.90,.78);rg=.90;
 #ifndef HEMAT
    // tepi setapak: tanah dan rumput merambat ke atas ubin, batasnya tidak rata. E.x = -1..1 melintang, jadi jaraknya ke tepi (m) dari P.x
@@ -220,7 +220,7 @@ vec4 mc=vec4(1.,.5,.4,.5);if(all(lessThan(abs(mu-.5),vec2(.497))))mc=texture2D(t
 if(K<=1||K==9||K>=11&&K<=12){l=1.;z=vec2(2.52);C=vec3(.140,.124,.099);if(K==9)C=vec3(.165,.150,.120);else if(K==11)C=vec3(.47,.455,.42);else if(K==12)C=vec3(.31,.235,.085);}
 else if(K==2){l=3.;z=vec2(1.4,1.3256);C=mix(vec3(.150,.127,.097),vec3(.100,.080,.055),mc.b*.42);if(E.x<.215)C=vec3(.170,.137,.103);}
 else if(K==3){z=vec2(.9);C=vec3(.135,.075,.058);}
-else if(K==4){l=5.;z=vec2(1.7);C=mix(vec3(.180,.116,.066),vec3(.33,.245,.150),clamp(mc.b*1.2-.10,0.,1.));C=mix(C,vec3(.110,.118,.043),.75*smoothstep(.10,.55,sd/32.-.10))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd))*max(.34,.84-.34*smoothstep(3.,9.,sd)-.030*max(0.,sd-9.));}
+else if(K==4){float kb=sd>39.?1.:0.;sd-=28.*kb;l=5.;z=vec2(1.7);C=mix(vec3(.180,.116,.066),vec3(.33,.245,.150),clamp(mc.b*1.2-.10,0.,1.));C=mix(C,vec3(.110,.118,.043),.75*smoothstep(.10,.55,sd/32.-.10))*mix(vec3(1.),vec3(1.,1.05,.76),smoothstep(6.,9.,sd))*max(.34,.84-.34*smoothstep(3.,9.,sd)-.030*max(0.,sd-9.))*mix(vec3(1.),vec3(.50,.52,.46),kb);}
 else if(K==5){l=7.;z=vec2(2.5);C=sd>14.?vec3(.092,.102,.038):vec3(.100,.116,.036);}
 else if(K==6){l=9.;z=vec2(1.9);C=vec3(.112,.101,.086)*(1.+.45*sd);}
 else if(K==8){C=sd==6.?vec3(.189,.114,.082):vec3(.143,.127,.105);}
@@ -293,7 +293,7 @@ let DT=[];
 function datar(jenis,lp,pts,y=0,{a=0,o=[0,0],m=1,e,sd=0,lubang=[]}={}){const V2=q=>new T.Vector2(q[0],-q[1]);let P=pts.filter((q,i)=>{const r=pts[(i+1)%pts.length];return Math.hypot(q[0]-r[0],q[1]-r[1])>1e-4});if(T.ShapeUtils.isClockWise(P.map(V2)))P=[...P].reverse();const Hh=lubang.map(h=>T.ShapeUtils.isClockWise(h.map(V2))?h:[...h].reverse()),f=T.ShapeUtils.triangulateShape(P.map(V2),Hh.map(h=>h.map(V2))),all=[P,...Hh].flat(),c=Math.cos(a),s=Math.sin(a);
  DT.push({lp,f,v:all.map(([x,z])=>{const X=x-o[0],Z=z-o[1],E=e?e(x,z):[0,0];return[x,y,z,X*c+Z*s,(-X*s+Z*c)*m,jenis+sd/64,lp,a,m,E[0],E[1]]})})}
 // pita sepanjang garis: u melintang, v sepanjang; pola batako tetap memakai koordinat lajur
-function garis(jenis,lp,p,w,y=0,{pola,sd=0,bilas=1}={}){const v=[],f=[];let s=0;for(let i=0;i<p.length;i++){const A=p[Math.max(0,i-1)],C=p[Math.min(p.length-1,i+1)],L=Math.hypot(C[0]-A[0],C[1]-A[1])||1,t=[(C[0]-A[0])/L,(C[1]-A[1])/L],n=[-t[1],t[0]];if(i)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);for(const e of[-1,1]){const x=p[i][0]+n[0]*e*w/2,z=p[i][1]+n[1]*e*w/2;if(pola){const c=Math.cos(pola.a),q=Math.sin(pola.a),X=x-pola.o[0],Z=z-pola.o[1];v.push([x,y,z,X*c+Z*q,(-X*q+Z*c)*pola.m,jenis+sd/64,lp,pola.a,pola.m,e*w/2,w/2-.004])}else v.push([x,y,z,e*w/2,s,jenis+sd/64,lp,Math.atan2(n[1],n[0]),-1,e*bilas,s])}if(i){const o=i*2;f.push([o-2,o-1,o],[o-1,o+1,o])}}DT.push({lp,f,v})}
+function garis(jenis,lp,p,w,y=0,{pola,sd=0,bilas=1}={}){const v=[],f=[];let s=0;for(let i=0;i<p.length;i++){const A=p[Math.max(0,i-1)],C=p[Math.min(p.length-1,i+1)],L=Math.hypot(C[0]-A[0],C[1]-A[1])||1,t=[(C[0]-A[0])/L,(C[1]-A[1])/L],n=[-t[1],t[0]];if(i)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);for(const e of[-1,1]){const x=p[i][0]+n[0]*e*w/2,z=p[i][1]+n[1]*e*w/2;if(pola){const c=Math.cos(pola.a),q=Math.sin(pola.a),X=x-pola.o[0],Z=z-pola.o[1];v.push([x,y,z,X*c+Z*q,(-X*q+Z*c)*pola.m,jenis+sd/64,lp,pola.a,pola.m,e*w/2,w/2-.004])}else v.push([x,y,z,e*w/2,s,jenis+sd/64,lp,Math.atan2(n[1],n[0]),-1,e*bilas,s])}if(i){const o=i*2;for(const k of[[o-2,o-1,o],[o-1,o+1,o]]){const[A,B,C]=k.map(q=>v[q]);f.push((B[0]-A[0])*(C[2]-A[2])-(B[2]-A[2])*(C[0]-A[0])>0?[k[0],k[2],k[1]]:k)}}}DT.push({lp,f,v})}
 // ---------- kanstin: satu badan menerus, balok dan sambungan dari shader
 let KT={p:[],n:[],u:[],k:[],i:[]};
 function kanstin(p,closed,{h=.15,w=.17,jenis=0,y=0,sisi=0,bl=.62,sd=R()*60|0}={}){const P=closed?[...p,p[0]]:p,L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=L[L.length-1],nb=Math.max(1,Math.round(tot/bl/2))*2,q=KT;

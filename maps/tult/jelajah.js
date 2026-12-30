@@ -59,7 +59,7 @@ export function padat(mesh) {
   if (grup === 'gedung') return /jauh$|pisang|cakrawala/.test(n) ? null : { drone: n !== 'lahandekat' };
   if (n === 'air') return { benam: true };
   if (n === 'tenda') return { benam: true, drone: true }; // kain tenda jangan bisa dipanjat
-  if (daerahnya(mesh)) return /^(siluet|tulisan)$|tikar/.test(n) ? null : mesh.geometry.attributes.aux ? { saring: kulit, maks: .9 } : { drone: true };
+  if (daerahnya(mesh)) return /^(siluet|tulisan|tulisandaerah)$|tikar/.test(n) ? null : mesh.geometry.attributes.aux ? { saring: kulit, maks: .9 } : { drone: true };
   if (grup === 'tanaman') return /tikar|helaian/.test(n) ? null : /^perdu/.test(n) ? {} : { saring: kulit, maks: .9 };
   return null;
 }

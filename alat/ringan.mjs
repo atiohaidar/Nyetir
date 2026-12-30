@@ -16,8 +16,8 @@ for (const d of map.benda.daerah.children) {
   const B = { p: [], n: [], c: [], i: [] }, L = { p: [], n: [], c: [], i: [] }, pohon = [], kotak = [1e9, 1e9, -1e9, -1e9], titik = (m, a, i) => v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).sub(asal);
   d.traverse(m => {
     if (!m.isMesh) return; const g = m.geometry, A = g.attributes, P = A.position, I = g.index;
-    if (m.isInstancedMesh) { if (!A.aux) return; g.computeBoundingBox(); const b = g.boundingBox, lebar = (b.max.x - b.min.x + b.max.z - b.min.z) / 2; for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, m4); const e = m4.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]); pohon.push([e[12], e[14], lebar * sx * .66, b.max.y * sy * .5].map((q, i) => +q.toFixed(i < 2 ? 1 : 2))); } return; }
-    if (/^(tulisan|skuter|mobil_|tikar)/.test(m.name) || m.parent.name === 'mobil') return;
+    if (m.isInstancedMesh) { if (!A.aux || m.userData.rendah) return; /* pagar tanaman dan semak rendah bukan pohon */ g.computeBoundingBox(); const b = g.boundingBox, lebar = (b.max.x - b.min.x + b.max.z - b.min.z) / 2; for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, m4); const e = m4.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]); pohon.push([e[12], e[14], lebar * sx * .66, b.max.y * sy * .5].map((q, i) => +q.toFixed(i < 2 ? 1 : 2))); } return; }
+    if (/^(tulisan|jala|skuter|mobil_|tikar)/.test(m.name) || m.parent.name === 'mobil') return;
     const n = I ? I.count : P.count, ix = k => I ? I.getX(k) : k;
     if (m.name === 'lahan') { const o = L.p.length / 3; for (let i = 0; i < P.count; i++) { titik(m, P, i); L.p.push(v.x, v.y, v.z); L.n.push(0, 127, 0); L.c.push(...(TANAH[Math.floor(A.aS.getZ(i) + .001)] || TANAH[7])); kotak[0] = Math.min(kotak[0], v.x); kotak[1] = Math.min(kotak[1], v.z); kotak[2] = Math.max(kotak[2], v.x); kotak[3] = Math.max(kotak[3], v.z); } for (let k = 0; k < n; k++) L.i.push(o + ix(k)); return; }
     if (m.name === 'kanstin') return;

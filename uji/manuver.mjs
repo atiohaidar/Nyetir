@@ -9,7 +9,7 @@ const { PARKED } = await import('../alat/rumah.mjs').then(() => import('../maps/
 const rinci = process.argv[2] === 'rinci', G = 180 / Math.PI, f = (v, n = 1) => v.toFixed(n), jepit = (v, a, b) => Math.min(b, Math.max(a, v)), ID = Object.keys(MANUVER), dari = Q => f(Math.min(...Q)) + ' sampai ' + f(Math.max(...Q)); let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
 async function peta(hp) {
   const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), c = hp ? pakaiHP : isi => isi, K = new Tabrakan(D, c(buka('mobil.bin'), D.lebar * D.tinggi));
-  pasangBenda(K, JSON.parse(fs.readFileSync(p('mobil/benda.json')))); luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => c(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 410, 150); return K;
+  pasangBenda(K, JSON.parse(fs.readFileSync(p('mobil/benda.json')))); luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => c(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-705, 212, 150); return K;
 }
 const PETA = [['komputer', await peta(false)], ['HP', await peta(true)]];
 

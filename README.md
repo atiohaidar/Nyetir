@@ -44,13 +44,13 @@ Suara motor dibuat dari satu rekaman jalan yang mesinnya bercampur angin (`alat/
 | Dasar | Jalan dan berhenti | Lajur barat parkiran |
 | | Zigzag | Lajur kosong parkiran |
 | | Keliling menara | Jalan lingkar |
-| Kendali | Tangkap buntut | Halaman perpustakaan |
-| Manuver | Putar balik rem tangan | Halaman perpustakaan |
-| | J-turn | Halaman perpustakaan |
-| Drift | Donat | Halaman belakang perpustakaan |
-| | Angka delapan | Halaman belakang perpustakaan |
-| | Drift tikungan | Halaman belakang perpustakaan |
-| | Parkir drift | Halaman belakang perpustakaan |
+| Kendali | Tangkap buntut | Halaman GSG |
+| Manuver | Putar balik rem tangan | Halaman GSG |
+| | J-turn | Halaman GSG |
+| Drift | Donat | Halaman GSG |
+| | Angka delapan | Halaman GSG |
+| | Drift tikungan | Halaman GSG |
+| | Parkir drift | Halaman GSG |
 
 Yang namanya tampil tetapi tidak bisa dipilih belum dibuat.
 
