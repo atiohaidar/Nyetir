@@ -1,7 +1,7 @@
 // Kampus tengah: lapangan bola, dua gedung beratap rumput (Bandung Techno Park), gedung bundar bertugu dengan taman bertangga,
 // kebun, kandang rusa, dan kolam. Letak dari foto satelit, bentuk dan warna dari rekaman drone.
 // Yang masih perkiraan: letak tiap pohon, isi muka gedung yang tertutup pohon, dan tinggi tepat tugu.
-import { rinci, asramaKecil } from './rinci.js';
+import { pelengkap } from './pelengkap.js'; import { rinci, asramaKecil } from './rinci.js';
 import { GEDUNG } from './asrama.js';
 import { JALAN } from './kampus.js';
 import { jalanDaerah, luarJalan, diJalan } from './simpang.js';
@@ -53,7 +53,7 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
   // taman bertangga: pelataran atas, anak tangga ke timur, halaman bawah
   await jeda(); datar(9, 1, [...lingkar(PT, 21.4, 40, 215, 40), ...lingkar(PT, 21.4, 215, 400, 30)], LANTAI, { a: .3, o: PT });
   await jeda(); for (let i = 0; i < 8; i++) { await jeda(); const r = 21.4 + i * 1.32; datar(7, 1, [...lingkar(PT, r + 1.34, 57, 122, 16), ...lingkar(PT, r, 57, 122, 16).reverse()], LANTAI - .15 * (i + 1), { e: () => [2.4, 2.4], sd: 1 }); }
-  await jeda(); datar(8, 2, [...lingkar(PT, 44, 60, 118, 14), ...lingkar(PT, 31.8, 57, 122, 16).reverse()], .03, { sd: 3 }); garis(8, 2, [[-96, 226], [-88, 238], [-85.5, 248]], 5, .032, { sd: 3 });
+  await jeda(); datar(8, 2, [...lingkar(PT, 34.4, 60, 118, 14), ...lingkar(PT, 31.8, 57, 122, 16).reverse()], .03, { sd: 3 });
 }
 
 // Bandung Techno Park: lantai atas berbilah mendatar menggantung di atas lantai bawah berkaca, atap rumput kering
@@ -122,7 +122,7 @@ async function kebun(K) {
   await K.jeda(); for (let z = 26; z < 230; z += 3.4) { await K.jeda(); D.kotak(-195.2, z, .14, .14, -.1, 1, 0, '#d9dad7'); if (z < 226) for (const y of [.5, .9]) D.balok([-195.2, y, z], [-195.2, y, z + 3.4], .06, '#d9dad7'); }
   // tempat minum air biru di pinggir lapangan (terlihat di rekaman 18 Agustus)
   await K.jeda(); for (const z of [47, 66.6]) D.kotak(-49.6, z, 2.4, 1.2, 0, 1, .1, '#3d8fc0');
-  return D.jadi();
+  await pelengkap(D, K, 'tengah'); return D.jadi();
 }
 
 async function pohon(K, tanam, hp) {

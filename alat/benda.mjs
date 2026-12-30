@@ -1,7 +1,7 @@
 // Benda ringan yang bisa terdorong atau roboh (js/benda.js): bangku, pot, tempat sampah, rambu, dan pohon kecil. Selebihnya (tiang lampu, tiang kanopi, tembok, pohon besar) tetap kokoh.
 // Dipilih dari bentuknya sendiri: gumpalan kecil di peta tabrakan yang tidak menyambung ke apa pun. Hasil: maps/tult/jalur/mobil/benda.json. Jalankan sesudah alat/ubin.mjs: node alat/benda.mjs
 import path from 'node:path'; import fs from 'node:fs'; import { pathToFileURL } from 'node:url'; import { AKAR } from './rumah.mjs'; import { kendaraan } from './lantai.mjs';
-const s = .1, x0 = -700, z0 = -260, W = 8800, H = 9600, T = await import('three'), M = await import(pathToFileURL(path.join(AKAR, 'maps/tult/index.js')).href), awas = console.warn; console.warn = () => {};
+const s = .1, x0 = -940, z0 = -260, W = 11200, H = 9600, T = await import('three'), M = await import(pathToFileURL(path.join(AKAR, 'maps/tult/index.js')).href), awas = console.warn; console.warn = () => {};
 const map = await M.muat({ scene: new T.Scene(), renderer: { shadowMap: {} }, cahaya: false, rinci: true }); console.warn = awas; map.akar.remove(map.benda.mobil); map.akar.updateMatrixWorld(true);
 const src = fs.readFileSync(new URL('./jalur.mjs', import.meta.url), 'utf8'), { segitiga, cacah } = new Function('T', 'M', 'map', src.slice(src.indexOf('const potong ='), src.indexOf('// ---------- jalan kaki')) + ';return{segitiga,cacah}')(T, M, map);
 const tutup = new Uint8Array(W * H), hijau = new Uint8Array(W * H), lunak = new Uint8Array(W * H), batang = new Uint8Array(W * H), rendah = new Uint8Array(W * H), KOTAK = 4, ember = new Map(), bak = (x, z) => Math.floor((x - x0) / KOTAK) * 10000 + Math.floor((z - z0) / KOTAK);

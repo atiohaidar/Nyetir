@@ -2,19 +2,20 @@
 // Plaza dicocokkan dengan rekaman drone (Juli sampai November 2026) dan foto satelit: 7 x 5 petak yang berselang-seling
 // batako tulang ikan dan grass-block, dibatasi pita beton kemerahan. Koordinat denah: x utara, z timur, meter.
 import { asramaKecil } from './rinci.js';
+// ujung selatan plaza dan jalur tanam di baratnya berhenti segaris dengan pulau parkir, supaya jalan selatan tetap sekitar 5 m (diukur dari foto 360, 30 Desember 2026)
 const PUTIH = '#e6e6e2', MERAH = '#a01f26';
 // kisi petak: u ke utara (0 = tepi petak di sisi tangga), v ke timur
 export const KISI = { a: .125, o: [2.2, -72] };
 const di = (u, v) => { const c = Math.cos(KISI.a), s = Math.sin(KISI.a); return [KISI.o[0] + u * c + v * s, KISI.o[1] - u * s + v * c]; };
 
 // tembok putih rendah: dua ruas, terbuka di sisi jalan barat dan di kaki tangga
-const TEMBOK_B = [[5, -68], [3.2, -68.1], [2.2, -72], [-7, -71.05], [-10.4, -70.6], [-12.1, -69.8], [-13.1, -68.4], [-13.45, -66.5], [-14.7, -66.4]];
-const TEMBOK_T = [[6.86, -55.29], [4.96, -54.2], [5.43, -50.36], [.14, -49.93], [-8, -49.05], [-10.6, -48.8], [-12.2, -49.8], [-13, -51.5], [-13.3, -54.2], [-14.6, -54.25]];
+const TEMBOK_B = [[5, -68], [3.2, -68.1], [2.2, -72], [-7, -71.05], [-9.36, -70.6], [-10.54, -69.8], [-11.24, -68.4], [-11.48, -66.5], [-12.35, -66.4]];
+const TEMBOK_T = [[6.86, -55.29], [4.96, -54.2], [5.43, -50.36], [0.14, -49.93], [-7.7, -49.05], [-9.5, -48.8], [-10.61, -49.8], [-11.17, -51.5], [-11.38, -54.2], [-12.28, -54.25]];
 // kanstin hitam putih di luarnya
-const TEPI_B = [[9.2, -67.2], [9.3, -70], [9.2, -73.4], [8.6, -74.5], [7.6, -74.9], [2.3, -73.75], [-7, -72.75], [-10.9, -72.25], [-13.4, -71.1], [-14.8, -69], [-15.2, -66.4]];
-const TEPI_T = [[-15.1, -54.2], [-14.9, -51.2], [-13.7, -48.9], [-11.3, -47.45], [-6.64, -47.96], [.14, -48.64], [5.14, -49.36], [9.79, -49.75], [11.04, -50.36], [11.57, -52.14], [11.04, -53.93], [10.32, -55.71]];
+const TEPI_B = [[9.2, -67.2], [9.3, -70], [9.2, -73.4], [8.6, -74.5], [7.6, -74.9], [2.3, -73.75], [-7, -72.75], [-9.71, -72.25], [-11.45, -71.1], [-12.42, -69], [-12.7, -66.4]];
+const TEPI_T = [[-12.63, -54.2], [-12.49, -51.2], [-11.66, -48.9], [-9.99, -47.45], [-6.64, -47.96], [0.14, -48.64], [5.14, -49.36], [9.79, -49.75], [11.04, -50.36], [11.57, -52.14], [11.04, -53.93], [10.32, -55.71]];
 // parkiran kecil di barat: jalur tanam berkepala dua, dan pulau di mulut jalan lingkar
-const JALUR = [[-12.3, -82.45], [-12.2, -76.9], [-13, -76.3], [-14.6, -76.6], [-15.9, -78.6], [-16.4, -82], [-16.3, -86], [-15.4, -87.8], [-13.6, -88.1], [-12.5, -87], [-12.35, -83.55], [5.1, -84.9], [5.9, -88.9], [7.6, -89.4], [8.8, -88.4], [9.4, -86], [9.3, -82], [8.8, -79.8], [7.5, -78.5], [5.7, -78.6], [5.2, -83.85]];
+const JALUR = [[-10.68, -82.45], [-10.61, -76.9], [-11.17, -76.3], [-12.28, -76.6], [-13.19, -78.6], [-13.53, -82], [-13.46, -86], [-12.84, -87.8], [-11.59, -88.1], [-10.82, -87], [-10.72, -83.55], [5.1, -84.9], [5.9, -88.9], [7.6, -89.4], [8.8, -88.4], [9.4, -86], [9.3, -82], [8.8, -79.8], [7.5, -78.5], [5.7, -78.6], [5.2, -83.85]];
 const PULAU = [[13.9, -71.2], [13.6, -76], [13.4, -81.4], [13.9, -83.4], [15.4, -84.4], [17.2, -83.9], [18.3, -82], [18.2, -77.5], [17.5, -73], [16.9, -70.4]];
 
 export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
@@ -37,13 +38,13 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
   await jeda(); datar(5, 0, [...licin(TEPI_B), ...[...TEMBOK_B].reverse(), [8.4, -67.2]], H, { sd: 11 }); datar(5, 0, [...licin(TEPI_T), [9.4, -56.6], ...TEMBOK_T].map(q => q), H, { sd: 11 });
   await jeda(); kanstin(licin(TEPI_B), false, { sisi: -1, sd: 31 }); kanstin(licin(TEPI_T), false, { sisi: 1, sd: 32 });
   // undakan landai di mulut plaza
-  await jeda(); datar(7, 0, [[-14.6, -66.3], [-13.4, -66.4], [-13.25, -54.2], [-14.5, -54.25]], .075, { e: () => [1.2, .6], sd: 1 }); kanstin([[-14.6, -66.2], [-14.5, -54.35]], false, { jenis: 1, h: .08, w: .12, bl: 1.2, sisi: 1 });
+  await jeda(); datar(7, 0, [[-12.28, -66.3], [-11.45, -66.4], [-11.34, -54.2], [-12.21, -54.25]], .075, { e: () => [1.2, .6], sd: 1 }); kanstin([[-12.28, -66.2], [-12.21, -54.35]], false, { jenis: 1, h: .08, w: .12, bl: 1.2, sisi: 1 });
   // tutup lubang periksa
   await jeda(); const kotak = (x, z, w) => { const c = Math.cos(KISI.a), s = -Math.sin(KISI.a); return [[-w, -w], [w, -w], [w, w], [-w, w]].map(([p, q]) => [x + (p * c - q * s) / 2, z + (p * s + q * c) / 2]); };
   await jeda(); for (const [u, v] of [[-.72, 5.55], [-.72, 14.9]]) { await jeda(); const [x, z] = di(u, v); datar(7, 0, kotak(x, z, 1), .136, { sd: 3 }); datar(14, 0, kotak(x, z, .78), .142, { a: -KISI.a, o: [x, z] }); }
   // parkiran barat
   await jeda(); for (const p of [JALUR, PULAU]) { await jeda(); const q = smooth(p, true); datar(5, 0, q, H, { sd: 11 }); kanstin(q, true); }
-  await jeda(); for (let i = 0; i < 7; i++) { await jeda(); const x = -10.9 + i * 2.6, z = -82.6 - (x + 12.3) * .08; if (x < 5) garis(11, 0, [[x, z + .1], [x + .42, z + 4.6]], .1, 0, { sd: 1 }); if (x < 4) garis(11, 0, [[x, z - 1.3], [x - .42, z - 5.6]], .1, 0, { sd: 1 }); }
+  await jeda(); for (let i = 1; i < 7; i++) { await jeda(); const x = -10.9 + i * 2.6, z = -82.6 - (x + 12.3) * .08; if (x < 5) garis(11, 0, [[x, z + .1], [x + .42, z + 4.6]], .1, 0, { sd: 1 }); if (x < 4) garis(11, 0, [[x, z - 1.3], [x - .42, z - 5.6]], .1, 0, { sd: 1 }); }
   // tepi barat: trotoar beton di kaki gedung, lalu kanstin yang menyambung ke jalan lingkar
   await jeda(); const kaki = [[-19.4, -91], [6.4, -94.1], [11.4, -94.6]], sambung = smooth([[11.4, -94.6], [15.4, -95], [18.6, -96.3], [22, -98.7], [27.5, -104.2], [34.9, -110.3]], false);
   await jeda(); datar(7, 0, [...kaki, [11.4, -96.4], [6.4, -96.4], [-19.4, -93]], .11, { e: () => [2.4, 2.4], sd: 1 }); kanstin(kaki, false, { sisi: 1, h: .12, jenis: 1, sd: 33 });
@@ -119,7 +120,7 @@ async function gedungUtilitas(K) {
 function pohon(tanam) {
   return [
     tanam('ketapangbarat', 'ketapang4', [[-7.8, -83.6, 1.35, 1], [-3.6, -83.9, 1.3, 2.2], [.4, -84.2, 1.4, .4], [7.2, -86.4, 1.35, 3]].map(([x, z, s, r]) => [x, z, s, r, [.95, .97, .9], .08])),
-    tanam('ketapangbaratbesar', 'ketapang3', [[-14.3, -81.6, 1.05, .7, [.62, .68, .6], .08]]),
+    tanam('ketapangbaratbesar', 'ketapang3', [[-12.07, -81.6, 1.05, .7, [.62, .68, .6], .08]]),
     tanam('pohonlingkarbarat', 'pohonhalaman', [[-20.2, -111.6, .5], [-10.8, -110.9, .45], [7.6, -114, .48], [56.4, -129.6, .75], [58, -133.6, .85], [56, -142.6, .95], [47, -120.2, .32], [60, -119.4, .3], [72.4, -121, .3], [86, -121.6, .36], [98, -120.8, .32], [113, -98.6, .55], [119, -95, .7], [119, -84.6, .7], [122, -72.6, .75]].map(([x, z, s], i) => [x, z, s, i * 1.7, [.42 + .05 * (i % 4), .44 + .03 * (i % 3), .34], 0])),
     tanam('menjaribarat', 'menjari3', [[15.6, -78.2, 1.5, .4], [4.5, -71.2, 1.55, 1.8], [8.2, -53.4, 1.5, 2.6]].map(([x, z, s, r]) => [x, z, s, r, [1, 1, .95], .08])),
   ];

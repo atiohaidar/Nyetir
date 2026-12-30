@@ -13,7 +13,7 @@ const PANDU = [
   { id: 'kampus', nama: 'Keliling kampus', putaran: 1, mulai: [-3.3, -22.1], lewat: [...TULT, [12, -30], [7.9, -3.3], [-1.3, 21.7], [-21.9, 135.4], [-36.7, 199.4], [-71.9, 230.4], [-107.9, 249.4], [-120.9, 282.4], [-137, 311], [-156, 346],
     /* utara gedung ekonomi, jalan utama industri kreatif, gerbang tengah */ [-188, 334.4], [-219, 316], [-236.7, 332.6], [-263.4, 364], [-280, 386.4], [-316.8, 439.2], [-348, 473.7], [-371.9, 499.7], [-392.7, 528.6],
     /* jalan raya ke gerbang depan */ [-422.5, 523.8], [-456.9, 490.4], [-481.5, 469.5], [-498.5, 437], [-500.2, 385],
-    /* bundaran, jalan ke lapangan, jalan barat */ [-501.5, 358], [-516, 343], [-548, 344.6], [-608, 349], [-640, 330], [-645, 200], [-643, 85], [-600, 71], [-525, 70], [-500, 80], [-430, 80], [-380, 72], [-310, 50], [-240, 47], [-212, 14], [-112, 10], [-36.7, 13.3], [-27.5, 13.3], [-27.5, -3.3]] },
+    /* bundaran, jalan ke lapangan, lingkar elektro, jalan barat */ [-501.5, 358], [-516, 343], [-548, 344.6], [-608, 349], [-652, 350.2], [-713, 352.3], [-766, 355.6], [-811, 356.7], [-838, 335], [-849, 307], [-852.2, 244.5], [-857, 150], [-856, 105], [-838, 83], [-790, 73.8], [-715, 69.9], [-665, 68], [-640, 68], [-600, 65.8], [-525, 65.5], [-500, 78], [-430, 74.3], [-381, 68.6], [-310, 50.6], [-240, 36.5], [-214.8, 32], [-195, 13.6], [-112, 10], [-36.7, 13.3], [-27.5, 13.3], [-27.5, -3.3]] },
 ];
 const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), U = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
 const K = new Tabrakan(D, buka('mobil.bin')); luaskan(K, U, async n => buka(`mobil/${n}.bin`)); await K.luas.siap(-270, 220, 900); K.tanpaParkir(true);
@@ -21,7 +21,7 @@ const K = new Tabrakan(D, buka('mobil.bin')); luaskan(K, U, async n => buka(`mob
 const jalan = (x, y) => K.petak(x, y) === 0 && !K.jenis(x, y, false).lunak;
 
 // ---------- petak 25 cm: jarak ke tepi terdekat, lalu jalan terpendek yang suka di tengah
-const s = .25, X0 = -670, Z0 = -130, W = 3120, H = 3120, bebas = new Uint8Array(W * H), X = c => X0 + (c % W + .5) * s, Y = c => -(Z0 + ((c / W | 0) + .5) * s), ke = (x, y) => Math.floor((-y - Z0) / s) * W + Math.floor((x - X0) / s);
+const s = .25, X0 = -900, Z0 = -130, W = 4040, H = 3120, bebas = new Uint8Array(W * H), X = c => X0 + (c % W + .5) * s, Y = c => -(Z0 + ((c / W | 0) + .5) * s), ke = (x, y) => Math.floor((-y - Z0) / s) * W + Math.floor((x - X0) / s);
 for (let c = 0; c < W * H; c++) bebas[c] = jalan(X(c), Y(c)) ? 1 : 0;
 const jauh = new Float32Array(W * H); { const F = (f, n, o) => { const v = new Int32Array(n), z = new Float64Array(n + 1); let k = 0; z[0] = -1e20; z[1] = 1e20; for (let q = 1; q < n; q++) { let t; do { const r = v[k]; t = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r); } while (t <= z[k] && --k > -1); k++; v[k] = q; z[k] = t; z[k + 1] = 1e20; } k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; o[q] = (q - v[k]) ** 2 + f[v[k]]; } };
   const g = new Float64Array(W * H), a = new Float64Array(W), b = new Float64Array(W), c = new Float64Array(H), d = new Float64Array(H); for (let i = 0; i < W; i++) { for (let j = 0; j < H; j++) c[j] = bebas[j * W + i] ? 1e9 : 0; F(c, H, d); for (let j = 0; j < H; j++) g[j * W + i] = d[j]; } for (let j = 0; j < H; j++) { for (let i = 0; i < W; i++) a[i] = g[j * W + i]; F(a, W, b); for (let i = 0; i < W; i++) jauh[j * W + i] = Math.sqrt(b[i]) * s; } }

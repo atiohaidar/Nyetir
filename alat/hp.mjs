@@ -2,7 +2,7 @@
 // jadi alat ini membangun map dua kali (laptop dan HP), lalu menulis bedanya di ekor mobil.bin dan tiap ubin: 0 = sama dengan laptop, selain itu 1 + jenis petaknya di HP. Isi lamanya tidak berubah.
 // Dibaca pakaiHP() di js/tabrak.js. Jalankan paling akhir, sesudah alat/mobil.mjs dan alat/ubin.mjs: node alat/hp.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { spawn } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
-const S = .1, U = 40, x0 = -700, z0 = -260, NX = 22, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), sini = fileURLToPath(import.meta.url);
+const S = .1, U = 40, x0 = -940, z0 = -260, NX = 28, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), sini = fileURLToPath(import.meta.url);
 
 if (process.argv[2] === 'bangun') { // anaknya: satu versi map, jenis dan tinggi tiap petak. Aturannya sama dengan ubin.mjs
   const [hp, keluar] = [process.argv[3] === 'hp', process.argv[4]], { AKAR } = await import('./rumah.mjs'), { galiBasemen, kendaraan, diTubuh, lapisParkir } = await import('./lantai.mjs'), T = await import('three'), M = await import(pathToFileURL(path.join(AKAR, 'maps/tult/index.js')).href);

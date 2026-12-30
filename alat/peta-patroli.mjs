@@ -3,7 +3,7 @@ import fs from 'node:fs'; import zlib from 'node:zlib'; import { Tabrakan, pakai
 const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), L = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
 const peta = async hp => { const K = new Tabrakan(D, hp(buka('mobil.bin'), D.lebar * D.tinggi)); K.pasang([]); luaskan(K, L, async n => hp(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 220, 1200); return K; }, KK = [await peta(q => q), await peta(pakaiHP)];
 KK[0].pasang(PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type })));
-const J = new Lintasan(SIRKUIT[0]), X0 = -700, Y0 = -560, W = 860, H = 860, B = new Uint8Array(W * H), P = []; for (let a = -1.2; a <= 1.2; a += .2) for (let b = -1.2; b <= 1.2; b += .2) if (a * a + b * b <= 1.45) P.push([a, b]);
+const J = new Lintasan(SIRKUIT[0]), X0 = -940, Y0 = -560, W = 1100, H = 860, B = new Uint8Array(W * H), P = []; for (let a = -1.2; a <= 1.2; a += .2) for (let b = -1.2; b <= 1.2; b += .2) if (a * a + b * b <= 1.45) P.push([a, b]);
 const muat = (x, y) => { if (KK[0].petak(x, y) || KK[1].petak(x, y) || !/rata|paving/.test(KK[0].jenis(x, y)?.nama ?? 'rata')) return false; for (const [a, b] of P) if (KK[0].petak(x + a, y + b) || KK[1].petak(x + a, y + b) || KK[0].dalamMobil(x + a, y + b)) return false; return true; };
 const jenis = new Set(); { const [x, y] = J.titik(0, 0); jenis.add(JSON.stringify(KK[0].jenis(x, y))); } console.log('jenis', ...jenis);
 for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (muat(X0 + i + .5, Y0 + j + .5)) B[j * W + i] = 1;

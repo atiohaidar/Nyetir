@@ -1,7 +1,7 @@
 // Convention Hall dan gedung di sekitarnya: tenda besar berusuk rangka baja, halaman grass-block di depannya,
 // gedung putih beratap lengkung bertepi biru, dan jalan yang melewatinya. Letak dan ukuran dari foto satelit,
 // bentuk dari rekaman drone 17 Agustus, 23 dan 30 Juli 2026. Muka gedung yang tertutup pohon masih perkiraan.
-import { rinci } from './rinci.js';
+import { pelengkap } from './pelengkap.js'; import { rinci } from './rinci.js';
 import { JALAN } from './kampus.js';
 import { jalanDaerah, luarJalan, diJalan } from './simpang.js';
 import { gedungPutih, atapLengkung } from './gedung.js';
@@ -20,7 +20,7 @@ const FIK = [[[-303.6, 261.4], [-274, 283.6], [-286, 300], [-315, 278]], [[-268,
 export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
   const G = await lantai(tanah); await jeda(); G.add(...(await tenda(K)).children); await jeda(); G.add(...(await gedung(K)).children); await jeda();
   const [x, z] = di(-7.2, 0), a = Math.atan2(-d[0], -d[1]); G.add(K.tulisan('Telkom University Convention Hall', { w: 14.5, h: 1.15, x, y: 4.75, z, arah: a, warna: '#e9e9e6' }));
-  G.add(...(await pohon(K, tanam))); return G;
+  G.add(K.tulisan('BANDUNG TECHNO PARK', { w: 12, h: 1, x: -131.8, y: 1, z: 266.6, arah: Math.atan2(-.54, .84), warna: '#8d9295' })); G.add(...(await pohon(K, tanam))); return G;
 }
 
 async function tanah({ datar, garis, kanstin, smooth, jeda }) {
@@ -68,7 +68,7 @@ async function gedung(K) {
   // jembatan penghubung beratap ke gedung ekonomi
   await K.jeda(); D.kotak(-218.5, 337.5, 27, 4.4, 4.6, 5, .6, '#c9c6bc', { bawah: true }); for (const e of [-12.8, -5.6, 5.6, 12.8]) for (const s of [-1.8, 1.8]) D.kotak(-218.5 + Math.cos(.6) * e - Math.sin(.6) * s, 337.5 + Math.sin(.6) * e + Math.cos(.6) * s, .22, .22, 0, 4.6, .6, '#d9d8d2', { atap: false });
   { const A = rinci(D, K); const hindar = LAPANGAN; for (const j of [...JALAN.aula, JALAN.timur, JALAN.sambung]) A.sepanjang(...j, { hindar }); }
-  return D.jadi();
+  await pelengkap(D, K, 'aula'); return D.jadi();
 }
 
 async function pohon(K, tanam) {

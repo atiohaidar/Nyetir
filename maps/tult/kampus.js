@@ -1,10 +1,11 @@
 // Bagian kampus di selatan TULT yang sudah punya daerah sendiri. Kampung dan pohon latar tidak ditaruh di dalamnya.
 // Koordinat denah: x utara, z timur, meter. Letak diukur dari foto satelit, bentuk dari rekaman drone (Juli sampai November 2026).
-// Jalan yang sudah dicocokkan dengan foto 360 dari atap mobil (30 Desember 2026) dan OpenStreetMap: selatan, sambung, timur, aula, masuk, raya, utama, boulevard, lapangan.
+// Jalan yang sudah dicocokkan dengan foto 360 dari atap mobil (30 Desember 2026) dan OpenStreetMap: selatan, sambung, timur, aula, masuk, raya, utama, boulevard, lapangan, lingkar, barat dan semua cabangnya, putri, samping, gku, kolam.
 export const WILAYAH = [
   [[-24, 95], [4, 95], [9, 128], [-1, 131], [-9, 172], [-14, 203], [-20, 221], [-34, 234], [-56, 245], [-81, 257], [-92, 275], [-102, 294], [-128, 372], [-150, 400], [-200, 404], [-345, 396], [-345, 240], [-206, 230], [-206, 22], [-46, 30], [-46, 95]],
   [[-206, 236], [-206, 12], [-213, -48], [-300, -48], [-320, -20], [-500, -20], [-500, 240], [-345, 244]],
-  [[-654, 56], [-499, 56], [-499, 162], [-600, 162], [-600, 452], [-640, 452], [-654, 402]],
+  [[-654, 48], [-499, 48], [-499, 162], [-600, 162], [-600, 452], [-640, 452], [-654, 402]],
+  [[-653, 48], [-914, 48], [-914, 442], [-792, 472], [-650, 472], [-640, 440], [-653, 402]],
   [[-600, 160], [-500, 160], [-500, 238], [-344, 242], [-344, 392], [-400, 392], [-440, 412], [-452, 452], [-600, 452]],
   [[-640, 400], [-452, 440], [-400, 390], [-262, 386], [-200, 398], [-150, 400], [-132, 366], [-128, 372], [-150, 420], [-200, 480], [-262, 580], [-300, 640], [-640, 640]],
   [[49, 81], [69, 203], [83, 314], [100, 459], [102, 494], [115, 517], [122, 592], [118, 631], [79, 656], [29, 645], [-21, 627], [-101, 587], [-139, 572], [-214, 580], [-223, 521], [-131, 512], [-74, 534], [4, 572], [44, 587], [79, 596], [63, 606], [62, 594], [58, 535], [42, 501], [40, 462], [23, 322], [9, 212], [-10, 86]],
@@ -17,23 +18,32 @@ export const JALAN = {
   // jalan di depan Convention Hall, jalan di utara gedung ekonomi, dan jalan utama industri kreatif ke selatan
   aula: [[[[-163, 255], [-168.5, 265.5], [-176, 279.5], [-186, 295], [-196, 308], [-207.5, 320]], 6.8], [[[-147.5, 355], [-154, 352.3], [-161.5, 348.1], [-176, 338.9], [-191.2, 329.3], [-198.7, 324.6], [-207.5, 320]], 6], [[[-207.5, 320], [-213.9, 325.5], [-219.1, 330.6], [-224.8, 337.2], [-236.2, 350.8], [-251.5, 368.5], [-260, 379.5], [-268.5, 391]], 7.1]],
   // jalan di depan asrama putri, dan jalan dari tepi kolam ke depan GKU
-  putri: [[[-205, 17.8], [-209, 31], [-215, 42], [-230, 49], [-262, 53], [-300, 55], [-345, 56], [-362, 62], [-378, 74], [-396, 82.5], [-420, 84.5], [-500, 85.5]], 8.4],
-  gku: [[[-200, 226], [-216, 216], [-238, 210], [-252, 200], [-264, 189], [-280, 176], [-300, 171], [-344, 171], [-412, 172]], 7],
+  putri: [[[-275, 49.8], [-281, 52], [-292, 53.9], [-308, 55.2], [-330, 56], [-344, 56.7], [-351, 58.2], [-357, 62.2], [-363, 68.2], [-369, 73.2], [-376, 76.2], [-385, 77.4], [-404, 78.4], [-420, 78.9], [-436, 79.3], [-448, 80.2], [-470, 81.4], [-490, 82.6]], 7],
+  // boulevard di depan gelanggang olahraga: jalur barat ke utara, jalur timur ke selatan
+  putribarat: [[[-275, 49.8], [-268, 46.3], [-262, 43], [-254, 41.3], [-242, 41.1], [-219, 41.1], [-212, 41.2], [-202.8, 42]], 7.6], putritimur: [[[-202, 52], [-209, 51.7], [-220, 51.5], [-255, 51.5], [-268, 50.8], [-275, 49.8]], 4.6],
+  samping: [[[-421.5, 79], [-422.8, 100], [-423, 140], [-422.3, 150], [-420.8, 157], [-418.7, 164], [-416.4, 171], [-415.6, 187.3]], 6],
+  gku: [[[-193.5, 231], [-200.5, 227.2], [-209, 221.6], [-219, 216.8], [-228.5, 214], [-236, 212.3], [-243.3, 208.8], [-252.2, 201.8], [-262, 193.3], [-270, 187.4], [-276, 185.4], [-285, 184.8], [-300, 185.3], [-324, 186], [-344, 186.3], [-380, 186.8], [-400, 187], [-415.6, 187.3]], 5.7],
   // jalan utama dari gerbang depan sampai halaman rektorat
   utama: [[[-493, 236], [-493.3, 259], [-492.2, 276], [-491.2, 300], [-490, 325], [-489, 343]], 7.6],
   // jalan raya di selatan kampus, jalan masuk gerbang tengah, dan jalan di belakang gedung ekonomi
   raya: [[[-640, 484], [-612, 473], [-582, 459], [-552, 451.5], [-520, 454], [-495, 460], [-482.5, 466.2], [-469.6, 474.1], [-457, 484.3], [-445, 495], [-433.4, 506], [-422, 517.1], [-410.6, 528.4], [-391.7, 546.9], [-376, 562], [-359, 574], [-338, 595], [-322, 616], [-314, 640]], 9.5],
   masuk: [[[-375.2, 520.9], [-369, 514.3], [-360, 504.3], [-350.5, 493.8], [-336.2, 478.3], [-314.3, 454], [-304.9, 443.8], [-291.5, 429], [-284.5, 421], [-279, 412], [-274, 401.5], [-268.5, 391]], 8],
   belakang: [[[-322, 612], [-304, 598], [-286, 580], [-276, 560], [-262, 526], [-240, 492], [-216, 457], [-196, 426], [-176, 398], [-159, 373], [-147.5, 355]], 6.5],
-  kolam: [[[-200, 21], [-200, 120], [-200, 229]], 6],
+  kolam: [[[-190, 18], [-195, 19.2], [-199.2, 21.6], [-201.8, 25.5], [-202.8, 30], [-203, 36], [-202.6, 43], [-201.9, 55], [-201.6, 75], [-201.2, 115], [-201, 155], [-200.7, 192], [-200.4, 205], [-199.8, 214], [-198.4, 221], [-195.3, 227.5], [-191.2, 232.6]], 5.3],
   // sambungan jalan belakang: dari ujung jalan selatan ke belakang gedung ekonomi, dan dari ujung jalan kolam ke depan Convention Hall
   // (letaknya dari OpenStreetMap, © kontributor OpenStreetMap, ODbL)
   timur: [[[-108, 287.5], [-117.3, 302], [-125.3, 315.7], [-134.1, 331.4], [-147.5, 355]], 6.2],
-  // sisi barat: dari ujung jalan asrama putri sampai jalan raya, menurut OpenStreetMap
-  barat: [[[-500, 85.5], [-506, 84.6], [-511, 82], [-515, 78.2], [-519.5, 74.6], [-525, 72.6], [-531, 72], [-560, 72.6], [-622, 74.3], [-627, 74.9], [-631.4, 77], [-634.6, 80.6], [-636.6, 85.4], [-637, 91], [-636, 200], [-633, 300], [-630.6, 356], [-628.6, 372], [-625.4, 386], [-620, 398], [-612, 409], [-594, 428.4], [-582, 440.4], [-576.6, 447.4], [-573, 455]], 6.6],
+  // lingkar Fakultas Elektro: dari simpang di ujung jalan lapangan ke selatan, barat, lalu utara sampai gerbang barat. Satu arah
+  lingkar: [[[-632.5, 354.7], [-640.7, 354.9], [-651.7, 354.8], [-675.1, 356.1], [-701, 356.9], [-719.9, 358.9], [-753.5, 359.6], [-772, 360.2], [-798.9, 361.3], [-804.7, 360], [-809.7, 356.9], [-813.1, 353.8], [-825.8, 340.2], [-831, 334.2], [-833.7, 329.9], [-835.3, 325.9], [-836.2, 321], [-836.7, 311.6], [-837.7, 282.6], [-840.3, 249.1], [-842.9, 210.9], [-844.6, 163.3], [-846.2, 125.1], [-846.1, 118.2], [-845.2, 111.6], [-843.7, 107], [-841.5, 103.2], [-838.1, 99.3], [-829.7, 90.8], [-826.1, 87.6], [-820.9, 84.2], [-815.5, 82.3], [-806.8, 80.9], [-778.5, 78.4], [-735.9, 76.1], [-703.3, 74.5], [-668.7, 72.7], [-659.8, 72.5], [-646, 73.4], [-636, 74]], 5.6],
+  // sisi barat: jalan keluar dari simpang lapangan ke jalan raya, jalan utama barat (dua jalur bermedian, lalu satu jalur di sebelah kanopi pejalan kaki), dan jalan asrama
+  barat: [[[-632.5, 354.7], [-632.3, 362], [-632, 372], [-630.5, 384], [-627.6, 393.6], [-615, 409], [-600.7, 424.5], [-591.6, 433.5], [-582, 442.4], [-577, 448], [-573, 455]], 5.2],
+  baratutara: [[[-645.5, 74.5], [-642.6, 79], [-641, 84], [-640.4, 90], [-639.8, 100], [-638.8, 120], [-637.6, 140], [-636.6, 160], [-635.7, 180], [-635, 200], [-635.2, 209]], 5.4],
+  baratselatan: [[[-647, 74], [-648, 80], [-648.5, 88], [-648, 100], [-646.7, 120], [-645.4, 140], [-644.4, 160], [-643.5, 180], [-642.7, 200], [-642, 209]], 5.5],
+  barattimur: [[[-637.5, 208], [-636, 217], [-634.8, 250], [-632.3, 300], [-630.8, 330], [-631.4, 345], [-632.5, 354.7]], 4.2],
+  asramabarat: [[[-636, 74], [-626, 72.3], [-615, 71.4], [-600, 70.8], [-575, 69.8], [-551, 68.8], [-535, 68.1], [-527, 68.2], [-519, 69], [-512, 71.8], [-506, 75.8], [-501, 79.4], [-496, 81.7], [-490, 82.6]], 6.6],
   // Jl. Sukapura di timur kampus, dari kebun TULT sampai jalan belakang, menurut OpenStreetMap
   sukapura: [[[20.8, 74.2], [19.6, 83.6], [23.9, 111.6], [38.9, 207.6], [48.9, 283.6], [52.9, 317.6], [69.8, 441.6], [70.5, 460.6], [71.8, 486.6], [72.1, 497.6], [74.5, 506.6], [82.8, 518.6], [86.2, 525.6], [87.8, 534.6], [89.8, 547.6], [91.8, 592.6], [92, 610.6], [90.4, 618.6], [85.8, 624.2], [78.8, 626], [69.8, 624.1], [36.9, 615.6], [14.8, 609.6], [-8.2, 599.6], [-27.1, 590.6], [-43.1, 582.6], [-87.2, 560.6], [-97.2, 555.6], [-110.2, 548.6], [-122.2, 544.6], [-135.2, 542.2], [-151.2, 541], [-164.2, 542.6], [-218.2, 550.8], [-238.1, 553.9], [-250.1, 555.7], [-264.1, 557.8], [-276.1, 559.6]], 6.8],
-  sambung: [[[-200, 229], [-195, 232], [-189, 236.4], [-180, 243.1], [-171.5, 249.3], [-163, 255], [-148, 264.6], [-134, 273.6], [-121, 281.6], [-108, 287.5]], 5.8],
+  sambung: [[[-191.2, 232.6], [-186.6, 236.4], [-180.5, 241.4], [-174.1, 246.3], [-167.7, 251.2], [-163, 254.8], [-148, 264.6], [-134, 273.6], [-121, 281.6], [-108, 287.5]], 5.8],
 };
 // Semua jalan yang saling bertemu, dipakai simpang.js untuk memotong kanstin di mulut jalan dan membulatkan sudutnya.
 //   daerah  berkas yang menggambarnya     titik, lebar  kalau tidak diambil dari JALAN     pakai(p)  bagian yang berkanstin
@@ -42,18 +52,28 @@ export const JALAN = {
 // halaman aspal di samping jalan masuk dipakai latihan drift, manuver, dan motor: di sisi ini jalan masuknya tanpa kanstin dan tanpa pohon, supaya jalurnya tidak terpotong
 export const diLatihan = (x, z) => { const S = JALAN.masuk[0]; if (z < 391 || z > 447) return false; let i = 1; while (S[S.length - 1 - i][1] < z) i++; const a = S[S.length - i], b = S[S.length - 1 - i]; return x > a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); };
 export const JARINGAN = [
-  { nama: 'asrama', titik: [[-206, 17.7], [-60, 17.7]], lebar: 6.2, tanpa: true },
+  { nama: 'asrama', titik: [[-196, 17.7], [-60, 17.7]], lebar: 6.2, tanpa: true },
   { nama: 'selatan', daerah: 'tengah' }, { nama: 'kolam', daerah: 'tengah' }, { nama: 'timur', daerah: 'aula' }, { nama: 'sambung', daerah: 'aula' },
   { nama: 'aula', titik: JALAN.aula[0][0], lebar: 6.8, daerah: 'aula' }, { nama: 'aula2', titik: JALAN.aula[1][0], lebar: 6, daerah: 'aula' }, { nama: 'kreatif', titik: JALAN.aula[2][0], lebar: 7.1, daerah: 'aula', pakai: p => p[1] < 338 },
   { nama: 'pelataran', titik: [[-185, 293.6], [-174, 297.5]], lebar: 8, y: .016, daerah: 'aula', polos: true },
-  { nama: 'putri', daerah: 'gku' }, { nama: 'gku', daerah: 'gku' }, { nama: 'samping', titik: [[-420, 85], [-420, 172]], lebar: 5.5, y: .014, daerah: 'gku', polos: true },
-  ...[[-263, 6.5, 53, 84], [-248, 5.5, 53, 84], [-229.5, 5.5, 49, 84], [-213, 7.5, 40, 84], [-213, 7.5, 198, 214], [-307, 7.5, 55, 171], [-326, 7.5, 72, 171]].map(([x, lebar, a, b], i) => ({ nama: 'lorong' + i, titik: [[x, a], [x, b]], lebar, tanpa: true })),
-  { nama: 'danaugku', titik: [[-462, 204], [-452, 192], [-446, 180], [-434, 174], [-410, 172]], lebar: 5.4, tanpa: true },
+  { nama: 'putri', daerah: 'gku' }, { nama: 'putribarat', daerah: 'gku', y: .0208 }, { nama: 'putritimur', daerah: 'gku', y: .0212 }, { nama: 'gku', daerah: 'gku' }, { nama: 'samping', y: .0185, bahan: [0, 3], daerah: 'gku' },
+  { nama: 'lobi', titik: [[-396, 187], [-396, 179], [-396, 172], [-395, 166.5], [-391.5, 161.5], [-387, 158.8], [-380, 157.4], [-373.5, 157.4], [-368.5, 159], [-364.5, 163], [-362.5, 170], [-362, 178], [-361.8, 186.6]], lebar: 6.2, y: .0265, daerah: 'gku' }, { nama: 'ruko', titik: [[-379.5, 78], [-384, 82.5], [-389, 86.2], [-395, 88.2], [-404, 88.6], [-413, 88.7], [-422, 88.4]], lebar: 4.6, y: .0235, bahan: [0, 3], daerah: 'gku' },
+  ...[[-263, 6.5, 52, 84], [-248, 5.5, 52, 84], [-229.5, 5.5, 52, 84], [-213, 7.5, 52, 84], [-213, 7.5, 198, 218], [-308, 7.5, 55, 186], [-327.5, 7.5, 56, 186], [-286, 5.6, 54, 185]].map(([x, lebar, a, b], i) => ({ nama: 'lorong' + i, titik: [[x, a], [x, b]], lebar, tanpa: true })),
+  { nama: 'danaugku', titik: [[-462, 204], [-455, 195], [-444, 189.6], [-430, 187.6], [-415.6, 187.3]], lebar: 5.4, tanpa: true },
   { nama: 'utama', daerah: 'danau', y: .024, bahan: [0, 3], pakai: p => p[1] > 262 }, // boulevard gerbang depan: jalur masuk dan jalur keluar, masing-masing satu arah, dipisah median bertanaman
   { nama: 'boulevardmasuk', titik: [[-489.9, 352], [-489.6, 366], [-488.4, 390], [-487.4, 418], [-486.7, 441.9], [-486.1, 457.5], [-486.2, 464.7]], lebar: 6.7, y: .024, bahan: [0, 3], daerah: 'danau' }, { nama: 'boulevardkeluar', titik: [[-483.5, 352], [-482.3, 366], [-481.4, 380], [-480, 410], [-479.4, 427], [-478.7, 460.3], [-478.9, 466.5]], lebar: 4.4, y: .0245, bahan: [0, 3], daerah: 'danau' },
   { nama: 'putaran', titik: Array.from({ length: 33 }, (_, i) => [-489 + 6 * Math.sin(i / 16 * Math.PI), 343 - 6 * Math.cos(i / 16 * Math.PI)]), lebar: 12, y: .026, bahan: [0, 3], daerah: 'danau', sisi: [-1] },
-  { nama: 'lapangan', titik: [[-495, 345.4], [-499, 346.5], [-508, 347.3], [-527, 348], [-549, 349], [-571, 350.4], [-592, 352.4], [-603, 353.4], [-617.6, 354.6], [-631, 355.2]], lebar: 10.6, y: .016, bahan: [0, 3], daerah: 'selatan' },
-  { nama: 'barat', daerah: 'barat' }, { nama: 'sukapura', daerah: 'sukapura', y: .0287, polos: true }, { nama: 'raya', daerah: 'selatan', y: .0291 }, { nama: 'masuk', daerah: 'selatan', y: .0293, pakai: p => p[1] > 398 && !diLatihan(...p) }, { nama: 'belakang', daerah: 'selatan', y: .0295 },
+  { nama: 'lapangan', titik: [[-495, 345.4], [-499, 346.5], [-508, 347.3], [-527, 348], [-549, 349], [-571, 350.4], [-592, 352.4], [-603, 353.4], [-617.6, 354.4], [-632.5, 354.7]], lebar: 10.6, y: .016, bahan: [0, 3], daerah: 'selatan' },
+  // tiga mulut parkiran mobil besar di selatan lapangan rumput
+  ...[[-582, 6.5], [-599.7, 6.5], [-620, 4.6]].map(([x, lebar], i) => ({ nama: 'mulutparkir' + i, titik: [[x, 353.4], [x, 362]], lebar, y: .0212, bahan: [0, 3], daerah: 'selatan' })),
+  // parkiran Bandung Techno Park: lorong utama, lintasan satu mobil ke jalan sambung, dan lingkar di kaki tangganya
+  { nama: 'btpparkir', titik: [[-80, 255.7], [-86.4, 251], [-92.2, 246], [-125.5, 220.2]], lebar: 10.7, y: .0215, bahan: [0, 3], daerah: 'tengah' }, { nama: 'btplintas', titik: [[-122, 222.8], [-125.5, 220.2], [-131.5, 225.2], [-137, 230], [-146.5, 243.6], [-156.6, 259]], lebar: 4, y: .0225, daerah: 'tengah' },
+  { nama: 'btplingkar', titik: [[-92.2, 246], [-86, 237.5], [-83.4, 233], [-84.6, 229.8], [-90, 226.4], [-97, 224], [-107, 224.3], [-116, 223.6], [-122, 222.8]], lebar: 5.6, y: .0235, bahan: [0, 3], daerah: 'tengah' },
+  { nama: 'lingkar', daerah: 'elektro', y: .0283, bahan: [0, 3] }, { nama: 'pool', titik: [[-792, 361.2], [-792, 366], [-791, 385], [-789.3, 426]], lebar: 5.5, y: .021, bahan: [7, 3], daerah: 'elektro' }, { nama: 'greenzone', titik: [[-836.2, 321], [-846.1, 323.5], [-846.5, 330]], lebar: 4.5, y: .0212, bahan: [7, 3], daerah: 'elektro' },
+  { nama: 'olahraga', titik: [[-845.5, 106], [-850, 103], [-858, 100.8], [-867, 98.2], [-897, 98.2]], lebar: 5.5, y: .021, bahan: [0, 3], daerah: 'elektro' }, { nama: 'parkirselatan', titik: [[-638, 209.5], [-646, 210.8], [-656, 212]], lebar: 8, y: .021, daerah: 'elektro' }, { nama: 'parkirmotor', titik: [[-719.9, 358.9], [-721, 368]], lebar: 5, y: .021, bahan: [0, 3], daerah: 'elektro', polos: true },
+  { nama: 'barat', daerah: 'barat' }, { nama: 'baratutara', daerah: 'barat', y: .021, bahan: [0, 3] }, { nama: 'baratselatan', daerah: 'barat', y: .0215, bahan: [0, 3] }, { nama: 'barattimur', daerah: 'barat', y: .021, bahan: [0, 3] }, { nama: 'asramabarat', daerah: 'barat', y: .022 },
+  { nama: 'keluarbarat', titik: [[-641, 73.5], [-635, 66.5], [-629, 62], [-622, 55]], lebar: 5.5, y: .0205, daerah: 'barat' }, { nama: 'mulutasrama', titik: [[-644, 73.2], [-636, 73.2], [-627, 72.2]], lebar: 8.4, y: .0223, daerah: 'barat' }, { nama: 'simpangbarat', titik: [[-638.6, 199], [-638.4, 217]], lebar: 13, y: .0225, daerah: 'barat' }, { nama: 'parkirutara', titik: [[-638, 207.3], [-625, 207.3]], lebar: 14, y: .0218, daerah: 'barat' }, { nama: 'mulutbarat', titik: [[-632.5, 354.7], [-632.2, 338]], lebar: 10, y: .0222, daerah: 'barat' },
+  { nama: 'sukapura', daerah: 'sukapura', y: .0287, polos: true }, { nama: 'raya', daerah: 'selatan', y: .0291 }, { nama: 'masuk', daerah: 'selatan', y: .0293, pakai: p => p[1] > 398 && !diLatihan(...p) }, { nama: 'belakang', daerah: 'selatan', y: .0295 },
   // gerbang tengah: jalur keluar dan jalur masuk mengapit pos jaga
   { nama: 'gerbangkeluar', titik: [[-375.2, 520.9], [-377.8, 527.5], [-380.8, 533.2], [-384.6, 538.6], [-391.7, 546.7]], lebar: 6.3, y: .0289, daerah: 'selatan' }, { nama: 'gerbangmasuk', titik: [[-375.2, 520.9], [-386.2, 527.5], [-390.2, 530.1], [-399.7, 539.1]], lebar: 4.5, y: .0285, daerah: 'selatan' },
   // parkiran FIT: jalan masuk, jalan keluar, jalan satu arah di depan gedung, dan sambungannya ke petak parkir

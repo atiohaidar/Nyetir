@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 30 Des 2026, 15:55 WIB | Kalau rute mentok atau menabrak karena petanya, petanya yang dibetulkan (bangunan, pohon, atau taman digeser), bukan rutenya yang dibelokkan. | Rute tetap mengikuti jalan aslinya |
 | 30 Des 2026 | Lintasan balap mengikuti jalan yang dilewati mobil perekam foto 360, dengan urutan dan arah yang sama, bukan rute lama. | Ruas yang dilewati bolak-balik (kolam, depan GKU) dan putaran di dalam parkiran tidak ikut, supaya mobil tidak berpapasan. Awalnya tetap dari parkiran dan basemen TULT |
 | 30 Des 2026 | Foto 360 jalan kampus (30 Des 2026) jadi acuan peta: yang tidak sesuai aslinya disesuaikan, termasuk lintasan balapnya. Fotonya tidak ikut disimpan di repo ini. | Peta harus cocok dengan kampus aslinya |
 | 30 Des 2026 | Urutan pembaruan peta: jalur dulu, lalu bangunan, lalu grafik. Tiap kemajuan yang lulus tes langsung masuk ke `master`, sepotong demi sepotong. | Supaya langsung bisa dimainkan |

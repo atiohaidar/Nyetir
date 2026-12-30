@@ -7,7 +7,7 @@
 //
 // Dari jauh yang tampak hanya siluet: satu mesh kecil hasil alat/ringan.mjs. Bentuk lengkapnya diambil waktu kamera
 // mendekat dan dibuang lagi waktu sudah jauh.
-import { baca } from './jaring.js';
+import { diPelengkap } from './pelengkap.js'; import { baca } from './jaring.js';
 export const DAERAH = [
   { nama: 'plaza', benih: -470520693, judul: 'Plaza dan sisi barat TULT', ambil: () => import('./plaza.js') },
   { nama: 'aula', benih: -790226678, judul: 'Convention Hall', ambil: () => import('./aula.js') },
@@ -17,6 +17,7 @@ export const DAERAH = [
   { nama: 'tengah', benih: -505796825, judul: 'Kampus tengah', ambil: () => import('./tengah.js') },
   { nama: 'timur', benih: -697033737, judul: 'Timur TULT', ambil: () => import('./timur.js') },
   { nama: 'barat', benih: 1290467713, judul: 'Jalan barat kampus', ambil: () => import('./barat.js') },
+  { nama: 'elektro', benih: 912604377, judul: 'Lingkar Fakultas Elektro', ambil: () => import('./elektro.js') },
   { nama: 'sukapura', benih: 1733902145, judul: 'Jl. Sukapura', ambil: () => import('./sukapura.js') },
 ];
 const DEKAT = [150, 260], JAUH = [230, 420], DEPAN = 9, PALING_AWAL = 28; // meter (HP, komputer), meter, detik, detik. Komputer memorinya cukup: digantinya lebih jauh dan daerah yang baru dilewati tidak dimuat ulang
@@ -27,7 +28,7 @@ export async function buatDaerah({ T, akar, bekal, pasang, siapkan = null, C, hp
   // angka acaknya dipakai bersama, jadi daerah dibangun bergiliran dan masing-masing mulai dari benihnya sendiri:
   // letak pohonnya selalu sama dengan siluet dan peta jalurnya, tidak peduli daerah mana yang didatangi dulu
   let antre = Promise.resolve();
-  const bangun = async d => { const M = await d.ambil(), g = await (antre = antre.catch(() => {}).then(async () => { await C.napas(); bekal.K.benih(d.benih); return M.bangun({ T, hp, jeda, ...bekal, lantai }); })); g.name = d.nama; return g; };
+  const bangun = async d => { const M = await d.ambil(), g = await (antre = antre.catch(() => {}).then(async () => { await C.napas(); bekal.K.benih(d.benih); return M.bangun({ T, hp, jeda, ...bekal, lantai, tanam: (nama, bentuk, L, ...r) => bekal.tanam(nama, bentuk, L.filter(p => !diPelengkap(p[0], p[1])), ...r) }); })); g.name = d.nama; return g; };
   if (rinci) { for (const d of DAERAH) { const g = await bangun(d); grup.add(g); await pasang(g); } return { grup, depan: DEPAN, ikut() {}, siap: async () => {} }; }
 
   const bahan = new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: T.DoubleSide }); bahan.name = 'siluet';

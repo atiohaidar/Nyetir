@@ -1,7 +1,7 @@
 // Gedung Bangkit (rektorat), jalan utama dan bundarannya, dua danau dengan tenda di antaranya, pelataran mural, dan menara pemancar.
 // Letak dan ukuran dari foto satelit, bentuk dan warna dari rekaman drone 17 Agustus 2026.
 // Yang masih perkiraan: susunan bidang warna mural, letak tiap pohon, dan muka dua gedung bergenteng di barat (tertutup pohon).
-import { rinci } from './rinci.js';
+import { pelengkap } from './pelengkap.js'; import { rinci } from './rinci.js';
 import { JALAN } from './kampus.js';
 import { jalanDaerah, diJalan } from './simpang.js';
 const PI = Math.PI, elips = (cx, cz, a, b, t0, t1, n) => Array.from({ length: n + 1 }, (_, i) => { const t = (t0 + (t1 - t0) * i / n) * PI / 180; return [cx + a * Math.cos(t), cz + b * Math.sin(t)]; }); // 0 = utara, 90 = timur
@@ -33,10 +33,10 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
   await jeda(); datar(0, 3, elips(...PUTAR, 11.9, 11.9, 0, 360, 36), .025); datar(4, 1, [...TEPIB.map(([z, , b]) => [b + .1, z]), ...TEPIB.map(([z, , , c]) => [c - .1, z]).reverse()].filter(([, z]) => z > 357), .13, { sd: 7 });
   await jeda(); for (const [i, e] of [[1, -1], [4, 1]]) garis(8, 2, TEPIB.map(q => [q[i] + e * 1.1, q[0]]), 1.8, .1, { sd: 2 });
   // jalan keliling rektorat dan sambungannya ke GKU
-  await jeda(); garis(6, 4, elips(-493, 214, 33, 24, -14, -166, 24), 5.4, .018); garis(6, 4, [[-461, 206], [-458, 220], [-462, 236], [-474, 246]], 5.4, .018); garis(6, 4, [[-525, 206], [-528, 220], [-524, 236], [-512, 246]], 5.4, .018); garis(6, 4, [[-462, 204], [-452, 192], [-446, 180], [-434, 174], [-410, 172]], 5.4, .016);
+  await jeda(); garis(6, 4, elips(-493, 214, 33, 24, -14, -166, 24), 5.4, .018); garis(6, 4, [[-461, 206], [-458, 220], [-462, 236], [-474, 246]], 5.4, .018); garis(6, 4, [[-525, 206], [-528, 220], [-524, 236], [-512, 246]], 5.4, .018); garis(6, 4, [[-462, 204], [-455, 195], [-444, 189.6], [-430, 187.6], [-415.6, 187.3]], 5.4, .016);
   await jeda(); datar(7, 3, BADAN.map(([x, z]) => [-493 + (x + 493) * 1.05, 215 + (z - 215) * 1.12]), .034, { e: () => [3, 3], sd: 1 });
   // jalan setapak keliling danau dan ke bundaran
-  await jeda(); garis(8, 2, [...elips(-377, 345, 31, 33.6, -62, 236, 44)], 2.4, .05, { sd: 3 }); garis(8, 2, elips(-380, 282, 21.6, 17.6, -238, 42, 36), 2.2, .05, { sd: 3 }); garis(8, 2, [[-411, 309], [-428, 318], [-452, 344], [-478, 345]], 2.4, .05, { sd: 3 }); garis(8, 2, [[-361, 305], [-352, 306], [-346, 300]], 3, .05, { sd: 3 });
+  await jeda(); garis(8, 2, [...elips(-377, 345, 31, 33.6, -62, 236, 44)], 2.4, .05, { sd: 3 }); garis(8, 2, elips(-380, 282, 21.6, 17.6, -238, 42, 36), 2.2, .05, { sd: 3 }); garis(8, 2, [[-411, 309], [-428, 318], [-450, 334], [-476.4, 336]], 2.4, .05, { sd: 3 }); garis(8, 2, [[-361, 305], [-352, 306], [-346, 300]], 3, .05, { sd: 3 });
   await jeda(); datar(8, 2, elips(...MURAL, RM + 2.2, RM + 2.2, 0, 360, 30), .04, { sd: 3 }); datar(0, 3, kot(-470, 336, -462, 352), .03, { sd: 3 });
 }
 
@@ -113,12 +113,12 @@ async function jalan(K) {
   // halaman rektorat dan jalan utama
   { const A = rinci(D, K); A.sepanjang(...JALAN.utama, { mulai: 40 }); if (!K.hp) { for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const z = 356 + i * 10, x = tepiB(z, e < 0 ? 1 : 4) + e * 2.2; if (i % 3 === 0) A.lampu(x, z, e > 0 ? PI : 0); else if (i % 3 === 1) A.pot(x, z); else { A.bangku(x + e * .4, z, e * PI / 2 + PI); A.tong(x + e * .4, z + 2.2, PI / 2); } }
     for (const [x, z] of [[-499.4, 247.6], [-479.6, 247.6], [-502, 240], [-475, 240]]) A.pot(x, z); for (let i = 0; i < 7; i++) { const a = (24 + i * 22) * PI / 180, x = -493 + 23.4 * Math.cos(a), z = 236 + 27.4 * Math.sin(a); if (Math.abs(x + 493) < 8) continue; i % 2 ? A.lampu(x, z, a + PI) : A.bangku(x, z, a + PI / 2 + PI); } A.tong(-515, 254, 1); A.rambu(-486.6, 266, PI / 2); } }
-  return D.jadi();
+  await pelengkap(D, K, 'danau'); return D.jadi();
 }
 
 async function pohon(K, tanam) {
   const { R, keGaris, dalam } = K, dekat = (p, x, z, d) => dalam(p, x, z) || keGaris([...p, p[0]], x, z) < d;
-  await K.jeda(); const no = (x, z) => diJalan(x, z, 1.8) || Math.hypot((x + 493) / 36, (z - 216) / 27) < 1 || Math.hypot((x + 493) / 25, (z - 236) / 29) < 1 || dekat(UTARA, x, z, 4.6) || dekat(SELATAN, x, z, 4.8) || dekat(GELADAK, x, z, 5) || Math.hypot(x - MURAL[0], z - MURAL[1]) < RM + 3 || keGaris(JALAN.utama[0], x, z) < 7 || Math.hypot(x - PUTAR[0], z - PUTAR[1]) < 14 || x > -498 && x < -472 && z > 343 || GENTENG.some(p => dekat(p, x, z, 3)) || Math.hypot(x + 445, z - 335) < 8 || dekat(kot(-468, 354, -456.6, 364), x, z, 3) || keGaris([[-462, 204], [-452, 192], [-446, 180], [-434, 174], [-410, 172]], x, z) < 4.5 || keGaris([[-411, 309], [-428, 318], [-452, 344], [-478, 345]], x, z) < 2.4 || x > -368 && x < -346 && Math.abs(z - 305) < 3.5 || x > -500 && z < 242;
+  await K.jeda(); const no = (x, z) => diJalan(x, z, 1.8) || Math.hypot((x + 493) / 36, (z - 216) / 27) < 1 || Math.hypot((x + 493) / 25, (z - 236) / 29) < 1 || dekat(UTARA, x, z, 4.6) || dekat(SELATAN, x, z, 4.8) || dekat(GELADAK, x, z, 5) || Math.hypot(x - MURAL[0], z - MURAL[1]) < RM + 3 || keGaris(JALAN.utama[0], x, z) < 7 || Math.hypot(x - PUTAR[0], z - PUTAR[1]) < 14 || x > -498 && x < -472 && z > 343 || GENTENG.some(p => dekat(p, x, z, 3)) || Math.hypot(x + 445, z - 335) < 8 || dekat(kot(-468, 354, -456.6, 364), x, z, 3) || keGaris([[-462, 204], [-455, 195], [-444, 189.6], [-430, 187.6], [-415.6, 187.3]], x, z) < 4.5 || keGaris([[-411, 309], [-428, 318], [-450, 334], [-476.4, 336]], x, z) < 2.4 || x > -368 && x < -346 && Math.abs(z - 305) < 3.5 || x > -500 && z < 242 || x < -536 && z < 230;
   await K.jeda(); const gerbang = ([x, z]) => !(x > -510 && x < -474 && z > 430); // tajuknya menembus tiang gerbang
   const hijau = (a, b) => { const k = R(a, b); return [k * R(.92, 1.15), k, k * R(.7, .92)]; }, W = (L, a, b, c, d) => L.map(([x, z]) => [x, z, R(a, b), R(0, 6.28), hijau(c, d), 0]);
   await K.jeda(); const hutan = await K.tebarAlon([[-560, 170], [-500, 170], [-500, 240], [-344, 244], [-344, 390], [-400, 390], [-438, 410], [-448, 446], [-505, 446], [-508, 380], [-560, 378]], 8, no), tepi = [...elips(-377, 345, 34.6, 37.2, -40, 210, 22), ...elips(-380, 282, 25, 21, -210, 10, 14)].filter(([x, z]) => !(x > -382 && x < -346 && z > 293 && z < 318) && Math.hypot(x - MURAL[0], z - MURAL[1]) > RM + 4), median = []; for (let z = 360; z < 437; z += 6.4) median.push([(tepiB(z, 2) + tepiB(z, 3)) / 2, z]);
