@@ -37,7 +37,7 @@ export class Sopir {
   pikir(m, aku, lain, h, semangat = 1) {
     const { J, o, watak } = this, { ATUR: A, UKURAN: U, MENTOK, TENGAH: DEPAN } = m.spek, PANJANG = U.P + .35 /* jarak depan belakang antar tengah dua mobil */, v = Math.max(0, m.v), n = J.n, beda = f => ((f - aku.f) % n + n * 1.5) % n - n / 2;
     // tersangkut: mundur sebentar sambil membalas setir, lalu coba lagi
-    this.macet = Math.abs(m.v) < .5 && !this.mundur ? this.macet + h : Math.max(0, this.macet - h * 3); if (this.macet > 1.3) { this.macet = 0; this.mundur = 1.6; this.kali = (this.kali || 0) + 1; } if (v > 5) this.kali = 0;
+    this.macet = Math.abs(m.v) < .5 && !this.mundur ? this.macet + h : Math.max(0, this.macet - h * 3); if (this.macet > 1.3) { this.macet = 0; this.kali = (this.kali || 0) + 1; this.mundur = 1.2 + .4 * Math.min(4, this.kali); /* belum lepas juga = mundur lebih jauh */ } if (v > 5) this.kali = 0;
     let tajam = 0, pelan = 99; for (let j = 0; j <= 6; j++) { const q = aku.f + (DEPAN + v * .11 * j) / J.d; tajam = Math.max(tajam, Math.abs(J.di(J.k, q))); if (j < 4) pelan = Math.min(pelan, J.di(this.V, q)); }
     const jauhLihat = Math.min(3.6 + .46 * v, Math.max(4.4, .9 / (tajam + .01))), ft = aku.f + (jauhLihat - DEPAN) / J.d, batasKiri = J.di(J.kiri, ft) - .95, batasKanan = -(J.di(J.kanan, ft) - .95);
     let mau = J.di(J.garis, ft) + watak.goyah * Math.sin(aku.f * .11 + this.benih * 2.1) * Math.sin(aku.f * .037 + this.benih), vt = pelan * semangat, sisi = 0;
