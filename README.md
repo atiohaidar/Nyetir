@@ -365,6 +365,8 @@ Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobi
 | `maps/tult/basemen.js` | Basemen TULT: denahnya satu, dibaca bersama oleh gambar, tabrakan (`js/tabrak.js`), kamera, dan jalan kaki (`jelajah.js`) |
 | `maps/tult/basemen-gambar.js`, `basemen-bahan.js` | Bentuk basemen, dan bahannya: beton, cat, lantai mengilap, juga cahaya lampu basemen di mobil yang lewat (`kenaCahaya`) |
 | `alat/basemen.mjs` | Menghitung cahaya lampu basemen dengan jejak sinar dan menyimpannya di `maps/tult/panggang/basemen.webp`. Jalankan lagi kalau denah atau lampunya berubah; `cepat` untuk mencoba |
+| `maps/tult/elektro.js`, `maps/tult/pelengkap.js` | Kawasan Fakultas Elektro di selatan, dan bangunan kecil di tepi jalan (pos jaga, kios, kanopi, marka) |
+| `alat/ringan.mjs` | Membuat siluet tiap daerah peta yang tampil lebih dulu saat memuat. Jalankan lagi sesudah bentuk daerahnya berubah: `node alat/ringan.mjs tult` |
 | `maps/tult/pembatasair.js` | Pembatas jalan plastik merah putih, satu bentuk untuk mulut basemen, lintasan balapan, dan ujung jalan |
 | `alat/benda.mjs` | Memilih benda ringan yang bisa terdorong atau roboh (`maps/tult/jalur/mobil/benda.json`), dibaca `js/benda.js` dan digambar `js/benda-gambar.js` |
 | `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |

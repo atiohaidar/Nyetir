@@ -3,7 +3,7 @@
 // bentuk dari rekaman drone 17 Agustus, 23 dan 30 Juli 2026. Muka gedung yang tertutup pohon masih perkiraan.
 import { pelengkap } from './pelengkap.js'; import { rinci } from './rinci.js';
 import { JALAN } from './kampus.js';
-import { jalanDaerah, luarJalan, diJalan } from './simpang.js';
+import { jalanDaerah, luarJalan, diJalan } from './simpang.js'; import { TAMAN_FIK } from './pelengkap.js';
 import { gedungPutih, atapLengkung } from './gedung.js';
 // tenda: titik tengah muka depan, arah ke belakang (d), arah ke kiri (p)
 const M = [-196.5, 288.7], d = [-.84, -.5426], p = [.5426, -.84], PJ = 86;
@@ -73,7 +73,7 @@ async function gedung(K) {
 
 async function pohon(K, tanam) {
   const { R, keGaris, dalam } = K, G = [...FIK, STUDIO, FEB, PELATARAN, [[-226, 334], [-206, 350], [-215, 368], [-232, 392], [-248, 386], [-248, 352]]], dekat = (x, z) => G.some(q => dalam(q, x, z) || keGaris([...q, q[0]], x, z) < 4), tenda = (x, z) => { const a = x - M[0], b = z - M[1], s = a * d[0] + b * d[1], l = Math.abs(a * p[0] + b * p[1]); return s > -14 && s < PJ + 5 && l < lebar(s) + 4; };
-  await K.jeda(); const no = (x, z) => LAPANGAN(x, z) || diJalan(x, z, 2) || dekat(x, z) || tenda(x, z) || JALAN.aula.some(([g, w]) => keGaris(g, x, z) < w / 2 + 2.4) || keGaris(JALAN.selatan[0], x, z) < 7 || Math.hypot(x + 341, z - 246) < 11, hijau = (a, b) => { const k = R(a, b); return [k * R(.92, 1.2), k, k * R(.72, .95)]; }, W = (L, a, b, c, e) => L.map(([x, z]) => [x, z, R(a, b), R(0, 6.28), hijau(c, e), 0]);
+  await K.jeda(); const no = (x, z) => dalam(TAMAN_FIK, x, z) || LAPANGAN(x, z) || diJalan(x, z, 2) || dekat(x, z) || tenda(x, z) || JALAN.aula.some(([g, w]) => keGaris(g, x, z) < w / 2 + 2.4) || keGaris(JALAN.selatan[0], x, z) < 7 || Math.hypot(x + 341, z - 246) < 11, hijau = (a, b) => { const k = R(a, b); return [k * R(.92, 1.2), k, k * R(.72, .95)]; }, W = (L, a, b, c, e) => L.map(([x, z]) => [x, z, R(a, b), R(0, 6.28), hijau(c, e), 0]);
   await K.jeda(); const hutan = await K.tebarAlon([[-130, 250], [-206, 237], [-262, 226], [-300, 232], [-344, 250], [-344, 392], [-262, 392], [-200, 400], [-152, 398], [-124, 368], [-110, 300], [-126, 262]], 9, no), depan = [di(-15, 13), di(-15.5, 7), di(-15, -10), di(-14, -17), di(-13, 19), di(-12, 25), di(-12, -24)].filter(([x, z]) => keGaris(JALAN.aula[0][0], x, z) > 4.6);
-  await K.jeda(); return [tanam('peneduhaula', 'peneduhjauh', W(hutan, .85, 1.45, .22, .42)), tanam('pohonaula', 'pohonhalaman', W(depan, .9, 1.15, .4, .6))];
+  for (const p of [[-272, 340], [-281, 333.6], [-291, 326.5], [-297.6, 321.4], [-284, 326.4], [-250.6, 347.6], [-247.6, 350.6]]) hutan.push(p); await K.jeda(); return [tanam('peneduhaula', 'peneduhjauh', W(hutan, .85, 1.45, .22, .42)), tanam('pohonaula', 'pohonhalaman', W(depan, .9, 1.15, .4, .6))];
 }
