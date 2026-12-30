@@ -10,6 +10,8 @@ const setel = S => ({ ...S, DAYA: S.DAYA * 2.3, MESIN: { ...S.MESIN, torsi: S.ME
 const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), RUAS = 1.5, INGAT = 400, JAUH = 170;
 
 const tepiKotak = (b, o) => { const n = Math.ceil(b.p * 2 / .4), l = Math.ceil(b.l * 2 / .4), t = (f, w) => o.push(b.x + f * b.c - w * b.s, b.y + f * b.s + w * b.c); for (let i = 0; i <= n; i++) for (const g of [-1, 1]) t(-b.p + 2 * b.p * i / n, g * b.l); for (let i = 1; i < l; i++) for (const g of [-1, 1]) t(g * b.p, -b.l + 2 * b.l * i / l); };
+// hitungan yang meledak tidak selalu NaN: angka yang sangat besar pun harus dibuang. Mata patroli mencari sejauh lajunya, jadi laju semiliar berarti putaran yang tidak pernah selesai
+const waras = a => Number.isFinite(a.t + a.w + a.s + (a.z || 0)) && Math.abs(a.x) < 1e5 && Math.abs(a.y) < 1e5 && Math.abs(a.v) < 200 && Math.abs(a.vl) < 200;
 const LAJU_KAWAL = 6.5, JARAK_KAWAL = 9.5;  // iring-iringan sesudah tertangkap: 23 km/jam, dan meter antar tengah mobil
 export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'avanza' /* atau daftar: dipakai bergantian, ['avanza', 'ertiga'] = selang-seling */, banyak = 3 } = {}) {
   const J = new Lintasan(SIRKUIT[0]), lajur = Float32Array.from(LAJUR, v => v / 100), jejak = [], kabari = (n, ...a) => saat[n]?.(...a), unit = [];
@@ -195,7 +197,7 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'av
           if (takLihat < 1 ? no && ikut < 3 && buta > 5 && d > 60 && (datang2(m, K) || susul(m, K)) || !no && ikut < 3 && buta > 5 && d > 60 && susul(m, K) : !no && (!lihat || kali > 4 && d > 60) && (kali > 2 || bantuan < 2 && lama > 3 && buta > (bantuan ? 6 : 2.5) && d > 50) && susul(m, K)) { if (takLihat < 1) ikut++; else bantuan++; kali = 0; buta = 0; } }
         else { o.gas = 0; o.rem = 1; tunggu += PIKIR; const p = ruteDekat(a.x, a.y); if (!kebal && p.d < 14 && (!no || d > 20) /* bantuannya menunggu pemainnya pergi dulu */ && tunggu % 1 < PIKIR && (tunggu > 14 || kosong(K, ...diRute(p.f + 9 / J.d)))) { q.f = p.f; fase = 'keliling'; } else if (!kebal && (d > 55 || !lihat && tunggu > 12)) return tidurkan(2 + acak() * 5); } }
       if (tLihat === 0) tLihat = .2;
-      const x = a.x, y = a.y, t = a.t; a.satu(h, man && fase === 'kejar' && jalankanManuver(h) || o, K); K.tumbuk(a, h, K.mobil.filter(b => b !== k && (!b.lawan || unit.some(c => c.q.k === b && c.q.tampil)) && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 64)); if (!Number.isFinite(a.x + a.y + a.t + a.v + a.w)) taruhDi(x, y, t); taruh(k); k.ax = k.vx; k.ay = k.vy; q.lalu = q.kini; q.kini = { x: a.x, y: a.y, t: a.t };
+      const x = a.x, y = a.y, t = a.t; a.satu(h, man && fase === 'kejar' && jalankanManuver(h) || o, K); K.tumbuk(a, h, K.mobil.filter(b => b !== k && (!b.lawan || unit.some(c => c.q.k === b && c.q.tampil)) && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 64)); if (!waras(a)) { Object.assign(a, new Mobil(x, y, t, 'D', jenis), { spek: a.spek, auto: true, kasar: undefined }); if (!waras(a)) return tidurkan(2); taruhDi(x, y, t); } taruh(k); k.ax = k.vx; k.ay = k.vy; q.lalu = q.kini; q.kini = { x: a.x, y: a.y, t: a.t };
     },
   };
   // menyusul dari depan tanpa mengulang hitungan pengejarannya sendiri

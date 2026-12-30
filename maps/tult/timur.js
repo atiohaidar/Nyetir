@@ -20,7 +20,7 @@ export function rumahTepi(D, F, K, A, B, { d = 8, h = 3, warna = '#b3a893', b = 
 }
 
 export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
-  const G = await lantai(tanahTimur); await jeda(); G.add(...(await bangunanTimur(K)).children); await jeda(); G.add(...(await tepiParkiran(T, K)).children); await jeda(); G.add(motorParkir(K, T, await letakMotor(K))); G.add(rambatan(K, tanam)); return G;
+  const G = await lantai(tanahTimur); await jeda(); G.add(...(await bangunanTimur(K)).children); await jeda(); G.add(...(await tepiParkiran(T, K)).children); await jeda(); G.add(motorParkir(K, T, await letakMotor(K))); G.add(await rambatan(K, tanam)); return G;
 }
 
 async function bangunanTimur(K) {
@@ -76,7 +76,7 @@ async function tepiParkiran(T, K) {
   return F.pasang(await D.jadi());
 }
 // daun yang merambat di menara bata dan di sepanjang tembok; undiannya dari letaknya sendiri
-function rambatan(K, tanam) {
+async function rambatan(K, tanam) {
   const L = [], w = (i, s) => { const k = .24 + .16 * undi(i, s, 9); return [k * .95, k, k * .8]; }, x = z => 6.11 + (z - 86.3) * -.168; for (let i = 0; i < (K.hp ? 40 : 90); i++) { const e = i % 3 === 0, z = e ? 91.5 : 91.4 + 10.4 * undi(i, 21), y = 7.6 * undi(i, 22); L.push([x(z) + (e ? 8 * undi(i, 21) : .25), z, .8 + .4 * undi(i, 23), undi(i, 24) * 6.28, w(i, 1), y]); } for (let i = 0; i < 14; i++) L.push([x(92 + i * .7) + 1.5 + 5 * undi(i, 25), 92 + i * .7, .8, i, w(i, 2), 8.1]);
   const T = [[12.6, 52], [12.5, 60.4], [11.3, 65.4], [9.6, 71.4], [8.9, 74], [7.9, 78.4], [6.2, 85.4], [5.2, 91.2], [4.3, 96.4]]; T.forEach(([a, b], i) => { L.push([a - .1, b, .5 + .3 * undi(i, 26), i, w(i, 3), 1.2]); if (!K.hp) L.push([a - .25, b + .3, .4, i * 2, w(i, 4), 0]); });
   return tanam('semakrambatantimur', 'belukar', L);

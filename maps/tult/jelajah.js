@@ -6,6 +6,8 @@ export const jelajah = {
   // tepi daerah yang sudah dipetakan dan enak dilihat dari dekat. Tambah titiknya kalau map meluas.
   batas: [[-216, -209], [-103, -210], [-37, -131], [-31, -108], [4, -108], [4, -118], [72, -134], [90, -134], [92, -75], [96, -75], [96, -67], [92, -67], [93, -32], [58, -25.5], [30, -19], [20, 8], [10, 30], [6, 48], [34, 56], [30, 74], [31, 77], [50, 200], [64, 310], [82, 455], [83, 490], [96, 514], [103, 587], [100, 624], [67, 644], [19, 633], [-29, 616], [-109, 577], [-176, 560], [-262, 574], [-300, 584], [-326, 604], [-346, 594], [-394, 548], [-450, 498], [-482, 472], [-530, 451], [-592, 448], [-638, 396], [-664, 440], [-790, 440], [-866, 420], [-900, 335], [-900, 58], [-662, 56], [-512, 56], [-510, -22], [-300, -22], [-216, -14]],
   mulai: [[0, 0]],
+  // atap yang bisa dicapai lewat tangga petugas, bukan tempat jalan-jalan: [x0, z0, x1, z1, y], di atas y tidak bisa dipijak. Tangga atap Gedung H
+  tutup: [[-844, 185, -751, 244, 5]],
   // lantai di bawah tanah tidak muat di data jalur (jalur/ hanya sampai -0,48 m), jadi dibaca langsung dari denah basemennya. undefined = pakai data jalur, null = tertutup
   bawahTanah: (x, z, y) => { if (y > -.3) return undefined; const X = x + 11.85, Z = z + 4.6, h = bawah(X, Z); return h === undefined || h === null || KELILING.some(([a, b]) => bawah(X + a, Z + b) === null) ? h === undefined ? undefined : null : h; },
   // daerah terbang boleh lebih luas, karena dari atas benda di sekitarnya sudah pantas dilihat

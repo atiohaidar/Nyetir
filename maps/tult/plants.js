@@ -55,7 +55,8 @@ export function plants(T, { aniso = 8, hemat = false, enteng = false } = {}) {
     const N = 72, G = new Float32Array(N * N * N), id = (x, y, z) => { const i = x / sel + N / 2 | 0, j = y / sel + 2 | 0, k = z / sel + N / 2 | 0; return i < 0 || j < 0 || k < 0 || i >= N || j >= N || k >= N ? -1 : (j * N + k) * N + i; };
     for (const [x, y, z, a] of o.s) { const i = id(x, y, z); if (i >= 0) G[i] += a / (sel * sel); }
     const D = [[0, 1, 0, .24]]; for (let i = 0; i < 6; i++) { const a = i * PI / 3; D.push([cos(a) * .6, .8, sin(a) * .6, .085]); D.push([cos(a + .5) * .92, .38, sin(a + .5) * .92, .042]); }
-    for (let v = 0; v < o.p.length / 3; v++) { const q = v * 3, X = o.p[q] + o.n[q] * sel * .5, Y = o.p[q + 1] + o.n[q + 1] * sel * .5, Z = o.p[q + 2] + o.n[q + 2] * sel * .5; let s = 0; for (const d of D) { let t = 0; for (let j = 1; j < 9; j++) { const i = id(X + d[0] * sel * j, Y + d[1] * sel * j, Z + d[2] * sel * j); if (i >= 0) t += G[i]; } s += d[3] * Math.exp(-pekat * t); }
+    const DS = Float64Array.from(D.flatMap(d => [d[0] * sel, d[1] * sel, d[2] * sel, d[3]])), nv = o.p.length / 3;
+    for (let v = 0; v < nv; v++) { const q = v * 3, X = o.p[q] + o.n[q] * sel * .5, Y = o.p[q + 1] + o.n[q + 1] * sel * .5, Z = o.p[q + 2] + o.n[q + 2] * sel * .5; let s = 0; for (let w = 0; w < DS.length; w += 4) { const dx = DS[w], dy = DS[w + 1], dz = DS[w + 2]; let t = 0; for (let j = 1; j < 9; j++) { const a = (X + dx * j) / sel + N / 2 | 0, b = (Y + dy * j) / sel + 2 | 0, c = (Z + dz * j) / sel + N / 2 | 0; if (a >= 0 && b >= 0 && c >= 0 && a < N && b < N && c < N) t += G[(b * N + c) * N + a]; } s += DS[w + 3] * Math.exp(-pekat * t); }
       const k = 1.38 * (dasar + (1 - dasar) * Math.pow(s, 1.2)); o.c[q] *= k * (.93 + .12 * s * hangat); o.c[q + 1] *= k * (.96 + .06 * s); o.c[q + 2] *= k * (1.06 - .2 * s * hangat); }
     return o;
   };

@@ -42,8 +42,10 @@ el('aturGigi').hidden = !HP; document.querySelectorAll('[data-s]').forEach(G => 
 function tulisAtur() { el('aturInfo').hidden = el('aturRekaman').hidden = !S.dev; if (S.dev) tulisRekaman();
   tulisMutu(); contoh(el('pelatAwal'), pelatKini(), S.kendaraan, 124); document.querySelectorAll('[data-s]').forEach(G => G.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.v === !!S[G.dataset.s])));
 }
-function gagalMuat(e) { console.error(e); layarTips.gagal(); el('muat').hidden = false; el('muat').querySelector('h2').textContent = e.mobil ? `${truk() ? 'Truk' : 'Mobil'}nya belum bisa diunduh` : 'Map tidak bisa dibuka'; el('tahap').textContent = e.mobil ? 'Periksa internetmu, lalu coba lagi.' : 'Coba lagi. Kalau tetap gagal, pakai Chrome atau Safari terbaru.'; el('cobaMuat').focus({ preventScroll: true }); }
-el('cobaMuat').addEventListener('click', () => location.reload()); // kembali ke layar yang tadi, jadi mobilnya juga bisa diganti
+function gagalMuat(e) { console.error(e); el('cobaMuat').textContent = 'Coba lagi'; layarTips.gagal(); el('muat').hidden = false; el('muat').querySelector('h2').textContent = e.mobil ? `${truk() ? 'Truk' : 'Mobil'}nya belum bisa diunduh` : 'Map tidak bisa dibuka'; el('tahap').textContent = e.mobil ? 'Periksa internetmu, lalu coba lagi.' : 'Coba lagi. Kalau tetap gagal, pakai Chrome atau Safari terbaru.'; el('cobaMuat').focus({ preventScroll: true }); }
+// baru saja dibuka lagi di tempat yang sama dan gagal lagi: kembali ke menu depan saja, supaya tidak berputar di galat yang sama
+const barusan = () => aman(() => Date.now() - (+sessionStorage.getItem('dicobalagi') || 0) < 180e3) || false;
+el('cobaMuat').addEventListener('click', () => { if (dunia && el('awal').hidden && pilih && el('cobaMuat').textContent === 'Coba lagi') { aman(() => sessionStorage.setItem('dicobalagi', Date.now())); lanjutNanti('Membuka lagi di tempat yang tadi…'); } else { aman(() => sessionStorage.removeItem('dicobalagi')); location.reload(); } }); // kembali ke layar yang tadi, jadi mobilnya juga bisa diganti
 // berkas mobilnya saja yang gagal diunduh (ganti mobil waktu sinyalnya putus): kembali ke layar depan, dan mobil yang sudah termuat tetap bisa dipakai
 function gagalMobil(e) { console.error(e); el('muat').hidden = true; keAwal(); const t = `${truk() ? 'Truk' : spekMobil(S.jenisMobil).nama} belum bisa diunduh. Periksa internetmu, lalu coba lagi.`; kabarDepan(t); }
 function kabarDepan(t) { const k = el('kabarAwal'); k.textContent = t; document.querySelector('.pilih:not([hidden]) .kepala').after(k); k.hidden = false; }
@@ -51,7 +53,7 @@ const ketuk = () => { aman(() => { suara.init(); suara.setMuted(!S.suara); }); i
 async function bukaDunia() {
   if (!dunia) {
     el('muat').hidden = false; layarTips.mulai(pilih.id, motor() ? 'motor' : truk(), true); await new Promise(f => setTimeout(f, 60));
-    try { const { buatDunia } = await import('./dunia.js'); G = await import('./gambar.js'); G.padaTurun((kini, lama) => kabari(kini, lama, v => { G.setMutu(v); dunia.segar(); }, G.perluRingan() && !bareng.A && pilih?.id === 'bebas' ? lanjutNanti : null)); dunia = await buatDunia({ kanvas: el('kanvas'), hp: HP, jenis: truk() ? 'truk' : S.jenisMobil, tahap }); }
+    try { const { buatDunia } = await import('./dunia.js'); G = await import('./gambar.js'); G.padaTurun((kini, lama) => kabari(kini, lama, v => { G.setMutu(v); dunia.segar(); }, G.perluRingan() && !bareng.A && pilih?.id === 'bebas' ? lanjutNanti : null)); dunia = await buatDunia({ kanvas: el('kanvas'), hp: HP, jenis: truk() ? 'truk' : S.jenisMobil, tahap }); const U = dunia.map.muatan; U.saat = t => rekaman.tahap(t); U.saatGagal = (nama, e) => rekaman.catat('daerah gagal dimuat', { nama, pesan: String(e?.message || e).slice(0, 200) }); }
     catch (e) { gagalMuat(e); return false; }
   } return true;
 }
@@ -70,7 +72,23 @@ let perluMuat = false, G = null;
 // layar pilihan gambar dari Pengaturan atau menu. Yang lebih berat dari waktu dimuat baru lengkap sesudah dimuat ulang
 async function ubahMutu() { const v = await ubah(); if (v && G) { perluMuat = G.setMutu(v); dunia?.segar(); } tulisMutu(); if (perluMuat && !bareng.A) { lanjutNanti(); return new Promise(() => {}); } return v; }
 // dimuat ulang sendiri lalu diteruskan: latihan atau balapan yang sama dari awal, jalan bebas di tempat yang tadi. Di ruangan main bareng tidak, karena ruangannya ikut putus: di sana tombolnya ditekan sendiri
-function lanjutNanti() { const di = el('awal').hidden && pilih; aman(() => sessionStorage.setItem('lanjut', JSON.stringify(di ? { id: pilih.id, di: pilih.id === 'bebas' && m ? [m.x, m.y, m.t] : null } : { layar: 'pengaturan' }))); el('muat').hidden = false; tahap('Memuat gambar ' + namaMutu() + '…'); muatUlang(); }
+function lanjutNanti(teks) { const di = el('awal').hidden && pilih; aman(() => sessionStorage.setItem('lanjut', JSON.stringify(di ? { id: pilih.id, di: pilih.id === 'bebas' && m ? [m.x, m.y, m.t] : null } : { layar: typeof teks === 'string' ? 'depan' : 'pengaturan' }))); el('muat').hidden = false; tahap(typeof teks === 'string' ? teks : 'Memuat gambar ' + namaMutu() + '…'); muatUlang(); }
+// ---------- penjaga: gambar yang berhenti tanpa pesan terasa seperti HP-nya macet
+// Kartu grafis HP bisa memutus halaman (kehabisan memori, macet, atau lama di latar belakang). Three.js bisa menyusun lagi tekstur dan bentuknya, tapi peta bayangan dan pantulan yang digambar sekali tidak kembali, jadi halamannya dimuat ulang di tempat yang tadi.
+// Sendiri paling banyak dua kali dalam lima menit; sesudah itu, atau di ruangan main bareng, menunggu tombol
+let terputus = false; const tawarkan = (judul, teks) => { if (main) berhenti(); tutup(); el('muat').hidden = false; el('muat').querySelector('h2').textContent = judul; const lagi = barusan(); tahap(lagi ? 'Sudah dicoba lagi tapi masih gagal. Kembali ke menu depan dulu.' : teks); el('cobaMuat').textContent = lagi ? 'Ke menu depan' : 'Coba lagi'; layarTips.gagal(); el('cobaMuat').focus({ preventScroll: true }); };
+function kartuPutus() {
+  if (terputus) return; terputus = true; rekaman.catat('kartu grafis terputus', { x: Math.round(m.x), y: Math.round(m.y), daerah: dunia?.map.muatan.kini ?? null }); rekaman.simpan();
+  const kini = Date.now(), T = (aman(() => JSON.parse(sessionStorage.getItem('putus'))) || []).filter(t => kini - t < 3e5), sendiri = T.length < 2 && !bareng.A; aman(() => sessionStorage.setItem('putus', JSON.stringify([...T, kini]))); tawarkan('Gambarnya terputus', sendiri ? 'Kartu grafis perangkat ini berhenti sebentar. Permainan dibuka lagi di tempat yang tadi…' : 'Kartu grafis perangkat ini berhenti lagi. Tutup aplikasi lain, lalu tekan Coba lagi.');
+  if (!sendiri) return; el('cobaMuat').hidden = true; const buka = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', buka); setTimeout(() => lanjutNanti('Membuka lagi di tempat yang tadi…'), 1200); }; document.addEventListener('visibilitychange', buka); buka();
+}
+el('kanvas').addEventListener('webglcontextlost', kartuPutus);
+// Satu gambar yang galat dilewati: dicatat, lalu gambar berikutnya tetap jalan. Pesannya baru muncul kalau galatnya terus-menerus selama sedetik lebih
+let galatRuntun = 0, galatSejak = 0, galatDicatat = 0; function galatGambar(e) {
+  console.error(e); const t = performance.now(); if (!galatRuntun++) galatSejak = t; if (galatDicatat++ < 20) rekaman.catat('galat gambar', { pesan: String(e?.message || e).slice(0, 200), letak: String(e?.stack || '').split('\n').slice(1, 5).map(s => s.trim().replace(/https?:\/\/[^/]+/, '').replace(/\?v=\w+/, '')).join(' < ').slice(0, 400) });
+  sisa = 0; aman(() => { const r = dunia.renderer; r.setRenderTarget(null); r.autoClear = true; }); if (!wajar(m)) aman(pulihkan); if (!main || terputus) return;
+  if (galatRuntun > 15 && t - galatSejak > 1200) { rekaman.simpan(); return tawarkan('Permainannya tersendat', 'Ada yang rusak waktu menggambar. Tekan Coba lagi untuk membuka lagi di tempat yang tadi.'); } lanjut(); // di bawah itu dicoba lagi di gambar berikutnya
+}
 let tempatLanjut = null; function lanjutkanTadi() { const q = aman(() => JSON.parse(sessionStorage.getItem('lanjut'))); aman(() => sessionStorage.removeItem('lanjut')); if (!q || bareng.undangan) return; if (q.layar) return depan.buka(q.layar); const l = cari(q.id); if (!l) return; if (Array.isArray(q.di) && q.di.every(Number.isFinite)) tempatLanjut = q.di; jalankan(l); }
 const rekaman = buatRekaman(() => dunia), info = buatInfo(el('info'), () => dunia, m => MUTU[m]?.nama || m, d => rekaman.detik(d, { m, i: kendali.i, kamera: kameraKini(), orang: L?.bareng ? bareng.orang : 0, bintang: patroli?.bintang || 0 }));
 function tulisDev() { info.nyala(S.dev && S.info, S.dev); rekaman.nyala(S.dev); } tulisDev();
@@ -179,7 +197,7 @@ function peringatan() {
 addEventListener('keydown', e => { if (!demo || !main || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const f = { Enter: lewati, Space: lewati, NumpadEnter: lewati, Escape: menu, KeyM: menu, KeyV: gantiKamera, KeyR: ulangi }[e.code]; if (f) { e.preventDefault(); f(); } });
 
 const PUTARAN = { ertiga: { idleRpm: 780, maxRpm: 6000 }, avanza: { idleRpm: 750, maxRpm: 6500 }, motor: { idleRpm: 1500, maxRpm: 12500 } }; let dengar = null;  // letak mobil dari kamera pembuka balapan: untuk nama di layar dan suara mesinnya
-function berhenti() { main = false; kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
+function berhenti() { main = false; rekaman.diam(true); kendali.nyala(false); aman(() => suara.update(.016, { rpm: 0, idleRpm: 800, maxRpm: 5000, throttleAmount: 0, isCrashed: true, gear: 'P' }, Infinity)); aman(() => suara.stop()); }
 const pelatih = buatPelatih(); let jamPesan = 0, ingatJungkit = -9; const pesan = (t, lama = 1800) => { const p = el('pesan'); p.textContent = t; p.classList.add('ada'); clearTimeout(jamPesan); jamPesan = setTimeout(() => p.classList.remove('ada'), lama); };
 // Bebas: tuasnya langsung pindah, juga selagi jalan, dan yang terjadi di roda urusan matic-nya (mesin() di gerak.js dan truk.js). Cuma P yang ditolak: selagi jalan gigi parkirnya cuma berderak. Injak rem dulu: seperti kunci tuas di mobil asli
 function pindahGigi(g) {
@@ -201,15 +219,16 @@ function ulangi() {
 function gantiKamera() { const k = pilihanKamera(), baru = k[(k.indexOf(kameraKini()) + 1) % k.length]; if (demo) demo.kamera = baru; else { kamera = baru; if (L.contoh) (S.kameraContoh ||= {})[pilih.id] = baru; else S.kamera = baru; simpan.tulis(S); } aman(() => suara.setCamera(baru)); dunia.segar(); pesan('Kamera ' + namaKamera(baru).toLowerCase()); }
 
 // pengaman: kalau hitungannya sampai rusak (bukan angka), kendaraan ditaruh lagi di tempat terakhir yang masih benar, bukan jadi layar hitam. Mestinya tidak pernah kejadian, jadi dicatat
-const wajar = m => Number.isFinite(m.x + m.y + m.t + m.v + m.vl + m.w + m.s + (m.z || 0) + (m.angguk || 0) + (m.miring || 0)) && dunia.K.mobil.every(k => !k.bangun || Number.isFinite(k.x + k.y + k.t));
+const wajar = m => Number.isFinite(m.x + m.y + m.t + m.v + m.vl + m.w + m.s + (m.z || 0) + (m.angguk || 0) + (m.miring || 0)) && Math.abs(m.x) < 1e5 && Math.abs(m.y) < 1e5 && Math.abs(m.v) < 200 && Math.abs(m.vl) < 200 && dunia.K.mobil.every(k => !k.bangun || Number.isFinite(k.x + k.y + k.t));
 function pulihkan() {
   console.warn('hitungan kendaraan rusak, ditaruh lagi di', kini.x, kini.y); for (const k of dunia.K.mobil) if (!Number.isFinite(k.x + k.y + k.t + k.vx + k.vy + k.w)) Object.assign(k, { x: k.x0, y: k.y0, vx: 0, vy: 0, w: 0, angguk: 0, miring: 0, vAngguk: 0, vMiring: 0, bangun: false, ...(!Number.isFinite(k.t) && { t: 0, c: 1, s: 0 }) });
   const g = buatMobil(kini.x, kini.y, kini.t); g.gigi = m.gigi; g.batas = m.batas; g.parkiran = m.parkiran; m = g; kini = potret(m); lajuTadi = macet = 0; hentak = buatHentak();
 }
 
-let msFisika = 0; const catatKerja = ms => { dunia.catat(ms); rekaman.bingkai(ms, m, msFisika); info.bingkai(ms); };
-function putaran(kiniMs) {
-  if (!main) return; if (!dunia.giliran(kiniMs)) return lanjut(); const mulaiKerja = performance.now(); // HP: dunianya digambar dengan irama rata, gambar setir tetap ikut jari di tiap gambar layar
+let msFisika = 0; const catatKerja = ms => { galatRuntun = 0; dunia.catat(ms); rekaman.bingkai(ms, m, msFisika); info.bingkai(ms); };
+function putaran(kiniMs) { try { satuGambar(kiniMs); } catch (e) { galatGambar(e); } rekaman.fase(0); }
+function satuGambar(kiniMs) {
+  if (!main) return; if (!dunia.giliran(kiniMs)) return lanjut(); const mulaiKerja = performance.now(); rekaman.fase(1); // HP: dunianya digambar dengan irama rata, gambar setir tetap ikut jari di tiap gambar layar
   const stik = jeda ? null : kendali.baca(); if (demo && stik) ({ pilih: lewati, batal: menu, ulang: ulangi })[stik]?.(); if (!main) return; const dt = Math.min(.1, Math.max(0, (kiniMs - akhir) / 1000)); akhir = kiniMs; sisa += demo ? demo.waktu(dt) : dt; let h = null; const Br = L.bareng ? bareng.A : null; Br?.bingkai(kiniMs - sisa * 1000, dunia.K);
   while (sisa >= LANGKAH && main) {
     if (motor() && !demo && !L.balap && !L.bareng && !jeda) { const t = pelatih(m, LANGKAH); if (t) pesan(t, 4200); } const g0 = m.gigi, K = dunia.K; m.auto = !demo && kendali.i.auto; m.stik = kendali.i.arah != null;
@@ -226,10 +245,10 @@ function putaran(kiniMs) {
     if (L.bebas && !(L.balap && (!L.jalan || L.aku.tamat))) { const u = jejak.at(-1), i = kendali.i; if (Math.abs(m.v) > 1 && !m.naik && !kena && (!u || Math.hypot(u[0] - m.x, u[1] - m.y) > 3)) { jejak.push([m.x, m.y, m.t]); if (jejak.length > 60) jejak.shift(); } macet = (i.gas || i.rem) && !i.dua && !i.diam && Math.abs(m.v) < .15 ? macet + LANGKAH : 0; if (macet > 2.5) { macet = -4; pesan(kendali.i.dji ? 'Nyangkut? Tekan tombol pulang' : HP ? 'Nyangkut? Buka menu, lalu Ulangi' : 'Nyangkut? Tekan R'); } }
     lalu = kini; kini = potret(m); waktu += LANGKAH; sisa -= LANGKAH;
   }
-  msFisika = performance.now() - mulaiKerja; if (L.loncat) { L.loncat = false; lalu = kini; lajuTadi = macet = 0; hentak = buatHentak(); dunia.segar(); } Br?.kabar();
+  msFisika = performance.now() - mulaiKerja; rekaman.fase(2); if (L.loncat) { L.loncat = false; lalu = kini; lajuTadi = macet = 0; hentak = buatHentak(); dunia.segar(); } Br?.kabar();
   const a = sisa / LANGKAH, s = { a, x: lalu.x + (kini.x - lalu.x) * a, y: lalu.y + (kini.y - lalu.y) * a, t: lalu.t + (kini.t - lalu.t) * a, ...(truk() && { te: lalu.te + (kini.te - lalu.te) * a }) };
   h = demo ? null : nabrak ? { fase: 0, teks: gagal(nabrak.jenis)[0], tombol: '' } : L.perbarui(m, waktu, dunia.K); dunia.gambarMobil(m, s, demo ? dt * demo.kala : dt); dunia.bantu(S.bantu || !!demo, !!demo); if (S.bantu && !L.balap && !demo) dunia.gambarJalur(m); dunia.hemat(dt); if (demo) dunia.panduan.ikut(s.x + 1.39 * Math.cos(s.t), s.y + 1.39 * Math.sin(s.t), demo.tahap); else if (L.contoh) dunia.panduan.tahap(h.fase);
-  if (demo?.tamat) pandang.akhir(ruangKartu()); if (pandang && kameraKini() === 'samping' && (demo || !kendali.i.belakang)) { const p = pandang(s, dt, dunia.kam.aspect); dunia.pandang(p, !demo, dt, kendali.i.tengok || 0); telinga[0].jauh = p.jauh; telinga[0].sisi = p.sisi; dengar = telinga; } else { const t = L.balap ? L.t + sisa : 0, buka = t < SAMPAI; dunia.kamera(buka && kamera === 'dalam' ? 'belakang' : kameraKini(), m, s, L, dt, !buka && kendali.i.belakang, buka ? 0 : kendali.i.tengok); dengar = buka ? dunia.pembuka(m, s, t) : null; if (L.balap) layarBalap.nama(dengar, t); if (Br) bareng.tag(dengar || jeda ? null : dunia.namaTeman()); } dunia.gambar(dt);
+  if (demo?.tamat) pandang.akhir(ruangKartu()); if (pandang && kameraKini() === 'samping' && (demo || !kendali.i.belakang)) { const p = pandang(s, dt, dunia.kam.aspect); dunia.pandang(p, !demo, dt, kendali.i.tengok || 0); telinga[0].jauh = p.jauh; telinga[0].sisi = p.sisi; dengar = telinga; } else { const t = L.balap ? L.t + sisa : 0, buka = t < SAMPAI; dunia.kamera(buka && kamera === 'dalam' ? 'belakang' : kameraKini(), m, s, L, dt, !buka && kendali.i.belakang, buka ? 0 : kendali.i.tengok); dengar = buka ? dunia.pembuka(m, s, t) : null; if (L.balap) layarBalap.nama(dengar, t); if (Br) bareng.tag(dengar || jeda ? null : dunia.namaTeman()); } rekaman.fase(3); dunia.gambar(dt);
   if (truk()) aman(() => suara.angin(m.desis)); if (L.lawan) { let d = 1e9, r = null, sisi = 0; const D = dengar, k = D?.sisa ?? 0; /* selama kamera pembuka, telinganya di kamera itu */ L.lawan.forEach((q, i) => { if (q.tampil === false) return; let e = Math.hypot(q.m.x - m.x, q.m.y - m.y); if (D) e += (D[i + 1].jauh - e) * k; if (e < d) { d = e; r = q.m; sisi = D ? D[i + 1].sisi * k : 0; } }); aman(() => suara.lawan(d, r?.rpm, sisi)); if (patroli) aman(bunyiSirine); } aman(() => suara.jarak(dengar ? dengar[0].jauh : 1, dengar?.biasa, dengar ? dengar[0].sisi * dengar.sisa : 0)); aman(() => suara.setBasement(dunia.K.gelap(m.x, m.y))); bunyiMesin(dt); aman(() => suara.jalan(Math.abs(m.v), Math.max(m.selip, kendali.i.diam ? Math.abs(m.v) : 0), lunak(m)));
   if (nabrak && (waktu - nabrak.t > 1.3 && m.v === 0 && !dunia.K.mobil.some(k => k.bangun) || waktu - nabrak.t > 3.5)) { const b = nabrak.benda, d = b ? Math.hypot(b.x - b.x0, b.y - b.y0) : 0, [judul, umum] = gagal(nabrak.jenis), saran = truk() ? saranTruk(nabrak) : L.saran && nabrak.jenis !== 'terguling' ? L.saran() : umum; return tunjukkan({ lulus: false, judul, baris: [[nabrak.jenis === 'terguling' ? 'Kecepatan waktu terguling' : 'Kecepatan waktu kena', (nabrak.laju * 3.6).toFixed(0) + ' km/jam'], ...(d > .01 ? [['Mobil itu terdorong', Math.round(d * 100) + ' cm']] : [])], saran, ulasan: L.ulasan?.() }); }
   if (demo) { if (demo.usai) { berhenti(); return peringatan(); } tampilContoh(); catatKerja(performance.now() - mulaiKerja); return lanjut(); }

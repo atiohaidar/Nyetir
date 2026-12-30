@@ -33,23 +33,25 @@ export function gabung(T, { scene, akar }) {
   const lama = scene.onBeforeRender; scene.onBeforeRender = function (r, s, k, rt) { lama.call(this, r, s, k, rt); if (!(k.layers.mask & 1)) return; /* pemanasan (panas.js) tidak melihat petak */ Fr.setFromProjectionMatrix(M.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)); mata.setFromMatrixPosition(k.matrixWorld); for (const G of semua) saring(G); for (const G of kelompok) saringUlang(G); };
   // petak pertama digambar Three.js, sisanya menyusul dengan keadaan yang sama
   const sisanya = G => r => { const g = r.getContext(), { urut, n, lebar } = G, jenis = lebar === 4 ? g.UNSIGNED_INT : g.UNSIGNED_SHORT; for (let i = 1; i < n; i++) { const p = urut[i], b = Math.min(p.isi, p.m.geometry.drawRange.count); g.drawElements(g.TRIANGLES, b, jenis, p.awal * lebar); r.info.update(b, g.TRIANGLES, 1); } };
-  function pasang(grup) {
+  // pasang() sekaligus; cicil() = langkah-langkahnya, selagi grupnya masih tersembunyi
+  const pasang = grup => { const G = cicil(grup); let q; do q = G.next(); while (!q.done); return q.value; };
+  function* cicil(grup) {
     grup.updateMatrixWorld(true); const K = new Map(), jadi = [];
     grup.traverse(o => {
       o.matrixAutoUpdate = false; const g = o.geometry, b = o.material; // benda map diam: matriksnya cukup dihitung sekali
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled || !g.index || Array.isArray(b) || b.transparent || o.children.length || o.onBeforeRender !== biasa.onBeforeRender || o.onAfterRender !== biasa.onAfterRender || g.drawRange.start || Object.keys(g.morphAttributes).length) return;
       const k = [id(b), o.renderOrder, +o.receiveShadow, id(o.parent), id(g.index.array.constructor), ...Object.entries(g.attributes).map(([n, a]) => n + id(a)), ...o.matrix.elements].join(); (K.get(k) || K.set(k, []).get(k)).push(o);
     });
-    for (const L of K.values()) { if (L.length < SEDIKIT) continue;
+    for (const L of K.values()) { if (L.length < SEDIKIT) continue; yield;
       const a = L[0], J = a.geometry.index.array.constructor, ix = new J(L.reduce((n, m) => n + m.geometry.index.count, 0)), g = new T.BufferGeometry(); let awal = 0; const bola = new T.Sphere();
       const petak = L.map(m => { const h = m.geometry; h.boundingSphere || h.computeBoundingSphere(); bola.copy(h.boundingSphere).applyMatrix4(m.matrixWorld); ix.set(h.index.array.subarray(0, h.index.count), awal); const p = { m, awal, isi: h.index.count, x: bola.center.x, y: bola.center.y, z: bola.center.z, r: bola.radius, d: 0 }; awal += p.isi; return p; });
       for (const n in a.geometry.attributes) g.setAttribute(n, a.geometry.attributes[n]); g.setIndex(new T.BufferAttribute(ix, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
       const q = new T.Mesh(g, a.material), G = { q, petak, urut: new Array(petak.length), n: 0, lebar: J.BYTES_PER_ELEMENT }; q.gabungan = true; q.name = a.name; q.userData = a.userData; q.renderOrder = a.renderOrder; q.receiveShadow = a.receiveShadow; q.frustumCulled = false; q.visible = false; q.raycast = () => {}; q.onAfterRender = sisanya(G);
       q.matrixAutoUpdate = false; q.matrix.copy(a.matrix); q.matrixWorld.copy(a.matrixWorld); a.parent.add(q); for (const m of L) m.layers.set(LAPIS); semua.add(G); jadi.push(G); }
-    return () => { for (const G of jadi) { semua.delete(G); G.q.removeFromParent(); G.q.geometry.setIndex(null); G.q.geometry.dispose(); } };
+    return () => { for (const G of jadi) { semua.delete(G); G.q.removeFromParent(); for (const n in G.q.geometry.attributes) G.q.geometry.deleteAttribute(n); /* titiknya milik petak aslinya. Indeksnya milik sendiri: harus masih terpasang waktu dibuang, kalau tidak memorinya di kartu grafis tertinggal */ G.q.geometry.dispose(); } };
   }
   // isinya diam, jadi tidak perlu ditelusuri lagi tiap bingkai
   const diamkan = g => { const u = g.updateMatrixWorld; g.updateMatrixWorld = function (paksa) { if (paksa || this.matrixWorldNeedsUpdate) u.call(this, paksa); }; };
   pasang(akar); for (const g of akar.children) diamkan(g);
-  return { pasang: g => { diamkan(g); return pasang(g); }, berulang, info: () => [...[...semua].map(G => [G.q.name, G.petak.length, G.n]), ...kelompok.map(G => [G.q.name, G.isi.length, G.q.count])] };
+  return { pasang: g => { diamkan(g); return pasang(g); }, cicil: g => { diamkan(g); return cicil(g); }, berulang, info: () => [...[...semua].map(G => [G.q.name, G.petak.length, G.n]), ...kelompok.map(G => [G.q.name, G.isi.length, G.q.count])] };
 }

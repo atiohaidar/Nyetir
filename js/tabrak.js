@@ -24,6 +24,8 @@ const pojok = k => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [k.x + a
 const keliling = k => [-1, -.5, 0, .5, 1].flatMap(a => [[a * k.p, k.l, 0, -1], [a * k.p, -k.l, 0, 1]]).concat([-.5, 0, .5].flatMap(b => [[k.p, b * k.l, -1, 0], [-k.p, b * k.l, 1, 0]])).map(([f, w, p, q]) => [k.x + f * k.c - w * k.s, k.y + f * k.s + w * k.c, p * k.c - q * k.s, p * k.s + q * k.c]);
 // titik di dalam kotak: sisi terdekat, arah keluarnya, dan dalamnya
 const dalamKotak = (k, x, y, tepi = 0) => { const dx = x - k.x, dy = y - k.y, f = dx * k.c + dy * k.s, w = dy * k.c - dx * k.s, a = k.p - Math.abs(f), b = k.l - Math.abs(w); if (a <= 0 || b <= 0 || a < tepi && b < tepi) return null; const p = a < b, g = Math.sign(p ? f : w) || 1; return { nx: p ? g * k.c : -g * k.s, ny: p ? g * k.s : g * k.c, d: Math.min(a, b) }; };
+// dua kotak pasti tidak bersentuhan (ada celah lebih dari 5 cm di salah satu dari empat sumbunya): ratusan titik tepinya tidak perlu diperiksa. Mobil yang mengejar hampir selalu dekat tapi belum menempel
+const pisah = (k, x, y, c, s, p, l) => { const dx = k.x - x, dy = k.y - y, C = Math.abs(c * k.c + s * k.s), S = Math.abs(c * k.s - s * k.c); return Math.abs(dx * c + dy * s) > p + k.p * C + k.l * S + .05 || Math.abs(dy * c - dx * s) > l + k.p * S + k.l * C + .05 || Math.abs(dx * k.c + dy * k.s) > k.p + p * C + l * S + .05 || Math.abs(dy * k.c - dx * k.s) > k.l + p * S + l * C + .05; };
 const laju = ({ a, o, ax, ay, ox, oy }) => [a.vx - a.w * ay - (o ? o.vx - o.w * oy : 0), a.vy + a.w * ax - (o ? o.vy + o.w * ox : 0)];
 // kendaraan bersambung (truk): badan yang punya .sambungan membagi dorongannya ke semua badan lewat sendinya
 const dorong = ({ a, o, ax, ay, ox, oy }, x, y) => { if (a.sambungan) a.sambungan.dorong(a, ax, ay, x, y); else { a.vx += x * a.im; a.vy += y * a.im; a.w += (ax * y - ay * x) * a.ii; } if (o) { o.vx -= x * o.im; o.vy -= y * o.im; o.w -= (ox * y - oy * x) * o.ii; } };
@@ -76,7 +78,7 @@ export class Tabrakan {
   ban(x, y, c, s, r = U.rodaR, bahu = .08, maks = .24) {
     const D = this.D, R = Math.ceil(r / .1 - .2), z0 = this.tinggiDasar(x, y), o = { z: z0, x: (this.tinggiDasar(x + .1, y) - z0) / .1, y: (this.tinggiDasar(x, y + .1) - z0) / .1, naik: false }, I = Math.floor((x - D.x) / D.petak), J = Math.floor((-y - D.z) / D.petak);
     { const h = this.puncak(I, J); o.naik = h !== null && h > z0 && h - z0 <= maks; o.jenis = this.jenis(x, y, h !== null); o.gesek = this.basah && !o.jenis.lunak ? o.jenis.gesek * licin(this.basah, x, y) : o.jenis.gesek; o.gulir = o.jenis.gulir; o.bintik = kekasaran(x, y); o.halus = this.tenang; }  // naik = petak di bawah as rodanya sendiri, jadi tidak berkedip di tanah tinggi yang permukaannya naik turun setengah senti
-    if (this.tertinggi(I - R, I + R, J - R, J + R) === -Infinity) return this.landaikan(o, x, y);
+    if (!(Math.abs(I) < 1e7 && Math.abs(J) < 1e7) || this.tertinggi(I - R, I + R, J - R, J + R) === -Infinity) return this.landaikan(o, x, y);
     for (let j = J - R; j <= J + R; j++) for (let i = I - R; i <= I + R; i++) {
       const h = this.puncak(i, j); if (h === null || h - z0 > maks) continue;
       const px = jepit(x, D.x + i * D.petak, D.x + (i + 1) * D.petak) - x, py = -jepit(-y, D.z + j * D.petak, D.z + (j + 1) * D.petak) - y, f = px * c + py * s, w0 = py * c - px * s, w = Math.sign(w0) * Math.max(0, Math.abs(w0) - bahu) * 3, d2 = f * f + w * w; if (d2 >= r * r * .98) continue;
@@ -98,7 +100,7 @@ export class Tabrakan {
     const luar = (x, y, nx, ny, uji) => { let d = 0; while (d < .3 && uji(x + nx * d, y + ny * d)) d += LANGKAH_KELUAR; return d; };
     const diam = (x, y, bx, by, uji, a) => { const [nx, ny] = this.normal(x, y, bx, by, uji); S.push({ a, o: null, x, y, nx, ny, d: luar(x, y, nx, ny, uji), jenis: 'benda' }); }, T = m.tumbukan?.();
     if (T) this.sentuhRangkaian(T, S, diam); else {
-    const mz = this.nisbi(m.z, E.x, E.y), uji = (x, y) => this.padat(x, y, mz), jurang = (x, y) => this.petak(x, y) === 3, dekat = semua.filter(k => (k.x - E.x) ** 2 + (k.y - E.y) ** 2 < 36).concat(this.ringan(E.x, E.y, 4)), bebas = this.bebas(m.x, m.y, c, s, TEPI, mz, .24);
+    const mz = this.nisbi(m.z, E.x, E.y), uji = (x, y) => this.padat(x, y, mz), jurang = (x, y) => this.petak(x, y) === 3, tx = m.x + TENGAH * c, ty = m.y + TENGAH * s, dekat = semua.filter(k => (k.x - E.x) ** 2 + (k.y - E.y) ** 2 < 36 && !pisah(k, tx, ty, c, s, U.P / 2, U.W / 2)).concat(this.ringan(E.x, E.y, 4)), bebas = this.bebas(m.x, m.y, c, s, TEPI, mz, .24);
     if (!bebas || dekat.length) for (const [f, w, nf, nw] of TEPI) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, bx = -(nf * c - nw * s), by = -(nf * s + nw * c); if (!bebas && uji(x, y)) diam(x, y, bx, by, uji, E); for (const k of dekat) { const q = dalamKotak(k, x, y); if (q) S.push({ a: E, o: k, x, y, ...q, jenis: 'mobil' }); } }
     if (!bebas) for (const [f, w] of RODA) { const x = m.x + f * c - w * s, y = m.y + f * s + w * c, a = f ? -1 : 1; if (jurang(x, y)) diam(x, y, a * c, a * s, jurang, E); }
     // pojok mobil parkir yang masuk ke badan kita

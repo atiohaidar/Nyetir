@@ -237,12 +237,12 @@ async function pohon(K, tanam, hp) {
   // semak tinggi dan pisang di antara rumah z 104-118: tampak dari jalan di atas tembok
   const kebunkampung = [[4.6, 114], [3.6, 116.4], [6, 112.8]];
   await K.jeda(); return [
-    tanam('peneduhrimbatengah', 'peneduhtinggi', W([...besar.filter((_, i) => i % 5 < 3), ...tepihutan], .8, 1.2, .15, .25)), tanam('peneduhtengah', 'peneduhjauh', [...W(besar.filter((_, i) => i % 5 > 2), .85, 1.3, .16, .28), ...W(pagar, .6, .95, .22, .38), ...W([[-146, 95], [-140, 129], [-129, 100]], .8, 1, .24, .34), ...W([[-13.4, 112.6]], 1.05, 1.1, .16, .18)]),
-    tanam('peneduhpelatarantengah', 'peneduhtinggi', [...W(aman(teduh), .62, .84, .18, .28), ...W(aman(trotoar, .8), .5, .7, .2, .32)]), tanam('cemaratengah', 'cemara', W(aman(pinus), 1, 1.35, .22, .3)),
-    tanam('peneduhketapangtengah', 'ketapang1', jalur.map(([x, z]) => [x, z, R(.92, 1.15), R(0, 6.28), hijau(.62, .85), 0])),
-    tanam('pohontengah', 'pohonhalaman', [...W(seberang, .9, 1.35, .34, .52), ...W(belakang, .95, 1.4, .24, .38), ...W(utara, 1, 1.35, .26, .36), ...W(tepi, .9, 1.3, .3, .42), ...W(bibit, .32, .52, .4, .6), ...W(kebunkampung, .9, 1.2, .3, .42), ...W([[-196, 23.6], [-193.6, 24.6], [-191.4, 23.4]].filter(p => !diJalan(...p, .6)), .42, .55, .6, .8),
+    await tanam('peneduhrimbatengah', 'peneduhtinggi', W([...besar.filter((_, i) => i % 5 < 3), ...tepihutan], .8, 1.2, .15, .25)), await tanam('peneduhtengah', 'peneduhjauh', [...W(besar.filter((_, i) => i % 5 > 2), .85, 1.3, .16, .28), ...W(pagar, .6, .95, .22, .38), ...W([[-146, 95], [-140, 129], [-129, 100]], .8, 1, .24, .34), ...W([[-13.4, 112.6]], 1.05, 1.1, .16, .18)]),
+    await tanam('peneduhpelatarantengah', 'peneduhtinggi', [...W(aman(teduh), .62, .84, .18, .28), ...W(aman(trotoar, .8), .5, .7, .2, .32)]), await tanam('cemaratengah', 'cemara', W(aman(pinus), 1, 1.35, .22, .3)),
+    await tanam('peneduhketapangtengah', 'ketapang1', jalur.map(([x, z]) => [x, z, R(.92, 1.15), R(0, 6.28), hijau(.62, .85), 0])),
+    await tanam('pohontengah', 'pohonhalaman', [...W(seberang, .9, 1.35, .34, .52), ...W(belakang, .95, 1.4, .24, .38), ...W(utara, 1, 1.35, .26, .36), ...W(tepi, .9, 1.3, .3, .42), ...W(bibit, .32, .52, .4, .6), ...W(kebunkampung, .9, 1.2, .3, .42), ...W([[-196, 23.6], [-193.6, 24.6], [-191.4, 23.4]].filter(p => !diJalan(...p, .6)), .42, .55, .6, .8),
       ...W([[-14.3, 74.2], [-18.6, 75.4], [-25, 75.6], [-31, 76.6], [-20.9, 79], [-31.4, 230.5], [-43.9, 236.4], [-38.3, 239.4], [-46, 250], [-58.7, 248.6]].filter(p => p[1] < 100 && !diJalan(...p, 2.8)), .75, 1.25, .34, .5), ...W([[-33.4, 81], [-35.4, 90]], .3, .46, .4, .58)]),
-    tanam('perdubelukartengah', 'belukar', [...W(bawah, .7, 1.25, .16, .28), ...W(pinggir, .75, 1.35, .18, .32), ...W(semak, .7, 1.1, .2, .32), ...W(gelagah, 1, 1.5, .4, .58)]), tanam('semakrambattengah', 'belukar', rambat), tanam('semakgulmatengah', 'semakrendah', W(gulma, 1.1, 2.2, .55, .85)),
-    tanam('perdutengah', 'perdu', [140, 158, 176, 196].map(a => { const p = lingkar(PT, 17.6, a + 40, a + 40, 1)[0]; return [...p, 1.1, 0, [.5, .56, .4], LANTAI + .6]; })),
+    await tanam('perdubelukartengah', 'belukar', [...W(bawah, .7, 1.25, .16, .28), ...W(pinggir, .75, 1.35, .18, .32), ...W(semak, .7, 1.1, .2, .32), ...W(gelagah, 1, 1.5, .4, .58)]), await tanam('semakrambattengah', 'belukar', rambat), await tanam('semakgulmatengah', 'semakrendah', W(gulma, 1.1, 2.2, .55, .85)),
+    await tanam('perdutengah', 'perdu', [140, 158, 176, 196].map(a => { const p = lingkar(PT, 17.6, a + 40, a + 40, 1)[0]; return [...p, 1.1, 0, [.5, .56, .4], LANTAI + .6]; })),
   ];
 }

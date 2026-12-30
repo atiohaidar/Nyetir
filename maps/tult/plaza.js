@@ -21,7 +21,7 @@ const PULAU = [[13.9, -71.2], [13.6, -76], [13.4, -81.4], [13.9, -83.4], [15.4, 
 export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
   const G = await lantai(tanah); await jeda();
   G.add(...(await tangga(T, K)).children); await jeda(); G.add(...(await pintu(T, K)).children); await jeda(); G.add(...(await gedungUtilitas(T, K)).children); await jeda(); G.add(...(await lobi(T, K)).children); await jeda(); G.add(...(await asramaDepan(T, K)).children); await jeda();
-  G.add(...pohon(tanam)); return G;
+  G.add(...(await pohon(tanam))); return G;
 }
 
 // garis tembok tebal w: muka luar, muka dalam, topi, dan tutup di kedua ujung
@@ -158,14 +158,14 @@ async function lobi(T, K) {
   return F.pasang(await D.jadi());
 }
 
-function pohon(tanam) {
+async function pohon(tanam) {
   return [
-    tanam('ketapangbarat', 'ketapang4', [[-7.8, -83.6, 1.35, 1], [-3.6, -83.9, 1.3, 2.2], [.4, -84.2, 1.4, .4], [7.2, -86.4, 1.35, 3]].map(([x, z, s, r]) => [x, z, s, r, [.95, .97, .9], .08])),
-    tanam('ketapangbaratbesar', 'ketapang3', [[-12.07, -81.6, 1.05, .7, [.62, .68, .6], .08]]),
-    tanam('pohonlingkarbarat', 'pohonhalaman', [[-20.2, -111.6, .5], [-10.8, -110.9, .45], [7.6, -114, .48], [56.4, -129.6, .75], [58, -133.6, .85], [56, -142.6, .95], [47, -120.2, .32], [60, -119.4, .3], [72.4, -121, .3], [86, -121.6, .36], [98, -120.8, .32], [113, -98.6, .55], [119, -95, .7], [119, -84.6, .7], [122, -72.6, .75]].map(([x, z, s], i) => [x, z, s, i * 1.7, [.42 + .05 * (i % 4), .44 + .03 * (i % 3), .34], 0])),
-    tanam('bonsai', 'perdu', BONSAI.map(([x, z]) => [x + .15, z + .1, [1, .95, 1], .6, [.62, .7, .5], .9])),
+    await tanam('ketapangbarat', 'ketapang4', [[-7.8, -83.6, 1.35, 1], [-3.6, -83.9, 1.3, 2.2], [.4, -84.2, 1.4, .4], [7.2, -86.4, 1.35, 3]].map(([x, z, s, r]) => [x, z, s, r, [.95, .97, .9], .08])),
+    await tanam('ketapangbaratbesar', 'ketapang3', [[-12.07, -81.6, 1.05, .7, [.62, .68, .6], .08]]),
+    await tanam('pohonlingkarbarat', 'pohonhalaman', [[-20.2, -111.6, .5], [-10.8, -110.9, .45], [7.6, -114, .48], [56.4, -129.6, .75], [58, -133.6, .85], [56, -142.6, .95], [47, -120.2, .32], [60, -119.4, .3], [72.4, -121, .3], [86, -121.6, .36], [98, -120.8, .32], [113, -98.6, .55], [119, -95, .7], [119, -84.6, .7], [122, -72.6, .75]].map(([x, z, s], i) => [x, z, s, i * 1.7, [.42 + .05 * (i % 4), .44 + .03 * (i % 3), .34], 0])),
+    await tanam('bonsai', 'perdu', BONSAI.map(([x, z]) => [x + .15, z + .1, [1, .95, 1], .6, [.62, .7, .5], .9])),
     // taman Dormitory Hall dan tepi pagar asrama (foto 298-315)
-    tanam('teduhasrama', 'peneduhtinggi', POHON.teduh.map(([x, z, s], i) => [x, z, s, i * 2.1, [.3, .34, .22], 0])), tanam('teduhpagarasrama', 'peneduhtinggi', POHON.lebar.map(([x, z, s], i) => [x, z, [s * 1.25, s, s * 1.25], i * 1.3, [.19 + .02 * (i % 4), .25 + .02 * (i % 3), .16], 0])), tanam('halamanasrama', 'pohonhalaman', POHON.kecil.map(([x, z, s], i) => [x, z, s, i * 1.9, [.38, .42, .28], 0])),
-    tanam('menjaribarat', 'menjari3', [[15.6, -78.2, 1.5, .4], [4.5, -71.2, 1.55, 1.8], [8.2, -53.4, 1.5, 2.6]].map(([x, z, s, r]) => [x, z, s, r, [1, 1, .95], .08])),
+    await tanam('teduhasrama', 'peneduhtinggi', POHON.teduh.map(([x, z, s], i) => [x, z, s, i * 2.1, [.3, .34, .22], 0])), await tanam('teduhpagarasrama', 'peneduhtinggi', POHON.lebar.map(([x, z, s], i) => [x, z, [s * 1.25, s, s * 1.25], i * 1.3, [.19 + .02 * (i % 4), .25 + .02 * (i % 3), .16], 0])), await tanam('halamanasrama', 'pohonhalaman', POHON.kecil.map(([x, z, s], i) => [x, z, s, i * 1.9, [.38, .42, .28], 0])),
+    await tanam('menjaribarat', 'menjari3', [[15.6, -78.2, 1.5, .4], [4.5, -71.2, 1.55, 1.8], [8.2, -53.4, 1.5, 2.6]].map(([x, z, s, r]) => [x, z, s, r, [1, 1, .95], .08])),
   ];
 }

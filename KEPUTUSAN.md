@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 31 Des 2026, 06:20 WIB | Game tidak boleh membeku karena satu galat: galatnya dicatat dan gambar berikutnya tetap jalan. Kalau kartu grafisnya terputus, game memuat ulang sendiri di posisi yang sama. Perekam Mode developer menyimpan jejak terakhir tiap detik. | Laporan hang dan FPS turun di HP. |
+| 31 Des 2026, 06:20 WIB | Gedung H dibuat lebih nyata menurut foto: genteng tua, tembok krem, lis pudar, serambi kuning, dan sisi Student Affairs. Detail mahal hanya di laptop. | Tempat yang berkesan, tetapi tetap harus ringan di HP. |
 | 30 Des 2026, 22:20 WIB | Jalan kampus menanjak dan menurun seperti aslinya, dibaca dari foto. Halaman GSG tetap rata untuk latihan. | Tio minta tanjakan dan turunannya ikut diperhatikan |
 | 30 Des 2026, 21:20 WIB | Gedung H (GSG) diprioritaskan supaya semirip mungkin dengan aslinya, tapi tetap ringan. Tempat lain boleh dibagusin sesudahnya. | Tempatnya penuh kenangan |
 | 30 Des 2026, 20:20 WIB | Jangan membuat lahan baru yang tidak ada di kampus aslinya. Kalau ada lahan yang tidak jelas itu apa, tanya dulu. | |

@@ -147,14 +147,14 @@ export async function bangunFKS(K, T) {
 // mobil yang parkir di teluk barat (foto 538 sampai 542)
 export const MOBILFKS = [[...Q(56, 5.2), .1, 'suv', 'abu']].map(([x, z, r, type, warna]) => ({ x, z, y: 0, angle: r + 2.5, length: 4.3, width: 1.72, type, warna, debu: .4 }));
 
-export function pohonFKS(K, tanam) {
+export async function pohonFKS(K, tanam) {
   const lama = K.benih(532576), { R } = K, hijau = (a, b) => { const k = R(a, b); return [k * R(.88, 1.06), k, k * R(.72, .92)]; }, T = (L, a, b, c, d) => L.map(([x, z, y = 0]) => [x, z, R(a, b), R(0, 6.28), hijau(c, d), y]), o = [];
-  o.push(tanam('palemfks', 'palemraja', [Q(9.3, 3.2), Q(27.9, 3.2), ...[2.4, 7, 12, 17.2, 22.2, 37.6, 39.8].map(u => B(u, 1.5)), ...[11, 6.4, 1.2].map(u => S(u, 1.6)), W(20.6, 1.6), Q(-8, -8), Q(45.8, -7.6)].map((q, i) => [...q, i < 2 ? .66 : [.68, R(.44, .56), .68], R(0, 6.28), [.72, .78, .62], i < 2 ? .5 : 0])));
-  o.push(tanam('palemkipasfks', 'palemraja', [[-317.6, 465.4], [-323.4, 471.8], [-330.4, 479.6]].map(([x, z]) => [x, z, [1.1, R(.36, .44), 1.1], R(0, 6.28), [.5, .58, .42], 0])));
-  o.push(tanam('peneduhfks', 'peneduhtinggi', T([...[4, 12.5, 21, 44, 53].map(u => [-312.5 + .807 * u - .591 * 3.1, 484.6 + .591 * u + .807 * 3.1]), Q(52.4, 3.6), Q(72, 3.4), Q(76.4, 5), Q(74, 7.4), Q(52.2, 8.8)], .72, .92, .22, .32)));
+  o.push(await tanam('palemfks', 'palemraja', [Q(9.3, 3.2), Q(27.9, 3.2), ...[2.4, 7, 12, 17.2, 22.2, 37.6, 39.8].map(u => B(u, 1.5)), ...[11, 6.4, 1.2].map(u => S(u, 1.6)), W(20.6, 1.6), Q(-8, -8), Q(45.8, -7.6)].map((q, i) => [...q, i < 2 ? .66 : [.68, R(.44, .56), .68], R(0, 6.28), [.72, .78, .62], i < 2 ? .5 : 0])));
+  o.push(await tanam('palemkipasfks', 'palemraja', [[-317.6, 465.4], [-323.4, 471.8], [-330.4, 479.6]].map(([x, z]) => [x, z, [1.1, R(.36, .44), 1.1], R(0, 6.28), [.5, .58, .42], 0])));
+  o.push(await tanam('peneduhfks', 'peneduhtinggi', T([...[4, 12.5, 21, 44, 53].map(u => [-312.5 + .807 * u - .591 * 3.1, 484.6 + .591 * u + .807 * 3.1]), Q(52.4, 3.6), Q(72, 3.4), Q(76.4, 5), Q(74, 7.4), Q(52.2, 8.8)], .72, .92, .22, .32)));
   const daun = []; for (const s of [0, 1]) { const X = (u, d) => Q(s ? u : UM - u, d); for (const [u, d] of [[24.4, 3.3], [25.8, 3.2], [27.2, 2.9], [28.5, 2.2], [25, 2.4]]) daun.push([...X(u, d), .75]); } daun.push(...[B(25.4, 2.2)]);
-  o.push(tanam('perdudaunfks', 'palempendek', T(daun, .55, .8, .34, .5))); const perdu = [Q(33.2, 2.7), Q(37.6, 2.2), Q(35.4, 2.7), Q(4, 2.7), Q(-.4, 2.2), Q(1.8, 2.7)].map(q => [...q, .7]); o.push(tanam('perdufks', 'belukar', T([...perdu, W(1.8, 1.7), W(18.6, 1.6), B(4.6, 1.2), B(14.6, 1.2), B(20, 1.2), S(8.8, 1.2), Q(17, 12.8), Q(19.6, 12.8)], .28, .46, .26, .42)));
+  o.push(await tanam('perdudaunfks', 'palempendek', T(daun, .55, .8, .34, .5))); const perdu = [Q(33.2, 2.7), Q(37.6, 2.2), Q(35.4, 2.7), Q(4, 2.7), Q(-.4, 2.2), Q(1.8, 2.7)].map(q => [...q, .7]); o.push(await tanam('perdufks', 'belukar', T([...perdu, W(1.8, 1.7), W(18.6, 1.6), B(4.6, 1.2), B(14.6, 1.2), B(20, 1.2), S(8.8, 1.2), Q(17, 12.8), Q(19.6, 12.8)], .28, .46, .26, .42)));
   const semak = []; for (let u = 1; u < 23.4; u += 1.5) semak.push(B(u, 1.2)); for (let u = 1; u < 14.6; u += 1.6) semak.push(S(u, 1.2)); for (let u = 15; u < 22; u += 1.7) semak.push(W(u, 1)); for (const s of [0, 1]) for (let u = 32.2; u < 39; u += 1.1) semak.push([...Q(s ? u : UM - u, 2.4), .78]); for (const s of [0, 1]) for (let u = 31.4; u < 36.4; u += 1.1) semak.push([...Q(s ? u : UM - u, .6), .9]); for (const s of [0, 1]) for (const [u, d] of [[39.4, -8.5], [40.6, -8.5], [38, -5.6], [38, -4.4], [38, -3.2]]) semak.push([...Q(s ? u : UM - u, d), .65]);
-  o.push(tanam('semakfks', 'semakrendah', T(K.hp ? semak.filter((_, i) => i % 2) : semak, .75, 1.15, .36, .62)));
+  o.push(await tanam('semakfks', 'semakrendah', T(K.hp ? semak.filter((_, i) => i % 2) : semak, .75, 1.15, .36, .62)));
   K.benih(lama); return o;
 }
