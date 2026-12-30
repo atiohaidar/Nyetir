@@ -1,6 +1,7 @@
 // Pembatas yang kelihatan di semua tempat jalannya habis: pagar panel beton di tepi kampus, pagar pengaman di tepi air,
 // dan penutup jalan (pembatas plastik, papan belang, kerucut) di ujung jalan. Letaknya dari maps/tult/jalur/mobil/daftar.json (alat/ubin.mjs);
 // yang membuatnya padat js/peta-luas.js, garisnya sama persis. Kerucutnya ikut didaftarkan sebagai kerucut biasa, jadi bisa roboh.
+import { sandarTanah, tinggiTanah } from './landai.js';
 import * as T from 'three'; import { pembatasAir, PANJANG } from '../maps/tult/pembatasair.js';
 const PETAK = 150, JAUH = 320;
 const acak = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -32,7 +33,7 @@ export function buatPembatas({ K, akar, bayangan, kerucut }) {
   const petak = new Map(), O = new T.Object3D(), taruh = (nama, bagian, x, z) => { const k = Math.floor(x / PETAK) + '_' + Math.floor(z / PETAK) + '|' + nama + bagian; O.updateMatrix(); if (!petak.has(k)) petak.set(k, { nama, bagian, M: [] }); petak.get(k).M.push(O.matrix.clone()); }, tinggi = (x, z) => { const h = K.tinggi(x, -z); return Number.isFinite(h) ? h : 0; }, ujung = [];
   for (const { jenis, titik } of K.luas.daftar.pembatas) { const J = JENIS[jenis];
     for (let i = 1; i < titik.length; i++) { const [a, b] = [titik[i - 1], titik[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .02) continue; const n = Math.max(1, Math.round(L / J.langkah)), r = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-      for (let k = 0; k < n; k++) { const q = (k + .5) / n, x = a[0] + (b[0] - a[0]) * q, z = a[1] + (b[1] - a[1]) * q; O.position.set(x, 0, z); O.rotation.set(0, r, 0); O.scale.set(L / n + (jenis === 'pagar' ? .02 : jenis === 'beton' ? -.02 : 0), 1, 1); taruh(jenis, Array.isArray(J.s[0]) ? k & 1 : 's', x, z); } }
+      for (let k = 0; k < n; k++) { const q = (k + .5) / n, x = a[0] + (b[0] - a[0]) * q, z = a[1] + (b[1] - a[1]) * q; const [naik] = sandarTanah(x, -z, r); O.position.set(x, tinggiTanah(x, -z), z); O.rotation.set(0, r, Math.atan(naik), 'YXZ'); O.scale.set(L / n + (jenis === 'pagar' ? .02 : jenis === 'beton' ? -.02 : 0), 1, 1); taruh(jenis, Array.isArray(J.s[0]) ? k & 1 : 's', x, z); } }
     if (jenis === 'beton') { const [a, b] = [titik[0], titik.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 3) ujung.push({ a, b, L }); } }
   for (const { nama, bagian, M } of petak.values()) { const [g, m] = bagian === 's' ? JENIS[nama].s : JENIS[nama].s[bagian], q = new T.InstancedMesh(g, m, M.length); M.forEach((v, i) => q.setMatrixAt(i, v)); q.name = 'pembatas'; q.computeBoundingSphere(); q.castShadow = q.receiveShadow = true; G.add(q); }
 

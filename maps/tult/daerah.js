@@ -23,7 +23,7 @@ export const DAERAH = [
 const DEKAT = [150, 260], JAUH = [230, 420], DEPAN = 9, PALING_AWAL = 28; // meter (HP, komputer), meter, detik, detik. Komputer memorinya cukup: digantinya lebih jauh dan daerah yang baru dilewati tidak dimuat ulang
 
 // C = cicil() dari grafis/panas.js: jeda() cuma berhenti kalau jatah waktu potongannya habis. siapkan(grup) menyusun shader dan mengunggah isinya selagi masih tersembunyi.
-export async function buatDaerah({ T, akar, bekal, pasang, siapkan = null, C, hp = false, rinci = false, siluet = true }) {
+export async function buatDaerah({ T, akar, bekal, pasang, siapkan = null, C, hp = false, rinci = false, siluet = true, naik = null }) {
   const grup = new T.Group(), jeda = C.jeda, L = []; grup.name = 'daerah'; akar.add(grup); bekal.K.jeda = jeda; const lantai = isi => bekal.lantai(isi, jeda);
   // angka acaknya dipakai bersama, jadi daerah dibangun bergiliran dan masing-masing mulai dari benihnya sendiri:
   // letak pohonnya selalu sama dengan siluet dan peta jalurnya, tidak peduli daerah mana yang didatangi dulu
@@ -39,8 +39,8 @@ export async function buatDaerah({ T, akar, bekal, pasang, siapkan = null, C, hp
 	float n = mix( texture2D( tTanah, vec2( u / 9.0, vSl.y / 46.0 ) ).b * .6 + b.g * .4, mix( a.g, a.r, hj ) * .55 + mix( b.g, b.r, hj ) * .45, dt ); diffuseColor.rgb = c * mix( vec3( 1.0 ), mix( vec3( .52, .53, .54 ), vec3( 1.42, 1.38, 1.30 ), n ), mix( .45, 1.0, max( hj, dt * .6 ) ) ); }`); }; bahan.customProgramCacheKey = () => 'siluet2'; }
   if (siluet) await Promise.all(DAERAH.map(async d => {
     const S = await baca(T, new URL(`./siluet/${d.nama}.bin`, import.meta.url).href), g = new T.Group(); g.name = 'siluet-' + d.nama;
-    for (const m of S.mesh) { const q = new T.Mesh(m.g, bahan); q.name = 'siluet'; q.scale.setScalar(S.skala); q.position.set(...S.pusat); g.add(q); }
-    if (S.pohon.length && bekal.papan) { const q = bekal.papan(S.pohon); g.add(q); bekal.catat?.(q); } grup.add(g); L.push({ d, S, g, isi: null, janji: null });
+    for (const m of S.mesh) { const q = new T.Mesh(m.g, bahan); q.name = 'siluet'; q.scale.setScalar(S.skala); q.position.set(...S.pusat); g.add(q); if (naik) for (const _ of naik.siluet(q)) await jeda(); }
+    if (S.pohon.length && bekal.papan) { const q = bekal.papan(S.pohon); g.add(q); bekal.catat?.(q); } grup.add(g); if (naik) for (const _ of naik.semua(g, akar)) await jeda(); L.push({ d, S, g, isi: null, janji: null });
   }));
   const jarakKe = (q, x, z) => { const [a, b, c, e] = q.S.kotak; return Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - e)); };
   // siluetnya tetap tampil sampai semua isinya siap digambar. lama = detik yang paling lama dipakai satu daerah, dari diminta sampai tampil: di perangkat lambat daerah berikutnya diminta lebih awal

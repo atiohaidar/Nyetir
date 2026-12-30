@@ -40,7 +40,7 @@ export function pasangBenda(K, data) {
     for (const k of bangun) { let diam = !k.bangun;
       if (k.jenis === 'benda') { taruh(k); const u = Math.hypot(k.vx, k.vy); if (!k.jatuh && u > 2.2) { const nx = k.vx / u, ny = k.vy / u, sisi = Math.abs(nx * k.c + ny * k.s) * k.p + Math.abs(ny * k.c - nx * k.s) * k.l; if (k.tinggi > sisi * 2.2) roboh(k, nx, ny, u * .5); } }
       if (k.jatuh && k.rebah < 1) { diam = false; k.vRebah += 14 / Math.max(.6, k.tinggi) * Math.sin(Math.max(.1, k.rebah * Math.PI / 2)) * h; k.rebah += k.vRebah * h / (Math.PI / 2); if (k.rebah >= 1) { k.rebah = 1; k.vRebah = 0; } }
-      if (k.jenis === 'tiang') { const u = Math.hypot(k.vx, k.vy); if (u > 0) { const e = Math.max(0, u - .5 * A.g * h) / u; k.vx *= e; k.vy *= e; const x = k.x + k.vx * h, y = k.y + k.vy * h; if (K.padat(x, y, K.tinggi(k.x, k.y))) k.vx = k.vy = 0; else { k.x = x; k.y = y; taruh(k); } diam = false; } }
+      if (k.jenis === 'tiang') { const u = Math.hypot(k.vx, k.vy); if (u > 0) { const e = Math.max(0, u - .5 * A.g * h) / u; k.vx *= e; k.vy *= e; const x = k.x + k.vx * h, y = k.y + k.vy * h; if (K.padat(x, y, K.tinggiDasar(k.x, k.y))) k.vx = k.vy = 0; else { k.x = x; k.y = y; taruh(k); } diam = false; } }
       berubah.add(k); if (diam) bangun.delete(k); }
   }
   // yang sudah dipindah dan jauh dari pemain kembali ke tempatnya, tanpa kelihatan

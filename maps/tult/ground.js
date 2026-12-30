@@ -4,6 +4,7 @@ function pair(p,f){const o=[];for(let i=0;i<p.length;i+=2)o.push(f(p[i],p[i+1]))
 import{tanahAsrama}from'./asrama.js';
 import{tanahLingkar}from'./lingkar.js';
 import{bahan,GLSL}from'./bahan.js';
+import{GLSL_LERENG,petaLereng}from'./lereng-gambar.js';
 export const ROWS={
 A:[...b(285,1322,255,1335,238,1360,228,1400,226,1470),...a(258,100,262,160,280,190,338,208,330,130,323,62,530,42,700,27),...b(725,1440,900,1418,1095,1397,1105,1470),...a(1270,110,1300,92,1325,60,1338,20),...b(1172,1380,1165,1310,1158,1260,1145,1240,1120,1232,1085,1230,1095,1290,1105,1355,900,1385,760,1395,600,1415,300,1447,290,1380)],
 B:a(315,375,280,385,262,410,252,440,248,480,250,600,255,670,270,700,300,722,330,738,318,650,314,573,545,548,688,535,850,517,1183,482,1195,560,1206,635,1240,630,1270,612,1290,585,1302,520,1322,400,1328,350,1320,310,1300,288,1265,282,1180,288,1192,370,1203,436,1050,455,960,463,775,483,545,505,322,528,319,450),
@@ -185,9 +186,9 @@ C*=1.12;nr*=1.-.85*smoothstep(.03,.08,min(length(dX),length(dY))); // dari udara
 }diffuseColor.rgb=C;`;
 // ---------- kanstin dan beton cor: cat, gompal di tepi, sambungan, dan tanah di kaki dihitung di shader
 const KV_DEK=`#include <common>
-attribute vec4 aK;varying vec4 vP;flat varying float vJ;varying vec2 vQ;varying vec3 vW;`;
+attribute vec4 aK;varying vec4 vP;flat varying float vJ;varying vec2 vQ;varying vec3 vW;${GLSL_LERENG()}`;
 const KV_ISI=`#include <project_vertex>
-{vJ=floor(aK.w+.001);vP=vec4(aK.xyz,floor((aK.w-vJ)*64.+.5));vQ=uv;vW=position;}`;
+{vJ=floor(aK.w+.001);vP=vec4(aK.xyz,floor((aK.w-vJ)*64.+.5));vQ=uv;vW=position;${petaLereng()?'vW.y-=lereng(vW.xz);':''}}`; // vW.y = tinggi di atas tanahnya, juga di jalan yang miring
 const KF_DEK=`#include <common>
 uniform highp sampler2DArray tS;uniform sampler2D tM;uniform vec4 uM;flat varying float vJ;varying vec4 vP;varying vec2 vQ;varying vec3 vW;${ACAK}`;
 const KF_ISI=`
@@ -380,7 +381,7 @@ tambah(new T.CylinderGeometry(.035,.055,10,10,1,true),tr(-9.7,5.2,-59.2),[.60,.6
 const galv=(()=>{const w=256,h=256,[c,g]=cv(w,h),im=g.createImageData(w,h),q=(sd,r)=>baku(kabur(kabur(acak(w*h,sd),w,h,r),w,h,r)),a1=q(8,2),a2=q(21,3),a3=q(5,1),a4=q(33,14),r=rng(19),S=Array.from({length:230},()=>{const k=r();return[r()*w,r()*h,k<.30?.10+r()*.10:k<.42?-.07-r()*.05:(r()-.5)*.035]});
  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const X=x+a1[i]*2.6,Y=y+a2[i]*3.2;let b=1e9,v=0;for(const s of S){let dx=Math.abs(X-s[0]),dy=Math.abs(Y-s[1]);if(dx>w/2)dx=w-dx;if(dy>h/2)dy=h-dy;const d=dx*dx+dy*dy*.8;if(d<b){b=d;v=s[2]}}v=186*(1+v*.24*(1+.35*a4[i])+.040*a4[i]+.022*a3[i]);im.data[i*4]=v*.97;im.data[i*4+1]=v;im.data[i*4+2]=v*1.015;im.data[i*4+3]=255}g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;return t})();
 // ---------- bahan dan mesh
-const uni={tS:FB.tS,tM:{value:tM},uM:{value:new T.Vector4(X0,Z0,SX,SZ)},uG:{value:new T.Vector2(Math.floor(21.75/.35),3)}},F32=(a,n)=>new T.Float32BufferAttribute(a,n);
+const uni={tS:FB.tS,tM:{value:tM},uM:{value:new T.Vector4(X0,Z0,SX,SZ)},uG:{value:new T.Vector2(Math.floor(21.75/.35),3)},...(petaLereng()?{tLereng:{value:petaLereng()}}:{})},F32=(a,n)=>new T.Float32BufferAttribute(a,n);
 const BL=enteng?pasangEnteng(new T.MeshStandardMaterial({roughness:.93,metalness:0,side:T.DoubleSide}),VERT_DEK,VERT_ISI,FRAG_ENTENG_DEK,FRAG_ENTENG,uni,'tultlahan'):pasang(new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide}),VERT_DEK,VERT_ISI,FRAG_DEK,FRAG_ISI,'#include <normal_fragment_maps>\nnormal=normalize(normal-vTg*nr.x-vBt*nr.y);',uni,'tultlahan',max<1024),BK=enteng?pasangEnteng(new T.MeshStandardMaterial({roughness:.8,metalness:0}),KV_DEK,KV_ISI,KF_ENTENG_DEK,KF_ENTENG,uni,'tultkanstin'):pasang(new T.MeshStandardMaterial({roughness:1,metalness:0}),KV_DEK,KV_ISI,KF_DEK,KF_ISI,NORMAL_KANSTIN,uni,'tultkanstin');
 G.userData.hemat=ya=>{if(enteng)return;ya||=max<1024;if(ya===!!BL.defines.HEMAT)return;if(ya)BL.defines.HEMAT=1;else delete BL.defines.HEMAT;BL.needsUpdate=true}; // hitungan yang lebih sedikit, dipakai kalau mutunya turun ke ringan
 BL.onBeforeRender=()=>{BL.onBeforeRender=()=>{};setTimeout(FB.susulkan,2500)}; // foto ukuran penuh menyusul sesudah gambar pertama

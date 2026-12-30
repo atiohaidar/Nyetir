@@ -163,8 +163,9 @@ export class Mobil {
     const kakuD = BAN.depan * (kakuan(0) + kakuan(1)), batasD = 1.94 * Math.min(G[0], G[1]), sengaja = !!pd && arah !== 0 && this.tuas > .5 && this.gas > .6 && tarik * pd > .9 * batasD, vD = cd * v0 + sd * (this.vl + this.w * U.L), Td = pd ? gandar(this, h, { roda: 'putarD', tuas: 0, berat: TUAS.roda + MESIN.berat, v: vD, vl: cd * (this.vl + this.w * U.L) - sd * v0, D: batasD, kaku: kakuD, luncur: bakaran ? .97 : (A.luncur - PANAS.hilang * this.panas) / A.cengkeram, dorong: usai ? kaki(this.putarD, vD, G[0], G[1], TUAS.roda + MESIN.berat) : arah * tarik * pd, kaki: remKakiD * A.massa, tetap: sengaja || bakaran }) : null;
     if (usai && !bakaran && this.putarD != null && Math.abs(this.putarD - vD) < .4) this.putarD = null;  // decitnya selesai: ban depan menggelinding biasa lagi
     const geser = Td && this.putarD != null ? this.putarD - vD : 0; this.gosok += geser * h; this.panas = jepit(this.panas + ((Td ? Math.abs(Td.maju * geser) : 0) / PANAS.tenaga - this.panas / PANAS.dingin) * h, 0, 1);
-    const searahD = Td && Td.maju * v0 >= 0, ad = Td ? searahD ? Td.maju / A.massa : 0 : pd && pijak(pd, G[0], G[1]), remD = Td ? (searahD ? Td.tahan : Math.abs(Td.maju)) / A.massa : remKakiD;
-    const searah = T && T.maju * v0 >= 0, ab = searah ? T.maju / A.massa : 0, remB = T ? (searah ? T.tahan : Math.abs(T.maju)) / A.massa : remKaki, a = ad + ab;
+    // di tanah yang miring ke samping, setir yang terbelok menyisakan laju sampai sepersepuluh milimeter per detik ke arah lain tiap langkah. Itu bukan laju: gaya mesin tidak boleh dihitung sebagai rem karenanya, nanti mobilnya macet selamanya
+    const diamNyaris = q => F[1] !== 0 && Math.abs(v0) < 1e-3 && q.maju * arah > 0, searahD = Td && (Td.maju * v0 >= 0 || diamNyaris(Td)), ad = Td ? searahD ? Td.maju / A.massa : 0 : pd && pijak(pd, G[0], G[1]), remD = Td ? (searahD ? Td.tahan : Math.abs(Td.maju)) / A.massa : remKakiD;
+    const searah = T && (T.maju * v0 >= 0 || diamNyaris(T)), ab = searah ? T.maju / A.massa : 0, remB = T ? (searah ? T.tahan : Math.abs(T.maju)) / A.massa : remKaki, a = ad + ab;
     const seret = A.gulir * A.g * this.gulir + A.udara * v0 * v0 + remD + remB, luar = a + F[0] / A.massa;
     if (Math.abs(v0) < 1e-6 && Math.abs(luar) <= seret) this.v = 0;
     else { this.v += (luar - (Math.sign(v0) || Math.sign(luar)) * seret) * h; if (v0 && Math.sign(this.v) !== Math.sign(v0) && !(Math.abs(v0) < 1e-3 && Math.abs(luar) > seret)) this.v = 0; }  // sisa laju yang nyaris nol ke arah lain tidak boleh menahan mobil yang digas: dulu bisa macet selamanya waktu setirnya terbelokkan
@@ -251,7 +252,8 @@ export class Mobil {
   // empat pegas berdiri di permukaan (K.ban boleh memberi gesek dan gulir = pengali gesek dan hambatan gulir, bawaan 1); hasilnya gaya mendatar [maju, kiri, putar] di kerangka mobil
   pegas(h, K) {
     const { UKURAN: U, ATUR: A, BADAN: B, RODA, BEBAN } = this.spek, c = Math.cos(this.t), s = Math.sin(this.t), Z = RODA.map(([f, w]) => K.ban(this.x + f * c - w * s, this.y + f * s + w * c, c, s, U.rodaR)), b = B.b, S = banKasar(this, h, Z); this.jenis = Z.map(g => g.jenis); this.naikRoda = Z.map(g => g.naik);
-    if (this.z == null) { const d = (Z[0].z + Z[1].z) / 2, l = (Z[2].z + Z[3].z) / 2; this.angguk = (d - l) / U.L; this.miring = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; this.z = l + b * this.angguk; }
+    if (Math.abs(this.z - (Z[0].z + Z[1].z + Z[2].z + Z[3].z) / 4) > (this.dipindah ? .15 : 1.5)) { this.z = null; this.vz = this.vAngguk = this.vMiring = 0; }  // dipindah ke tempat yang tinggi tanahnya lain (ulang, kembali ke jalan): langsung berdiri di situ, tidak jatuh atau terlempar
+    this.dipindah = false; if (this.z == null) { const d = (Z[0].z + Z[1].z) / 2, l = (Z[2].z + Z[3].z) / 2; this.angguk = (d - l) / U.L; this.miring = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; this.z = l + b * this.angguk; }
     const tanah = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; let fz = 0, ma = 0, mm = 0, X = 0, Y = 0, P = 0, gulir = 0; this.naik = 0;
     RODA.forEach(([f, w], j) => {
       const g = Z[j], gx = g.x * c + g.y * s, gy = g.y * c - g.x * s, ux = this.v - this.w * w, uy = this.vl + this.w * f, laju = jepit(gx * ux + gy * uy, -2.5, 2.5);
@@ -268,5 +270,5 @@ export class Mobil {
   titik(f, w) { const c = Math.cos(this.t), s = Math.sin(this.t); return [this.x + f * c - w * s, this.y + f * s + w * c]; }
   pojok() { const U = this.spek.UKURAN, f = U.L + U.depan, b = -U.belakang, w = U.W / 2; return [this.titik(f, w), this.titik(f, -w), this.titik(b, -w), this.titik(b, w)]; }  // depan kiri, depan kanan, belakang kanan, belakang kiri
   tempat() { return [this.x, this.y, this.t]; }
-  kembali([x, y, t]) { this.x = x; this.y = y; this.t = t; this.v = this.vl = this.w = this.jd = this.jb = this.vTangan = this.dorong = this.tBentur = 0; this.putarB = this.putarD = null; this.bakar = false; this.puntir = 0; this.rebah = this.vRebah = this.jatuh = 0; }
+  kembali([x, y, t]) { this.x = x; this.y = y; this.t = t; this.v = this.vl = this.w = this.jd = this.jb = this.vTangan = this.dorong = this.tBentur = 0; this.putarB = this.putarD = null; this.bakar = false; this.puntir = 0; this.rebah = this.vRebah = this.jatuh = 0; this.dipindah = true; }
 }

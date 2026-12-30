@@ -5,7 +5,7 @@
 // N.kuat(0..1) = kekuatan seluruh lapisan (0 = seperti semula).
 
 import { GLSL } from './bahan.js';
-import { SURYA } from './grafis/inti.js';
+import { SURYA } from './grafis/inti.js'; import { LERENG } from './lereng.js'; import { GLSL_LERENG, kerutLereng } from './lereng-gambar.js';
 function rng(s) { return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- topeng ubin (dibuat sekali, dipakai bersama)
@@ -42,7 +42,7 @@ const VERT = `{vec4 q=vec4(transformed,1.);vec3 k=objectNormal;
 #ifdef USE_INSTANCING
 q=instanceMatrix*q;k=mat3(instanceMatrix)*k;
 #endif
-vNw=(modelMatrix*q).xyz+uAs;vNn=mat3(modelMatrix)*k;}`;
+vNw=(modelMatrix*q).xyz+uAs;${LERENG.aktif ? 'vNw.y-=lereng(vNw.xz);' : ''}vNn=mat3(modelMatrix)*k;}`;
 const FR = `varying vec3 vNw;varying vec3 vNn;uniform sampler2D tNy;uniform float uNy;
 float nyL(vec3 c){return dot(c,vec3(.3,.59,.11));}
 `;
@@ -271,8 +271,8 @@ export function nyata(T, { scene, root, hp = false, aniso = 8, kuat = 1, daun = 
   // ---------- pasang ke bahan
   const sudah = new WeakSet(), macam = [], pasang = (m, jn, def0, extra) => {
     const b = m.material, nama = m.name; /* cuma namanya yang dibawa ke shader: kalau meshnya ikut, daerah yang dibuang tertahan di memori */ if (sudah.has(b)) return; sudah.add(b); macam.push(jn); const isi = ISI[jn], kunci = 'ny1' + jn + def0 + (hp ? 'h' : ''), lok = /MOBIL|ASRAMA|MOTOR/.test(def0);
-    rantai(T, b, kunci, s => { let def = def0; Object.assign(s.uniforms, uni, extra); if (jn === 'tanah' && /flat varying vec2 vK;/.test(s.fragmentShader)) def += '\n#define LAHAN'; if (jn === 'kanstin' && /varying vec4 vP;/.test(s.fragmentShader)) def += '\n#define BALOK';
-      s.vertexShader = `varying vec3 vNw;varying vec3 vNn;uniform vec3 uAs;${lok ? 'varying vec3 vNl;varying vec3 vNm;' : ''}${jn === 'motor' ? 'flat varying vec2 vKm;' : ''}\n` + akhir(s.vertexShader, VERT + (lok ? 'vNl=objectNormal;vNm=transformed;' : '') + (jn === 'motor' ? '\n#ifdef USE_INSTANCING\nvKm=instanceMatrix[3].xz;\n#endif\n' : ''));
+    rantai(T, b, kunci, s => { let def = def0; Object.assign(s.uniforms, uni, extra); kerutLereng(s); if (jn === 'tanah' && /flat varying vec2 vK;/.test(s.fragmentShader)) def += '\n#define LAHAN'; if (jn === 'kanstin' && /varying vec4 vP;/.test(s.fragmentShader)) def += '\n#define BALOK';
+      s.vertexShader = `${LERENG.aktif ? GLSL_LERENG() : ''}varying vec3 vNw;varying vec3 vNn;uniform vec3 uAs;${lok ? 'varying vec3 vNl;varying vec3 vNm;' : ''}${jn === 'motor' ? 'flat varying vec2 vKm;' : ''}\n` + akhir(s.vertexShader, VERT + (lok ? 'vNl=objectNormal;vNm=transformed;' : '') + (jn === 'motor' ? '\n#ifdef USE_INSTANCING\nvKm=instanceMatrix[3].xz;\n#endif\n' : ''));
       s.fragmentShader = `${def}\n${hp ? '#define HP\n' : ''}${FR}${/ft\(/.test(isi) ? FOTO : ''}${lok ? 'varying vec3 vNl;varying vec3 vNm;' : ''}${jn === 'motor' ? 'flat varying vec2 vKm;' : ''}uniform sampler2D tPt;uniform vec4 uPt;uniform vec2 uMn;uniform sampler2D tTt;uniform float uTy;\n` + sisip(s.fragmentShader, '#include <lights_physical_fragment>', `float g_Kt=0.,g_L=0.;{vec3 C=diffuseColor.rgb;float K=roughnessFactor,L=metalnessFactor;{${isi.replace(/vNl/g, 'vNl').replace('SURYAXZ', SURYA[0] + ',' + SURYA[2]).replace(/DINGIN/g, jn === 'dinding' ? (nama === 'gelang' ? '.20' : nama === 'asrama' ? '.22' : '.26') : '0.')}}
 if(g_L>.5){diffuseColor.rgb=C;roughnessFactor=K;metalnessFactor=L;}else{diffuseColor.rgb=mix(diffuseColor.rgb,max(C,vec3(0.)),uNy);roughnessFactor=mix(roughnessFactor,clamp(K,.03,1.),uNy);metalnessFactor=mix(metalnessFactor,L,uNy);}}
 #include <lights_physical_fragment>

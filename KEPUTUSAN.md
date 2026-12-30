@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 30 Des 2026, 22:20 WIB | Jalan kampus menanjak dan menurun seperti aslinya, dibaca dari foto. Halaman GSG tetap rata untuk latihan. | Tio minta tanjakan dan turunannya ikut diperhatikan |
 | 30 Des 2026, 21:20 WIB | Gedung H (GSG) diprioritaskan supaya semirip mungkin dengan aslinya, tapi tetap ringan. Tempat lain boleh dibagusin sesudahnya. | Tempatnya penuh kenangan |
 | 30 Des 2026, 20:20 WIB | Jangan membuat lahan baru yang tidak ada di kampus aslinya. Kalau ada lahan yang tidak jelas itu apa, tanya dulu. | |
 | 30 Des 2026, 20:15 WIB | Latihan drift, manuver, dan slalom motor memakai halaman di depan Gedung Serba Guna (GSG), bukan lapangan rekaan. | Tempatnya asli dan luas |

@@ -9,6 +9,7 @@
 // hemat = { cicil, banyak, kali } (HP lemah, dari mutu.js): tiap tingkat dicicil di peta cadangannya sendiri dengan jatah kecil, yang dekat didahulukan,
 // dan tidak ada yang dipaksa selesai dalam satu bingkai kecuali kameranya benar-benar pindah tempat.
 // Lampu kedua dan seterusnya cuma pembawa peta bayangan; cahayanya dihitung sekali (lihat LAMPU di inti.js).
+import { tinggiLereng } from '../lereng.js';
 const CICIL = 65e3, BANYAK = 40, KALI = 18; // segitiga dan panggilan gambar per bingkai; satu peta paling lama KALI bingkai
 export function bayang(T, { renderer: r, akar, arah, tingkat, hemat = null }) {
   const kosong = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), D = new T.Vector3(...arah).normalize(), kiri = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), D).normalize(), atas = new T.Vector3().crossVectors(D, kiri), TINGGI = 340;
@@ -39,11 +40,11 @@ export function bayang(T, { renderer: r, akar, arah, tingkat, hemat = null }) {
     for (const e of J?.berulang || []) { const m = e.L[0].m; if (e.buang && J.tanpa || !m.castShadow || !m.parent || !tampak(m.parent) || satu(m.material).transparent) continue; let q = u0.get(e); if (!q) { q = siapkan(new T.InstancedMesh(m.geometry, dalam(satu(m.material)), e.n)); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.matrixWorld = m.matrixWorld; } ulang.set(e, q); }
     for (const [m, q] of d0) if (!diam.has(m)) q.removeFromParent(); for (const [e, q] of u0) if (!ulang.has(e)) { q.removeFromParent(); q.dispose(); }
   }
-  const tegak = new WeakMap(), tinggi = g => { const P = g.attributes.position; let h = tegak.get(P); if (h === undefined) { let a = 1e9, b = -1e9; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < a) a = y; if (y > b) b = y; } tegak.set(P, h = b - a); } return h; }; // potongan satu jaring memakai titik yang sama, jadi cukup dihitung sekali
+  const tegak = new WeakMap(), tinggi = g => { const P = g.attributes.position; let h = tegak.get(P) ?? P.tegak; /* tanah miring: tinggi bendanya sendiri, dihitung lereng-gambar.js sebelum dinaikkan */ if (h === undefined) { let a = 1e9, b = -1e9; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < a) a = y; if (y > b) b = y; } tegak.set(P, h = b - a); } return h; }; // potongan satu jaring memakai titik yang sama, jadi cukup dihitung sekali
   const banyak = g => Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3, Fr = new T.Frustum(), M4 = new T.Matrix4(), bola = new T.Sphere();
   // menyiapkan satu peta: letak kamera matahari dan daftar benda di dalam kotaknya
   function mulai(t, J, x, z) {
-    const px = t.jari * 2 / t.ukuran; pusat.set(x, 6, z); t.p.copy(pusat); t.kotor = false;
+    const px = t.jari * 2 / t.ukuran; pusat.set(x, 6 + tinggiLereng(x - akar.position.x, z - akar.position.z), z); t.p.copy(pusat); t.kotor = false;
     const a = Math.round(pusat.dot(kiri) / px) * px, b = Math.round(pusat.dot(atas) / px) * px, c = pusat.dot(D); // dikunci ke kisi supaya tepinya tidak merayap
     t.k.position.copy(D).multiplyScalar(c + TINGGI).addScaledVector(kiri, a).addScaledVector(atas, b); t.k.up.copy(atas); t.k.lookAt(pandang.copy(t.k.position).sub(D)); t.k.updateMatrixWorld(); t.k.updateProjectionMatrix();
     Fr.setFromProjectionMatrix(M4.multiplyMatrices(t.k.projectionMatrix, t.k.matrixWorldInverse)); const B = Fr.planes.slice(0, 4).map(p => p.clone()), antre = []; let jumlah = 0; for (const g of lain) g.updateMatrixWorld();

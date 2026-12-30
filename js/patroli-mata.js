@@ -9,7 +9,7 @@ export function buatMata(K) {
   const D = K.D, simpan = new Map(), x1 = D.x + D.lebar * D.petak, z1 = D.z + D.tinggi * D.petak;
   // ubin peta yang belum terunduh jangan disimpan sebagai kosong
   const termuat = (x, z) => { if (x >= D.x && z >= D.z && x < x1 && z < z1 || !K.luas) return true; const d = K.luas.daftar, a = Math.floor((x - d.x) / d.ubin), b = Math.floor((z - d.z) / d.ubin); return K.luas.ubin.has(a * 1000 + b); };
-  const halang = (x, y) => { const p = K.petak(x, y); return p === 2 || p === 3 || p === 1 && K.padat(x, y, K.tinggi(x, y)); };
+  const halang = (x, y) => { const p = K.petak(x, y); return p === 2 || p === 3 || p === 1 && K.padat(x, y, K.tinggiDasar(x, y)); };
   function blok(i, j) {
     const n = i * 100000 + j; let q = simpan.get(n); if (q) return q; const X = i * BLOK, Y = j * BLOK, s = BLOK / N, B = new Uint8Array((N + 2) ** 2); let banyak = 0; q = [];
     for (let b = -1; b <= N; b++) for (let a = -1; a <= N; a++) if (halang(X + (a + .5) * s, Y + (b + .5) * s)) { B[(b + 1) * (N + 2) + a + 1] = 1; banyak++; }

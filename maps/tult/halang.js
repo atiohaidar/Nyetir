@@ -1,7 +1,7 @@
 // Benda besar yang menutupi benda di belakangnya, dipakai jarak.js di mutu ringan: yang seluruhnya di balik gedung tidak digambar.
 //   const H = halang(akar, SUSUT);  H.mulai(x, y, z);  H.tutup(x0, x1, y1, z0, z1)   true = kotak itu (atasnya y1) tidak mungkin terlihat dari titik mata
 // Penutupnya balok pejal di dalam badan gedung, sengaja lebih kecil daripada gedungnya. SUSUT = sejauh apa mata boleh bergeser sebelum dihitung lagi.
-import { GEDUNG, PUTRI } from './asrama.js';
+import { tinggiLereng } from './lereng.js'; import { GEDUNG, PUTRI } from './asrama.js';
 const persegi = (x, z, w, d, r) => { const c = Math.cos(r), s = Math.sin(r); return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([a, e]) => [x + a * c + e * s, z - a * s + e * c]); };
 const bulat = (x, z, r, n = 10) => Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI; return [x + Math.cos(t) * r, z + Math.sin(t) * r]; });
 // [titik keliling, tinggi]: badan asrama sampai bibir atapnya, dan badan menara TULT di dalam deretan kacanya
@@ -9,7 +9,7 @@ const BADAN = [...[...GEDUNG, ...PUTRI].map(([x, z, r]) => [persegi(x, z, 7.3, 2
 
 export function halang(akar, susut) {
   const L = BADAN.map(([P, h]) => { const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length, S = [];
-    P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, c = nx * a[0] + nz * a[1]; if (nx * cx + nz * cz > c) { nx = -nx; nz = -nz; c = -c; } S.push(nx, nz, c + nx * akar.position.x + nz * akar.position.z - susut); }); return { S, e: new Float64Array(P.length), h: h - .3, x: cx + akar.position.x, z: cz + akar.position.z, pakai: false }; });
+    P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, c = nx * a[0] + nz * a[1]; if (nx * cx + nz * cz > c) { nx = -nx; nz = -nz; c = -c; } S.push(nx, nz, c + nx * akar.position.x + nz * akar.position.z - susut); }); return { S, e: new Float64Array(P.length), h: h - .3 + tinggiLereng(cx, cz), x: cx + akar.position.x, z: cz + akar.position.z, pakai: false }; });
   let mx = 0, my = 0, mz = 0, aktif = [], tadi = null;
   // garis dari mata ke satu titik menembus baloknya
   const tembus = (q, x, y, z) => { const S = q.S, E = q.e, dx = x - mx, dy = y - my, dz = z - mz; let a = 0, b = 1;
