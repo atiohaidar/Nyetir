@@ -61,7 +61,7 @@ function acuan(id, jenis) {
 
 // ---------- tempatnya: halaman aspal di samping perpustakaan, dari pertigaan BTP. Kira-kira 20 sampai 35 m lebarnya, rata, dan tanpa mobil parkir di jalurnya. Letak persisnya dicari supaya sapuan mobil paling jauh dari tepi aspal, pohon, dan tiang
 // habis = sejauh ini dari tempat mulai manuvernya masih muat (m)
-const TEMPAT = { putar: { di: [-279, -398, 36], habis: 46 }, jturn: { di: [-273, -399.5, 64], habis: 37 }, buntut: { di: [-294, -437, 57], habis: 34 } };
+const TEMPAT = { putar: { di: [-279, -398, 36], habis: 46 }, jturn: { di: [-273, -399.5, 64], habis: 37 }, buntut: { di: [-292, -438.3, 57], habis: 34 } };
 
 // ---------- yang sama di ketiganya: menghitung sudut dan lajunya, mencatat jalurnya, dan mengurus yang keluar aspal, berhenti di tengah, atau tidak pernah mulai
 const P = (fase, teks, tombol, papan = teks) => ({ fase, teks, tombol, papan: [papan, tombol] });

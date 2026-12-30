@@ -30,7 +30,7 @@ function susun(smooth) {
 // aspal, sudut, dan kanstin semua jalan milik satu daerah
 export function jalanDaerah(nama, { datar, garis, kanstin, smooth }) {
   const { R, garis: G, sudut } = susun(smooth);
-  for (const r of R) if (r.daerah === nama && !r.tanpa) garis(6, 3, r.S, r.w, r.y ?? .02);
+  for (const r of R) if (r.daerah === nama && !r.tanpa) garis(...(r.bahan || [6, 3]), r.S, r.w, r.y ?? .02);
   for (const s of sudut) if (s.d === nama) datar(6, 3, s.p, .019);
   G.forEach((q, i) => { if (q.d === nama) kanstin(q.g, false, { sisi: 1, sd: 9 + i % 50 }); });
 }

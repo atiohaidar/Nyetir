@@ -76,6 +76,8 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'av
     const p = J.cari(q.f, q.m.x, q.m.y), v = Math.max(0, q.m.v), L = 4.5 + v * .55, f = p.f + L / J.d; q.f = (p.f % J.n + J.n) % J.n; let lengkung = 0; for (let i = 0; i < 5; i++) lengkung = Math.max(lengkung, Math.abs(putar(J.arah(f + i + 1) - J.arah(f + i - 1))) / (2 * J.d)); let vt = Math.min(ATURAN.keliling, Math.sqrt(1.6 / (lengkung + 1e-3))), w = J.di(lajur, f);
     // pemain di depannya: ikut di belakang, atau lewat di sisi yang lega kalau ia berhenti
     const c = Math.cos(q.m.t), s = Math.sin(q.m.t), dx = m.x + 1.4 * Math.cos(m.t) - q.m.x, dy = m.y + 1.4 * Math.sin(m.t) - q.m.y, d = dx * c + dy * s, e = dy * c - dx * s; if (d > 0 && d < 16 && Math.abs(e) < 2.6) { const wm = J.cari(p.f, m.x, m.y).w, kiri = J.di(J.kiri, f) - wm, kanan = J.di(J.kanan, f) + wm; if (Math.abs(m.v) < 1 && Math.max(kiri, kanan) > 3.5) { w = wm + (kanan > kiri ? -2.5 : 2.5); vt = Math.min(vt, 3); if (Math.abs(e) < 1.9 && d < 7) vt = 0; } else vt = Math.min(vt, Math.max(0, m.v + (d - 8) * .6)); }
+    // temannya di depannya: menunggu di belakangnya, tidak mendorongnya
+    for (const b of unit) if (b.q !== q && b.q.tampil) { const g = b.q.m, u = (g.x - q.m.x) * c + (g.y - q.m.y) * s, z = (g.y - q.m.y) * c - (g.x - q.m.x) * s; if (u > 0 && u < 16 && Math.abs(z) < 2.2) vt = Math.min(vt, Math.max(0, g.v + (u - 8) * .6)); }
     const [x, y] = J.titik(f, w); setir(x, y, vt); return Math.abs(p.w) < 12;
   }
 

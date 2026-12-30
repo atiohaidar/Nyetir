@@ -30,7 +30,7 @@ export const jelajah = {
     { nama: 'Parkir motor GKU', jalan: [-225, 100], arah: 200, drone: [-240, 62, 10], arahDrone: 232, tunduk: -18 },
     { nama: 'Rektorat', jalan: [-505, 262], arah: 278, drone: [-470, 34, 285], arahDrone: 245, tunduk: -20 },
     { nama: 'Danau', jalan: [-410, 307], arah: 70, drone: [-350, 26, 385], arahDrone: 240, tunduk: -14 },
-    { nama: 'Jalan utama', jalan: [-496.3, 420], arah: 270, drone: [-430, 60, 440], arahDrone: 255, tunduk: -16 },
+    { nama: 'Jalan utama', jalan: [-487.4, 420], arah: 270, drone: [-430, 60, 440], arahDrone: 255, tunduk: -16 },
     { nama: 'Gerbang depan', jalan: [-496, 452], arah: 268, drone: [-470, 34, 500], arahDrone: 245, tunduk: -16 },
     { nama: 'Jl. Sukapura', jalan: [34, 262], arah: 84, drone: [110, 48, 330], arahDrone: 40, tunduk: -16 },
     { nama: 'Jalan barat', jalan: [-641.5, 210], arah: 90, drone: [-600, 40, 130], arahDrone: 235, tunduk: -16 },

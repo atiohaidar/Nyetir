@@ -11,9 +11,9 @@ const bs = (p, q) => { const [x, z] = keDenah(p, q); return [x - NOL[0], z - NOL
 // Yang tidak ikut: ruas yang dilewati bolak-balik (kolam dan depan GKU) dan putaran di dalam parkiran, supaya mobil di depan dan di belakang tidak pernah berpapasan
 const PANDU = [
   { id: 'kampus', nama: 'Keliling kampus', putaran: 1, mulai: [-3.3, -22.1], lewat: [...TULT, [12, -30], [7.9, -3.3], [-1.3, 21.7], [-21.9, 135.4], [-36.7, 199.4], [-71.9, 230.4], [-107.9, 249.4], [-120.9, 282.4], [-137, 311], [-156, 346],
-    /* utara gedung ekonomi, jalan utama industri kreatif, gerbang tengah */ [-188, 334.4], [-219, 316], [-236.7, 332.6], [-263.4, 364], [-280, 386.4], [-320, 427], [-360, 477], [-396, 531],
-    /* jalan raya ke gerbang depan */ [-422, 519.4], [-452, 493.4], [-482, 469.4], [-505.3, 440], [-505.3, 395],
-    /* bundaran, jalan ke lapangan, jalan barat */ [-505, 361], [-516, 343], [-548, 345.4], [-608, 346.4], [-640, 330], [-645, 200], [-643, 85], [-600, 71], [-525, 70], [-500, 80], [-430, 80], [-380, 72], [-310, 50], [-240, 47], [-212, 14], [-112, 10], [-36.7, 13.3], [-27.5, 13.3], [-27.5, -3.3]] },
+    /* utara gedung ekonomi, jalan utama industri kreatif, gerbang tengah */ [-188, 334.4], [-219, 316], [-236.7, 332.6], [-263.4, 364], [-280, 386.4], [-316.8, 439.2], [-348, 473.7], [-371.9, 499.7], [-392.7, 528.6],
+    /* jalan raya ke gerbang depan */ [-422.5, 523.8], [-456.9, 490.4], [-481.5, 469.5], [-498.5, 437], [-500.2, 385],
+    /* bundaran, jalan ke lapangan, jalan barat */ [-501.5, 358], [-516, 343], [-548, 344.6], [-608, 349], [-640, 330], [-645, 200], [-643, 85], [-600, 71], [-525, 70], [-500, 80], [-430, 80], [-380, 72], [-310, 50], [-240, 47], [-212, 14], [-112, 10], [-36.7, 13.3], [-27.5, 13.3], [-27.5, -3.3]] },
 ];
 const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), U = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
 const K = new Tabrakan(D, buka('mobil.bin')); luaskan(K, U, async n => buka(`mobil/${n}.bin`)); await K.luas.siap(-270, 220, 900); K.tanpaParkir(true);

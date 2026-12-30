@@ -1,6 +1,6 @@
 // Bagian kampus di selatan TULT yang sudah punya daerah sendiri. Kampung dan pohon latar tidak ditaruh di dalamnya.
 // Koordinat denah: x utara, z timur, meter. Letak diukur dari foto satelit, bentuk dari rekaman drone (Juli sampai November 2026).
-// Jalan yang sudah dicocokkan dengan foto 360 dari atap mobil (30 Desember 2026) dan OpenStreetMap: selatan, sambung, timur, aula.
+// Jalan yang sudah dicocokkan dengan foto 360 dari atap mobil (30 Desember 2026) dan OpenStreetMap: selatan, sambung, timur, aula, masuk, raya, utama, boulevard, lapangan.
 export const WILAYAH = [
   [[-24, 95], [4, 95], [9, 128], [-1, 131], [-9, 172], [-14, 203], [-20, 221], [-34, 234], [-56, 245], [-81, 257], [-92, 275], [-102, 294], [-128, 372], [-150, 400], [-200, 404], [-345, 396], [-345, 240], [-206, 230], [-206, 22], [-46, 30], [-46, 95]],
   [[-206, 236], [-206, 12], [-213, -48], [-300, -48], [-320, -20], [-500, -20], [-500, 240], [-345, 244]],
@@ -20,10 +20,10 @@ export const JALAN = {
   putri: [[[-205, 17.8], [-209, 31], [-215, 42], [-230, 49], [-262, 53], [-300, 55], [-345, 56], [-362, 62], [-378, 74], [-396, 82.5], [-420, 84.5], [-500, 85.5]], 8.4],
   gku: [[[-200, 226], [-216, 216], [-238, 210], [-252, 200], [-264, 189], [-280, 176], [-300, 171], [-344, 171], [-412, 172]], 7],
   // jalan utama dari gerbang depan sampai halaman rektorat
-  utama: [[[-493, 236], [-493.5, 262], [-492, 290], [-490.5, 318], [-489, 343]], 10],
+  utama: [[[-493, 236], [-493.3, 259], [-492.2, 276], [-491.2, 300], [-490, 325], [-489, 343]], 7.6],
   // jalan raya di selatan kampus, jalan masuk gerbang tengah, dan jalan di belakang gedung ekonomi
-  raya: [[[-640, 484], [-612, 473], [-582, 459], [-552, 451.5], [-520, 454], [-495, 460], [-470, 474], [-440, 498], [-410, 524], [-385, 547], [-360, 570], [-338, 594], [-322, 616], [-314, 640]], 9.5],
-  masuk: [[[-388, 540], [-378, 522], [-364, 503], [-345, 480], [-325, 455], [-302, 426], [-279.5, 402], [-268.5, 391]], 7.5],
+  raya: [[[-640, 484], [-612, 473], [-582, 459], [-552, 451.5], [-520, 454], [-495, 460], [-482.5, 466.2], [-469.6, 474.1], [-457, 484.3], [-445, 495], [-433.4, 506], [-422, 517.1], [-410.6, 528.4], [-391.7, 546.9], [-376, 562], [-359, 574], [-338, 595], [-322, 616], [-314, 640]], 9.5],
+  masuk: [[[-375.2, 520.9], [-369, 514.3], [-360, 504.3], [-350.5, 493.8], [-336.2, 478.3], [-314.3, 454], [-304.9, 443.8], [-291.5, 429], [-284.5, 421], [-279, 412], [-274, 401.5], [-268.5, 391]], 8],
   belakang: [[[-322, 612], [-304, 598], [-286, 580], [-276, 560], [-262, 526], [-240, 492], [-216, 457], [-196, 426], [-176, 398], [-159, 373], [-147.5, 355]], 6.5],
   kolam: [[[-200, 21], [-200, 120], [-200, 229]], 6],
   // sambungan jalan belakang: dari ujung jalan selatan ke belakang gedung ekonomi, dan dari ujung jalan kolam ke depan Convention Hall
@@ -38,7 +38,9 @@ export const JALAN = {
 // Semua jalan yang saling bertemu, dipakai simpang.js untuk memotong kanstin di mulut jalan dan membulatkan sudutnya.
 //   daerah  berkas yang menggambarnya     titik, lebar  kalau tidak diambil dari JALAN     pakai(p)  bagian yang berkanstin
 //   polos   digambar tanpa kanstin        tanpa         sudah digambar di tempat lain, hanya memotong kanstin jalan lain
-//   sisi    [1] atau [-1] = kanstin di satu sisi saja
+//   sisi    [1] atau [-1] = kanstin di satu sisi saja            bahan  permukaannya, bawaan aspal [6, 3]
+// halaman aspal di samping jalan masuk dipakai latihan drift, manuver, dan motor: di sisi ini jalan masuknya tanpa kanstin dan tanpa pohon, supaya jalurnya tidak terpotong
+export const diLatihan = (x, z) => { const S = JALAN.masuk[0]; if (z < 391 || z > 447) return false; let i = 1; while (S[S.length - 1 - i][1] < z) i++; const a = S[S.length - i], b = S[S.length - 1 - i]; return x > a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); };
 export const JARINGAN = [
   { nama: 'asrama', titik: [[-206, 17.7], [-60, 17.7]], lebar: 6.2, tanpa: true },
   { nama: 'selatan', daerah: 'tengah' }, { nama: 'kolam', daerah: 'tengah' }, { nama: 'timur', daerah: 'aula' }, { nama: 'sambung', daerah: 'aula' },
@@ -47,10 +49,17 @@ export const JARINGAN = [
   { nama: 'putri', daerah: 'gku' }, { nama: 'gku', daerah: 'gku' }, { nama: 'samping', titik: [[-420, 85], [-420, 172]], lebar: 5.5, y: .014, daerah: 'gku', polos: true },
   ...[[-263, 6.5, 53, 84], [-248, 5.5, 53, 84], [-229.5, 5.5, 49, 84], [-213, 7.5, 40, 84], [-213, 7.5, 198, 214], [-307, 7.5, 55, 171], [-326, 7.5, 72, 171]].map(([x, lebar, a, b], i) => ({ nama: 'lorong' + i, titik: [[x, a], [x, b]], lebar, tanpa: true })),
   { nama: 'danaugku', titik: [[-462, 204], [-452, 192], [-446, 180], [-434, 174], [-410, 172]], lebar: 5.4, tanpa: true },
-  { nama: 'utama', daerah: 'danau', y: .024, pakai: p => p[1] > 262 }, { nama: 'gerbang', titik: [[-489, 352], [-489, 461]], lebar: 15.2, y: .024, daerah: 'danau' },
-  { nama: 'putaran', titik: Array.from({ length: 33 }, (_, i) => [-489 + 6 * Math.sin(i / 16 * Math.PI), 343 - 6 * Math.cos(i / 16 * Math.PI)]), lebar: 12, y: .026, daerah: 'danau', sisi: [-1] },
-  { nama: 'lapangan', titik: [[-495, 343], [-520, 349], [-560, 350], [-596, 351], [-631, 352]], lebar: 6.5, y: .016, daerah: 'selatan', polos: true },
-  { nama: 'barat', daerah: 'barat' }, { nama: 'sukapura', daerah: 'sukapura', y: .0287, polos: true }, { nama: 'raya', daerah: 'selatan', y: .0291 }, { nama: 'masuk', daerah: 'selatan', y: .0293, pakai: p => p[1] > 398 }, { nama: 'belakang', daerah: 'selatan', y: .0295 },
-  // mulut parkiran mobil di kedua sisi jalan masuk
-  { nama: 'parkir1', titik: [[-368, 508], [-377, 501]], lebar: 6, y: .021, daerah: 'selatan', polos: true }, { nama: 'parkir2', titik: [[-352, 489], [-336, 500], [-327, 508]], lebar: 6, y: .021, daerah: 'selatan', polos: true },
+  { nama: 'utama', daerah: 'danau', y: .024, bahan: [0, 3], pakai: p => p[1] > 262 }, // boulevard gerbang depan: jalur masuk dan jalur keluar, masing-masing satu arah, dipisah median bertanaman
+  { nama: 'boulevardmasuk', titik: [[-489.9, 352], [-489.6, 366], [-488.4, 390], [-487.4, 418], [-486.7, 441.9], [-486.1, 457.5], [-486.2, 464.7]], lebar: 6.7, y: .024, bahan: [0, 3], daerah: 'danau' }, { nama: 'boulevardkeluar', titik: [[-483.5, 352], [-482.3, 366], [-481.4, 380], [-480, 410], [-479.4, 427], [-478.7, 460.3], [-478.9, 466.5]], lebar: 4.4, y: .0245, bahan: [0, 3], daerah: 'danau' },
+  { nama: 'putaran', titik: Array.from({ length: 33 }, (_, i) => [-489 + 6 * Math.sin(i / 16 * Math.PI), 343 - 6 * Math.cos(i / 16 * Math.PI)]), lebar: 12, y: .026, bahan: [0, 3], daerah: 'danau', sisi: [-1] },
+  { nama: 'lapangan', titik: [[-495, 345.4], [-499, 346.5], [-508, 347.3], [-527, 348], [-549, 349], [-571, 350.4], [-592, 352.4], [-603, 353.4], [-617.6, 354.6], [-631, 355.2]], lebar: 10.6, y: .016, bahan: [0, 3], daerah: 'selatan' },
+  { nama: 'barat', daerah: 'barat' }, { nama: 'sukapura', daerah: 'sukapura', y: .0287, polos: true }, { nama: 'raya', daerah: 'selatan', y: .0291 }, { nama: 'masuk', daerah: 'selatan', y: .0293, pakai: p => p[1] > 398 && !diLatihan(...p) }, { nama: 'belakang', daerah: 'selatan', y: .0295 },
+  // gerbang tengah: jalur keluar dan jalur masuk mengapit pos jaga
+  { nama: 'gerbangkeluar', titik: [[-375.2, 520.9], [-377.8, 527.5], [-380.8, 533.2], [-384.6, 538.6], [-391.7, 546.7]], lebar: 6.3, y: .0289, daerah: 'selatan' }, { nama: 'gerbangmasuk', titik: [[-375.2, 520.9], [-386.2, 527.5], [-390.2, 530.1], [-399.7, 539.1]], lebar: 4.5, y: .0285, daerah: 'selatan' },
+  // parkiran FIT: jalan masuk, jalan keluar, jalan satu arah di depan gedung, dan sambungannya ke petak parkir
+  { nama: 'fitmasuk', titik: [[-336.2, 478.3], [-345.7, 471], [-357.5, 460.8]], lebar: 5.5, y: .021, bahan: [0, 3], daerah: 'selatan' }, { nama: 'fitkeluar', titik: [[-328.5, 470.1], [-342, 458.6], [-349.5, 452.2]], lebar: 5.4, y: .0215, bahan: [0, 3], daerah: 'selatan' },
+  { nama: 'fitdepan', titik: [[-349.5, 452.2], [-356.4, 461.7], [-369.4, 473.9], [-380.5, 485.6], [-392, 497.7], [-405, 511.4]], lebar: 7.7, y: .022, bahan: [0, 3], daerah: 'selatan' },
+  { nama: 'fitujung1', titik: [[-365, 471.5], [-360, 479]], lebar: 7, y: .0225, bahan: [0, 3], daerah: 'selatan', polos: true }, { nama: 'fitujung2', titik: [[-401.5, 508], [-392, 514]], lebar: 7.5, y: .0225, bahan: [0, 3], daerah: 'selatan', polos: true },
+  // dari jalan masuk ke halaman dan parkiran FKB
+  { nama: 'fkb1', titik: [[-314.2, 454.1], [-309.3, 457.1], [-300, 463]], lebar: 7, y: .021, bahan: [0, 3], daerah: 'selatan' }, { nama: 'fkb2', titik: [[-300, 463], [-305.2, 470.5], [-310.2, 476.6], [-315.2, 482.4], [-318.5, 486.6]], lebar: 8.4, y: .0215, bahan: [0, 3], daerah: 'selatan' },
 ];
