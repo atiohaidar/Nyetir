@@ -1,6 +1,6 @@
 // Gerak truk: satu kepala 4x2 dan satu ekor peti kemas, dua benda padat yang disatukan king pin. Satuan, arah, dan antarmukanya sama dengan Mobil di gerak.js.
 // Titik acuan kepala = tengah gandar belakangnya. Titik acuan ekor = king pin, jadi semua yang di belakangnya bernilai negatif.
-import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan, lepasSetir } from './gerak.js'; import { banKasar, sifat } from './tanah.js';
+import { buatTepi } from './tabrak.js'; import { PULANG, pulangkan, lepasSetir } from './gerak.js'; import { banKasar, sifat } from './tanah.js'; import { landaiTanah } from './landai.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), dekati = (v, t, d) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), d), G = 9.81;
 
 // ---------- ukuran (bentuk.md) dan berat. Berat, titik berat, pegas, dan cengkeram adalah perkiraan
@@ -117,7 +117,7 @@ export class Truk {
 
   // ---------- satu langkah. i dan K sama seperti di Mobil; i.rem boleh juga angka 0 sampai 1
   satu(h, i, peta) {
-    this.tangan(h, i); this.kakiRem(h, i); const v0 = this.v, dorong = this.mesin(h, i), M = K.massa + this.E.massa, p = this.kepala, e = this.ekor, S = this.sendi, N = this.beban;
+    this.tangan(h, i); this.kakiRem(h, i); const v0 = this.v, dorong = this.mesin(h, i, peta?.bawah ? this.beratTanjakan() : 0), M = K.massa + this.E.massa, p = this.kepala, e = this.ekor, S = this.sendi, N = this.beban;
     const L = peta ? this.pegas(h, peta) : this.pegas(h, RATA);
     // arah dihitung di tengah langkah supaya sambungannya tetap pas
     const tp = p.t + p.w * h / 2, te = e.t + e.w * h / 2, cp = Math.cos(tp), sp = Math.sin(tp), ce = Math.cos(te), se = Math.sin(te); S.siap(tp, te);
@@ -177,7 +177,10 @@ export class Truk {
     const t0 = this.tekanan + this.parkir; this.tekanan = ikut(this.tekanan, 0); this.parkir = ikut(this.parkir, 1); this.desis = Math.max(0, (t0 - this.tekanan - this.parkir) / h);
   }
   // mesin diesel dengan gigi yang dipindah sendiri; tenaganya putus sebentar tiap pindah gigi. Hasil: gaya dorong (N, searah kepala)
-  mesin(h, i) {
+  // berat truk yang menarik ke belakang di jalan menanjak (N, ke arah hidungnya). Tarikan gigi satu dibatasi supaya di jalan rata berangkatnya halus; di tanjakan batasnya ikut naik separuh berat itu,
+  // karena mesinnya memang sanggup dua kali lipat. Tanpa ini gas tiga perempat tidak kuat menaiki tanjakan 26 persen di gerbang batu TULT
+  beratTanjakan() { let q = 0; for (const b of [this.kepala, this.ekor]) { const [x, y] = landaiTanah(b.x, b.y); q += b.M * 9.81 * (x * Math.cos(b.t) + y * Math.sin(b.t)); } return q; }
+  mesin(h, i, berat = 0) {
     this.gas = dekati(this.gas, +(i.gas || 0), h / (this.gas < +(i.gas || 0) ? .5 : .15)); const arah = this.gigi === 'R' ? -1 : this.gigi === 'D' ? 1 : 0, M = K.massa + this.E.massa, u = this.v * arah;
     const putar = r => Math.abs(this.v) / A.guling * r * A.akhir * 60 / (2 * Math.PI); this.jedaGigi = Math.max(0, this.jedaGigi - h);
     // tuas dipindah selagi masih jalan ke arah lain: giginya baru menggigit waktu hampir berhenti, sampai saat itu seperti N
@@ -185,7 +188,7 @@ export class Truk {
     if (!arah || !this.gigit) { this.no = 1; this.rpm = dekati(this.rpm, A.langsam + this.gas * 1200, 2500 * h); return 0; }
     if (arah > 0 && !this.jedaGigi) { const r = putar(A.gigi[this.no]); if (r > A.naikGigi && this.gas > .3 && this.no < A.gigi.length - 1) { this.no++; this.jedaGigi = A.jeda; } else if (r < A.turunGigi && this.no > 1) { this.no--; this.jedaGigi = this.gas > .3 ? A.jeda * .6 : .1; } }
     const nisbah = arah < 0 ? A.gigiMundur : A.gigi[this.no], r = putar(nisbah), mau = Math.max(A.langsam + this.gas * 450, r); this.rpm = dekati(this.rpm, this.jedaGigi ? Math.max(A.langsam, r * .8) : mau, 3000 * h);
-    const torsi = r < 1100 ? 640 + 184 * r / 1100 : r < 1700 ? 824 : Math.max(0, 824 - (r - 1700) * .2 - Math.max(0, r - 2300) * 3), kuat = Math.min(arah < 0 ? A.tarikMundur : A.tarik, torsi * nisbah * A.akhir * .88 / A.guling) * jepit((A.laju - u) / .8, 0, 1);
+    const torsi = r < 1100 ? 640 + 184 * r / 1100 : r < 1700 ? 824 : Math.max(0, 824 - (r - 1700) * .2 - Math.max(0, r - 2300) * 3), kuat = Math.min((arah < 0 ? A.tarikMundur : A.tarik) + Math.max(0, berat * arah) * .5, torsi * nisbah * A.akhir * .88 / A.guling) * jepit((A.laju - u) / .8, 0, 1);
     const rayap = arah < 0 ? A.merayapMundur : A.merayapMaju; let f = this.jedaGigi ? 0 : this.gas * kuat; if (!i.rem && !i.tahan) f = Math.max(f, A.tarikRayap * jepit((rayap - u) / rayap * 5, 0, 1));
     if (this.gas < .02 && u > rayap) f -= Math.min(1, (u - rayap) * 2) * A.remMesin * M; return f * arah;
   }

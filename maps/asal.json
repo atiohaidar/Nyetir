@@ -1,27 +1,27 @@
 {
   "//": "Ditulis alat/ambil-peta.mjs, jangan diubah dengan tangan",
   "dari": "https://github.com/Masjid-Syamsul-Ulum/maps-telyu",
-  "commit": "2491491dd42a3892ee43d2b90d863acd58595e49",
-  "tanggal": "2026-12-31T14:31:09+00:00",
-  "cabang": "claude/satu-peta",
-  "berkas": "ef5e7b020a073d5e",
-  "alat": "a0c7260631e9438b",
+  "commit": "0410c1c17ab60ff1b380e980f35d7307b2f3e697",
+  "tanggal": "2026-12-31T16:38:33+00:00",
+  "cabang": "claude/satu-peta-basemen",
+  "berkas": "b448677c6f748134",
+  "alat": "a80b6608041faba2",
   "sidik": {
     "laptop": {
-      "padat": "76fd801d32542acb",
-      "jalan": "094d58baa12b7f63",
-      "lereng": "5603ba2a7e5e55a0",
-      "segitiga": 14945899,
-      "bita": 131580669,
-      "unduhan": 3367918
+      "padat": "b15db6f27c405c13",
+      "jalan": "fa3b2c72948ffb93",
+      "lereng": "38f9cd693ae30915",
+      "segitiga": 14939133,
+      "bita": 131897666,
+      "unduhan": 3416805
     },
     "hp": {
-      "padat": "a8e2903312c95a7c",
-      "jalan": "094d58baa12b7f63",
-      "lereng": "5603ba2a7e5e55a0",
-      "segitiga": 6654803,
-      "bita": 54098741,
-      "unduhan": 3361882
+      "padat": "fae7ccc68bf2d041",
+      "jalan": "fa3b2c72948ffb93",
+      "lereng": "38f9cd693ae30915",
+      "segitiga": 6651109,
+      "bita": 54186126,
+      "unduhan": 3410769
     }
   }
 }

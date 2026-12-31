@@ -305,7 +305,7 @@ node uji/parkir.mjs        # warna mobil parkir tetap miliknya dari sudut kamera
 node uji/lepas.mjs         # setir yang dilepas, mobil dan truk: langsung bergerak, laju pulangnya, selip, J-turn
 node uji/jari.mjs          # setir HP = jari: putarannya sama persis, di laju berapa pun
 node uji/benda.mjs         # bangku, rambu, pohon kecil, dan perdu: terdorong, roboh, atau diterobos menurut beratnya, tidak seperti dinding
-node uji/basemen.mjs       # basemen TULT: lantai gambar = lantai fisika, mobil turun, memutar, dan naik sendiri, jalan atas tertutup pembatas
+node uji/basemen.mjs       # basemen TULT: lantai gambar = lantai fisika, mobil turun, memutar, dan naik sendiri, ban memanjat trotoar ramp, jalan atas tertutup pembatas
 node uji/pelat.mjs         # pelat nomor: perapian teks, lebar susunannya, dan gas yang tidak tersangkut sesudah lembarnya
 node uji/patroli.mjs       # patroli: keliling, mengejar, busted, lolos (tambah hp untuk map HP)
 node uji/patroli-browser.mjs  # patroli di layar: strobo, bintang, kartu BUSTED

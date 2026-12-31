@@ -4,7 +4,7 @@
 import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { AKAR } from './rumah.mjs';
 
 // pilihan muat() yang menentukan letak dan bentuk benda. js/dunia.js memakai yang sama, jadi yang ditabrak sama dengan yang digambar
-export const PILIHAN = { kendaraan: true, rincian: { gedung: 'selalu' } };
+export const PILIHAN = { permainan: true, kendaraan: true, rincian: { gedung: 'selalu' } };
 // Selebihnya menurut jelajah.js, kecuali dua hal yang di mobil rasanya lain: rumput liar di tepi aspal (3 sampai 26 cm) dilindas ban,
 // dan pohon hias cuma padat di batangnya. Ranting sampai RANTING cuma terasa menahan (benda.mjs). Yang lebih jauh dilewati begitu saja: hanya laptop yang menggambarnya, sedangkan HP memakai peta yang sama
 const BATANG = .15, RANTING = .55, dalam = (g, I, r) => { const p = g.attributes.position; return I.every(i => Math.hypot(p.getX(i), p.getZ(i)) < r); }; // m, di ukuran bentuk dasarnya (setinggi 4,8 m)

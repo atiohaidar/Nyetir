@@ -18,5 +18,5 @@ export function rapatkan(A, jenis, W, H) {
 }
 // Basemen TULT: lantainya jauh di bawah batas 'tidak ada lantai', jadi petaknya ditentukan dari denahnya. Dipanggil sesudah A dihitung
 export function galiBasemen(A, lantai, x0, z0, S, W) {
-  for (let j = Math.floor((KOTAK[1] - NOL[1] - z0) / S); j <= (KOTAK[3] - NOL[1] - z0) / S; j++) for (let i = Math.floor((KOTAK[0] - NOL[0] - x0) / S); i <= (KOTAK[2] - NOL[0] - x0) / S; i++) { const h = bawah(x0 + (i + .5) * S + NOL[0], z0 + (j + .5) * S + NOL[1]); if (h === undefined) continue; const c = j * W + i; A[c] = h === null ? 2 : 0; lantai[c] = 0; }
+  for (let j = Math.floor((KOTAK[1] - NOL[1] - z0) / S); j <= (KOTAK[3] - NOL[1] - z0) / S; j++) for (let i = Math.floor((KOTAK[0] - NOL[0] - x0) / S); i <= (KOTAK[2] - NOL[0] - x0) / S; i++) { const h = bawah(x0 + (i + .5) * S + NOL[0], z0 + (j + .5) * S + NOL[1], true); if (h === undefined) continue; const c = j * W + i; A[c] = h === null ? 2 : 0; lantai[c] = 0; }
 }

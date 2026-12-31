@@ -18,7 +18,7 @@ map.akar.traverse(o => {
   isi.push(sidik(o.name, { ...jenis, saring: 0 }, kendaraan(o) ? 'parkir' : '', !!A.aux, o.matrixWorld.elements, p.array, ix?.array || '', o.isInstancedMesh ? o.instanceMatrix.array.subarray(0, k * 16) : '', lantai));
 });
 const dari = f => import(new URL('../maps/telyu/' + f, import.meta.url)), { JARINGAN, JALAN } = await dari('tempat/kampus.js'), { SUKAPURA } = await dari('tempat/lingkar.js'), { PARKED } = await dari('benda/mobil.js'), B = await dari('tempat/basemen/denah.js'), { tinggiLereng } = await dari('perkakas/lereng.js');
-const denah = []; for (let x = B.KOTAK[0]; x <= B.KOTAK[2]; x += .2) for (let z = B.KOTAK[1]; z <= B.KOTAK[3]; z += .2) denah.push(B.bawah(x, z) ?? 'x');
+const denah = []; for (let x = B.KOTAK[0]; x <= B.KOTAK[2]; x += .2) for (let z = B.KOTAK[1]; z <= B.KOTAK[3]; z += .2) denah.push(B.bawah(x, z, true) ?? 'x');
 const lereng = new Float64Array(280 * 240); for (let j = 0; j < 240; j++) for (let i = 0; i < 280; i++) lereng[j * 280 + i] = tinggiLereng(-940 + i * 4, -260 + j * 4);
 const besar = f => { const b = fs.readFileSync(f); return /\.(js|json)$/.test(f) ? zlib.gzipSync(b).length : b.length; };
 process.stdout.write(JSON.stringify({ padat: sidik(isi.sort()), jalan: sidik([JARINGAN, JALAN, SUKAPURA, PARKED, B.KOTAK, B.MASUK, B.KELUAR], denah), lereng: sidik(lereng), segitiga: Math.round(segitiga), bita, unduhan: [...terbaca].reduce((s, f) => s + besar(f), 0) }) + '\n', () => process.exit(0));
