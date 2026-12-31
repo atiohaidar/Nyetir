@@ -44,13 +44,13 @@ Suara motor dibuat dari satu rekaman jalan yang mesinnya bercampur angin (`alat/
 | Dasar | Jalan dan berhenti | Lajur barat parkiran |
 | | Zigzag | Lajur kosong parkiran |
 | | Keliling menara | Jalan lingkar |
-| Kendali | Tangkap buntut | Halaman perpustakaan |
-| Manuver | Putar balik rem tangan | Halaman perpustakaan |
-| | J-turn | Halaman perpustakaan |
-| Drift | Donat | Halaman belakang perpustakaan |
-| | Angka delapan | Halaman belakang perpustakaan |
-| | Drift tikungan | Halaman belakang perpustakaan |
-| | Parkir drift | Halaman belakang perpustakaan |
+| Kendali | Tangkap buntut | Halaman GSG |
+| Manuver | Putar balik rem tangan | Halaman GSG |
+| | J-turn | Halaman GSG |
+| Drift | Donat | Halaman GSG |
+| | Angka delapan | Halaman GSG |
+| | Drift tikungan | Halaman GSG |
+| | Parkir drift | Halaman GSG |
 
 Yang namanya tampil tetapi tidak bisa dipilih belum dibuat.
 
@@ -365,6 +365,8 @@ Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobi
 | `maps/tult/basemen.js` | Basemen TULT: denahnya satu, dibaca bersama oleh gambar, tabrakan (`js/tabrak.js`), kamera, dan jalan kaki (`jelajah.js`) |
 | `maps/tult/basemen-gambar.js`, `basemen-bahan.js` | Bentuk basemen, dan bahannya: beton, cat, lantai mengilap, juga cahaya lampu basemen di mobil yang lewat (`kenaCahaya`) |
 | `alat/basemen.mjs` | Menghitung cahaya lampu basemen dengan jejak sinar dan menyimpannya di `maps/tult/panggang/basemen.webp`. Jalankan lagi kalau denah atau lampunya berubah; `cepat` untuk mencoba |
+| `maps/tult/elektro.js`, `maps/tult/pelengkap.js` | Kawasan Fakultas Elektro di selatan, dan bangunan kecil di tepi jalan (pos jaga, kios, kanopi, marka) |
+| `alat/ringan.mjs` | Membuat siluet tiap daerah peta yang tampil lebih dulu saat memuat. Jalankan lagi sesudah bentuk daerahnya berubah: `node alat/ringan.mjs tult` |
 | `maps/tult/pembatasair.js` | Pembatas jalan plastik merah putih, satu bentuk untuk mulut basemen, lintasan balapan, dan ujung jalan |
 | `alat/benda.mjs` | Memilih benda ringan yang bisa terdorong atau roboh (`maps/tult/jalur/mobil/benda.json`), dibaca `js/benda.js` dan digambar `js/benda-gambar.js` |
 | `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
@@ -388,7 +390,7 @@ Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan 
 
 ## Kredit
 
-- Map: [Maps Tel-U](https://github.com/Masjid-Syamsul-Ulum/maps-telyu), denah dari rekaman drone Tio Haidar. Letak kompleks asrama dan Jl. Sukapura © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
+- Map: [Maps Tel-U](https://github.com/Masjid-Syamsul-Ulum/maps-telyu), denah dari rekaman drone Tio Haidar. Letak kompleks asrama dan Jl. Sukapura © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Tinggi tanah dari foto, sebagian ditahan Copernicus DEM GLO-30: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Langit dan cahayanya: ["Sunflowers (Pure Sky)"](https://polyhaven.com/a/sunflowers_puresky), Sergej Majboroda dan Jarod Guest, Poly Haven, [CC0](https://polyhaven.com/license). Disiapkan dengan `alat/langit/langit.py`.
 - Foto daun, rumput, dan kulit pohon, semuanya CC0, disusun jadi satu atlas dengan `alat/tanaman/atlas.py`: Poly Haven [Pachira Aquatica 01](https://polyhaven.com/a/pachira_aquatica_01) (Rob Tuytel dan Rico Cilliers), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) (Rob Tuytel dan Rico Cilliers), [Island Tree 01](https://polyhaven.com/a/island_tree_01) (Rob Tuytel dan Rico Cilliers), [Anthurium Botany 01](https://polyhaven.com/a/anthurium_botany_01) (Rob Tuytel dan Rico Cilliers), [Fern 02](https://polyhaven.com/a/fern_02) (Rob Tuytel dan Rico Cilliers), [Searsia Lucida](https://polyhaven.com/a/searsia_lucida) (James Ray Cock dan Jenelle van Heerden), [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) (Rico Cilliers), [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant) (Amal Kumar), [Japanese Camphor Bark](https://polyhaven.com/a/japanese_camphor_bark) (Charlotte Baglioni), [Tree Bark 03](https://polyhaven.com/a/tree_bark_03) (Rob Tuytel); ambientCG (Lennart Demes) [LeafSet002](https://ambientcg.com/view?id=LeafSet002), [LeafSet011](https://ambientcg.com/view?id=LeafSet011), [LeafSet013](https://ambientcg.com/view?id=LeafSet013), [LeafSet018](https://ambientcg.com/view?id=LeafSet018), [LeafSet022](https://ambientcg.com/view?id=LeafSet022), [Foliage001](https://ambientcg.com/view?id=Foliage001), [Foliage005](https://ambientcg.com/view?id=Foliage005), [Foliage008](https://ambientcg.com/view?id=Foliage008).
 - Foto aspal, paving, rumput, tembok, dan atap, semuanya CC0 dari Poly Haven, disiapkan dengan `alat/bahan/bahan.py`: [Herringbone Pavement 03](https://polyhaven.com/a/herringbone_pavement_03) (Rob Tuytel), [Interlocking Concrete Pavers](https://polyhaven.com/a/interlocking_concrete_pavers) (Amal Kumar), [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) (Rob Tuytel), [Grass Ground](https://polyhaven.com/a/grass_ground) (Charlotte Baglioni), [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) (Dimitrios Savva), [Brushed Concrete 2](https://polyhaven.com/a/brushed_concrete_2) (Dario Barresi, Dimitrios Savva), [Painted Concrete](https://polyhaven.com/a/painted_concrete) (Dario Barresi, Dimitrios Savva), [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) (Amal Kumar), [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) (Jenelle van Heerden, Sergej Majboroda), [Clay Roof Tiles 03](https://polyhaven.com/a/clay_roof_tiles_03) (Amal Kumar).

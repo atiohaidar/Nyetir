@@ -2,12 +2,12 @@
 // (warna asli dan tinggi), lalu rumpun hanya tumbuh di tempat yang gambarnya hijau, dengan warna tanah di bawahnya.
 //   const R = rumput(T, { renderer, scene, akar, jumlah, jauh, sembunyi });   R.ikut(kamera);  R.segarkan();
 // Rumpunnya selalu itu-itu juga: yang tertinggal di belakang kamera dipindah ke depan, di tempat yang tetap di dunia.
-import { bersama } from './inti.js';
+import { bersama } from './inti.js'; import { tinggiLereng } from '../lereng.js';
 const LANTAI = /^(lahan|lahandekat|soil|lawn|rumput|dataran|kebun|asphalt|road|herring|block|red|conc|walk|plaza|green|paint|yellow|kanstin|curb|air|granit)$/, ATAS = 1.3, DALAM = 3;
 export function rumput(T, { renderer: r, scene, akar, jumlah, jauh, sembunyi = [] }) {
   const L = 2 * (jauh + 9), N = 512, dt = new T.DepthTexture(N, N, T.UnsignedIntType); dt.minFilter = dt.magFilter = T.NearestFilter;
   const rt = new T.WebGLRenderTarget(N, N, { type: T.HalfFloatType, depthTexture: dt, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }), kam = new T.OrthographicCamera(-L / 2, L / 2, L / 2, -L / 2, 0, DALAM); kam.up.set(0, 0, -1);
-  const U = { gfPeta: { value: rt.texture }, gfTinggi: { value: dt }, gfKotak: { value: new T.Vector4(0, 0, 1 / L, 0) }, gfKam: { value: new T.Vector3() } };
+  const U = { gfPeta: { value: rt.texture }, gfTinggi: { value: dt }, gfKotak: { value: new T.Vector4(0, 0, 1 / L, 0) }, gfKam: { value: new T.Vector3() }, gfAlas: { value: new T.Vector2(ATAS, DALAM) } }, tanah = (x, z) => tinggiLereng(x - akar.position.x, z - akar.position.z);
   // satu rumpun = lima helai, tiap helai tiga ruas yang melengkung ke luar
   let sd = 9; const q = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, P = [], I = [];
   for (let h = 0; h < 5; h++) { const a = q() * 6.283, j = Math.sqrt(q()) * .085, x = Math.cos(a) * j, z = Math.sin(a) * j, b = a + (q() - .5) * 2.2, t = .55 + .6 * q(), l = .25 + .6 * q(), o = P.length / 4; for (const [s, k] of [[0, -1], [0, 1], [.45, -1], [.45, 1], [.78, -.7], [.78, .7], [1, 0]]) P.push(x + Math.cos(b) * l * t * s * s, s * t, z + Math.sin(b) * l * t * s * s, k); for (const v of [[0, 1, 2], [1, 3, 2], [2, 3, 4], [3, 5, 4], [4, 5, 6]]) I.push(...v.map(w => w + o)); }
@@ -16,9 +16,9 @@ export function rumput(T, { renderer: r, scene, akar, jumlah, jauh, sembunyi = [
   const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8 }); m.name = 'rumputgf'; m.defines = { ...m.defines, GF_DAUN: '' };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { gfWaktuR: bersama.gfWaktu });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 gfAcak; attribute float gfSisi; uniform sampler2D gfPeta; uniform highp sampler2D gfTinggi; uniform vec4 gfKotak, gfWaktuR; uniform vec3 gfKam; varying vec3 gfWarna; varying float gfNaik;`).replace('#include <begin_vertex>', `
+attribute vec4 gfAcak; attribute float gfSisi; uniform sampler2D gfPeta; uniform highp sampler2D gfTinggi; uniform vec4 gfKotak, gfWaktuR; uniform vec3 gfKam; uniform vec2 gfAlas; varying vec3 gfWarna; varying float gfNaik;`).replace('#include <begin_vertex>', `
 float gR = gfAcak.w; vec2 gP = gfKam.xz + mod( gfAcak.xy * gR * 2.0 - gfKam.xz + gR, gR * 2.0 ) - gR; float gJ = distance( gP, gfKam.xz );
-vec2 gU = ( gP - gfKotak.xy ) * gfKotak.z + .5; gU.y = 1.0 - gU.y; vec3 gC = textureLod( gfPeta, gU, 0.0 ).rgb; float gH = ${ATAS} - textureLod( gfTinggi, gU, 0.0 ).r * ${DALAM.toFixed(1)};
+vec2 gU = ( gP - gfKotak.xy ) * gfKotak.z + .5; gU.y = 1.0 - gU.y; vec3 gC = textureLod( gfPeta, gU, 0.0 ).rgb; float gH = gfAlas.x - textureLod( gfTinggi, gU, 0.0 ).r * gfAlas.y;
 float gB = ( gC.g - max( gC.r, gC.b ) ) / max( gC.g, .004 ), gK = smoothstep( -.06, .015, gB ) * step( .004, gC.g ) * ( 1.0 - smoothstep( .36, .46, gC.b / max( gC.g, .004 ) ) ); // seberapa hijau tanahnya; hijau yang banyak birunya itu cat lantai
 // tepi: sepertiga sampai setengah meter di sebelahnya (arahnya acak) bukan hijau, berarti jalan, kanstin, atau setapak. Mesin potong tidak sampai ke situ, jadi rumputnya lebih rapat dan panjang
 float gAt = gfAcak.x * 611.0; vec2 gO = gU + vec2( cos( gAt ), sin( gAt ) ) * ( .28 + .22 * gfAcak.y ) * gfKotak.z; vec3 gCt = textureLod( gfPeta, gO, 0.0 ).rgb; float gTp = gK * ( 1.0 - smoothstep( -.06, .015, ( gCt.g - max( gCt.r, gCt.b ) ) / max( gCt.g, .004 ) ) );
@@ -45,12 +45,13 @@ void RE_Direct_Helai( const in IncidentLight L, const in vec3 P, const in vec3 N
 #undef RE_Direct
 #define RE_Direct RE_Direct_Helai`).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= .4; material.specularF90 = .15;')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= mix( .55, .90, gfNaik ); reflectedLight.indirectSpecular *= .35; // helai saling menutupi langit, seperti tanah di bawahnya'); };
-  m.customProgramCacheKey = () => 'gfrumput11';
+  m.customProgramCacheKey = () => 'gfrumput12';
   const M = new T.Mesh(g, m); M.name = 'rumputgf'; M.frustumCulled = false; M.receiveShadow = true; M.castShadow = false; M.raycast = () => {}; scene.add(M);
 
   let px = 1e9, pz = 1e9, kotor = true, lalu = 0;
-  function foto(x, z) { px = x; pz = z; kotor = false; kam.position.set(x, ATAS, z); kam.lookAt(x, -9, z); kam.updateMatrixWorld(); U.gfKotak.value.set(x, z, 1 / L, 0);
+  function foto(x, z) { px = x; pz = z; kotor = false; let lo = tanah(x, z), hi = lo; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 4, j = L * [.25, .5, .7][i >> 3], h = tanah(x + Math.cos(a) * j, z + Math.sin(a) * j); if (h < lo) lo = h; if (h > hi) hi = h; } /* tanah miring: rentangnya melebar */
+    const atas = hi + ATAS, dalam = hi - lo + DALAM; if (kam.far !== dalam) { kam.far = dalam; kam.updateProjectionMatrix(); } U.gfAlas.value.set(atas, dalam); kam.position.set(x, atas, z); kam.lookAt(x, atas - 9, z); kam.updateMatrixWorld(); U.gfKotak.value.set(x, z, 1 / L, 0);
     const tutup = [M, ...sembunyi, ...scene.children.filter(o => o !== akar && !o.isLight && o !== M && !sembunyi.includes(o))].filter(o => o?.visible); /* yang difoto hanya lantai map, bukan benda milik pemakai */ akar.traverseVisible(o => { if (o.isMesh && !LANTAI.test(o.name) && !o.children.length) tutup.push(o); }); for (const o of tutup) o.visible = false;
     const rt0 = r.getRenderTarget(), cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha(), nada = r.toneMapping; r.toneMapping = T.NoToneMapping; bersama.gfWaktu.value[2] = 1; r.setClearColor(0, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, kam); r.setRenderTarget(rt0); r.setClearColor(cc, ca); r.toneMapping = nada; bersama.gfWaktu.value[2] = 0; for (const o of tutup) o.visible = true; }
-  let mati = false; return { mesh: M, segarkan() { kotor = true; }, matikan(ya) { mati = ya; }, ikut(k) { const { x, y, z } = k.position; U.gfKam.value.copy(k.position); M.visible = !mati && y < jauh * .8; if (!M.visible) return; const t = performance.now(); if (Math.hypot(x - px, z - pz) > 7 || (kotor && t - lalu > 400)) { lalu = t; foto(x, z); } }, buang() { M.removeFromParent(); g.dispose(); m.dispose(); rt.dispose(); dt.dispose(); } };
+  let mati = false; return { mesh: M, segarkan() { kotor = true; }, matikan(ya) { mati = ya; }, ikut(k) { const { x, y, z } = k.position; U.gfKam.value.copy(k.position); M.visible = !mati && y - tanah(x, z) < jauh * .8; if (!M.visible) return; const t = performance.now(); if (Math.hypot(x - px, z - pz) > 7 || (kotor && t - lalu > 400)) { lalu = t; foto(x, z); } }, buang() { M.removeFromParent(); g.dispose(); m.dispose(); rt.dispose(); dt.dispose(); } };
 }

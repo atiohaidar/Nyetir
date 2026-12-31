@@ -2,7 +2,7 @@
 // jadi alat ini membangun map dua kali (laptop dan HP), lalu menulis bedanya di ekor mobil.bin dan tiap ubin: 0 = sama dengan laptop, selain itu 1 + jenis petaknya di HP. Isi lamanya tidak berubah.
 // Dibaca pakaiHP() di js/tabrak.js. Jalankan paling akhir, sesudah alat/mobil.mjs dan alat/ubin.mjs: node alat/hp.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { spawn } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
-const S = .1, U = 40, x0 = -700, z0 = -260, NX = 22, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), sini = fileURLToPath(import.meta.url);
+const S = .1, U = 40, x0 = -940, z0 = -260, NX = 28, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), sini = fileURLToPath(import.meta.url);
 
 if (process.argv[2] === 'bangun') { // anaknya: satu versi map, jenis dan tinggi tiap petak. Aturannya sama dengan ubin.mjs
   const [hp, keluar] = [process.argv[3] === 'hp', process.argv[4]], { AKAR } = await import('./rumah.mjs'), { galiBasemen, kendaraan, diTubuh, lapisParkir } = await import('./lantai.mjs'), T = await import('three'), M = await import(pathToFileURL(path.join(AKAR, 'maps/tult/index.js')).href);
@@ -17,6 +17,8 @@ if (process.argv[2] === 'bangun') { // anaknya: satu versi map, jenis dan tinggi
 const AKAR = path.resolve(path.dirname(sini), '..'), J = path.join(AKAR, 'maps/tult/jalur'), sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'nyetir-hp-'));
 const [L, P] = await Promise.all(['laptop', 'hp'].map(async n => { const f = path.join(sementara, n); await new Promise((ya, tidak) => spawn(process.execPath, [sini, 'bangun', n, f], { stdio: 'inherit' }).on('exit', k => k ? tidak(new Error('map ' + n + ' gagal dibangun')) : ya())); return fs.readFileSync(f); }));
 fs.rmSync(sementara, { recursive: true }); const n = W * H, tinggi = new Int8Array(P.buffer, P.byteOffset + n, n); let hilang = 0, baru = 0, basi = 0;
+// ranting pohon kecil yang bisa roboh (modelnya beda di HP) jangan tertinggal sebagai petak padat: mobil jadi seperti menabrak tembok
+for (const [jenis, x, z] of JSON.parse(fs.readFileSync(path.join(J, 'mobil/benda.json'))).benda) if (jenis === 'pohon') for (let j = Math.floor((z - z0 - .7) / S); j <= (z - z0 + .7) / S; j++) for (let i = Math.floor((x - x0 - .7) / S); i <= (x - x0 + .7) / S; i++) { const c = j * W + i; if (i >= 0 && j >= 0 && i < W && j < H && P[c] === 2 && L[c] !== 2) P[c] = L[c]; }
 // q = isi berkas yang sudah dimekarkan, w x h = petaknya, (i0, j0) = letak pojoknya, panjang = ukuran tanpa ekor, tY = mulai tinggi petaknya
 const macam = v => v === 2 ? 'tembok' : v > 4 ? 'parkir' : 'lapang';
 const tulis = (berkas, w, h, i0, j0, panjang, tY) => {

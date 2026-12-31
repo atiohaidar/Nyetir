@@ -10,6 +10,8 @@ const setel = S => ({ ...S, DAYA: S.DAYA * 2.3, MESIN: { ...S.MESIN, torsi: S.ME
 const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), RUAS = 1.5, INGAT = 400, JAUH = 170;
 
 const tepiKotak = (b, o) => { const n = Math.ceil(b.p * 2 / .4), l = Math.ceil(b.l * 2 / .4), t = (f, w) => o.push(b.x + f * b.c - w * b.s, b.y + f * b.s + w * b.c); for (let i = 0; i <= n; i++) for (const g of [-1, 1]) t(-b.p + 2 * b.p * i / n, g * b.l); for (let i = 1; i < l; i++) for (const g of [-1, 1]) t(g * b.p, -b.l + 2 * b.l * i / l); };
+// hitungan yang meledak tidak selalu NaN: angka yang sangat besar pun harus dibuang. Mata patroli mencari sejauh lajunya, jadi laju semiliar berarti putaran yang tidak pernah selesai
+const waras = a => Number.isFinite(a.t + a.w + a.s + (a.z || 0)) && Math.abs(a.x) < 1e5 && Math.abs(a.y) < 1e5 && Math.abs(a.v) < 200 && Math.abs(a.vl) < 200;
 const LAJU_KAWAL = 6.5, JARAK_KAWAL = 9.5;  // iring-iringan sesudah tertangkap: 23 km/jam, dan meter antar tengah mobil
 export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'avanza' /* atau daftar: dipakai bergantian, ['avanza', 'ertiga'] = selang-seling */, banyak = 3 } = {}) {
   const J = new Lintasan(SIRKUIT[0]), lajur = Float32Array.from(LAJUR, v => v / 100), jejak = [], kabari = (n, ...a) => saat[n]?.(...a), unit = [];
@@ -76,6 +78,8 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'av
     const p = J.cari(q.f, q.m.x, q.m.y), v = Math.max(0, q.m.v), L = 4.5 + v * .55, f = p.f + L / J.d; q.f = (p.f % J.n + J.n) % J.n; let lengkung = 0; for (let i = 0; i < 5; i++) lengkung = Math.max(lengkung, Math.abs(putar(J.arah(f + i + 1) - J.arah(f + i - 1))) / (2 * J.d)); let vt = Math.min(ATURAN.keliling, Math.sqrt(1.6 / (lengkung + 1e-3))), w = J.di(lajur, f);
     // pemain di depannya: ikut di belakang, atau lewat di sisi yang lega kalau ia berhenti
     const c = Math.cos(q.m.t), s = Math.sin(q.m.t), dx = m.x + 1.4 * Math.cos(m.t) - q.m.x, dy = m.y + 1.4 * Math.sin(m.t) - q.m.y, d = dx * c + dy * s, e = dy * c - dx * s; if (d > 0 && d < 16 && Math.abs(e) < 2.6) { const wm = J.cari(p.f, m.x, m.y).w, kiri = J.di(J.kiri, f) - wm, kanan = J.di(J.kanan, f) + wm; if (Math.abs(m.v) < 1 && Math.max(kiri, kanan) > 3.5) { w = wm + (kanan > kiri ? -2.5 : 2.5); vt = Math.min(vt, 3); if (Math.abs(e) < 1.9 && d < 7) vt = 0; } else vt = Math.min(vt, Math.max(0, m.v + (d - 8) * .6)); }
+    // temannya di depannya: menunggu di belakangnya, tidak mendorongnya
+    for (const b of unit) if (b.q !== q && b.q.tampil) { const g = b.q.m, u = (g.x - q.m.x) * c + (g.y - q.m.y) * s, z = (g.y - q.m.y) * c - (g.x - q.m.x) * s; if (u > 0 && u < 16 && Math.abs(z) < 2.2) vt = Math.min(vt, Math.max(0, g.v + (u - 8) * .6)); }
     const [x, y] = J.titik(f, w); setir(x, y, vt); return Math.abs(p.w) < 12;
   }
 
@@ -193,7 +197,7 @@ export function buatPatroli({ saat = {}, acak = Math.random, jenis: urutan = 'av
           if (takLihat < 1 ? no && ikut < 3 && buta > 5 && d > 60 && (datang2(m, K) || susul(m, K)) || !no && ikut < 3 && buta > 5 && d > 60 && susul(m, K) : !no && (!lihat || kali > 4 && d > 60) && (kali > 2 || bantuan < 2 && lama > 3 && buta > (bantuan ? 6 : 2.5) && d > 50) && susul(m, K)) { if (takLihat < 1) ikut++; else bantuan++; kali = 0; buta = 0; } }
         else { o.gas = 0; o.rem = 1; tunggu += PIKIR; const p = ruteDekat(a.x, a.y); if (!kebal && p.d < 14 && (!no || d > 20) /* bantuannya menunggu pemainnya pergi dulu */ && tunggu % 1 < PIKIR && (tunggu > 14 || kosong(K, ...diRute(p.f + 9 / J.d)))) { q.f = p.f; fase = 'keliling'; } else if (!kebal && (d > 55 || !lihat && tunggu > 12)) return tidurkan(2 + acak() * 5); } }
       if (tLihat === 0) tLihat = .2;
-      const x = a.x, y = a.y, t = a.t; a.satu(h, man && fase === 'kejar' && jalankanManuver(h) || o, K); K.tumbuk(a, h, K.mobil.filter(b => b !== k && (!b.lawan || unit.some(c => c.q.k === b && c.q.tampil)) && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 64)); if (!Number.isFinite(a.x + a.y + a.t + a.v + a.w)) taruhDi(x, y, t); taruh(k); k.ax = k.vx; k.ay = k.vy; q.lalu = q.kini; q.kini = { x: a.x, y: a.y, t: a.t };
+      const x = a.x, y = a.y, t = a.t; a.satu(h, man && fase === 'kejar' && jalankanManuver(h) || o, K); K.tumbuk(a, h, K.mobil.filter(b => b !== k && (!b.lawan || unit.some(c => c.q.k === b && c.q.tampil)) && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 64)); if (!waras(a)) { Object.assign(a, new Mobil(x, y, t, 'D', jenis), { spek: a.spek, auto: true, kasar: undefined }); if (!waras(a)) return tidurkan(2); taruhDi(x, y, t); } taruh(k); k.ax = k.vx; k.ay = k.vy; q.lalu = q.kini; q.kini = { x: a.x, y: a.y, t: a.t };
     },
   };
   // menyusul dari depan tanpa mengulang hitungan pengejarannya sendiri

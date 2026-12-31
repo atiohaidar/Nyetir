@@ -59,9 +59,9 @@ function acuan(id, jenis) {
   return angka[n0] = { ...L.ukur(), baris: Object.fromEntries(h.selesai?.baris || []) };
 }
 
-// ---------- tempatnya: halaman aspal di samping perpustakaan, dari pertigaan BTP. Kira-kira 20 sampai 35 m lebarnya, rata, dan tanpa mobil parkir di jalurnya. Letak persisnya dicari supaya sapuan mobil paling jauh dari tepi aspal, pohon, dan tiang
+// ---------- tempatnya: halaman parkir di depan Gedung Serba Guna (GSG), rata dan tanpa mobil parkir di jalurnya. Letak persisnya dicari supaya sapuan mobil paling jauh dari tepi aspal, pohon, dan tiang
 // habis = sejauh ini dari tempat mulai manuvernya masih muat (m)
-const TEMPAT = { putar: { di: [-279, -398, 36], habis: 46 }, jturn: { di: [-273, -399.5, 64], habis: 37 }, buntut: { di: [-294, -437, 57], habis: 34 } };
+const TEMPAT = { putar: { di: [-682, -208, 180], habis: 46 }, jturn: { di: [-726, -210, 180], habis: 37 }, buntut: { di: [-676, -208, 168], habis: 34 } };
 
 // ---------- yang sama di ketiganya: menghitung sudut dan lajunya, mencatat jalurnya, dan mengurus yang keluar aspal, berhenti di tengah, atau tidak pernah mulai
 const P = (fase, teks, tombol, papan = teks) => ({ fase, teks, tombol, papan: [papan, tombol] });
@@ -107,8 +107,8 @@ function latihan(id, jenis, { lebar, kerucut = [], siap, jalan, mulaiKalau, putu
       if (bersalah) return Math.abs(m.v) < .4 || t - bersalah.t > 5 ? gagal(bersalah.judul, saran()) : P(q.f, bersalah.teks, V > 0 && mundur ? 'Tahan [W]' : 'Tahan [S]');
       if (!q.gerak) {
         if (!m.auto && m.gigi !== gigi && Math.abs(m.v) < 1) return { fase: 1, teks: 'Injak rem, lalu pindah ke ' + gigi, tombol: '', papan: siap[1] };
-        // hampir berhenti lagi sesudah separuh jalan, atau sisa ruangnya sudah tidak cukup
-        if (x > T.habis || jalanLama > 1 && x > 9 && V < .3 && diam > 2.5) q.habis = true;
+        // hampir berhenti lagi sesudah separuh jalan, sisa ruangnya sudah tidak cukup, atau melenceng jauh dari jalurnya (lapangannya luas, jadi tidak ada tepi aspal yang menghentikan)
+        if (x > T.habis || x < -24 || Math.abs(y) > 24 || jalanLama > 1 && x > 9 && V < .3 && diam > 2.5) q.habis = true;
         if (q.habis) return Math.abs(m.v) < .4 ? gagal('Belum sempat mulai', q.salah ? salahArah : q.cepat * 3.6 < LAJU[id] - 8 ? `Lajunya baru ${laju(q.cepat)}. ${ancang(m, mundur)} dari awal sampai ${LAJU[id]} km/jam.` : 'Lajunya sudah cukup. Begitu petunjuk beloknya muncul, langsung kerjakan.') : P(1, 'Ruangnya habis, berhenti', mundur ? 'Tahan [W]' : 'Tahan [S]');
         if (V < -.6) return P(1, mundur ? 'Mobilnya malah maju, pindah ke R' : 'Mobilnya malah mundur, pindah ke D', mundur ? 'Tahan [S]' : 'Tahan [W]');
         lurus = Math.abs(belok) > (lurus ? .05 : .13) || Math.abs(y) > (lurus ? 1.8 : 2.8) && Math.abs(belok) < .3 && y * belok * (mundur ? -1 : 1) > -.02 * Math.abs(y);
@@ -276,13 +276,13 @@ export function mintaHP(teks) {
 // ---------- daftarnya. langkah = isi kartu contoh, tuts = tombol papan tiknya. pin = letak di peta
 const pin = id => { const [x, y, a] = TEMPAT[id].di, d = { putar: 26, jturn: -24, buntut: 0 }[id]; return [Math.round(x + d * Math.cos(a / G)), Math.round(y + d * Math.sin(a / G))]; };  // tempat manuvernya, digeser supaya ketiga tandanya tidak bertumpuk
 export const MANUVER = {
-  putar: { id: 'putar', nama: 'Putar balik rem tangan', tempat: 'Halaman perpustakaan', kelompok: 'manuver', pin: pin('putar'), masuk: 'Masuk 45 km/jam, jalan 7 meter cukup',
+  putar: { id: 'putar', nama: 'Putar balik rem tangan', tempat: 'Halaman GSG', kelompok: 'manuver', pin: pin('putar'), masuk: 'Masuk 45 km/jam, jalan 7 meter cukup',
     langkah: [{ teks: 'Lurus sampai 45 km/jam', tuts: ['W'] }, { teks: 'Belok kiri sambil tarik rem tangan', tuts: ['A', '+', 'Panah kiri', '+', 'Spasi'] }, { teks: 'Hampir berbalik: lepas rem tangan dan setir', tuts: ['Lepas semuanya'] }, { teks: 'Gas, keluar ke arah semula', tuts: ['W'] }],
     hati: 'Jangan pernah dicoba di jalan umum, buntutnya menyapu seluruh lebar jalan. Mobil tinggi bisa terguling kalau bannya kena kanstin waktu melintang. Rem tangan yang berupa tombol tidak bisa dipakai untuk ini. Belajarnya di lahan kosong yang luas bersama pelatih.', buat: putar },
-  jturn: { id: 'jturn', nama: 'J-turn', tempat: 'Halaman perpustakaan', kelompok: 'manuver', pin: pin('jturn'), masuk: 'Mundur 40 km/jam, jalan 6 meter cukup',
+  jturn: { id: 'jturn', nama: 'J-turn', tempat: 'Halaman GSG', kelompok: 'manuver', pin: pin('jturn'), masuk: 'Mundur 40 km/jam, jalan 6 meter cukup',
     langkah: [{ teks: 'Mundur lurus sampai 40 km/jam', tuts: ['S', '+', 'Panah bawah'] }, { teks: 'Lepas gas, banting setir ke kiri', tuts: ['A', '+', 'Panah kiri'] }, { teks: 'Melintang, roda hampir diam: ke D, luruskan', tuts: ['W', '+', 'Panah atas'] }, { teks: 'Gas, lanjut ke arah yang sama', tuts: ['W'] }],
     hati: 'Pindah ke D hanya waktu mobilnya melintang, karena saat itu rodanya hampir diam. Kalau masih menggelinding mundur, transmisinya bisa rusak. Mobil tinggi juga bisa terguling. Jangan dicoba di jalan umum, belajarnya di lahan kosong bersama pelatih.', buat: jturn },
-  buntut: { id: 'buntut', nama: 'Tangkap buntut', tempat: 'Halaman perpustakaan', kelompok: 'kendali', pin: pin('buntut'), masuk: 'Masuk 40 km/jam, belok landai',
+  buntut: { id: 'buntut', nama: 'Tangkap buntut', tempat: 'Halaman GSG', kelompok: 'kendali', pin: pin('buntut'), masuk: 'Masuk 40 km/jam, belok landai',
     langkah: [{ teks: 'Gas sampai 40 km/jam, belok kiri sedikit', tuts: ['W', 'lalu', 'A'] }, { teks: 'Tahan setir, tarik rem tangan sebentar', tuts: ['A', '+', 'Spasi'] }, { teks: 'Lepas, setir ke arah buntutnya', tuts: ['Lepas', 'Spasi', 'tahan', 'D'] }, { teks: 'Luruskan setir, gas pelan', tuts: ['W'] }],
     hati: 'Jangan sengaja membuang buntut di jalan umum. Cara menangkapnya memang berguna waktu jalan licin, tapi berlatihnya di lahan kosong yang luas bersama pelatih.', buat: buntut },
 };

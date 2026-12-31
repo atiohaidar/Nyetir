@@ -1,6 +1,6 @@
 // Sopir bot untuk balapan. Mobilnya kelas Mobil yang sama persis dengan mobil pemain (gerak.js): mesin, ban, berat, dan remnya tidak ditambah apa-apa.
 // Yang membedakan lawan hanya sopirnya: seberapa dekat ke batas ban ia berani, seberapa awal ia mengerem, dan seberapa rapi garisnya. Tangannya memutar setir paling cepat TANGAN, sama dengan orang.
-import { ATUR, TANGAN, setirMaks } from './gerak.js';
+import { tinggiTanah } from './landai.js'; import { ATUR, TANGAN, setirMaks } from './gerak.js';
 const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a)), lembut = q => { q = jepit(q, 0, 1); return q * q * (3 - 2 * q); };
 const LEBAR = 1.95;  // jarak samping antar tengah mobil waktu menyalip
 
@@ -9,8 +9,9 @@ export class Lintasan {
   constructor(S) {
     const T = S.titik, n = this.n = T.length / 5, F = () => new Float32Array(n), ke = i => (i + n) % n; this.d = S.jarak; this.panjang = n * S.jarak;
     const X = this.x = F(), Y = this.y = F(), L = this.kiri = F(), R = this.kanan = F(), E = this.garis = F(), NX = this.nx = F(), NY = this.ny = F(); this.k = F(); this.ds = F();
-    for (let i = 0; i < n; i++) [X[i], Y[i], L[i], R[i], E[i]] = T.slice(i * 5, i * 5 + 5).map(v => v / 100); this.z = Float32Array.from(S.tinggi, v => v / 100);
+    for (let i = 0; i < n; i++) [X[i], Y[i], L[i], R[i], E[i]] = T.slice(i * 5, i * 5 + 5).map(v => v / 100); 
     for (let i = 0; i < n; i++) { const a = ke(i - 1), b = ke(i + 1), d = Math.hypot(X[b] - X[a], Y[b] - Y[a]); NX[i] = -(Y[b] - Y[a]) / d; NY[i] = (X[b] - X[a]) / d; }
+    this.z = Float32Array.from(S.tinggi, (v, i) => v / 100 + tinggiTanah(X[i] + NX[i] * E[i], Y[i] + NY[i] * E[i]));  // S.tinggi dari tanah datar
     // kelengkungan garis balap dari titik yang berjarak 5 m, dan panjang ruasnya
     const px = i => X[i] + NX[i] * E[i], py = i => Y[i] + NY[i] * E[i]; for (let i = 0; i < n; i++) { const a = ke(i - 2), b = ke(i + 2), j = ke(i + 1), ax = px(i) - px(a), ay = py(i) - py(a), bx = px(b) - px(i), by = py(b) - py(i), c = Math.hypot(bx + ax, by + ay); this.k[i] = 2 * (ax * by - ay * bx) / (Math.hypot(ax, ay) * Math.hypot(bx, by) * c); this.ds[i] = Math.hypot(px(j) - px(i), py(j) - py(i)); }
   }
@@ -37,7 +38,7 @@ export class Sopir {
   pikir(m, aku, lain, h, semangat = 1) {
     const { J, o, watak } = this, { ATUR: A, UKURAN: U, MENTOK, TENGAH: DEPAN } = m.spek, PANJANG = U.P + .35 /* jarak depan belakang antar tengah dua mobil */, v = Math.max(0, m.v), n = J.n, beda = f => ((f - aku.f) % n + n * 1.5) % n - n / 2;
     // tersangkut: mundur sebentar sambil membalas setir, lalu coba lagi
-    this.macet = Math.abs(m.v) < .5 && !this.mundur ? this.macet + h : Math.max(0, this.macet - h * 3); if (this.macet > 1.3) { this.macet = 0; this.mundur = 1.6; this.kali = (this.kali || 0) + 1; } if (v > 5) this.kali = 0;
+    this.macet = Math.abs(m.v) < .5 && !this.mundur ? this.macet + h : Math.max(0, this.macet - h * 3); if (this.macet > 1.3) { this.macet = 0; this.kali = (this.kali || 0) + 1; this.mundur = 1.2 + .4 * Math.min(4, this.kali); /* belum lepas juga = mundur lebih jauh */ } if (v > 5) this.kali = 0;
     let tajam = 0, pelan = 99; for (let j = 0; j <= 6; j++) { const q = aku.f + (DEPAN + v * .11 * j) / J.d; tajam = Math.max(tajam, Math.abs(J.di(J.k, q))); if (j < 4) pelan = Math.min(pelan, J.di(this.V, q)); }
     const jauhLihat = Math.min(3.6 + .46 * v, Math.max(4.4, .9 / (tajam + .01))), ft = aku.f + (jauhLihat - DEPAN) / J.d, batasKiri = J.di(J.kiri, ft) - .95, batasKanan = -(J.di(J.kanan, ft) - .95);
     let mau = J.di(J.garis, ft) + watak.goyah * Math.sin(aku.f * .11 + this.benih * 2.1) * Math.sin(aku.f * .037 + this.benih), vt = pelan * semangat, sisi = 0;

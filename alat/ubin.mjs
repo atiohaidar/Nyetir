@@ -6,7 +6,7 @@
 // dan dibuat padat oleh js/pembatas.js, jadi tidak ada batas yang tidak kelihatan. Jalankan sesudah map berubah:
 //   npm i --no-save @napi-rs/canvas && node alat/ubin.mjs
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { AKAR } from './rumah.mjs'; import { jenisLantai, rapatkan, galiBasemen, kendaraan, diTubuh, lapisParkir } from './lantai.mjs';
-const S = .1, U = 40, x0 = -700, z0 = -260, NX = 22, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), map0 = path.join(AKAR, 'maps/tult'), keluar = path.join(map0, 'jalur/mobil');
+const S = .1, U = 40, x0 = -940, z0 = -260, NX = 28, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), map0 = path.join(AKAR, 'maps/tult'), keluar = path.join(map0, 'jalur/mobil');
 const T = await import('three'), dari = f => import(pathToFileURL(path.join(map0, f)).href), M = await dari('index.js'), { JARINGAN, JALAN } = await dari('kampus.js'), { SUKAPURA } = await dari('lingkar.js'), { jarakGaris } = await dari('simpang.js');
 const awas = console.warn; console.warn = () => {}; const map = await M.muat({ scene: new T.Scene(), renderer: { shadowMap: {} }, cahaya: false, rinci: true }); console.warn = awas; map.akar.remove(map.benda.mobil); map.akar.updateMatrixWorld(true);
 const src = fs.readFileSync(new URL('./jalur.mjs', import.meta.url), 'utf8'), { segitiga, cacah } = new Function('T', 'M', 'map', src.slice(src.indexOf('const potong ='), src.indexOf('// ---------- jalan kaki')) + ';return{segitiga,cacah}')(T, M, map);

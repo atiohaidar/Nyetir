@@ -3,13 +3,13 @@
 // Tambah `rinci` untuk melihat tiap percobaan
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { Mobil, LANGKAH as H, otomatis } from '../js/gerak.js'; import { spekMobil } from '../js/kendaraan.js'; import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { pasangBenda } from '../js/benda.js'; import { MANUVER, jalurContoh, ancangContoh, niatkan, LAJU } from '../js/manuver.js';
-import { untukPapan, untukBebas } from '../js/latihan.js';
+import { untukPapan, untukBebas } from '../js/latihan.js'; import { tinggiTanah } from '../js/landai.js';
 const JENIS = process.env.MOBIL || 'ertiga', { UKURAN: U, ATUR: A, BADAN: B } = spekMobil(JENIS);
 const { PARKED } = await import('../alat/rumah.mjs').then(() => import('../maps/tult/cars.js')).catch(() => import('../maps/tult/cars.js')), PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
 const rinci = process.argv[2] === 'rinci', G = 180 / Math.PI, f = (v, n = 1) => v.toFixed(n), jepit = (v, a, b) => Math.min(b, Math.max(a, v)), ID = Object.keys(MANUVER), dari = Q => f(Math.min(...Q)) + ' sampai ' + f(Math.max(...Q)); let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
 async function peta(hp) {
   const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), c = hp ? pakaiHP : isi => isi, K = new Tabrakan(D, c(buka('mobil.bin'), D.lebar * D.tinggi));
-  pasangBenda(K, JSON.parse(fs.readFileSync(p('mobil/benda.json')))); luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => c(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 410, 150); return K;
+  pasangBenda(K, JSON.parse(fs.readFileSync(p('mobil/benda.json')))); luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => c(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-705, 212, 150); return K;
 }
 const PETA = [['komputer', await peta(false)], ['HP', await peta(true)]];
 
@@ -47,7 +47,7 @@ const orangHP = ({ reaksi = .25, laju = 2.2, pedal = .85, dalam = .7, pindah = .
 for (const id of ID) { const h = PETA.map(([nama, K]) => { const L = MANUVER[id].buat(null, false, JENIS), d = L.contoh.sopir(), r = main(id, (h, m) => d.langkah(m, H), { K, contoh: true }), s = sela(K, r.tapak); let z0 = 1e9, z1 = -1e9, lebar = 1e9, panjang = 0; for (const [x, y] of r.tapak) { const z = K.tinggi(x, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     // lebar aspal kosong yang tegak lurus arah jalannya, sepanjang manuvernya
     const arah = Math.sign(ancangContoh(id, JENIS)), a0 = ancangContoh(id, JENIS); for (let x = 0; Math.abs(x) < 22; x += arah) { let w = 0; for (const e of [1, -1]) for (let y = 0; y < 30; y += .2) { if (kotor(K, ...L.rangka.ke(a0 + x, y * e))) break; w += .2; } lebar = Math.min(lebar, w); } for (const e of [1, -1]) for (let x = 0; x < 120; x += .2) { if (kotor(K, ...L.rangka.ke(x * e, 0))) break; panjang += .2; }
-    const awal = L.kerucut.filter(p => kotor(K, ...p)).length; return { nama, s, dz: z1 - z0, lebar, panjang, awal, z: K.tinggi(L.mulai[0], L.mulai[1]) }; });
+    const awal = L.kerucut.filter(p => kotor(K, ...p)).length; return { nama, s, dz: z1 - z0, lebar, panjang, awal, z: K.tinggi(L.mulai[0], L.mulai[1]) - tinggiTanah(L.mulai[0], L.mulai[1]) /* dari muka tanah di situ: di basemen jauh di bawahnya */ }; });
   if (rinci) console.log(MANUVER[id].buat(null, false, JENIS).kerucut.map(p => p.map(v => f(v)) + (kotor(PETA[0][1], ...p) ? '!' : '')).join(' ')); lapor(`${id}: tempatnya kosong dan rata`, h.every(q => q.s > 2 && q.dz < .06 && q.lebar > 10 && q.z > -.5 && !q.awal), `${MANUVER[id].tempat} (${MANUVER[id].pin.join(', ')}): ` + h.map(q => `${q.nama}: aspal kosong ${f(q.panjang, 0)} m panjangnya, paling sempit ${f(q.lebar)} m, badan mobil contoh paling dekat ${f(q.s)} m dari tepi atau benda, beda tinggi ${f(q.dz * 100, 0)} cm`).join('; ')); }
 
 // ---------- 2. contohnya sendiri, di tanah aslinya, dinilai dengan aturan yang sama

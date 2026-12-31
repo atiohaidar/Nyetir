@@ -1,6 +1,7 @@
 // Motor (GSX-R150) dan pengendaranya: bentuk, bahan, rebah, setang, garpu, lengan ayun, roda, kaca spion, dan mata pengendara. Berkasnya ditulis alat/motor/berkas.mjs dari model 3D aslinya.
 // Dipakai motor pemain (buatMotorPemain, bentuknya sama dengan buatMobilPemain di ertiga.js) dan motor lawan atau teman (buatArmada, dipanggil lawan.js). Keadaannya dibaca dari Mobil (gerak.js).
 // Sumbu model: +X depan, +Y atas, +Z kanan, meter, asal di tanah tepat di bawah as roda belakang, jadi tidak ada geseran GANDAR seperti di mobil.
+import { sandarTanah, tinggiTanah } from './landai.js';
 import * as T from 'three';
 import { hematkah } from '../maps/tult/grafis/mutu.js';
 import { buka } from './ertiga.js'; import { rupaMobil } from './rupa.js'; import { PALET_MOTOR } from './motor-warna.js'; import { putaranBelakang } from './rem-tangan.js';
@@ -127,7 +128,7 @@ export async function buatArmada({ map, akar, mutu, bahanPantul, pantulan, N }) 
     sembunyi(i) { const q = para[i]; if (q) q.o.visible = q.lantai.visible = false; },
     // q = lawan (balap.js) nomor i; letaknya sudah dihaluskan, d = jarak ke kamera, belakang = di luar pandangan
     gambar(i, q, { x, y, t, dasar }, d, belakang, dt) {
-      if (i >= N) return; const p = para[i] ||= satu(), { m } = q; if (!p.nyala) { p.nyala = true; map.bayangan.bergerak(p.o, true); } p.o.visible = !belakang && d < 420; p.lantai.visible = p.o.visible && d < 200; p.o.position.set(x, dasar, -y); p.o.rotation.set(0, t, 0); p.lantai.position.copy(p.o.position); p.lantai.rotation.copy(p.o.rotation);
+      if (i >= N) return; const p = para[i] ||= satu(), { m } = q; if (!p.nyala) { p.nyala = true; map.bayangan.bergerak(p.o, true); } p.o.visible = !belakang && d < 420; p.lantai.visible = p.o.visible && d < 200; p.o.position.set(x, dasar, -y); p.o.rotation.set(0, t, 0); { const [naik, samping] = sandarTanah(x, y, t); p.lantai.position.set(x, dasar - naik * L / 2, -y); p.lantai.rotation.set(samping, t, naik, 'YXZ'); }
       const teks = q.pelat || 'BOT ' + (i + 1); if (teks !== p.teks) { p.teks = teks; gambarPelat(p.k, teks, 'motor'); p.t.needsUpdate = true; } p.B.cat.color.setRGB(...q.cat); const no = d < JAUH ? 0 : 1; p.X.bagian.forEach((L, j) => { for (const m of L) m.visible = j === no; }); p.X.pose(m, dasar, m.v * dt);
     },
   };

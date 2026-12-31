@@ -30,6 +30,7 @@ import { LUBANG, luarTampak, tepiRamp } from './basemen.js'; import { basemen, m
 import { jarak, rapatkan, MOBIL } from './jarak.js';
 import { cicil, panas } from './grafis/panas.js';
 import { gabung } from './gabung.js';
+import { buatPengangkat } from './lereng-gambar.js'; import { tinggiLereng } from './lereng.js';
 
 export { jelajah, padat } from './jelajah.js';
 export { MUTU, baku } from './grafis/mutu.js';
@@ -88,6 +89,8 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
   const panggang = await pakai(T, { scene: akar, dunia: akar, hp, kuat: L ? .68 : 1, enteng: Q.enteng });
   const kotor = Q.enteng ? { tambah() {} } : nyata(T, { scene: akar, root: akar, hp });
   lubangi(T, akar, [...DIBUANG, ...LUBANG]); // sesudah cahaya panggang dan noda, supaya datanya tetap cocok
+  // tanjakan dan turunan: semua yang di atas dibangun di tanah datar, lalu dinaikkan di sini. Sebelum jarak(), supaya potongan dan bola batasnya dihitung dari letak akhirnya. Alat (rinci) selalu memakai map yang datar
+  const naik = rinci ? null : buatPengangkat({ hp }); if (naik) { let t = performance.now(); for (const _ of naik.semua(akar, akar)) if (performance.now() - t > 40) { await new Promise(f => setTimeout(f, 0)); t = performance.now(); } }
   const D = rinci ? null : jarak(T, { akar, hp, kali: Q.jarak, penuh: Q.daun, irit: Q.irit }), GB = D ? gabung(T, { scene, akar }) : null;
 
   pasang('basemen', basemen(T, { aniso: miring(Q), hp, tS: benda.tanah.userData.bahan.tS, cahaya: await cahayaBasemen })); { const g = new T.Group(), m = pembatasBasemen(T, miring(Q)); g.add(m); pasang('pembatas', g); benda.basemen.userData.nol.set(akar.position.x, akar.position.z); benda.basemen.userData.kena(m.material); } // sesudah jarak() dan gabung(): cahayanya sudah dihitung sendiri
@@ -95,14 +98,15 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
   // daerah lain: siluetnya langsung ada, isinya dimuat waktu kamera mendekat
   await langkah('Menyiapkan daerah lain…');
   const C = cicil(), P = L && !rinci ? panas(T, { renderer, scene, L, C }) : null; C.buru(1);
+  const muatan = { pakai: C.pakai, get kini() { return C.kini; }, set saat(f) { C.saat = f; }, saatGagal: null }; // untuk perekam Mode developer
   const W = await buatDaerah({
-    T, akar, hp, rinci, siluet, C, siapkan: P && (g => jalan && P.siapkan(g)), // sebelum ikut() pertama peta bayangannya belum ada; panaskan() yang mengurusnya
+    T, akar, hp, rinci, siluet, C, naik, gagal: (nama, e) => muatan.saatGagal?.(nama, e), siapkan: P && (g => jalan && P.siapkan(g)), // sebelum ikut() pertama peta bayangannya belum ada; panaskan() yang mengurusnya
     bekal: { gambar, mobil: async daftar => cars(T, { aniso, daftar, gltf: KENDARAAN && await mobilLengkap() }), K: kit(T, { aniso, hp, gambar }), lantai: benda.tanah.userData.lantai, tanam: benda.tanaman.userData.tanam, papan: benda.gedung.userData.papan, catat: g => panggang.tambah(g) },
     // satu mesh sekali jalan, supaya bisa dicicil. tampil() dipanggil sesudah grupnya kelihatan
-    pasang: async g => { const M = [], lepas = []; g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh) M.push(m); }); for (const m of M) { await C.jeda(); panggang.tambah(m); kotor.tambah(m); if (L) { if (m.name === 'air') { L.air.tambah(m); lepas.push(() => L.air.lepas(m)); } else if (m.name === 'kacagedung') kacaBerisi(m.material, Q.enteng); } }
+    pasang: async g => { const M = [], lepas = []; try { g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh) M.push(m); }); for (const m of M) { await C.jeda(); panggang.tambah(m); kotor.tambah(m); if (naik) for (const _ of naik.semua(m, akar)) await C.jeda(); if (L) { if (m.name === 'air') { L.air.tambah(m); lepas.push(() => L.air.lepas(m)); } else if (m.name === 'kacagedung') kacaBerisi(m.material, Q.enteng, akar.position); } }
       if (D) for (const m of M) { const G = D.cicil(m); let q; do { await C.jeda(); q = G.next(); } while (!q.done); lepas.push(q.value); }
-      const pisah = GB?.pasang(g);
-      return { tampil: () => L?.segarkan(), lepas: () => { pisah?.(); lepas.forEach(f => f()); L?.bayang.lupakan(); } }; },
+      let pisah = null; if (GB) { const G = GB.cicil(g); let q; do { await C.jeda(); q = G.next(); } while (!q.done); pisah = q.value; }
+      return { tampil: () => L?.segarkan(), lepas: () => { pisah?.(); lepas.forEach(f => f()); L?.bayang.lupakan(); } }; } catch (e) { lepas.forEach(f => f()); L?.bayang.lupakan(); throw e; } },
   });
   let jalan = false; benda.daerah = W.grup; if (!Q.irit) GB?.berulang(); C.buru(-1); // mode irit menggabung kota dan pohon jauhnya sendiri (jarak.js)
   L?.segarkan();
@@ -113,11 +117,13 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
 
   // kamera di dalam basemen dan mulut rampnya tidak masuk pandangan: seisi kampus di atasnya tidak ikut digambar. Peta bayangan, jarak detail, dan daerah yang dimuat jalan terus, jadi waktu naik lagi semuanya sudah siap
   const pandang = new T.Frustum(), layarM = new T.Matrix4(), titik = tepiRamp.map(q => new T.Vector3(...q)), satuTitik = new T.Vector3();
-  function diBawah(k) { const p = k.position, a = akar.position; if (p.y - a.y > 0 || k.parent && k.parent !== adeganUtama) return []; if (luarTampak(p.x - a.x, p.y - a.y, p.z - a.z)) { k.updateMatrixWorld(); pandang.setFromProjectionMatrix(layarM.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)); if (!pandang.planes.some((q, i) => i < 4 && titik.every(v => q.distanceToPoint(satuTitik.copy(v).add(a)) < 0))) return []; }
+  function diBawah(k) { const p = k.position, a = akar.position; if (p.y - a.y > Math.min(0, tinggiLereng(p.x - a.x, p.z - a.z)) || k.parent && k.parent !== adeganUtama) return []; if (luarTampak(p.x - a.x, p.y - a.y, p.z - a.z)) { k.updateMatrixWorld(); pandang.setFromProjectionMatrix(layarM.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)); if (!pandang.planes.some((q, i) => i < 4 && titik.every(v => q.distanceToPoint(satuTitik.copy(v).add(a)) < 0))) return []; }
     return [...akar.children.filter(o => !/^(basemen|pembatas|mobillatihan)$/.test(o.name)), L?.langit, L?.rumput?.mesh].filter(o => o?.visible); }
   const adeganUtama = scene;
 
   return {
+    tinggi: (x, z) => tinggiLereng(x - akar.position.x, z - akar.position.z), // tinggi tanah karena tanjakan dan turunan, di dunia
+    muatan,
     akar,                                       // THREE.Group berisi seluruh map
     bentukMobil: mobilLengkap,                  // bentuk lengkap mobil parkir, untuk cars() milik halaman: sekali diunduh, dipakai bersama
     benda,                                      // { tanah, detail, gedung, tanaman, mobil, daerah }, masing-masing Group

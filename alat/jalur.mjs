@@ -56,7 +56,8 @@ const R = Math.ceil(JARI / PETAK), badan = []; for (let j = -R; j <= R; j++) for
 const muat = (i, j, y) => { for (const [a, b] of badan) { const I = i + a, K = j + b; if (I < 0 || K < 0 || I >= W || K >= H || !lega(K * W + I, y)) return false; if (Math.abs(a) + Math.abs(b) === 1 && lantai(K * W + I, y) === null) return false; } return true; };
 const petak = (x, z) => [Math.floor((x - x0) / PETAK), Math.floor((z - z0) / PETAK)], batas = new Uint8Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) batas[j * W + i] = dalam(J.batas, x0 + (i + .5) * PETAK, z0 + (j + .5) * PETAK) ? 1 : 0;
 const capai = Array.from({ length: W * H }, () => null), antre = [], ujung = new Uint8Array(W * H);
-const masuk = (i, j, y) => { const c = j * W + i, q = capai[c] ??= []; if (q.some(v => Math.abs(v - y) < .02)) return; q.push(y); antre.push([i, j, y]); };
+const ditutup = (i, j, y) => { const x = x0 + (i + .5) * PETAK, z = z0 + (j + .5) * PETAK; return (J.tutup || []).some(q => y > q[4] && x > q[0] && z > q[1] && x < q[2] && z < q[3]); };
+const masuk = (i, j, y) => { if (ditutup(i, j, y)) return; const c = j * W + i, q = capai[c] ??= []; if (q.some(v => Math.abs(v - y) < .02)) return; q.push(y); antre.push([i, j, y]); };
 for (const [x, z] of J.mulai) { const [i, j] = petak(x, z), y = lantai(j * W + i, 0); if (y === null || !muat(i, j, y)) throw Error('titik mulai tidak bisa dipijak'); masuk(i, j, y); }
 while (antre.length) { const [i, j, y] = antre.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, K = j + b; if (I < 0 || K < 0 || I >= W || K >= H) continue; const c = K * W + I; for (const [, h] of tidur[c] || []) { if (Math.abs(h - y) > NAIK || !muat(I, K, h)) continue; if (!batas[c]) { ujung[c] = 1; continue; } masuk(I, K, h); } } }
 let luas = 0, lapis = 0; const A = new Uint8Array(W * H), B = new Uint8Array(W * H), kode = y => Math.max(2, Math.min(255, Math.round((y + .48) / .04) + 2));

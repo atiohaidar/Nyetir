@@ -91,8 +91,9 @@ kaca.onBeforeCompile=s=>{s.uniforms.uPohon=pohon;s.vertexShader=vk+s.vertexShade
 return{bodi,kaca}}
 
 // bayangan sentuh: satu tekstur gambar sendiri, satu InstancedMesh untuk semua mobil
-function bayanganSentuh(T,L){const W=64,H=128,d=new Uint8Array(W*H*4),sd=(x,y,a,b,r)=>{const u=Math.abs(x)-a+r,v=Math.abs(y)-b+r;return Math.hypot(Math.max(u,0),Math.max(v,0))+Math.min(Math.max(u,v),0)-r},st=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=((i+.5)/W*2-1)*1.25,y=((j+.5)/H*2-1)*2.65,s=sd(x,y,.86,2.12,.30);let a=.80*Math.pow(1-st(-.42,.36,s),1.15)+.10*st(.05,-.35,s);
+let GELAP=null; // isi gambarnya sama untuk semua daerah, jadi dihitung sekali
+function bayanganSentuh(T,L){const W=64,H=128,ada=GELAP,d=GELAP||=new Uint8Array(W*H*4),sd=(x,y,a,b,r)=>{const u=Math.abs(x)-a+r,v=Math.abs(y)-b+r;return Math.hypot(Math.max(u,0),Math.max(v,0))+Math.min(Math.max(u,v),0)-r},st=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+ if(!ada)for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=((i+.5)/W*2-1)*1.25,y=((j+.5)/H*2-1)*2.65,s=sd(x,y,.86,2.12,.30);let a=.80*Math.pow(1-st(-.42,.36,s),1.15)+.10*st(.05,-.35,s);
   for(const wy of[1.33,-1.33])for(const wx of[.75,-.75])a=Math.max(a,.9*Math.exp(-(((x-wx)/.15)**2+((y-wy)/.24)**2)));d[(j*W+i)*4+3]=Math.min(255,a*255)|0}
  const t=new T.DataTexture(d,W,H);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
  const g=new T.PlaneGeometry(2.5,5.3);g.rotateX(-Math.PI/2);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:t,color:0x0b0907,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),L.length),o=new T.Object3D();

@@ -17,14 +17,14 @@ export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) 
   const angin = !(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    // aux: x = 0 batang atau jerami, 1 daun; y = goyang
+    // aux: x = 0 batang atau jerami, 1 daun (-1 dan 2 = sama, tetapi tidak dilekuk); y = goyang
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aux; varying float vDaun; varying float vPudar; varying vec4 vLain; uniform float jam; uniform vec3 pKam; uniform vec3 pMobil;')
       .replace('#include <color_vertex>', `#include <color_vertex>
         #if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )
         if ( aux.x < .5 && position.y > .5 ) vColor.xyz = color.xyz * mix( instanceColor, vec3( dot( instanceColor, vec3( .3, .6, .1 ) ) ), .85 ); // warna tajuk tidak ikut mewarnai batang
         #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vDaun = min(aux.x, 1.);
+        vDaun = clamp(aux.x, 0., 1.);
         #ifdef USE_INSTANCING
           vec2 letak = instanceMatrix[3].xz;
         #else
@@ -32,7 +32,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) 
         #endif
         #ifdef USE_INSTANCING
           { // tajuk tiap pohon dilekuk sendiri, jadi pohon sejenis tidak kembar
-            float u = fract(sin(dot(floor(letak * 3.), vec2(12.99, 78.23))) * 43758.5) * 6.28, k = smoothstep(1.6, 4.2, position.y);
+            float u = fract(sin(dot(floor(letak * 3.), vec2(12.99, 78.23))) * 43758.5) * 6.28, k = smoothstep(1.6, 4.2, position.y) * step(-.5, aux.x) * step(aux.x, 1.5); // aux.x -1 dan 2 = batang dan daun yang tetap lurus (palem, cemara)
             transformed.y += k * (position.y - 1.6) * (.30 * fract(u * 3.7) - .02) ; transformed.xz *= 1. - k * .22 * fract(u * 5.3);
             transformed += k * vec3(sin(position.y * .9 + u * 3. + position.z * .45), .75 * sin(position.x * .62 + u * 5.) + .5 * sin(position.z * .8 + u * 2.), sin(position.y * .8 + u * 7. + position.x * .5)) * .55; 
             // perdu pangkas: tidak bulat sempurna, ada ranting yang mencuat
@@ -119,7 +119,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) 
           #endif
         }`);
   };
-  mat.customProgramCacheKey = () => 'tult-daunfoto23' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
+  mat.customProgramCacheKey = () => 'tult-daunfoto24' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
   // alfa hanya dipakai untuk cakupan MSAA, jangan sampai tertulis ke kanvas halaman
   const sebelum = r => { u.jam.value = angin * (performance.now() / 1000 % 4000); if (!diminta) susul(); r.getContext().colorMask(true, true, true, false); }, sesudah = r => r.getContext().colorMask(true, true, true, true);
   return { mat, tex, uniform: u, sebelum, sesudah };

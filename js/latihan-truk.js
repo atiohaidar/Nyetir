@@ -30,8 +30,8 @@ function catatan() { const c = { cepat: 0, bengkok: 0, naik: 0, ekorNaik: 0, x: 
 
 // maju mengikuti satu garis lurus: 1 = ke kiri, -1 = ke kanan, 0 = sudah pas. Arahnya ditaksir sedikit ke depan, karena jari dan setirnya terlambat
 function pelurus(besar, kecil, lama) { let k = 0, sejak = -9; return (R, m, t, tepi = .3) => { const y = R.dari(...m.titik(K.L, 0))[1], q = sudut(m.t - R.t0) + m.v * Math.tan(m.delta) / K.L * 2, e = jepit(-y / 7, -tepi, tepi) - q, baru = Math.abs(e) > besar ? Math.sign(e) : k && Math.sign(e) === k && Math.abs(e) > kecil ? k : 0; if (baru !== k && t - sejak > lama) { k = baru; sejak = t; } return k; }; }
-// garis berhenti: waktunya mengerem dihitung dari laju, sudah termasuk kaki dan rem angin yang terlambat. d = hidung ke garis, negatif = belum sampai
-function waktunyaRem() { let rem = false; return (m, d) => rem = m.v > .35 && (rem || d > -(1 + m.v * .85 + m.v * m.v / 7)); }  // sekali disuruh berhenti, tetap sampai hampir berhenti
+// garis berhenti: waktunya mengerem dihitung dari laju, sudah termasuk kaki dan rem angin yang terlambat. d = hidung ke garis, negatif = belum sampai. turun = detik tambahan kalau garisnya di jalan menurun
+function waktunyaRem(turun = 0) { let rem = false; return (m, d) => rem = m.v > .35 && (rem || d > -(1 + m.v * .85 + m.v * m.v / 7 + turun * m.v)); }  // sekali disuruh berhenti, tetap sampai hampir berhenti
 const DI_SINI = { fase: 4, teks: 'Berhenti di sini', tombol: 'Lepas semua tombol' };
 // laju yang aman di depan rute: paling besar 0,16 g ke samping, dan rem halus 1 m/s2 sampai ke tikungannya
 function lajuAman(J) { const n = J.length, V = J.map((b, i) => { const a = J[Math.max(0, i - 2)], c = J[Math.min(n - 1, i + 2)], j = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), l = 2 * Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (j(a, b) * j(b, c) * j(a, c) || 1); return Math.sqrt(.16 * 9.81 / Math.max(l, 1 / 60)); }); let cepat = false;
@@ -42,7 +42,7 @@ export const RUTE_BELOK = (() => { const L = [], y = x => { const q = jepit((x +
 // Lima perintah besar: maju, ambil kiri, lurus lagi, belok kanan, luruskan. Kalau setirnya dilepas truk tetap di jalurnya sendiri (tuntun), jadi yang dilatih kapan mulai membelok
 const JALUR_KIRI = -11.2;
 function belok() {
-  const R = rangka(-2.1, -45, -90 * RAD), c = catatan(), rem = waktunyaRem(), betul = pelurus(.35, .1, 1.5); let f = 0, dekat = Infinity, sejak = 0, kiri = false, cepat = null;
+  const R = rangka(-2.1, -45, -90 * RAD), c = catatan(), rem = waktunyaRem(.3), betul = pelurus(.35, .1, 1.5); let f = 0, dekat = Infinity, sejak = 0, kiri = false, cepat = null;
   const tuntun = (m, mau, jari = null) => { const [x, y] = m.titik(K.L, 0), q = sudut(m.t), [, v] = R.dari(x, y), p = sudut(m.t - R.t0);
     if (jari !== null) return f === 2 && jari > 0 ? Math.min(jari, ikut(y - JALUR_KIRI, q, m)) : f >= 3 && jari < 0 && Math.abs(p) < .3 ? Math.max(jari, ikut(v, p, m)) : null;   // jari di setir HP: hanya ditahan supaya tidak kebablasan
     if (f >= 3) return Math.abs(p) > (mau < 0 ? .3 : .9) || mau > 0 ? null : ikut(v, p, m);   // ekornya sudah menghadap ke timur: D yang telat dilepas tidak lagi membelokkan truk

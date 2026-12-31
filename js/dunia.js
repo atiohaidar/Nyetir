@@ -1,5 +1,6 @@
 // Pemandangan: map Tel-U, mobil pemain (Ertiga atau Avanza), mobil dan kerucut latihan, garis bantu, dan kamera.
 // Koordinat gerak (x, y) menjadi (x, 0, -y) di Three.js.
+import { sandarTanah, tinggiTanah } from './landai.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { muat } from '../maps/tult/index.js';
@@ -33,7 +34,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   // aktif = mobil yang sedang dipakai pemain (hasil buatMobilPemain), punya = semua yang sudah dimuat. Yang tidak dipakai disembunyikan: tidak digambar dan tidak berbayang
   const bahan = new Set(), punya = {}, tersembunyi = []; let aktif = null, mobil = null, bodi = null, roda = null, U = null, BADAN = null; const kenaBasemen = a => a.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) map.kenaBasemen(m, { dalam: /^(kabin|panel)$/.test(m.name) }); });
-  function terima(M) { punya[M.jenis] = M; for (const b of M.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } const c = M.cat = [...M.bahan].find(b => b.name === 'paint'); M.asli = { warna: c.color.clone(), metalness: c.metalness, roughness: c.roughness }; M.tenang = buatTenang(ayunMobil(M.jenis)); map.bayangan.sentuh(M.mobil, M.sentuh); map.cahaya.air?.kendaraan.add(M.mobil); kenaBasemen(M.mobil); tersembunyi.push(M.mobil); M.mobil.visible = false; }
+  function terima(M) { punya[M.jenis] = M; for (const b of M.bahan) { bahan.add(b); if (cermin?.peta) { b.envMap = cermin.peta; b.needsUpdate = true; } } const c = M.cat = [...M.bahan].find(b => b.name === 'paint'); M.asli = { warna: c.color.clone(), metalness: c.metalness, roughness: c.roughness }; M.tenang = buatTenang(ayunMobil(M.jenis)); M.gelap = map.bayangan.sentuh(M.mobil, M.sentuh); M.gelap.userData.y = M.gelap.position.y; map.cahaya.air?.kendaraan.add(M.mobil); kenaBasemen(M.mobil); tersembunyi.push(M.mobil); M.mobil.visible = false; }
   const tampilkan = ya => { aktif.mobil.visible = ya; aktif.spion(false); map.bayangan.bergerak(aktif.mobil, ya); };
   function pakai(M, ya = true) { if (aktif === M) return tampilkan(ya); if (aktif) { tampilkan(false); M.mobil.position.copy(aktif.mobil.position); M.mobil.rotation.copy(aktif.mobil.rotation); } aktif = M; ({ mobil, bodi, roda } = M); ({ UKURAN: U, BADAN } = spekMobil(M.jenis)); tampilkan(ya); }
 
@@ -79,12 +80,12 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const O = new T.Object3D(), BENTUK = new T.Vector3(1, 1, 1); let bayang = 0;
   function pindahkan(k, i) {
     { const n = i - banyakParkir - (L1.mobil?.length || 0); if (n >= 0) return lawan?.geser(k, n); } // pembatas balapan
-    const map1 = i < banyakParkir, daftar = map1 ? PARKED : L1.mobil, d = daftar[map1 ? i : i - banyakParkir], jenis = map1 ? d.type : d.tipe, no = daftar.slice(0, map1 ? i : i - banyakParkir).filter(q => (q.type || q.tipe) === jenis).length, G = map1 ? map.benda.mobil : isiLatihan, dasar = map1 ? d.y || 0 : K.tinggi(k.x, k.y);
+    const map1 = i < banyakParkir, daftar = map1 ? PARKED : L1.mobil, d = daftar[map1 ? i : i - banyakParkir], jenis = map1 ? d.type : d.tipe, no = daftar.slice(0, map1 ? i : i - banyakParkir).filter(q => (q.type || q.tipe) === jenis).length, G = map1 ? map.benda.mobil : isiLatihan, dasar = map1 ? (d.y || 0) + tinggiTanah(k.x, k.y) : K.tinggi(k.x, k.y), [naik, samping] = sandarTanah(k.x, k.y, k.t);
     const pasangkan = (m, n) => { if (!map.geser(m, n, O.matrix)) { m.setMatrixAt(n, O.matrix); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); } };
     for (const m of [...G.children]) {
       if (m.name === 'mobil_bayangan') {
-        O.position.set(k.x + NOL[0], dasar + .012, NOL[1] - k.y); O.rotation.set(0, k.t + Math.PI / 2, 0); O.scale.set(k.l * 2 / 1.72, 1, k.p * 2 / 4.3); O.updateMatrix(); pasangkan(m, map1 ? i : i - banyakParkir); }
-      else if ((m.name === 'mobil_' + jenis || m.name === 'mobil_' + jenis + '_kaca') && (!map1 || m.count !== undefined && asli.has(m))) { O.position.set(k.x + NOL[0], dasar, NOL[1] - k.y); O.rotation.set(-k.angguk, k.t + Math.PI / 2, -k.miring, 'YXZ'); O.scale.set(...(map1 && d.skala || BENTUK.toArray())); O.updateMatrix(); pasangkan(m, no); }
+        O.position.set(k.x + NOL[0], dasar + .012, NOL[1] - k.y); O.rotation.set(-naik, k.t + Math.PI / 2, -samping, 'YXZ'); O.scale.set(k.l * 2 / 1.72, 1, k.p * 2 / 4.3); O.updateMatrix(); pasangkan(m, map1 ? i : i - banyakParkir); }
+      else if ((m.name === 'mobil_' + jenis || m.name === 'mobil_' + jenis + '_kaca') && (!map1 || m.count !== undefined && asli.has(m))) { O.position.set(k.x + NOL[0], dasar, NOL[1] - k.y); O.rotation.set(-k.angguk - naik, k.t + Math.PI / 2, -k.miring - samping, 'YXZ'); O.scale.set(...(map1 && d.skala || BENTUK.toArray())); O.updateMatrix(); pasangkan(m, no); }
     }
     k.digambar = true;
   }
@@ -95,7 +96,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const asap = buatAsap(scene, r, hp || !map.cahaya.pasca);
   function gambarMobil(m, s, dt) { // s = keadaan yang sudah dihaluskan antar langkah
     if (m.z == null) m.pegas(0, K); const z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4; mobil.position.set(s.x, dasar, -s.y); mobil.rotation.set(0, s.t, 0);
-    bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk); badan = aktif.tenang(m, m, dt, mulai);
+    { const g = aktif.gelap, [naik, samping] = sandarTanah(s.x, s.y, s.t); g.rotation.set(samping, 0, naik); g.position.y = g.userData.y + (g.position.x - U.L / 2) * naik; } /* gelap di bawah mobil sejajar tanahnya */ bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk); badan = aktif.tenang(m, m, dt, mulai);
     const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; }); aktif.langkah(m); asap.langkah(m, dt); sekitar(dt); // putaran roda dihitung di ertiga.js
   }
   // mobil parkir yang terdorong dan kerucut yang jatuh, untuk semua kendaraan

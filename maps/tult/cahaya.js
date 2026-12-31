@@ -14,7 +14,7 @@ import { bayang } from './grafis/bayang.js';
 import { gerak as pasangGerak } from './grafis/gerak.js';
 import { pasca } from './grafis/pasca.js';
 import { rumput } from './grafis/rumput.js';
-import { air } from './grafis/air.js';
+import { air } from './grafis/air.js'; import { tinggiLereng } from './lereng.js';
 export { SURYA };
 export const SKALA = { matahari: 5.3, langit: 1.15 }; // terang matahari dan cahaya langit; perbandingannya menentukan sedalam apa teduhnya
 
@@ -62,10 +62,10 @@ export async function cahaya(T, { scene, renderer: r, akar = scene, mutu, hp = f
   // pajanan otomatis: makin banyak langit (dan makin ke matahari) makin gelap lahannya, seperti kamera drone di rekaman. Dari ketinggian langitnya lebih luas, jadi turun lagi; tanpa pasca tidak ada mata, turunnya lebih banyak
   const vd = new T.Vector3(); let pj = 1, awal = true;
   function ikut(cam, dt = 0, J = null) {
-    if (!susul) tajamkan();
+    if (!susul) tajamkan(); const tanah = tinggiLereng(cam.position.x - akar.position.x, cam.position.z - akar.position.z); bersama.gfUdara.value[3] = tanah; // kabut rendah dan pajanan dihitung dari tanah di bawah kamera
     bersama.gfWaktu.value[0] = performance.now() / 1000 % 4000; B.ikut(cam, J); Gr?.ikut(); G?.ikut(cam); A.ikut(cam, J);
     cam.getWorldDirection(vd); const h = Math.max(1e-4, Math.hypot(vd.x, vd.z)), brt = halus(.1, .95, (vd.x * SURYA[0] + vd.z * SURYA[2]) / h), lgt = halus(-.62, -.05, vd.y);
-    const tuju = 1.3 - lgt * (.14 + .16 * brt + (P ? .12 : .24) * halus(12, 45, cam.position.y)); pj = awal || !dt ? tuju : pj + (tuju - pj) * (1 - Math.exp(-dt * 2.2)); awal = false; r.toneMappingExposure = pj; return pj;
+    const tuju = 1.3 - lgt * (.14 + .16 * brt + (P ? .12 : .24) * halus(12, 45, cam.position.y - tanah)); pj = awal || !dt ? tuju : pj + (tuju - pj) * (1 - Math.exp(-dt * 2.2)); awal = false; r.toneMappingExposure = pj; return pj;
   }
   const gambar = (adegan, kamera, opsi) => P ? P.gambar(adegan, kamera, pj, bersama.gfWaktu.value[0], opsi) : (r.setRenderTarget(null), r.render(adegan, kamera));
   // gambar tambahan (pantulan, spion) ke target rt. Tanpa pasca, bahan di layar memakai nada warna dan sRGB sedangkan target biasa linear, jadi tiap shader

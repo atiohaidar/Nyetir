@@ -57,8 +57,8 @@ const SOPIR = {
 const KEDUA = [12.8, -5], DELAPAN = { x: -.3, y: 5, lepas: .6 }, CONTOH8 = { x: -3, y: 5.979, lepas: .2, laju: 2.793 },  // kerucut kedua dari yang pertama (m), dan tempat mulai belok kanan dari kerucut kedua
   TIKUNG = { R: 10, gerbang: [19, 21], lebar: 24, avanza: { masuk: 20, keluar: 50 }, ertiga: { masuk: 30, keluar: 78 } };  // gerbang = tengah gerbang keluarnya, lebar = jarak kedua tiangnya
 
-// ---------- tempatnya: halaman di belakang perpustakaan, beton rata tanpa mobil parkir. Dicari supaya sapuan mobilnya paling jauh dari rumput, pohon, dan tiang (uji/drift.mjs memeriksanya lagi di peta komputer dan HP)
-const TEMPAT = { donat: [-236.5, -364, 90], delapan: [-239, -368, 100], tikungan: [-260, -372, 0], parkir: [-251.1, -377.35, 20] };
+// ---------- tempatnya: halaman parkir di depan Gedung Serba Guna (GSG), rata dan di fotonya hampir kosong. Dicari supaya sapuan mobilnya paling jauh dari rumput, pohon, dan tiang (uji/drift.mjs memeriksanya lagi di peta komputer dan HP)
+const TEMPAT = { donat: [-702, -210, 162], delapan: [-688, -210, -150], tikungan: [-698, -206, 144], parkir: [-696, -210, -6] };
 // mulai = tempat mobilnya menunggu, basah = aspal yang disiram (kerangka latihannya)
 const BENTUK = {
   donat: { pelan: { 1: .4 }, mulai: [1.5, -6.4, 0], basah: [-13, -13, 13, 13], kerucut: [[0, 0]] },
@@ -256,7 +256,7 @@ const parkir = (tingkat, ulang, jenis) => { jenis = rapikanJenis(jenis); const S
 // ---------- daftarnya. versi = yang berbeda tiap mobil. tanpa = mobil yang tidak bisa, dengan alasannya: menunya menawarkan mobil yang bisa
 const HATI = 'Di jalan umum drift itu berbahaya dan melanggar hukum. Mobil asli butuh ruang jauh lebih luas dari yang terlihat, bannya cepat habis, dan matic yang dipaksa begini bisa kepanasan. Belajarnya di sirkuit atau lahan tertutup, bersama pelatih.';
 const DEPAN = 'Ertiga penggerak depan. Begitu digas, roda depannya menarik mobil lurus lagi, jadi buntutnya tidak bisa ditahan di luar. Rem tangan cuma membuatnya meluncur sebentar.';
-const pin = id => TEMPAT[id].slice(0, 2).map(Math.round), KAKI = 'Halaman belakang perpustakaan';
+const pin = id => TEMPAT[id].slice(0, 2).map(Math.round), KAKI = 'Halaman GSG';
 export const DRIFT = {
   donat: { id: 'donat', nama: 'Donat', tempat: KAKI, kelompok: 'drift', pin: pin('donat'), utuh: true, tanpa: { ertiga: DEPAN }, bisa: 'avanza', masuk: 'Aspal basah, putari satu kerucut', kamera: { sudut: 60, tunduk: 30, buka: 1, diam: true }, jalur: j => contohDrift('donat', j).jalur,
     langkah: [{ teks: 'Dari diam, putar setir ke kiri sampai mentok', tuts: ['A', '+', 'Panah kiri'] }, { teks: 'Gas penuh sampai buntutnya keluar', tuts: ['A', '+', 'Panah kiri', '+', 'W', '+', 'Panah atas'] }, { teks: 'Kembalikan setir, gas tetap penuh', tuts: ['Lepas', 'A', 'tahan', 'W', '+', 'Panah atas'] }, { teks: 'Tahan sampai satu putaran tanpa putus', tuts: ['W', '+', 'Panah atas', 'ketuk', 'A'] }], hati: HATI, buat: donat },

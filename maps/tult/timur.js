@@ -1,14 +1,26 @@
 // Sisi timur TULT dan parkiran motor, dicocokkan dengan rekaman drone (Juli sampai November 2026) dan foto satelit:
 // tiga gedung di timur laut, saung di kebun, bangunan putih kecil di gerbang, pos kedua, dan motor yang parkir.
 // Koordinat denah: x utara, z timur, meter.
-import { motorParkir, deretMotor } from './motor.js';
+import { motorParkir, deretMotor } from './motor.js'; import { fasad, undi } from './fasad.js';
 const PUTIH = '#e3e4e3', KACA = '#23292d';
 
 // gedung putih empat lantai (selesai dibangun), rumah beratap pelana, dan kos beratap limas
 const G1 = [[72.8, -2.6], [68.7, -20.2], [79.3, -22.8], [83.6, -5.9]], G2 = [[84.6, -5.7], [81, -21.4], [89.6, -23.4], [93, -8]], G3 = [[93.6, -8.7], [90.2, -24.3], [103.2, -27.4], [106.2, -12.3]];
 
-export async function bangun({ T, K, lantai, hp, jeda }) {
-  const G = await lantai(tanahTimur); await jeda(); G.add(...(await bangunanTimur(K)).children); await jeda(); G.add(motorParkir(K, T, await letakMotor(K))); return G;
+// pos jaga berkaki hitam (foto 374-377): panel merah di bawah, jendela keliling berbingkai krem, atap limas seng
+export function posKaki(D, F, K, x, z, r, { s = 3, kaki = .75, panel = '#a93028', kusen = '#ddd3b8', atap = '#a3a5a3' } = {}) {
+  const p = D.sudut(x, z, s, s, r), y1 = kaki + .95, y2 = kaki + 2.15; for (const q of D.geser(p, -.12)) D.balok([q[0], -.1, q[1]], [q[0], kaki, q[1]], .14, '#2a2826'); D.dinding(p, kaki, y1, F.cat(panel)); D.plat(p, kaki, '#3a3532', { turun: true }); D.dinding(p, y1, y2, kusen);
+  F.sisi(p).forEach((f, i) => { f.kotak(0, f.L, y1 - .05, y1 + .05, .07, kusen); F.jendela(f, .16, f.L - .16, y1 + .14, y2 - .14, { bagi: 3, kusen: '#3a3330', lebar: .03, sela: .14, tirai: 0 }); if (!K.hp) for (const k of [1, 2]) f(f.L * k / 3 - .06, f.L * k / 3 + .06, y1 + .1, y2 - .1, kusen, { maju: .06 }); if (i === 1) { f(f.L - 1.05, f.L - .2, kaki + .05, y2 - .1, '#6d3a30', { maju: .07 }); for (let k = 0; k < 3 && kaki > .5; k++) f.kotak(f.L - 1.1, f.L - .15, 0, kaki * (3 - k) / 4, .28 * (k + 1), '#8d8a83'); } });
+  D.limas(p, y2, .85, atap, { b: 'seng', lebih: .6, bawah: '#4a423c' });
+}
+// satu rumah di balik tembok jalan: muka jalannya dari A ke B (z naik), badannya sedalam d ke utara. isi(f) menghias muka itu
+export function rumahTepi(D, F, K, A, B, { d = 8, h = 3, warna = '#b3a893', b = 'tembok', atap = '#7d7a74', limas = 0, pelana = null, mundur = 0, isi } = {}) {
+  const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = [(B[1] - A[1]) / L, -(B[0] - A[0]) / L], g = .28 + mundur, p = [[A[0] + n[0] * g, A[1] + n[1] * g], [B[0] + n[0] * g, B[1] + n[1] * g], [B[0] + n[0] * (d + g), B[1] + n[1] * (d + g)], [A[0] + n[0] * (d + g), A[1] + n[1] * (d + g)]];
+  D.dinding(p, 0, h, warna, { b }); if (limas) D.limas(p, h, limas, atap, { lebih: .3, pelana: pelana !== null, sejajar: pelana ?? undefined, ujung: warna }); else D.plat(p, h, atap); const f = F.sisi(p)[0]; isi?.(f); return { p, f };
+}
+
+export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
+  const G = await lantai(tanahTimur); await jeda(); G.add(...(await bangunanTimur(K)).children); await jeda(); G.add(...(await tepiParkiran(T, K)).children); await jeda(); G.add(motorParkir(K, T, await letakMotor(K))); G.add(await rambatan(K, tanam)); return G;
 }
 
 async function bangunanTimur(K) {
@@ -34,20 +46,44 @@ async function bangunanTimur(K) {
     const u = D.mukaKe(G3, 2); for (let j = 0; j < 8; j++) u.kotak(.6, u.L - .6, 2.2 + j * 1.12, 2.85 + j * 1.12, .16, j % 2 ? '#aeb4b8' : '#c3c8cb'); for (const i of [0, 1]) { const s = D.mukaKe(G3, i); for (let j = 0; j < 3; j++) D.deret(s, 5, 1.1, 1.2 + j * 3.4, 1.5, { kaca: KACA }); } }
   await K.jeda(); { // saung lapuk di kebun: tiang beton, atap pelana papan
     const p = D.sudut(51.4, 13.7, 13.6, 5.6, -.06); for (let i = 0; i <= 4; i++) for (const e of [-1, 1]) { const q = [51.4 + (-6.4 + i * 3.2), 13.7 + e * 2.5 + (6.4 - i * 3.2) * .06]; D.kotak(...q, .24, .24, -.3, 2.6, 0, '#8f897e', { atap: false }); } D.limas(p, 2.5, 2.9, '#8d7f74', { b: 'seng', pelana: true, ujung: '#5e554c', lebih: .6 }); D.kotak(47.6, 13.9, 4.6, 4.4, -.3, 2.4, -.06, '#77706a', { atap: false }); }
-  await K.jeda(); { // bangunan putih di sebelah gerbang barat: atap datar, teras kecil, sayap bergenteng
-    D.gedung(D.sudut(-24.6, 28.4, 6.4, 5.2, .04), 0, 3.5, '#e4e4e0', { atap: '#5b5550' }); D.kotak(-24.6, 28.4, 7, 5.8, 3.5, 3.72, .04, '#dadad5'); const f = D.mukaKe(D.sudut(-24.6, 28.4, 6.4, 5.2, .04), 0); f(.9, 2, 0, 2.2, '#7b2430'); f(3.1, 5.4, .9, 2.2, KACA, { b: 'kaca' }); f.kotak(.3, 2.8, 2.5, 2.65, 1.3, '#e4e4e0'); f.kotak(0, 6.4, 0, .16, 1.4, '#7f2a30');
-    const q = D.sudut(-33.4, 29.4, 10, 6, .04); D.dinding(q, 0, 2.9, '#dcdcd6'); D.limas(q, 2.9, 1.9, '#7a4638', { lebih: .6 }); D.deret(D.mukaKe(q, 0), 3, 1.3, 1, 1.1, { kaca: KACA }); for (const x of [-30.6, -28.6]) { D.kotak(x, 33.4, 1.4, 1.4, 2.9, 3.9, 0, '#8d8a85'); D.tabung(x, 33.4, .62, 3.9, 5.2, '#a4452f'); } }
-  await K.jeda(); { // pos kedua di mulut jalan selatan: badan merah, jendela lebar, atap limas putih
-    const p = D.sudut(-1.2, 77.8, 2.6, 2.4, .12); D.dinding(p, 0, 1.15, '#a3242c'); D.dinding(D.geser(p, -.08), 1.15, 2.4, '#d9dad8'); for (let i = 0; i < 4; i++) D.deret(D.mukaKe(D.geser(p, -.08), i), 1, 1.7, 1.25, .95, { kaca: KACA }); D.limas(p, 2.4, 1, '#d5d6d3', { b: 'seng', lebih: .5 });
-    for (const [x, z, r] of [[-2.6, 80.4, .1], [-4.2, 80.6, 0], [-6.4, 80.9, .1], [-10.2, 81.2, -.1], [-3.6, 83.2, 1.3]]) { D.kotak(x, z, 1.25, .42, -.1, .5, r, '#c2371f'); D.kotak(x, z, 1.1, .26, .5, .82, r, '#c2371f'); } }
   // lampu sorot kecil dan kerucut jalan di parkiran motor
   await K.jeda(); D.tabung(-14.2, 47.2, .05, -.2, 4.6, '#3a3c3e', { n: 6 }); D.kotak(-14.2, 47.2, .9, .3, 4.5, 4.8, 0, '#26282a', { bawah: true });
   await K.jeda(); for (let i = 0; i < 7; i++) D.tabung(-17 + i * 1.7, 48 + (i % 2) * .5, .17, 0, .62, '#c8431f', { n: 6, r1: .03 });
   return D.jadi();
 }
 
+// tepi parkiran motor dan rumah di balik tembok panel, dicocokkan dengan foto 371-378
+async function tepiParkiran(T, K) {
+  const D = K.daerah('tepiparkiran'), F = fasad(T, D, K);
+  // bangunan krem panjang di gerbang: lisplang merah pudar, jendela kecil tinggi, dak gelap; emper seng karat di ujung timurnya, kanopi putih dan tandon biru di utara
+  await K.jeda(); { const p = [[-12.4, 32], [-12.4, 40], [-36.6, 40.8], [-36.6, 33.4]]; D.gedung(p, 0, 4.2, '#d8d0b6', { atap: '#5a5652' }); D.bibir(D.geser(p, .25), 3.95, 4.55, .3, '#b0645a'); F.sisi(p).forEach(f => { f(0, f.L, 0, .5, '#a79f8a'); if (f.L > 12) { for (let i = 0; i < 6; i++) { const u = f.L * (i + .5) / 6; if (i % 3 === 1) F.pintu(f, u, { lebar: 1.1, tinggi: 2.2, bingkai: '#6d4a38', kaca: '#6b4434' }); else F.jendela(f, u - .75, u + .75, 1.9, 2.8, { bagi: 3, kusen: '#7d5a48' }); } } else F.jendela(f, f.L / 2 - .7, f.L / 2 + .7, 1.8, 2.8, { bagi: 2, kusen: '#7d5a48' }); });
+    D.bidang('seng', [[-36.4, 3.3, 40.9], [-19, 3.3, 40.3], [-19, 2.6, 43], [-31, 2.6, 43.6]], [0, 1, .2], K.C('#8a5a42')); for (const x of [-30.4, -25, -19.4]) D.balok([x, 0, 42.9], [x, 2.65, 42.9], .1, '#6d5a4c'); D.kotak(-10.9, 36, 2.6, 5, 2.7, 2.8, 0, '#dfe0da', { bawah: true }); for (const z of [33.8, 38.2]) D.balok([-9.8, 0, z], [-9.8, 2.7, z], .08, '#cfd0ca'); D.tabung(-14.6, 34.4, .6, 4.2, 5.6, '#2f62a3', { n: 12 }); }
+  // pos merah, pagar pipa jingga, pembatas air, dan kerucut
+  await K.jeda(); posKaki(D, F, K, -4.6, 80.1, .17); const J = { h: 1, warna: F.JG, jarak: 2.6, baris: 2, t: .08 };
+  F.pagarpipa([[4.4, 49.6], [2.9, 57], [1, 69.6], [-.1, 75.4]], J); F.pagarpipa([[-3.4, 84.2], [-6.4, 100]], J); F.pagarpipa([[-6.4, 100], [-15, 100.6], [-30, 101]], J);
+  for (const [x, z, r] of [[-9.6, 80.4, .1], [-11.2, 80.6, 0], [-13, 80.9, .1], [-14.4, 84.6, -.1], [-9, 86.4, 1.3], [-20, 90, .4]]) { D.kotak(x, z, 1.25, .42, -.1, .5, r, F.JG); D.kotak(x, z, 1.1, .26, .5, .86, r, F.JG); } for (const [x, z] of [[.4, 66], [-1.6, 77.4], [-10.6, 94], [-7.6, 91]]) F.kerucut(x, z);
+  { const a = [-8, 101.6], b = [-7.6, 103.2]; for (const q of [a, b]) D.balok([q[0], 0, q[1]], [q[0], 3.4, q[1]], .1, '#dfe0dc'); const f = F.depan(b, a); F.papan(f, 0, f.L, 2.6, 3.2, { teks: ['BANDUNG', 'TECHNO PARK'], latar: '#3c6b46', warna: '#eef0e8' }, { tebal: .06, mulai: 0 }); }
+  // rumah di balik tembok: garis temboknya sama dengan buildings.js
+  const G = [[12.9, 50.4], [12.55, 58], [12.5, 61.1], [11.28, 65.9], [8.92, 74.2], [6.11, 86.3], [3.4, 102.4]], W = z => { let i = 1; while (i < G.length - 1 && G[i][1] < z) i++; const [a, b] = [G[i - 1], G[i]], t = (z - a[1]) / (b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t + .1, z]; }, R = (a, b, o) => rumahTepi(D, F, K, W(a), W(b), o), lapuk = (f, n, v0, v1, w, s = 0) => { for (let i = 0; i < n; i++) { const u = undi(i, s, 1) * (f.L - 1.6), v = v0 + undi(i, s, 2) * (v1 - v0 - .6); f(u, u + .6 + 1.2 * undi(i, s, 3), v, v + .3 + .8 * undi(i, s, 4), w[i % w.length], { maju: .02 }); } };
+  // tembok bata ringan yang belum jadi, besinya mencuat
+  await K.jeda(); R(50.6, 57.4, { d: .25, h: 3, warna: '#b3aca0', atap: '#a39c90', isi: f => { if (!K.hp) for (let y = .4; y < 3; y += .42) f(0, f.L, y, y + .03, '#8d877c'); for (let i = 0; i < 4; i++) { const u = .3 + i * f.L / 4; for (const e of [0, .14]) D.balok(F.L3(f, u + e, -.1, 2.9), F.L3(f, u + e + .04, -.1, 3.7), .025, '#6d4a3a'); } } });
+  // rumah bata dua lantai: ujungnya bata ringan, terpal biru, papan dan seng tua, lubang jendela
+  await K.jeda(); R(58, 64.6, { d: 7, h: 6.6, warna: '#a8a39a', atap: '#6d6862', isi: f => { f(0, f.L, 0, 2.9, '#84594a', { b: F.BATA }); if (!K.hp) for (let y = 3.2; y < 6.5; y += .42) f(0, f.L, y, y + .025, '#87827a'); f(.2, 1.7, 5.7, 6.6, '#3f7fb5'); } });
+  await K.jeda(); R(64.6, 75, { d: 7, h: 5.7, warna: '#845645', b: F.BATA, atap: '#5a534d', limas: 1, isi: f => { f(0, f.L * .62, 3, 5.6, '#5f4c40'); lapuk(f, 9, 3, 5.4, ['#7a6656', '#8b8377', '#4b3d35', '#9a9186'], 1); f(f.L * .1, f.L * .22, 3.7, 4.8, '#1d1b1a', { maju: .04 }); f(f.L * .34, f.L * .48, 3.7, 4.8, '#1d1b1a', { maju: .04 }); f.kotak(f.L * .7, f.L * .86, 3.6, 5, .08, '#7a6a5c'); f(f.L * .73, f.L * .83, 3.75, 4.85, '#1d1b1a', { maju: .1 }); f.kotak(-.2, f.L + .2, 5.6, 5.72, .9, '#5b524b', { b: 'seng' }); lapuk(f, 5, 1.6, 2.8, ['#a39c90', '#6d4438'], 2); } });
+  await K.jeda(); R(75.4, 88.6, { d: 8.5, h: 3.5, warna: '#744a3c', b: F.BATA, atap: '#4a4441', limas: 1.5, isi: f => { for (const u of [f.L * .2, f.L * .52, f.L * .84]) f(u - .12, u + .12, 0, 3.4, '#8f887c'); f(f.L * .85, f.L * .95, 2.3, 2.8, '#1f1d1c', { maju: .04 }); } });
+  // menara bata tiga lantai yang tertutup rambatan
+  await K.jeda(); R(91.6, 101.6, { d: 8, h: 8.4, warna: '#5f5a44', atap: '#4f5a38', isi: f => f(0, f.L, 0, 8.4, '#3c4d2a', { b: 'rumput' }) });
+  return F.pasang(await D.jadi());
+}
+// daun yang merambat di menara bata dan di sepanjang tembok; undiannya dari letaknya sendiri
+async function rambatan(K, tanam) {
+  const L = [], w = (i, s) => { const k = .24 + .16 * undi(i, s, 9); return [k * .95, k, k * .8]; }, x = z => 6.11 + (z - 86.3) * -.168; for (let i = 0; i < (K.hp ? 40 : 90); i++) { const e = i % 3 === 0, z = e ? 91.5 : 91.4 + 10.4 * undi(i, 21), y = 7.6 * undi(i, 22); L.push([x(z) + (e ? 8 * undi(i, 21) : .25), z, .8 + .4 * undi(i, 23), undi(i, 24) * 6.28, w(i, 1), y]); } for (let i = 0; i < 14; i++) L.push([x(92 + i * .7) + 1.5 + 5 * undi(i, 25), 92 + i * .7, .8, i, w(i, 2), 8.1]);
+  const T = [[12.6, 52], [12.5, 60.4], [11.3, 65.4], [9.6, 71.4], [8.9, 74], [7.9, 78.4], [6.2, 85.4], [5.2, 91.2], [4.3, 96.4]]; T.forEach(([a, b], i) => { L.push([a - .1, b, .5 + .3 * undi(i, 26), i, w(i, 3), 1.2]); if (!K.hp) L.push([a - .25, b + .3, .4, i * 2, w(i, 4), 0]); });
+  return tanam('semakrambatantimur', 'belukar', L);
+}
+
 // deret motor di foto satelit: [x awal, x akhir, z, isi 0..1]; motor menghadap sumbu z
-const DERET = [[-18.5, -8.5, 43.6, .8], [-18.5, -8.5, 47, .7], [-29.5, -23, 51, .8], [-14, 4.6, 50.6, .8], [-30, 3.6, 54.4, .7], [-30, 3, 59.4, .75], [-30, 2.6, 61.8, .7], [-19, 2, 65.6, .8], [-30, -21, 65.6, .6], [-30, 1.4, 69.6, .7], [-16, .6, 73.8, .75], [-15, -3.4, 76.4, .6], [-46, -3, 84.4, .55], [-47, -4, 88.6, .6], [-46, -5, 92.6, .45]];
+const DERET = [[-18.5, -8.5, 43.6, .8], [-18.5, -8.5, 47, .7], [-29.5, -23, 51, .8], [-14, 2.4, 50.6, .8], [-30, 1.6, 54.4, .7], [-30, .8, 59.4, .75], [-30, .4, 61.8, .7], [-19, -.2, 65.6, .8], [-30, -21, 65.6, .6], [-30, -1.2, 69.6, .7], [-16, -2, 73.8, .75], [-46, -16.4, 84.4, .55], [-47, -10.4, 88.6, .6], [-46, -12, 92.6, .45]];
 async function letakMotor(K) {
   const { R, rnd } = K, letak = deretMotor(K, DERET);
   await K.jeda(); for (let i = 0; i < 24; i++) if (rnd() < .8) letak.push([-39.2 + R(-.4, .4), 53 + i * 1.02, Math.PI / 2 + R(-.12, .12)]);
@@ -57,7 +93,7 @@ async function letakMotor(K) {
 // lantai: beton parkiran motor bersudut bulat, jalur paving di sekelilingnya, tanah kerikil di selatan, dan depan tiga gedung
 async function tanahTimur({ datar, kanstin, jeda }) {
   const lot = [[-6.4, 40.8], [6.1, 41.2], [5.4, 47.6], [3.6, 56.8], [1.5, 70.3], [.4, 76.6], [-26, 77.4], [-29.4, 75.9], [-31, 73], [-31, 49], [-24.6, 48.8], [-24.6, 41]];
-  await jeda(); datar(4, 2, [[-49, 79], [-33, 80.5], [-1, 81.5], [-4.2, 97.5], [-49, 97.5]], .0, { sd: 27 }); datar(0, 2, [[1, 73], [-.3, 81.4], [-30, 81.6], [-34.4, 79], [-36, 74.6], [-36, 48.4], [-30.6, 48.6], [-30.6, 73], [-26, 77]], .012, { sd: 9 });
-  await jeda(); datar(7, 0, lot, .024, { e: () => [3, 3], sd: 1 }); kanstin([[-31.1, 49.2], [-31.1, 73], [-29.5, 76], [-26, 77.5], [-4.4, 77]], false, { jenis: 1, h: .12, w: .14, bl: 1.2, sisi: 1, sd: 21 });
+  await jeda(); datar(4, 2, [[-49, 79], [-33, 80.5], [-33, 97.5], [-49, 97.5]], .0, { sd: 27 }); datar(6, 3, [[-33, 80.6], [-.6, 80.6], [-2.6, 83], [-5.9, 99.6], [-33, 100.4]], .02, { sd: 1.3 }); datar(0, 2, [[1, 73], [-.3, 81.4], [-30, 81.6], [-34.4, 79], [-36, 74.6], [-36, 48.4], [-30.6, 48.6], [-30.6, 73], [-26, 77]], .012, { sd: 9 });
+  await jeda(); datar(6, 3, [[7.3, 41.2], [6.6, 47.6], [4.9, 56.8], [2.8, 70.3], [1.7, 76.6], [-.6, 80.6], [-6, 80.6], [-4, 60], [2, 41]], .006, { sd: 1.3 }); datar(6, 3, lot, .024, { sd: 1.3 }); kanstin([[-31.1, 49.2], [-31.1, 73], [-29.5, 76], [-26, 77.5], [-4.4, 77]], false, { jenis: 1, h: .12, w: .14, bl: 1.2, sisi: 1, sd: 21 });
   await jeda(); datar(7, 0, [[24.8, 13.2], [40, 9.8], [60, 5], [80, -.4], [104.6, -6.2], [106.6, -12], [93.4, -8.4], [84.4, -5.4], [73, -2.2], [60, 0], [44, 4]], .02, { e: () => [3, 3], sd: 1 });
 }

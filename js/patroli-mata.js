@@ -9,10 +9,12 @@ export function buatMata(K) {
   const D = K.D, simpan = new Map(), x1 = D.x + D.lebar * D.petak, z1 = D.z + D.tinggi * D.petak;
   // ubin peta yang belum terunduh jangan disimpan sebagai kosong
   const termuat = (x, z) => { if (x >= D.x && z >= D.z && x < x1 && z < z1 || !K.luas) return true; const d = K.luas.daftar, a = Math.floor((x - d.x) / d.ubin), b = Math.floor((z - d.z) / d.ubin); return K.luas.ubin.has(a * 1000 + b); };
-  const halang = (x, y) => { const p = K.petak(x, y); return p === 2 || p === 3 || p === 1 && K.padat(x, y, K.tinggi(x, y)); };
+  const halang = (x, y) => { const p = K.petak(x, y); return p === 2 || p === 3 || p === 1 && K.padat(x, y, K.tinggiDasar(x, y)); };
   function blok(i, j) {
     const n = i * 100000 + j; let q = simpan.get(n); if (q) return q; const X = i * BLOK, Y = j * BLOK, s = BLOK / N, B = new Uint8Array((N + 2) ** 2); let banyak = 0; q = [];
-    for (let b = -1; b <= N; b++) for (let a = -1; a <= N; a++) if (halang(X + (a + .5) * s, Y + (b + .5) * s)) { B[(b + 1) * (N + 2) + a + 1] = 1; banyak++; }
+    // ringkasan petanya bilang rata di blok ini dan sekelilingnya: tidak perlu membaca 484 petak. Hampir semua blok di jalan begini
+    const u = Math.floor((X - D.x) / D.petak), v = Math.floor((-Y - D.z) / D.petak), n1 = Math.ceil(BLOK / D.petak) + 2, rata = K.tertinggi?.(u - 2, u + n1, v - n1, v + 2) === -Infinity;
+    if (!rata) for (let b = -1; b <= N; b++) for (let a = -1; a <= N; a++) if (halang(X + (a + .5) * s, Y + (b + .5) * s)) { B[(b + 1) * (N + 2) + a + 1] = 1; banyak++; }
     if (banyak) for (let b = 1; b <= N; b++) for (let a = 1; a <= N; a++) { const c = b * (N + 2) + a; if (B[c] && !(B[c - 1] && B[c + 1] && B[c - N - 2] && B[c + N + 2])) q.push(X + (a - .5) * s, Y + (b - .5) * s); }
     if (!q.length) q = banyak === B.length ? [X + 1, Y + 1] : KOSONG; if (termuat(X, -Y) && termuat(X + BLOK, -Y - BLOK)) { if (simpan.size > 16000) { let n = 200; for (const k of simpan.keys()) { simpan.delete(k); if (!--n) break; } } /* yang paling lama saja: dikosongkan sekaligus berarti menyusun ratusan blok lagi di satu gambar */ simpan.set(n, q); } return q;
   }
@@ -20,7 +22,7 @@ export function buatMata(K) {
   function tiap(x, y, c, s, f0, f1, w0, w1, lain, f) {
     const mf = (f0 + f1) / 2, mw = (w0 + w1) / 2, a = (f1 - f0) / 2, b = (w1 - w0) / 2, X = x + mf * c - mw * s, Y = y + mf * s + mw * c, rx = Math.abs(a * c) + Math.abs(b * s), ry = Math.abs(a * s) + Math.abs(b * c), luar = a + BLOK * .71, lebar = b + BLOK * .71;
     const uji = q => { for (let i = 0; i < q.length; i += 2) { const u = q[i] - x, v = q[i + 1] - y, p = u * c + v * s, w = v * c - u * s; if (p >= f0 && p <= f1 && w >= w0 && w <= w1 && f(p, w)) return true; } return false; };
-    if (lain && uji(lain)) return true;
+    if (lain && uji(lain)) return true; if (!(rx < 400 && ry < 400 && Math.abs(X) < 1e6 && Math.abs(Y) < 1e6)) return false; // di luar akal: jangan pernah berputar jutaan blok
     for (let i = Math.floor((X - rx) / BLOK); i <= Math.floor((X + rx) / BLOK); i++) for (let j = Math.floor((Y - ry) / BLOK); j <= Math.floor((Y + ry) / BLOK); j++) { const u = (i + .5) * BLOK - X, v = (j + .5) * BLOK - Y; if (Math.abs(u * c + v * s) > luar || Math.abs(v * c - u * s) > lebar) continue; const q = blok(i, j); if (q.length && uji(q)) return true; }
     return false;
   }
@@ -34,7 +36,7 @@ export function buatMata(K) {
 // mobil yang berjalan dengan lengkung k (1/m, + ke kiri): berapa meter lagi sampai badannya menyentuh salah satu titik. a = bemper depan dari as belakang, b = setengah lebar termasuk jarak amannya
 export function lengkung(q, k, jauh, a, b) {
   let s = jauh; if (Math.abs(k) < .002) { for (let i = 0; i < q.length; i += 2) if (Math.abs(q[i + 1]) < b && q[i] > a - .3) s = Math.min(s, Math.max(0, q[i] - a)); return s; }
-  const R = 1 / k, r = Math.abs(R), g = Math.sign(R), dalam = r - b, luar = Math.hypot(r + b, a); for (let i = 0; i < q.length; i += 2) { const f = q[i], w = R - q[i + 1], p = Math.hypot(f, w); if (p < dalam || p > luar || f < 0 && p > r) continue; let t = Math.atan2(f, w * g); if (t < 0) t += 2 * Math.PI; const l = (t - Math.asin(Math.min(1, a / p))) * r; if (l > -.3 && l < s) s = Math.max(0, l); } return s;
+  const R = 1 / k, r = Math.abs(R), g = Math.sign(R), dalam = r - b, luar = Math.hypot(r + b, a), d2 = dalam > 0 ? dalam * dalam * (1 - 1e-9) : -1, l2 = luar * luar * (1 + 1e-9); for (let i = 0; i < q.length; i += 2) { const f = q[i], w = R - q[i + 1], e = f * f + w * w; if (e < d2 || e > l2) continue; /* hypot dan atan2 mahal, dan hampir semua titik gugur di sini */ const p = Math.hypot(f, w); if (p < dalam || p > luar || f < 0 && p > r) continue; let t = Math.atan2(f, w * g); if (t < 0) t += 2 * Math.PI; const l = (t - Math.asin(Math.min(1, a / p))) * r; if (l > -.3 && l < s) s = Math.max(0, l); } return s;
 }
 
 // ---------- peta jalan: petak 1 m yang bisa dilewati mobil (alat/peta-patroli.mjs)

@@ -4,6 +4,19 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 31 Des 2026, 06:20 WIB | Game tidak boleh membeku karena satu galat: galatnya dicatat dan gambar berikutnya tetap jalan. Kalau kartu grafisnya terputus, game memuat ulang sendiri di posisi yang sama. Perekam Mode developer menyimpan jejak terakhir tiap detik. | Laporan hang dan FPS turun di HP. |
+| 31 Des 2026, 06:20 WIB | Gedung H dibuat lebih nyata menurut foto: genteng tua, tembok krem, lis pudar, serambi kuning, dan sisi Student Affairs. Detail mahal hanya di laptop. | Tempat yang berkesan, tetapi tetap harus ringan di HP. |
+| 30 Des 2026, 22:20 WIB | Jalan kampus menanjak dan menurun seperti aslinya, dibaca dari foto. Halaman GSG tetap rata untuk latihan. | Tio minta tanjakan dan turunannya ikut diperhatikan |
+| 30 Des 2026, 21:20 WIB | Gedung H (GSG) diprioritaskan supaya semirip mungkin dengan aslinya, tapi tetap ringan. Tempat lain boleh dibagusin sesudahnya. | Tempatnya penuh kenangan |
+| 30 Des 2026, 20:20 WIB | Jangan membuat lahan baru yang tidak ada di kampus aslinya. Kalau ada lahan yang tidak jelas itu apa, tanya dulu. | |
+| 30 Des 2026, 20:15 WIB | Latihan drift, manuver, dan slalom motor memakai halaman di depan Gedung Serba Guna (GSG), bukan lapangan rekaan. | Tempatnya asli dan luas |
+| 30 Des 2026, 19:00 WIB | FEB, FIK, dan FKS (dulu Open Library) dibangun ulang, gedung dan jalannya, sesuai video dan foto. | Gedung dan jalannya belum sesuai |
+| 30 Des 2026, 18:05 WIB | Tanjakan dan turunan jalan ikut disamakan dengan aslinya. | Aslinya jalan kampus ada yang nanjak dan ada yang turun |
+| 30 Des 2026, 18:00 WIB | Bangunan, pohon, dan tanah semua kawasan disamakan dengan foto 360 sampai selesai, langsung ke `master` tiap bagian yang lulus tes. | |
+| 30 Des 2026, 15:55 WIB | Kalau rute mentok atau menabrak karena petanya, petanya yang dibetulkan (bangunan, pohon, atau taman digeser), bukan rutenya yang dibelokkan. | Rute tetap mengikuti jalan aslinya |
+| 30 Des 2026 | Lintasan balap mengikuti jalan yang dilewati mobil perekam foto 360, dengan urutan dan arah yang sama, bukan rute lama. | Ruas yang dilewati bolak-balik (kolam, depan GKU) dan putaran di dalam parkiran tidak ikut, supaya mobil tidak berpapasan. Awalnya tetap dari parkiran dan basemen TULT |
+| 30 Des 2026 | Foto 360 jalan kampus (30 Des 2026) jadi acuan peta: yang tidak sesuai aslinya disesuaikan, termasuk lintasan balapnya. Fotonya tidak ikut disimpan di repo ini. | Peta harus cocok dengan kampus aslinya |
+| 30 Des 2026 | Urutan pembaruan peta: jalur dulu, lalu bangunan, lalu grafik. Tiap kemajuan yang lulus tes langsung masuk ke `master`, sepotong demi sepotong. | Supaya langsung bisa dimainkan |
 | 29 Des 2026 | FPS yang turun di laptop: rumah jauh punya bentuk sederhana, mutu Ringan boleh mengurangi detail yang jauh sesudah ketajamannya mentok, dan peta rintangan patroli dicicil | Dari dua rekaman Mode developer: kartu grafis 20 ms di tempat yang kotanya padat, dan patroli menyusun ratusan petak dalam satu gambar begitu mengejar |
 | 29 Des 2026 | Mode developer di Pengaturan (atau `?dev`): statistik, perekam, dan motor cuma muncul kalau nyala. Perekam mencatat letak, FPS, beban, dan tiap patah-patah dengan dugaan sebabnya, disimpan di browser pemain saja dan diunduh sebagai JSON untuk dianalisis AI | |
 | 29 Des 2026 | Layar muat, menu jeda, lembar, Belajar, dan Pengaturan memakai gaya gelap yang sama dengan menu baru | |

@@ -37,6 +37,7 @@ const AKHIR = { // cara -> hitungan nilai pgC (warna) dan pgS (matahari)
  titik: 'pgC=vec3(vPg.x);if(vPg.y>.25){vec3 t=pgTanah(vPgW.xz);pgC=vPg.y>.75?t:mix(t,vec3(1.),smoothstep(.2,2.5,vPgW.y));}',
  atlas: 'if(vPg.w>.5)pgC=vec3(vPg.z);else{float t=texture2D(pgAtlas,vPg.xy).r;pgC=vec3(t*t*1.3);}' };
 
+import { LERENG } from '../lereng.js'; import { GLSL_LERENG, kerutLereng } from '../lereng-gambar.js';
 export async function pakai(T, { scene, hp = false, dunia = null, cahaya = null, enteng = false, dasar = new URL('./', import.meta.url).href, kuat = 1 } = {}) {
  const F = enteng ? F_ENTENG : GLSL_F, t0 = performance.now(), peringatan = [], J = await (await fetch(dasar + 'panggang.json')).json();
  const buang = async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
@@ -69,14 +70,14 @@ export async function pakai(T, { scene, hp = false, dunia = null, cahaya = null,
  // ---------- tambalan bahan
  const tambal = (m, cara) => { if (!m.isMeshStandardMaterial) { if (!m.isMeshBasicMaterial) peringatan.push('bahan bukan standar: ' + (m.name || m.type)); return; } if (m.userData.panggang) { if (m.userData.panggang !== cara) peringatan.push('bahan dipakai dua cara: ' + m.name + ' ' + m.userData.panggang + '/' + cara); return; } m.userData.panggang = cara;
   const lama = m.onBeforeCompile, kunci = m.customProgramCacheKey.bind(m), k0 = kunci();
-  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); Object.assign(s.uniforms, U);
+  m.onBeforeCompile = (s, r) => { lama.call(m, s, r); Object.assign(s.uniforms, U); kerutLereng(s);
    const at = cara === 'tanah' ? '' : cara === 'atlas' ? 'attribute vec4 aPg;centroid varying vec4 vPg;' : 'attribute vec4 aPg;varying vec4 vPg;\n#ifdef USE_INSTANCING\nattribute float aPi;\n#endif\n';
-   s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec3 pgAsal;varying vec3 vPgW;${at}\nvoid main() {`).replace(/#include <fog_vertex>/, `#include <fog_vertex>
+   s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec3 pgAsal;varying vec3 vPgW;${at}${LERENG.aktif ? GLSL_LERENG() : ''}\nvoid main() {`).replace(/#include <fog_vertex>/, `#include <fog_vertex>
 	{vec4 q=vec4(transformed,1.);
 	#ifdef USE_INSTANCING
 	q=instanceMatrix*q;
 	#endif
-	vPgW=(modelMatrix*q).xyz-pgAsal;}
+	vPgW=(modelMatrix*q).xyz-pgAsal;${LERENG.aktif ? 'vPgW.y-=lereng(vPgW.xz);' : ''}}
 	${cara === 'tanah' ? '' : cara === 'atlas' ? 'vPg=vec4(aPg.xy,aPg.z*1.3,aPg.w);' : `vPg=vec4(aPg.x*aPg.x*1.3,aPg.y,0.,0.);
 	#ifdef USE_INSTANCING
 	vPg.x*=aPi*1.5;

@@ -8,7 +8,7 @@ const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => 
 const hp = process.argv[2] === 'hp' ? pakaiHP : isi => isi, K = new Tabrakan(D, hp(buka('mobil.bin'), D.lebar * D.tinggi)); K.pasang([]); luaskan(K, L, async n => hp(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 220, 900);
 let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
 
-const s = .2, x0 = -704, z0 = -264, W = 4500, HH = 4900, B = new Uint8Array(W * HH), ke = (x, z) => Math.round((z - z0) / s) * W + Math.round((x - x0) / s), X = c => x0 + c % W * s, Z = c => z0 + (c / W | 0) * s;
+const s = .2, x0 = -944, z0 = -264, W = 5700, HH = 4900, B = new Uint8Array(W * HH), ke = (x, z) => Math.round((z - z0) / s) * W + Math.round((x - x0) / s), X = c => x0 + c % W * s, Z = c => z0 + (c / W | 0) * s;
 for (let j = 0; j < HH; j++) for (let i = 0; i < W; i++) { const x = x0 + i * s, z = z0 + j * s; let v = 0; for (const [a, b] of [[.05, .05], [-.05, .05], [.05, -.05], [-.05, -.05]]) { const q = K.luas.mentah(x + a, -(z + b)), t = q === 2 || q === 1 && K.padat(x + a, -(z + b), 0) ? 2 : q === 3 ? 3 : 0; if (t === 2 || t > v && v !== 2) v = t; } B[j * W + i] = v; }
 const cakram = r => { const o = []; for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) if (i * i + j * j <= (r / s) ** 2) o.push(j * W + i); return o; }, sesak = new Uint8Array(W * HH), Q = cakram(.9), Q2 = cakram(1.08);
 for (let j = 10; j < HH - 10; j++) for (let i = 10; i < W - 10; i++) { const c = j * W + i; if (B[c]) for (const e of Q) sesak[c + e] = 1; }

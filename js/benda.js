@@ -11,7 +11,7 @@ export function pasangBenda(K, data) {
   const peta = new Map(), taruh = k => { const n = kunci(k.x, k.y); if (n === k.n) return; peta.get(k.n)?.delete(k); (peta.get(n) || peta.set(n, new Set()).get(n)).add(k); k.n = n; }, perdu = data.perdu.map(([x, z, r]) => ({ x, y: -z, x0: x, y0: -z, r: r * .75, gepeng: 0 }));
   const semak = new Map(); for (const q of perdu) { const n = kunci(q.x, q.y); (semak.get(n) || semak.set(n, []).get(n)).push(q); }
   const bangun = new Set(), berubah = new Set(), gepeng = new Set();
-  const dekat = (x, y, r = 4, peta1 = peta) => { const o = []; for (let i = Math.floor((x - r) / KOTAK); i <= Math.floor((x + r) / KOTAK); i++) for (let j = Math.floor((y - r) / KOTAK); j <= Math.floor((y + r) / KOTAK); j++) for (const k of peta1.get(i * 100000 + j) || []) o.push(k); return o; };
+  const dekat = (x, y, r = 4, peta1 = peta) => { const o = []; if (!(Math.abs(x) < 1e5 && Math.abs(y) < 1e5)) return o; for (let i = Math.floor((x - r) / KOTAK); i <= Math.floor((x + r) / KOTAK); i++) for (let j = Math.floor((y - r) / KOTAK); j <= Math.floor((y + r) / KOTAK); j++) for (const k of peta1.get(i * 100000 + j) || []) o.push(k); return o; };
   // petak tertutup di kotak a..b jadi seperti petak di sekelilingnya: jalan rata, atau kanstin setinggi tetangganya. oh = letak lapisan tinggi petaknya
   const bukaPetak = (isi, x0, z0, W, H, oh, [a, b, c, d]) => {
     const s = .1, i0 = Math.round((a - x0) / s), j0 = Math.round((b - z0) / s), i1 = Math.round((c - x0) / s), j1 = Math.round((d - z0) / s); if (i1 < 0 || j1 < 0 || i0 >= W || j0 >= H) return false; const L = [], tinggi = n => isi[oh + n] > 127 ? isi[oh + n] - 256 : isi[oh + n]; let rata = 0; const naik = [];
@@ -40,7 +40,7 @@ export function pasangBenda(K, data) {
     for (const k of bangun) { let diam = !k.bangun;
       if (k.jenis === 'benda') { taruh(k); const u = Math.hypot(k.vx, k.vy); if (!k.jatuh && u > 2.2) { const nx = k.vx / u, ny = k.vy / u, sisi = Math.abs(nx * k.c + ny * k.s) * k.p + Math.abs(ny * k.c - nx * k.s) * k.l; if (k.tinggi > sisi * 2.2) roboh(k, nx, ny, u * .5); } }
       if (k.jatuh && k.rebah < 1) { diam = false; k.vRebah += 14 / Math.max(.6, k.tinggi) * Math.sin(Math.max(.1, k.rebah * Math.PI / 2)) * h; k.rebah += k.vRebah * h / (Math.PI / 2); if (k.rebah >= 1) { k.rebah = 1; k.vRebah = 0; } }
-      if (k.jenis === 'tiang') { const u = Math.hypot(k.vx, k.vy); if (u > 0) { const e = Math.max(0, u - .5 * A.g * h) / u; k.vx *= e; k.vy *= e; const x = k.x + k.vx * h, y = k.y + k.vy * h; if (K.padat(x, y, K.tinggi(k.x, k.y))) k.vx = k.vy = 0; else { k.x = x; k.y = y; taruh(k); } diam = false; } }
+      if (k.jenis === 'tiang') { const u = Math.hypot(k.vx, k.vy); if (u > 0) { const e = Math.max(0, u - .5 * A.g * h) / u; k.vx *= e; k.vy *= e; const x = k.x + k.vx * h, y = k.y + k.vy * h; if (K.padat(x, y, K.tinggiDasar(k.x, k.y))) k.vx = k.vy = 0; else { k.x = x; k.y = y; taruh(k); } diam = false; } }
       berubah.add(k); if (diam) bangun.delete(k); }
   }
   // yang sudah dipindah dan jauh dari pemain kembali ke tempatnya, tanpa kelihatan
