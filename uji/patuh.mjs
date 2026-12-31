@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 import { Mobil, otomatis, LANGKAH as H } from '../js/gerak.js'; import { spekMobil } from '../js/kendaraan.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN, untukPapan, untukBebas, mulaiMundur, mulaiParalel, KERUCUT } from '../js/latihan.js';
 const JENIS = process.env.MOBIL || 'ertiga', SPEK = spekMobil(JENIS), { UKURAN: U, ATUR, MENTOK } = SPEK, MULAI_MUNDUR = mulaiMundur(SPEK), MULAI_PARALEL = mulaiParalel(SPEK);
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
 // tombol yang disebut petunjuk, kecuali yang disuruh dilepas. "Ketuk" = tekan 0,25 detik, lepas 0,35 detik, berulang
 export const tombol = (s, t = 0) => { if (/Lepas semua/.test(s) || /\[W\] maju, \[S\] mundur/.test(s)) return {}; const u = s.replace(/[Ll]epas (\[[WASD]\])/g, ''), a = k => u.includes(`[${k}]`) && (t % .6 < .25 || !new RegExp(`[Kk]etuk \\[${k}\\]`).test(u)); return { gas: a('W'), rem: a('S'), kiri: a('A'), kanan: a('D') }; };
 // mulai = letak ban belakang (kerangka latihan) waktu berhenti di daerah hijau

@@ -3,7 +3,7 @@
 // Sumbu model: +X depan, +Y atas, +Z kanan, meter, asal di tanah tepat di bawah as roda belakang, jadi tidak ada geseran GANDAR seperti di mobil.
 import { sandarTanah, tinggiTanah } from './landai.js';
 import * as T from 'three';
-import { hematkah } from '../maps/tult/grafis/mutu.js';
+import { hematkah } from '../maps/telyu/tampilan/grafis/mutu.js';
 import { buka } from './ertiga.js'; import { rupaMobil } from './rupa.js'; import { PALET_MOTOR } from './motor-warna.js'; import { putaranBelakang } from './rem-tangan.js';
 import { sikap, DIAM } from './teknik.js'; import { bahanPelat, gambarPelat } from './pelat.js'; import { buatCermin, buatPemotret } from './spion.js';
 const V = new URL(import.meta.url).search, L = 1.3, jepit = (v, a, b) => Math.min(b, Math.max(a, v));

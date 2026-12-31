@@ -3,8 +3,8 @@
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { Mobil, LANGKAH, otomatis } from '../js/gerak.js'; import { spekMobil } from '../js/kendaraan.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN, KERUCUT, mulaiMundur, mulaiParalel } from '../js/latihan.js';
 const JENIS = process.env.MOBIL || 'ertiga', S = spekMobil(JENIS), { UKURAN: U, ATUR: A, RB } = S, HM = mulaiMundur(S)[0], HP = mulaiParalel(S)[0], avanza = S.id === 'avanza';
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
-const { PARKED } = await import('../alat/rumah.mjs').then(() => import('../maps/tult/cars.js')).catch(() => import('../maps/tult/cars.js'));
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
+const { PARKED } = await import('../alat/rumah.mjs').then(() => import('../maps/telyu/benda/mobil.js')).catch(() => import('../maps/telyu/benda/mobil.js'));
 const PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
 let gagal = 0; const lapor = (nama, ok, isi) => { console.log(ok ? 'lulus' : 'GAGAL', nama, isi); if (!ok) gagal++; };
 function main(id, sopir, papan = false, batas = 240) {

@@ -1,10 +1,10 @@
-// Membuat siluet tiap daerah (maps/<nama>/siluet/*.bin): bentuk sederhana yang tampak dari jauh sebelum daerahnya dimuat.
-// Jalankan sesudah mengubah daerah, sebelum alat/jalur.mjs:  npm i --no-save @napi-rs/canvas && node alat/ringan.mjs tult [daerah…]
+// Membuat siluet tiap daerah (maps/<nama>/data/siluet/*.bin): bentuk sederhana yang tampak dari jauh sebelum daerahnya dimuat.
+// Jalankan sesudah mengubah daerah, sebelum alat/jalur.mjs:  npm i --no-save @napi-rs/canvas && node alat/ringan.mjs telyu [daerah…]
 // Isinya: tanah dan jalan apa adanya, bagian gedung yang cukup besar, dan daftar letak pohon untuk gambar pohon jauh.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { AKAR } from './rumah.mjs';
-const nama = process.argv[2] || 'tult', cuma = process.argv.slice(3), dir = path.join(AKAR, 'maps', nama), T = await import('three'), { tulis } = await import(pathToFileURL(path.join(dir, 'jaring.js')).href), M = await import(pathToFileURL(path.join(dir, 'index.js')).href);
+const nama = process.argv[2] || 'telyu', cuma = process.argv.slice(3), dir = path.join(AKAR, 'maps', nama), T = await import('three'), { tulis } = await import(pathToFileURL(path.join(dir, 'perkakas/jaring.js')).href), M = await import(pathToFileURL(path.join(dir, 'index.js')).href);
 const diam = console.warn; console.warn = () => {}; const map = await M.muat({ scene: new T.Scene(), renderer: { shadowMap: {} }, cahaya: false, rinci: true, siluet: false }); console.warn = diam; map.akar.updateMatrixWorld(true); const asal = map.akar.position;
-// warna rata-rata jenis tanah (nomornya di ground.js), linear 0 sampai 255
+// warna rata-rata jenis tanah (nomornya di benda/tanah/), linear 0 sampai 255
 const TANAH = { 0: [32, 28, 24], 1: [32, 28, 24], 2: [30, 28, 18], 3: [42, 27, 20], 4: [35, 27, 15], 5: [24, 25, 11], 6: [32, 29, 25], 7: [64, 59, 49], 8: [40, 35, 28], 9: [59, 50, 41], 10: [24, 34, 26], 11: [64, 59, 49], 12: [64, 50, 20], 13: [24, 22, 18], 14: [64, 59, 49] };
 const KECIL = 3, TIPIS = .7; // m: bagian yang ukuran terbesarnya atau ukuran keduanya di bawah ini tidak kelihatan dari jauh
 const rata = new Map(), rataPeta = t => { if (!t?.image) return [1, 1, 1]; if (rata.has(t)) return rata.get(t); let r = [1, 1, 1]; try { const c = t.image, g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; r = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) r[k] += ((d[i + k] / 255) ** 2.2); r = r.map(v => 1.2 * v / (d.length / 4)); } catch { r = [.6, .6, .6]; } rata.set(t, r); return r; };
@@ -32,6 +32,6 @@ for (const d of map.benda.daerah.children) {
   let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const G of [B, L]) for (let i = 0; i < G.p.length; i++) { a[i % 3] = Math.min(a[i % 3], G.p[i]); b[i % 3] = Math.max(b[i % 3], G.p[i]); }
   const pusat = a.map((q, i) => +((q + b[i]) / 2).toFixed(2)), skala = +(Math.max(...a.map((q, i) => (b[i] - q) / 2 + .01)) / 32700).toPrecision(6), bulat = [Math.min(kotak[0], a[0]), Math.min(kotak[1], a[2]), Math.max(kotak[2], b[0]), Math.max(kotak[3], b[2])].map(q => +q.toFixed(1));
   const mesh = [B, L].filter(G => G.i.length).map(G => ({ nama: 'siluet', atribut: { position: { d: new Int16Array(G.p.map((q, i) => Math.round((q - pusat[i % 3]) / skala))), n: 3, normal: false }, normal: { d: new Int8Array(G.n), n: 3, normal: true }, color: { d: new Uint8Array(G.c), n: 3, normal: true } }, indeks: G.p.length / 3 < 65536 ? new Uint16Array(G.i) : new Uint32Array(G.i) }));
-  const z = zlib.deflateSync(tulis(mesh, { pusat, skala, kotak: bulat, pohon }), { level: 9 }); fs.writeFileSync(path.join(process.env.KE || path.join(dir, 'siluet'), d.name + '.bin'), z); console.log(d.name, 'gedung', B.i.length / 3, 'tanah', L.i.length / 3, 'pohon', pohon.length, 'KB', (z.length / 1024).toFixed(0), JSON.stringify(bulat));
+  const z = zlib.deflateSync(tulis(mesh, { pusat, skala, kotak: bulat, pohon }), { level: 9 }); fs.writeFileSync(path.join(process.env.KE || path.join(dir, 'data/siluet'), d.name + '.bin'), z); console.log(d.name, 'gedung', B.i.length / 3, 'tanah', L.i.length / 3, 'pohon', pohon.length, 'KB', (z.length / 1024).toFixed(0), JSON.stringify(bulat));
 }
 process.exit(0);

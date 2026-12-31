@@ -1,7 +1,7 @@
 // Jenis permukaan untuk rasa bannya (js/tanah.js): 0 rata (aspal, beton, lantai), 1 paving, 2 rumput, 3 tanah. Dipakai mobil.mjs dan ubin.mjs supaya peta inti dan ubinnya sama.
-// Diambil dari jenis bahan di ground.js (angka bulat aS.z), sisanya dari nama benda
+// Diambil dari jenis bahan di benda/tanah/ (angka bulat aS.z), sisanya dari nama benda
 const LANTAI = [1, 1, 1, 1, 3, 2, 0, 0, 1, 1, 0, 1, 1];
-import { KOTAK, bawah } from '../maps/tult/basemen.js';
+import { KOTAK, bawah } from '../maps/telyu/tempat/basemen/denah.js';
 const NOL = [11.85, 4.6];
 export const jenisLantai = (o, I) => { const a = o.geometry.attributes.aS; return a ? LANTAI[Math.floor(a.getZ(I[0]) + .001)] || 0 : o.name === 'lahandekat' ? 3 : /^(rumput|atapkebun)$/.test(o.name) ? 2 : 0; };
 // Kendaraan parkir (motor, mobil) disimpan terpisah dari tembok, karena balapan menyingkirkannya: 5 = menutup petak rata, 6 = menutup petak naik (tingginya ikut disimpan).

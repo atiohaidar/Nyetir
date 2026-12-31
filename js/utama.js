@@ -7,7 +7,7 @@ import { buatKendali, gambarSetir, gambarTuas, HP } from './kendali.js';
 import { pasangRemote } from './remote.js';
 import { CarSound } from './suara.js'; import { buatHentak, lunak } from './tanah.js';
 import { buatPatroli } from './patroli.js'; import { buatAdegan, LAMA_TANGKAP, GELAP } from './kawal.js'; import { buatPelatih } from './teknik.js'; import { ubah, kabari, muatUlang, namaMutu } from './pilihan.js';
-import { buatInfo } from './info.js'; import { buatRekaman } from './rekaman.js'; import { MUTU } from '../maps/tult/grafis/mutu.js';
+import { buatInfo } from './info.js'; import { buatRekaman } from './rekaman.js'; import { MUTU } from '../maps/telyu/tampilan/grafis/mutu.js';
 import { BAWAAN, pasangPelat, pelatKini } from './pelat.js';
 import { contoh, isiPelat, batalPelat } from './isi-pelat.js';
 import { TINGKAT, jam } from './balap.js'; import { BALAPAN, berikut, buatMenu, cari, milik, namaPakai, kunciRekor, rekor, tombolTingkat, untukTruk } from './menu.js'; import { SAMPAI } from './pembuka.js'; import { arahLihat, buatDemo, kameraContoh, tapakContoh } from './demo.js'; import { buatLayarContoh, tuts } from './demo-layar.js'; import { gambarUlasan, kunciUlasan } from './ulasan.js'; import { mintaHP, niatkan } from './manuver.js';

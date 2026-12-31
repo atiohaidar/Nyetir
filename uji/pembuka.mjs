@@ -1,7 +1,7 @@
 // Kamera pembuka balapan: halus, tidak menembus mobil atau bangunan, keempat mobil kelihatan di hitungan 3, dan mendarat persis di kamera pemain. Jalankan: node uji/pembuka.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { buatBalapan } from '../js/balap.js'; import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { buatPembuka, KUNCI, SAMPAI } from '../js/pembuka.js'; import { buatKejar } from '../js/kejar.js'; import { UKURAN as U } from '../js/gerak.js';
 let gagal = 0; const f = (v, n = 1) => v.toFixed(n), lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
-const p = n => new URL('../maps/tult/jalur/' + n, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), isi = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
+const p = n => new URL('../maps/telyu/data/jalur/' + n, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), isi = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
 for (const hp of [false, true]) {
   const K = new Tabrakan(D, hp ? pakaiHP(isi, D.lebar * D.tinggi) : isi), L = buatBalapan('kampus'), [mx, my, mt] = L.mulai, para = [L.mulai, ...L.lawan.map(q => [q.m.x, q.m.y, q.m.t])], nama = hp ? ' (HP)' : '', aspek = hp ? 844 / 390 : 16 / 9;
   const m = { v: 0, vl: 0, w: 0, a: 0 }, A = buatKejar(K).langkah(m, { x: mx, y: my, t: mt }, 0, { mulai: true, z: K.tinggi(mx, my) }), jalan = buatPembuka(para, (x, y) => K.tinggi(x, y)), T = [], h = 1 / 120; for (let t = KUNCI[0][0]; t < SAMPAI; t += h) T.push({ t, ...jalan(t, A) });

@@ -1,8 +1,8 @@
 // Pembatas yang kelihatan di semua tempat jalannya habis: pagar panel beton di tepi kampus, pagar pengaman di tepi air,
-// dan penutup jalan (pembatas plastik, papan belang, kerucut) di ujung jalan. Letaknya dari maps/tult/jalur/mobil/daftar.json (alat/ubin.mjs);
+// dan penutup jalan (pembatas plastik, papan belang, kerucut) di ujung jalan. Letaknya dari maps/telyu/data/jalur/mobil/daftar.json (alat/ubin.mjs);
 // yang membuatnya padat js/peta-luas.js, garisnya sama persis. Kerucutnya ikut didaftarkan sebagai kerucut biasa, jadi bisa roboh.
 import { sandarTanah, tinggiTanah } from './landai.js';
-import * as T from 'three'; import { pembatasAir, PANJANG } from '../maps/tult/pembatasair.js';
+import * as T from 'three'; import { pembatasAir, PANJANG } from '../maps/telyu/tempat/basemen/pembatas-air.js';
 const PETAK = 150, JAUH = 320;
 const acak = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 

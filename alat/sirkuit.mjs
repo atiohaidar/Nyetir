@@ -2,7 +2,7 @@
 // Titik pandunya ditulis di sini, selebihnya dihitung: garis tengah, lebar kiri dan kanan, garis balap, dan pembatas di tiap mulut jalan lain.
 // Jalankan: node alat/sirkuit.mjs (sesudah alat/mobil.mjs dan alat/ubin.mjs). Dengan GAMBAR=berkas.ppm digambar juga untuk diperiksa.
 import fs from 'node:fs'; import zlib from 'node:zlib';
-import { Tabrakan } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { keDenah, PUSAT } from '../maps/tult/basemen.js';
+import { Tabrakan } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { keDenah, PUSAT } from '../maps/telyu/tempat/basemen/denah.js';
 const NOL = [11.85, 4.6], JARAK = 2.5;  // titik nol map di denahnya, dan jarak antar titik lintasan (m)
 // lewat = [utara, timur] dalam meter dari titik nol game, digeser ke tempat lapang terdekat kecuali yang diberi true. mulai = garis startnya kira-kira di sini
 // Startnya di parkiran depan TULT menghadap menaranya, turun ke basemen lewat ramp sebelah selatan, naik di sebelahnya, lalu memutari TULT melawan arah jarum jam sampai lewat depan lobi
@@ -15,7 +15,7 @@ const PANDU = [
     /* jalan raya ke gerbang depan */ [-422.5, 523.8], [-456.9, 490.4], [-481.5, 469.5], [-498.5, 437], [-500.2, 385],
     /* bundaran, jalan ke lapangan, lingkar elektro, jalan barat */ [-501.5, 358], [-516, 343], [-548, 344.6], [-608, 349], [-652, 350.2], [-713, 352.3], [-766, 355.6], [-811, 356.7], [-838, 335], [-849, 307], [-852.2, 244.5], [-857, 150], [-856, 105], [-838, 83], [-790, 73.8], [-715, 69.9], [-665, 68], [-640, 68], [-600, 65.8], [-525, 65.5], [-500, 78], [-430, 74.3], [-381, 68.6], [-310, 50.6], [-240, 36.5], [-214.8, 32], [-195, 13.6], [-112, 10], [-36.7, 13.3], [-27.5, 13.3], [-27.5, -3.3]] },
 ];
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), U = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), U = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
 const K = new Tabrakan(D, buka('mobil.bin')); luaskan(K, U, async n => buka(`mobil/${n}.bin`)); await K.luas.siap(-270, 220, 900); K.tanpaParkir(true);
 // boleh dilalui: aspal atau paving yang rata, tanpa kanstin, rumput, tanah, atau tembok. Mobil parkir dan motor tidak ada waktu balapan
 const jalan = (x, y) => K.petak(x, y) === 0 && !K.jenis(x, y, false).lunak;

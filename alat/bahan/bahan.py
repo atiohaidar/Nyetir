@@ -6,8 +6,8 @@
 import sys, os, json, subprocess
 import numpy as np
 from PIL import Image
-SEMENTARA = sys.argv[1]; KELUAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../maps/tult/bahan')
-UB = 1.2  # kemiringan terbesar, sama dengan SL di ground.js
+SEMENTARA = sys.argv[1]; KELUAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../maps/telyu/data/bahan')
+UB = 1.2  # kemiringan terbesar, sama dengan SL di benda/tanah/shader-datar.js
 # nama -> (aset Poly Haven, penguat kemiringan, mutu warna, mutu rincian)
 DAFTAR = {
   'batako': ('herringbone_pavement_03', 1.0, 76, 52), 'blok': ('interlocking_concrete_pavers', 1.0, 76, 46), 'jerami': ('forrest_ground_03', 1.0, 68, 26),
@@ -28,7 +28,7 @@ total = {}
 for nama, (aset, kuat, q1, q2) in DAFTAR.items():
     P = dict(ambil(aset)); f = lambda n, m: np.asarray(P[n].convert(m).resize((2048, 2048), 1) if P[n].size != (2048, 2048) else P[n].convert(m)).astype(np.float32) / 255
     w = lin(f('diff', 'RGB')); nr = f('nor', 'RGB') * 2 - 1; z = np.maximum(nr[..., 2], .25); sx = -nr[..., 0] / z * kuat; sy = nr[..., 1] / z * kuat; t = f('disp', 'L'); ks = f('rough', 'L'); ao = f('ao', 'L')
-    # pola tulang ikan disamakan dengan rumus di ground.js: (x - y) mod 4 = 0,1 bata mendatar; 2,3 bata tegak
+    # pola tulang ikan disamakan dengan rumus di benda/tanah/shader-datar.js: (x - y) mod 4 = 0,1 bata mendatar; 2,3 bata tegak
     if nama == 'batako': w, sx, sy, t, ks, ao = [np.roll(a[:, ::-1], 256, 1) for a in (w, -sx, sy, t, ks, ao)]
     rt = w.mean((0, 1)); w = w / rt; a, b = np.percentile(t, [.5, 99.5]); t = np.clip((t - a) / (b - a), 0, 1)
     print(nama, aset, 'rata', rt.round(3), 'kasar', ks.mean().round(2), ks.std().round(3), 'miring', np.abs(sx).mean().round(3), 'tinggi', a.round(2), b.round(2))

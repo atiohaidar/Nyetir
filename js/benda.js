@@ -1,5 +1,5 @@
 // Benda ringan di pinggir jalan: bangku, pot, dan bak terdorong menurut beratnya; rambu, patok, dan pohon kecil roboh; perdu diterobos dan menahan mobil sedikit (kira-kira seperlima berat mobil).
-// Daftarnya maps/tult/jalur/mobil/benda.json (alat/benda.mjs). Di peta tabrakan bendanya tertulis sebagai petak tertutup; waktu petanya dimuat petak itu dibuka dan bendanya hidup di sini.
+// Daftarnya maps/telyu/data/jalur/mobil/benda.json (alat/benda.mjs). Di peta tabrakan bendanya tertulis sebagai petak tertutup; waktu petanya dimuat petak itu dibuka dan bendanya hidup di sini.
 // Yang tidak ada di peta (versi HP menggambar lebih sedikit) tidak pernah hidup, jadi yang ditabrak selalu yang tampak. Yang sudah ditinggal jauh kembali ke tempatnya
 import { ATUR as A } from './gerak.js'; import { ERTIGA } from './kendaraan.js';
 const BERAKAR = { pohon: 42000, tanaman: 15000 }, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), KOTAK = 8, PULIH = 120, kunci = (x, y) => Math.floor(x / KOTAK) * 100000 + Math.floor(y / KOTAK);

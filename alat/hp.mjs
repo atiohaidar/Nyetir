@@ -5,7 +5,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 const S = .1, U = 40, x0 = -940, z0 = -260, NX = 28, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), sini = fileURLToPath(import.meta.url);
 
 if (process.argv[2] === 'bangun') { // anaknya: satu versi map, jenis dan tinggi tiap petak. Aturannya sama dengan ubin.mjs
-  const [hp, keluar] = [process.argv[3] === 'hp', process.argv[4]], { AKAR } = await import('./rumah.mjs'), { galiBasemen, kendaraan, diTubuh, lapisParkir } = await import('./lantai.mjs'), T = await import('three'), M = await import(pathToFileURL(path.join(AKAR, 'maps/tult/index.js')).href);
+  const [hp, keluar] = [process.argv[3] === 'hp', process.argv[4]], { AKAR } = await import('./rumah.mjs'), { galiBasemen, kendaraan, diTubuh, lapisParkir } = await import('./lantai.mjs'), T = await import('three'), M = await import(pathToFileURL(path.join(AKAR, 'maps/telyu/index.js')).href);
   console.warn = () => {}; const map = await M.muat({ scene: new T.Scene(), renderer: { shadowMap: {} }, cahaya: false, rinci: true, hp }); map.akar.remove(map.benda.mobil); map.akar.updateMatrixWorld(true);
   const src = fs.readFileSync(new URL('./jalur.mjs', import.meta.url), 'utf8'), { segitiga, cacah } = new Function('T', 'M', 'map', src.slice(src.indexOf('const potong ='), src.indexOf('// ---------- jalan kaki')) + ';return{segitiga,cacah}')(T, M, map);
   const lantai = new Float32Array(W * H).fill(-9), halang = new Uint8Array(W * H), air = new Float32Array(W * H).fill(-9), parkir = new Uint8Array(W * H);
@@ -14,7 +14,7 @@ if (process.argv[2] === 'bangun') { // anaknya: satu versi map, jenis dan tinggi
   for (let c = 0; c < W * H; c++) Y[c] = Math.round(Math.max(-.6, lantai[c]) * 200); fs.writeFileSync(keluar, Buffer.concat([lapisParkir(A, parkir), Buffer.from(Y.buffer)])); process.exit(0);
 }
 
-const AKAR = path.resolve(path.dirname(sini), '..'), J = path.join(AKAR, 'maps/tult/jalur'), sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'nyetir-hp-'));
+const AKAR = path.resolve(path.dirname(sini), '..'), J = path.join(AKAR, 'maps/telyu/data/jalur'), sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'nyetir-hp-'));
 const [L, P] = await Promise.all(['laptop', 'hp'].map(async n => { const f = path.join(sementara, n); await new Promise((ya, tidak) => spawn(process.execPath, [sini, 'bangun', n, f], { stdio: 'inherit' }).on('exit', k => k ? tidak(new Error('map ' + n + ' gagal dibangun')) : ya())); return fs.readFileSync(f); }));
 fs.rmSync(sementara, { recursive: true }); const n = W * H, tinggi = new Int8Array(P.buffer, P.byteOffset + n, n); let hilang = 0, baru = 0, basi = 0;
 // ranting pohon kecil yang bisa roboh (modelnya beda di HP) jangan tertinggal sebagai petak padat: mobil jadi seperti menabrak tembok

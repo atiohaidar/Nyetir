@@ -3,7 +3,7 @@
 // Map untuk alat selalu datar (muat dengan rinci), jadi tinggi jalannya dibandingkan tanpa lereng; lerengnya sendiri diperiksa uji/lereng.mjs. Undakan dihitung dari tinggi yang sebenarnya
 // Tiang basemen tidak dihitung di sini: punya tabrakan sendiri dan diperiksa uji/basemen.mjs. Jalankan: node uji/lintasan.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib'; import '../alat/rumah.mjs'; import { Lintasan } from '../js/bot.js'; import { SIRKUIT } from '../js/sirkuit.js'; import { Tabrakan } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js';
-const T = await import('three'), { muat } = await import('../maps/tult/index.js'), p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f))));
+const T = await import('three'), { muat } = await import('../maps/telyu/index.js'), p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f))));
 const K = new Tabrakan(JSON.parse(fs.readFileSync(p('mobil.json'))), buka('mobil.bin')); luaskan(K, JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), async n => buka(`mobil/${n}.bin`)); await K.luas.siap(-270, 220, 900); K.tanpaParkir(true); K.gali([11.85, 4.6]);
 const map = await muat({ scene: new T.Scene(), renderer: { shadowMap: {} }, cahaya: false, rinci: true }), J = new Lintasan(SIRKUIT[0]); map.akar.updateMatrixWorld(true);
 let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };

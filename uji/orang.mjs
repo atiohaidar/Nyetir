@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const A = process.argv[2] ? pathToFileURL(path.resolve(process.argv[2]) + '/').href : new URL('../', import.meta.url).href;
 const { Mobil, otomatis, LANGKAH: H } = await import(A + 'js/gerak.js'), { Tabrakan } = await import(A + 'js/tabrak.js'), { LATIHAN } = await import(A + 'js/latihan.js');
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
 const sudut = a => Math.atan2(Math.sin(a), Math.cos(a)), acak = s => () => (s = s * 16807 % 2147483647) / 2147483647, gigi = v => v < 7 ? 0 : v < 15 ? 1 : 2;
 // jalan = titik tiap setengah meter: [x, y, arah, kelengkungan]
 const garis = (fy, L) => { const o = []; for (let x = 0; x < L; x += .5) { const d = (fy(x + .1) - fy(x - .1)) / .2, dd = (fy(x + .5) - 2 * fy(x) + fy(x - .5)) / .25; o.push([x, fy(x), Math.atan(d), dd / (1 + d * d) ** 1.5]); } return o; };

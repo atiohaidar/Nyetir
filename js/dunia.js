@@ -3,9 +3,9 @@
 import { sandarTanah, tinggiTanah } from './landai.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { muat } from '../maps/tult/index.js';
-import { cars, PARKED } from '../maps/tult/cars.js';
-import { mekarkan } from '../maps/tult/jaring.js';
+import { muat } from '../maps/telyu/index.js';
+import { cars, PARKED } from '../maps/telyu/benda/mobil.js';
+import { mekarkan } from '../maps/telyu/perkakas/jaring.js';
 import { muatTabrakan } from './tabrak.js';
 import { muatLuas } from './peta-luas.js'; import { gambarBenda } from './benda-gambar.js';
 import { buatPembatas } from './pembatas.js';
@@ -29,8 +29,8 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   tahap('Menyiapkan mobil…');
   const muatMobil = jenis => (jenis === 'motor' ? buatMotorPemain : buatMobilPemain)({ jenis, renderer: r, scene, map, mutu }).catch(e => { e.mobil = true; throw e; }); // mobil = yang gagal cuma berkas mobilnya, lihat gagalMobil di utama.js
   // langsung pakai truk: mobilnya belum diunduh, tempatnya diisi benda kosong sampai pemain memilih mobil
-  const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/tult/jalur/', hp), jenis === 'truk' ? null : muatMobil(jenis), map.bentukMobil()]);
-  const luas = await muatLuas(K, './maps/tult/jalur/', hp); await luas.siap(0, 0);
+  const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/telyu/data/jalur/', hp), jenis === 'truk' ? null : muatMobil(jenis), map.bentukMobil()]);
+  const luas = await muatLuas(K, './maps/telyu/data/jalur/', hp); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   // aktif = mobil yang sedang dipakai pemain (hasil buatMobilPemain), punya = semua yang sudah dimuat. Yang tidak dipakai disembunyikan: tidak digambar dan tidak berbayang
   const bahan = new Set(), punya = {}, tersembunyi = []; let aktif = null, mobil = null, bodi = null, roda = null, U = null, BADAN = null; const kenaBasemen = a => a.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) map.kenaBasemen(m, { dalam: /^(kabin|panel)$/.test(m.name) }); });

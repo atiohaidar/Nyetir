@@ -1,6 +1,6 @@
 // Truk di pemandangan: model, garis jalur ekor, kamera, dan dua spion. Dimuat dunia.js hanya kalau pemain memilih truk.
 // Koordinat gerak (x, y) menjadi (x, 0, -y) di Three.js, sama dengan dunia.js.
-import { hematkah } from '../maps/tult/grafis/mutu.js';
+import { hematkah } from '../maps/telyu/tampilan/grafis/mutu.js';
 import * as T from 'three';
 import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';

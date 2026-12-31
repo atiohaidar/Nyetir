@@ -1,5 +1,5 @@
-// Penjaga kelancaran komputer (maps/tult/grafis/lancar.js) dengan komputer rekaan: mengejar 60, tidak bolak-balik, dan tidak menurunkan gambar kalau tidak ada gunanya. Jalankan: node uji/lancar-komputer.mjs
-import { penjaga, TANGGA } from '../maps/tult/grafis/lancar.js'; import { buatDetak } from '../js/irama.js';
+// Penjaga kelancaran komputer (maps/telyu/tampilan/grafis/lancar.js) dengan komputer rekaan: mengejar 60, tidak bolak-balik, dan tidak menurunkan gambar kalau tidak ada gunanya. Jalankan: node uji/lancar-komputer.mjs
+import { penjaga, TANGGA } from '../maps/telyu/tampilan/grafis/lancar.js'; import { buatDetak } from '../js/irama.js';
 let gagal = 0; const lapor = (n, ok, isi) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', isi); }; let sd = 5; const acak = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
 // kartu(t) = milidetik kartu grafis di tinggi penuh, js(t) = milidetik JavaScript, tetap = bagian beban kartu grafis yang tidak ikut ringan (spion, bayangan), kaku = layar yang membulatkan tiap bingkai ke gambar layar berikutnya
 function jalan({ kartu, js = () => 5, hz = 60, detik = 120, ukur = true, mutu = 'tinggi', kunci = false, hp = false, tetap = 0, kaku = false, sentak = 0 }) {

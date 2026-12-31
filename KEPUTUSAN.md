@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 31 Des 2026, 14:52 WIB | Repo ini punya skill `edit-peta`: siapa pun yang mau mengubah peta di sini diarahkan ke maps-telyu dan harus minta izin dulu. Isi kedua peta disamakan sekali, tampilannya satu gaya, dan HP tidak boleh lebih berat. | Khawatir petanya teredit di tempat yang salah |
+| 31 Des 2026, 14:49 WIB | Maps Tel-U jadi patokan peta untuk Nyetir. Perubahan bangunan, jalan, dan pohon dikerjakan di sana, lalu Nyetir mengambil hasilnya. | Supaya petanya tidak diedit di dua tempat dan tidak perlu dipindah ulang |
 | 31 Des 2026, 14:45 WIB | Penyebab game berhenti total diperbaiki: benda yang bisa ditabrak baru dicari sesudah daerahnya selesai dipasang. Lukisan noda Gedung H dan peta tabrakan dicicil supaya tidak tersendat. | Terulang di browser waktu mendekati aula. Hasil gambar dan tabrakannya tetap sama. |
 | 31 Des 2026, 06:20 WIB | Game tidak boleh membeku karena satu galat: galatnya dicatat dan gambar berikutnya tetap jalan. Kalau kartu grafisnya terputus, game memuat ulang sendiri di posisi yang sama. Perekam Mode developer menyimpan jejak terakhir tiap detik. | Laporan hang dan FPS turun di HP. |
 | 31 Des 2026, 06:20 WIB | Gedung H dibuat lebih nyata menurut foto: genteng tua, tembok krem, lis pudar, serambi kuning, dan sisi Student Affairs. Detail mahal hanya di laptop. | Tempat yang berkesan, tetapi tetap harus ringan di HP. |

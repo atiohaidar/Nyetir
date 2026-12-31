@@ -2,9 +2,9 @@
 // Lawannya Ertiga yang sama dengan mobil pemain, tapi ketiganya digambar sekali jalan (InstancedMesh), dengan tiga tingkat bentuk menurut jaraknya (mobil/lawan.bin, dibuat alat/lawan.mjs).
 // Teman di main bareng yang memakai Avanza: mobil/lawan-avanza.bin, baru dimuat waktu ada yang memakainya. Bahannya sama untuk kedua mobil
 import { sandarTanah, tinggiTanah } from './landai.js';
-import { hematkah, MUTU } from '../maps/tult/grafis/mutu.js'; import { rapatkan } from '../maps/tult/jarak.js';
+import { hematkah, MUTU } from '../maps/telyu/tampilan/grafis/mutu.js'; import { rapatkan } from '../maps/telyu/tampilan/jarak/index.js';
 import * as T from 'three';
-import { pembatasAir } from '../maps/tult/pembatasair.js';
+import { pembatasAir } from '../maps/telyu/tempat/basemen/pembatas-air.js';
 import { buka, gambarPalet } from './ertiga.js';
 import { rupaMobil } from './rupa.js'; import { rapikanJenis } from './kendaraan.js';
 import { gambarPelat } from './pelat.js'; import { buatArmada } from './motor.js';
@@ -40,7 +40,7 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   jajaran[jenis] = { R, tingkat, badan }; if (kini) for (const b of badan) map.bayangan.bergerak(b.o, true); })().catch(e => { delete dimuat[jenis]; throw e; });
   const semuaBadan = () => Object.values(jajaran).flatMap(j => j.badan);
 
-  // ---------- pembatas: dinding plastik berisi air yang sama dengan di map (maps/tult/pembatasair.js), selang-seling merah bata dan putih. Panahnya menunjuk ke arah lintasan
+  // ---------- pembatas: dinding plastik berisi air yang sama dengan di map (maps/telyu/tempat/basemen/pembatas-air.js), selang-seling merah bata dan putih. Panahnya menunjuk ke arah lintasan
   const AIR = pembatasAir(T);
 
   // ---------- garis balap di aspal: panah tiap 3 m di garis tercepat. Hijau = gas terus, oker = siap-siap, bata = rem; waktu harus mengerem panahnya juga berubah jadi garis melintang, jadi tidak cuma lewat warna

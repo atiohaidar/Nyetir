@@ -1,9 +1,9 @@
-// Menghitung bagian map yang bisa dipijak dan dilewati, lalu menyimpannya ke maps/<nama>/jalur/:
+// Menghitung bagian map yang bisa dipijak dan dilewati, lalu menyimpannya ke maps/<nama>/data/jalur/:
 // daftar.json (ukuran, daftar ubin, peta ketinggian untuk drone) dan satu berkas per ubin yang diambil waktu pemain mendekat.
 // Jalankan ulang tiap kali bentuk atau batas map berubah:
 //
 //   npm i --no-save @napi-rs/canvas
-//   node alat/jalur.mjs tult
+//   node alat/jalur.mjs telyu
 //
 // Caranya: semua permukaan padat dipotong ke petak 20 cm, dicari lantai yang punya ruang setinggi orang,
 // lalu ditelusuri dari titik mulai. Tempat yang tidak tersambung dari situ dianggap tidak bisa didatangi.
@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { createCanvas } from '@napi-rs/canvas';
 import { AKAR } from './rumah.mjs';
 
-const nama = process.argv[2] || 'tult';
+const nama = process.argv[2] || 'telyu';
 const PETAK = .2, NAIK = .35, TINGGI = 1.7, JARI = .28; // meter: ukuran petak, langkah naik, tinggi orang, jari-jari badan
 const LANGIT = 1;                                       // ukuran petak untuk drone
 
@@ -65,7 +65,7 @@ for (let c = 0; c < W * H; c++) { const q = capai[c]; if (!q) { if (ujung[c]) A[
 // nilai berurutan yang sama diringkas: [nilai, banyak]
 const ringkas = a => { const o = []; for (let i = 0; i < a.length;) { let n = 1; while (n < 255 && a[i + n] === a[i]) n++; o.push(a[i], n); i += n; } return Buffer.from(o).toString('base64'); };
 const D = Uint8Array.from(puncak, v => Math.min(255, Math.ceil(v * 2)));
-const UBIN = 256, folder = path.join(AKAR, 'maps', nama, 'jalur'), ada = []; let besar = 0; fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(folder);
+const UBIN = 256, folder = path.join(AKAR, 'maps', nama, 'data/jalur'), ada = []; let besar = 0; fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(folder);
 for (let J = 0; J * UBIN < H; J++) for (let I = 0; I * UBIN < W; I++) { // isi ubin: lantai bawah lalu lantai atas
   const u = new Uint8Array(UBIN * UBIN * 2); let isi = 0; for (let j = 0; j < UBIN && J * UBIN + j < H; j++) for (let i = 0; i < UBIN && I * UBIN + i < W; i++) { const c = (J * UBIN + j) * W + I * UBIN + i, q = j * UBIN + i; u[q] = A[c]; u[UBIN * UBIN + q] = B[c]; if (A[c]) isi++; }
   if (isi) { const z = zlib.deflateSync(u, { level: 9 }); fs.writeFileSync(path.join(folder, `${I}_${J}.bin`), z); ada.push(`${I}_${J}`); besar += z.length; } }

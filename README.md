@@ -330,11 +330,11 @@ node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs tult && node alat/mobil.mjs tult && node alat/ubin.mjs && node alat/benda.mjs && node alat/hp.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Yang terakhir mencatat benda yang tidak digambar di HP, supaya di sana tidak ada yang bisa ditabrak tanpa terlihat. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
+Kalau map berubah, hitung ulang jalan kaki dan peta tabrakannya: `npm i --no-save @napi-rs/canvas && node alat/jalur.mjs telyu && node alat/mobil.mjs telyu && node alat/ubin.mjs && node alat/benda.mjs && node alat/hp.mjs` (urutannya begitu, karena `jalur.mjs` mengosongkan foldernya). Yang terakhir mencatat benda yang tidak digambar di HP, supaya di sana tidak ada yang bisa ditabrak tanpa terlihat. Sebelum commit, jalankan `node alat/versi.mjs` supaya browser tidak memakai berkas lama.
 
 ## Mutu gambar
 
-Map dan grafisnya sama dengan Maps Tel-U (`maps/tult`). Ada empat mutu: Super ringan, Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
+Map dan grafisnya berasal dari Maps Tel-U (`maps/telyu/`), lihat [Susunan peta](#susunan-peta). Ada empat mutu: Super ringan, Ringan, Tinggi, dan Ultra (ditambah kabur gerak di luar mobilmu).
 
 Super ringan untuk HP dengan kartu grafis kecil, misalnya vivo Y19s. Titik gambarnya lebih sedikit, dan hitungan cahaya, bayangan, tanah, dan daun di tiap titik diganti dengan yang jauh lebih sederhana. Bangunan, mobil, dan yang bisa ditabrak tetap sama. Tanpa kartu grafis di komputer uji, satu gambar perlu sekitar 0,17 kali waktu Ringan. Di HP yang dicoba, versi pertamanya masih tersendat (kira-kira 13 gambar per detik dari rekaman); versi sekarang belum dicoba di HP itu. Kalau masih berat, benda jauh ikut disederhanakan bertahap (`rinci` di `js/irama.js`), bukan cuma ketajamannya. HP yang memilih Ringan lalu tetap tersendat pindah sendiri ke sini, dan hitungan sederhananya dipakai mulai kunjungan berikutnya.
 
@@ -346,34 +346,34 @@ Di HP, gambar dijaga rata: 60 per detik kalau HP-nya sanggup dengan sisa, kalau 
 
 **Info kinerja** di Mode developer menampilkan angka langsung waktu main: gambar per detik, jeda terlama, waktu kerja prosesor dan kartu grafis, titik gambar, segitiga, memori, dan kuota internet sejak dibuka (`js/info.js`, `js/kuota.js`). Semuanya terukur. Yang tidak disediakan browser, seperti persen CPU, suhu, dan RAM terpakai, tidak ditampilkan.
 
-Di laptop, gambar diturunkan sampai dapat 60 per detik: ketajamannya dulu, lalu mutunya (`maps/tult/grafis/lancar.js`). Kalau ternyata tidak menolong, misalnya karena layarnya memang 50 Hz atau yang lambat bukan kartu grafisnya, gambarnya dikembalikan. Tingkat terakhir diingat enam jam. Kalau 60 tetap tidak tercapai (sekitar 45 ke bawah selama empat detik), iramanya dikunci rata di pecahan laju layar, misalnya 30 di layar 60 Hz (`buatDetak` di `js/irama.js`), dan 60 dicoba lagi begitu kerjanya longgar. Baris **Irama** di Info kinerja menulis berapa persen gambar yang jaraknya rata: 30 FPS yang jaraknya melompat 17, 33, 50 ms terasa lebih tersendat dari 30 yang rata. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
+Di laptop, gambar diturunkan sampai dapat 60 per detik: ketajamannya dulu, lalu mutunya (`maps/telyu/tampilan/grafis/lancar.js`). Kalau ternyata tidak menolong, misalnya karena layarnya memang 50 Hz atau yang lambat bukan kartu grafisnya, gambarnya dikembalikan. Tingkat terakhir diingat enam jam. Kalau 60 tetap tidak tercapai (sekitar 45 ke bawah selama empat detik), iramanya dikunci rata di pecahan laju layar, misalnya 30 di layar 60 Hz (`buatDetak` di `js/irama.js`), dan 60 dicoba lagi begitu kerjanya longgar. Baris **Irama** di Info kinerja menulis berapa persen gambar yang jaraknya rata: 30 FPS yang jaraknya melompat 17, 33, 50 ms terasa lebih tersendat dari 30 yang rata. Waktu mutunya turun, muncul pemberitahuan dengan tombol untuk tetap di mutu semula. `?mutu=ultra` di alamat melewati layar pilihan dan mengunci mutunya. `?uji` juga melewatinya.
 
 | Berkas | Isi |
 | --- | --- |
-| `maps/tult/grafis/periksa.js` | Pengukur dan aturan saran. Batasnya masih perkiraan, belum disetel di banyak perangkat |
-| `maps/tult/grafis/layar.js`, `pilihan.js` | Layar pilihan dan ingatannya, dipakai juga oleh Maps Tel-U |
+| `maps/telyu/tampilan/grafis/periksa.js` | Pengukur dan aturan saran. Batasnya masih perkiraan, belum disetel di banyak perangkat |
+| `maps/telyu/tampilan/grafis/layar.js`, `pilihan.js` | Layar pilihan dan ingatannya, khusus game; layar Maps Tel-U lain |
 | `aset/mutu/` | Gambar contoh dan besar unduhan. Buat ulang dengan `node alat/pratinjau.mjs` tiap warna atau isi map berubah (butuh `playwright`) |
 
-Hanya ada satu pengolah gambar, `maps/tult/grafis/pasca.js`: naungan celah, pendar, sinar matahari, dan warna. Kabur gerak dan latar lembut di `maps/tult/grafis/lensa.js` cuma menyala kalau diminta lewat `map.gambar(adegan, kamera, opsi)`. Foto tanah, daun, dan langit yang besar baru diunduh sesudah gambar pertama tampil, dan tidak diunduh di mutu `ringan`.
+Hanya ada satu pengolah gambar, `maps/telyu/tampilan/grafis/pasca.js`: naungan celah, pendar, sinar matahari, dan warna. Kabur gerak dan latar lembut di `maps/telyu/tampilan/grafis/lensa.js` cuma menyala kalau diminta lewat `map.gambar(adegan, kamera, opsi)`. Foto tanah, daun, dan langit yang besar baru diunduh sesudah gambar pertama tampil, dan tidak diunduh di mutu `ringan`.
 
-Warnanya mengikuti rekaman di kampus aslinya pada hari kemarau yang berkabut tipis: langit abu sejuk yang memutih ke arah matahari, jalan abu hangat sampai ke tempat teduh, hijau zaitun, dan kejauhan yang pelan-pelan larut di udara. Terang matahari dan langit diatur di `SKALA` (`maps/tult/cahaya.js`), warna udara di `gfHambur` dan lengkung nadanya di `gfNada` (`maps/tult/grafis/inti.js`). Tidak ada lapisan warna tambahan di atas gambar.
+Warnanya mengikuti rekaman di kampus aslinya pada hari kemarau yang berkabut tipis: langit abu sejuk yang memutih ke arah matahari, jalan abu hangat sampai ke tempat teduh, hijau zaitun, dan kejauhan yang pelan-pelan larut di udara. Terang matahari dan langit diatur di `SKALA` (`maps/telyu/tampilan/cahaya.js`), warna udara di `gfHambur` dan lengkung nadanya di `gfNada` (`maps/telyu/tampilan/grafis/inti.js`). Tidak ada lapisan warna tambahan di atas gambar.
 
 Mobil bisa keliling seluruh kampus. Peta tabrakan di sekitar menara ada di `mobil.bin`; sisanya dipotong jadi ubin 40 m yang dimuat waktu mobil mendekat. Di tempat lantainya habis selalu ada pembatas yang kelihatan, letaknya dihitung otomatis.
 
 | Berkas | Isi |
 | --- | --- |
-| `maps/tult/basemen.js` | Basemen TULT: denahnya satu, dibaca bersama oleh gambar, tabrakan (`js/tabrak.js`), kamera, dan jalan kaki (`jelajah.js`) |
-| `maps/tult/basemen-gambar.js`, `basemen-bahan.js` | Bentuk basemen, dan bahannya: beton, cat, lantai mengilap, juga cahaya lampu basemen di mobil yang lewat (`kenaCahaya`) |
-| `alat/basemen.mjs` | Menghitung cahaya lampu basemen dengan jejak sinar dan menyimpannya di `maps/tult/panggang/basemen.webp`. Jalankan lagi kalau denah atau lampunya berubah; `cepat` untuk mencoba |
-| `maps/tult/elektro.js`, `maps/tult/pelengkap.js` | Kawasan Fakultas Elektro di selatan, dan bangunan kecil di tepi jalan (pos jaga, kios, kanopi, marka) |
-| `alat/ringan.mjs` | Membuat siluet tiap daerah peta yang tampil lebih dulu saat memuat. Jalankan lagi sesudah bentuk daerahnya berubah: `node alat/ringan.mjs tult` |
-| `maps/tult/pembatasair.js` | Pembatas jalan plastik merah putih, satu bentuk untuk mulut basemen, lintasan balapan, dan ujung jalan |
-| `alat/benda.mjs` | Memilih benda ringan yang bisa terdorong atau roboh (`maps/tult/jalur/mobil/benda.json`), dibaca `js/benda.js` dan digambar `js/benda-gambar.js` |
-| `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/tult/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
+| `maps/telyu/tempat/basemen/denah.js` | Basemen TULT: denahnya satu, dibaca bersama oleh gambar, tabrakan (`js/tabrak.js`), kamera, dan jalan kaki (`jelajah.js`) |
+| `maps/telyu/tempat/basemen/gambar.js`, `bahan.js` | Bentuk basemen, dan bahannya: beton, cat, lantai mengilap, juga cahaya lampu basemen di mobil yang lewat (`kenaCahaya`) |
+| `alat/basemen.mjs` | Menghitung cahaya lampu basemen dengan jejak sinar dan menyimpannya di `maps/telyu/data/panggang/basemen.webp`. Jalankan lagi kalau denah atau lampunya berubah; `cepat` untuk mencoba |
+| `maps/telyu/tempat/elektro/`, `maps/telyu/tempat/pelengkap.js` | Kawasan Fakultas Elektro di selatan, dan bangunan kecil di tepi jalan (pos jaga, kios, kanopi, marka) |
+| `alat/ringan.mjs` | Membuat siluet tiap daerah peta yang tampil lebih dulu saat memuat. Jalankan lagi sesudah bentuk daerahnya berubah: `node alat/ringan.mjs telyu` |
+| `maps/telyu/tempat/basemen/pembatas-air.js` | Pembatas jalan plastik merah putih, satu bentuk untuk mulut basemen, lintasan balapan, dan ujung jalan |
+| `alat/benda.mjs` | Memilih benda ringan yang bisa terdorong atau roboh (`maps/telyu/data/jalur/mobil/benda.json`), dibaca `js/benda.js` dan digambar `js/benda-gambar.js` |
+| `alat/ubin.mjs` | Membuat ubin peta tabrakan seluruh kampus (`maps/telyu/data/jalur/mobil/`) dan letak pembatasnya (`daftar.json`) |
 | `js/peta-luas.js` | Memuat ubin di sekitar mobil dan menjadikan garis pembatas padat |
 | `js/pembatas.js` | Gambarnya: pagar panel beton di tepi kampus, pagar pengaman di tepi air, pembatas plastik dengan papan belang dan kerucut di ujung jalan |
 
-Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutnya di x = -700 + 40a dan z = -260 + 40b, baris demi baris menurut z):
+Format satu ubin, `data/jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutnya di x = -700 + 40a dan z = -260 + 40b, baris demi baris menurut z):
 
 | Bagian | Ukuran | Isi |
 | --- | --- | --- |
@@ -384,9 +384,50 @@ Format satu ubin, `jalur/mobil/{a}_{b}.bin` (dimampatkan dengan deflate, sudutny
 
 Ditulis di akhir `alat/ubin.mjs`, dibaca di `js/peta-luas.js`. `daftar.json` berisi ubin yang ada (`ada`), garis pembatas (`pembatas`), dan sisi jalan di tiap penutup (`ujung`). Kotak sekitar menara tetap dibaca dari `mobil.bin`, jadi lapisan baru harus ditambahkan di dua tempat: `alat/mobil.mjs` dan `alat/ubin.mjs`. Jenis permukaan dibaca dari bahan lantainya di `alat/lantai.mjs`, dipakai keduanya.
 
-Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, `sirkuit.mjs`, `patroli.mjs`, `node uji/balap.mjs`, `node uji/patroli.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `jalur/`.
+Urutan sesudah map berubah: `jalur.mjs`, `mobil.mjs`, `ubin.mjs`, `benda.mjs`, `hp.mjs`, `node uji/batas.mjs`, `node uji/batas.mjs hp`, `sirkuit.mjs`, `patroli.mjs`, `node uji/balap.mjs`, `node uji/patroli.mjs`, lalu `versi.mjs`. `jalur.mjs` mengosongkan folder `data/jalur/`.
 
-Yang khusus game di map ini cuma `maps/tult/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `maps/tult/index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
+## Susunan peta
+
+```
+maps/telyu/
+├── index.js      menyusun semuanya
+├── jelajah.js    daftar tempat dan batas jalan
+├── tempat/       tult, plaza, danau, asrama, selatan, basemen, ...
+├── benda/        tanah, tanaman, benda kecil, mobil dan motor parkir
+├── tampilan/     cahaya, bayangan, bahan, noda, mutu gambar, detail menurut jarak
+├── perkakas/     alat bantu bersama: lereng, jaring, simpang, gedung
+└── data/         foto, siluet, cahaya panggang, jalur pijak, peta tabrakan
+```
+
+Folder dan nama berkasnya sama dengan [Maps Tel-U](https://github.com/Masjid-Syamsul-Ulum/maps-telyu), jadi perbaikan peta mudah dipindah di antara dua repo. Isinya belum sama. Susunan ini mengikuti Maps Tel-U commit `37cc126`, tetapi bentuk, warna, shader, dan datanya masih dari peta game. Yang baru di sana, misalnya langit, air, kaca, pohon dari foto, dan bangunan yang lebih rinci, sengaja belum dibawa karena menambah unduhan dan beban HP.
+
+### Khusus game
+
+Jangan ikut tertimpa waktu menyamakan peta. Potongannya ditandai: `grep -rn "khusus game" maps/telyu`.
+
+| Bagian | Isi |
+| --- | --- |
+| `tampilan/grafis/super.js`, `tampilan/panggang/enteng.js`, `benda/tanah/shader-enteng.js` | Hitungan sederhana mutu Super ringan, bawaan HP |
+| `tampilan/grafis/layar.js` | Layar pilihan gambar |
+| `tampilan/grafis/`: `mutu.js`, `lancar.js`, `periksa.js`, `pilihan.js`, `inti.js`, `kaca.js` | Tingkat `super`, `hematkah`, dan aturan sarannya |
+| `tampilan/panggang/pakai.js`, `benda/tanah/index.js` dan `susun.js`, `benda/tanaman/index.js` | Pilihan `enteng` |
+| `tampilan/daun-foto.js` | Cabang `enteng` di dalam teks shader. Tidak bertanda, jadi jangan disalin utuh |
+| `benda/kendaraan.js` | `KENDARAAN = true`; di Maps Tel-U `false`. Memengaruhi bentuk, siluet, dan jalur |
+| `index.js` | `ringkas = hp`, `enteng`, dan `muatan` (tahap muat dan daerah yang gagal, dibaca `js/rekaman.js`) |
+| `data/jalur/mobil.bin`, `mobil.json`, `mobil/` | Peta tabrakan mobil, dibuat `alat/mobil.mjs`, `ubin.mjs`, `benda.mjs`, dan `hp.mjs` |
+
+Bayangan mobil yang berjalan, mobil parkir yang tergeser, dan kamera pantulan memakai pilihan umum di `index.js` (`bergerak`, `bayangan`, `geser`, `susun`).
+
+### Menyamakan dengan Maps Tel-U
+
+1. Lihat yang berubah sejak penyamaan terakhir, di salinan Maps Tel-U: `git diff 37cc126 HEAD -- maps/telyu`.
+2. Pindahkan per perbaikan, bukan per berkas atau per folder. Hampir semua berkas masih beda isi, jadi menyalin utuh membawa fitur berat dan menghapus potongan khusus game. Kalau diff tidak bisa dipasang langsung, tulis ulang perubahannya di berkas yang namanya sama.
+3. Penjaga `ringkas` di sana berarti HP atau semua mutu ringan. Di sini artinya HP saja. Pastikan rincian baru tidak ikut ke HP.
+4. Jangan menyalin `data/siluet/`, `data/jalur/`, atau `data/panggang/`. Isinya harus cocok dengan bentuk di sini. Siluet dan jalur dihitung ulang di sini dengan alat repo ini; `alat/jalur.mjs` di sana hasilnya berbeda. Cahaya panggang tidak punya alat di repo ini, kecuali basemen (`alat/basemen.mjs`), jadi perubahan bentuk besar perlu diperiksa dengan mata.
+5. Kalau bentuk atau letak berubah, jalankan `node alat/ringan.mjs telyu`, lalu urutan hitung ulang di [Mutu gambar](#mutu-gambar).
+6. Jalankan `node alat/versi.mjs`, tesnya, lalu ganti nomor commit di bagian ini. Bandingkan beban HP sebelum dan sesudahnya.
+
+`alat/versi.mjs` membaca semua kode di `maps/telyu/` sampai subfolder terdalam, jadi berkas baru di mana pun ikut diberi nomor versi.
 
 ## Kredit
 

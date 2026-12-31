@@ -1,7 +1,7 @@
 // Basemen TULT: yang tampak sama dengan yang ditabrak, mobil bisa turun dan naik sendiri, dan tidak ada yang tembus plafon. Jalankan: node uji/basemen.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib'; import * as T from '../lib/three.module.min.js';
-import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { Mobil, LANGKAH, UKURAN as U, ATUR as A, MENTOK } from '../js/gerak.js'; import { buatKejar } from '../js/kejar.js'; import * as B from '../maps/tult/basemen.js'; import { basemen } from '../maps/tult/basemen-gambar.js';
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), L = JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), NOL = D.basemen; let gagal = 0;
+import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { Mobil, LANGKAH, UKURAN as U, ATUR as A, MENTOK } from '../js/gerak.js'; import { buatKejar } from '../js/kejar.js'; import * as B from '../maps/telyu/tempat/basemen/denah.js'; import { basemen } from '../maps/telyu/tempat/basemen/gambar.js';
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), L = JSON.parse(fs.readFileSync(p('mobil/daftar.json'))), NOL = D.basemen; let gagal = 0;
 const cek = (ya, nama, isi) => { console.log(ya ? 'lulus' : 'GAGAL', nama, '|', isi); if (!ya) gagal++; }, game = (a, q) => { const [x, z] = B.keDenah(a, q); return [x - NOL[0], NOL[1] - z]; }, jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: (_, k) => k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}, set: () => true }) }) };
 

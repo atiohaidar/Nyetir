@@ -1,7 +1,7 @@
 // Pilihan gambar di game: ingatannya, layar pilihannya, dan pemberitahuan waktu gambarnya diturunkan. Tanpa three.js.
-import { ingatan, kabarTurun } from '../maps/tult/grafis/pilihan.js';
-import { tanya, perlu } from '../maps/tult/grafis/layar.js';
-import { MUTU, baku } from '../maps/tult/grafis/mutu.js';
+import { ingatan, kabarTurun } from '../maps/telyu/tampilan/grafis/pilihan.js';
+import { tanya, perlu } from '../maps/telyu/tampilan/grafis/layar.js';
+import { MUTU, baku } from '../maps/telyu/tampilan/grafis/mutu.js';
 export const I = ingatan('nyetir-mutu');
 const el = id => document.getElementById(id), hp = matchMedia('(pointer:coarse)').matches, opsi = { judul: 'Nyetir', ingat: I, contoh: './aset/mutu/', slogan: 'Game nyetir di Telkom University.' };
 export const namaMutu = () => MUTU[I.mutu || baku(hp)].nama;

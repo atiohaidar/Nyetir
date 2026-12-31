@@ -1,7 +1,7 @@
-// Tabrakan: peta 10 cm dari bentuk asli map (maps/tult/jalur/mobil.bin), ditambah kotak mobil parkir dan kerucut.
+// Tabrakan: peta 10 cm dari bentuk asli map (maps/telyu/data/jalur/mobil.bin), ditambah kotak mobil parkir dan kerucut.
 // Isi petak: 0 jalan, 1 kanstin atau tanah tinggi (ban harus memanjat), 2 tertutup (bodi tidak bisa lewat), 3 tanpa lantai.
-import { LERENG } from '../maps/tult/lereng.js'; import { tinggiTanah, landaiTanah } from './landai.js';
-import { UKURAN as U, ATUR as A } from './gerak.js'; import { ERTIGA, KENDARAAN } from './kendaraan.js'; import { JENIS, kekasaran, licin } from './tanah.js'; import { KOTAK, MASUK, KELUAR, bawah, tinggiLantai, batasKamera, teduh, keDenah } from '../maps/tult/basemen.js';
+import { LERENG } from '../maps/telyu/perkakas/lereng.js'; import { tinggiTanah, landaiTanah } from './landai.js';
+import { UKURAN as U, ATUR as A } from './gerak.js'; import { ERTIGA, KENDARAAN } from './kendaraan.js'; import { JENIS, kekasaran, licin } from './tanah.js'; import { KOTAK, MASUK, KELUAR, bawah, tinggiLantai, batasKamera, teduh, keDenah } from '../maps/telyu/tempat/basemen/denah.js';
 // mobil parkir = benda padat berbobot, keempat bannya terkunci. Beratnya perkiraan menurut jenis
 const BERAT = { hatch: 1050, suv: 1350, mpv: 1250, sedan: 1200, klasik: 1000, pembatas: 110 /* plastik, airnya sedikit */ };
 const kotak = m => { const M = BERAT[m.tipe] || 1200, p = m.panjang, l = m.lebar; return { x: m.x, y: m.y, t: m.t, c: Math.cos(m.t), s: Math.sin(m.t), p: p / 2, l: l / 2, vx: 0, vy: 0, w: 0, M, im: 1 / M, ii: 12 / (M * (p * p + l * l)), bangun: false, x0: m.x, y0: m.y, miring: 0, vMiring: 0, angguk: 0, vAngguk: 0 }; };
@@ -40,7 +40,7 @@ export const pisahkanParkir = (isi, n) => { const P = new Map(); perEmpat(isi, 0
 export const bukaParkir = (isi, P, ya) => { for (const [c, v] of P) isi[c] = ya ? v : 2; };
 export class Tabrakan {
   constructor(info, isi) { this.D = info; this.isi = isi; this.mobil = []; this.kerucut = []; this.W = Math.round(info.lebar * info.petak); this.H = Math.round(info.tinggi * info.petak); this.awal = info.lebar * info.tinggi; this.parkir = pisahkanParkir(isi, this.awal); this.sepi = false; this.lebarBlok = Math.ceil(info.lebar / BLOK); this.blok = new Float32Array(this.lebarBlok * Math.ceil(info.tinggi / BLOK)).fill(NaN); if (info.basemen) this.gali(info.basemen); }
-  // basemen TULT: lantai dan temboknya dihitung dari denahnya (maps/tult/basemen.js), karena peta ini hanya menyimpan tinggi sampai 1,27 m. nol = titik nol game di denah
+  // basemen TULT: lantai dan temboknya dihitung dari denahnya (maps/telyu/tempat/basemen/denah.js), karena peta ini hanya menyimpan tinggi sampai 1,27 m. nol = titik nol game di denah
   gali(nol) { const D = this.D, [u, v] = this.bawah = nol, s = D.petak, W2 = this.W * 2, G = this.awal * 2 + this.W * this.H; for (let j = Math.floor((KOTAK[1] - v - D.z) / s); j <= (KOTAK[3] - v - D.z) / s; j++) for (let i = Math.floor((KOTAK[0] - u - D.x) / s); i <= (KOTAK[2] - u - D.x) / s; i++) { const h = bawah(D.x + (i + .5) * s + u, D.z + (j + .5) * s + v); if (h === undefined) continue; this.isi[j * D.lebar + i] = h === null ? 2 : 0; this.isi[G + (j / 5 | 0) * W2 + (i / 5 | 0)] = 0; } }
   // balapan: motor dan mobil parkir di peta tidak ada. Mobil di pasang() diatur pemanggilnya
   tanpaParkir(ya) { if (this.sepi === ya) return; this.sepi = ya; bukaParkir(this.isi, this.parkir, ya); this.blok.fill(NaN); this.luas?.tanpaParkir(ya); }

@@ -1,6 +1,6 @@
-// Tanjakan dan turunan di koordinat game (x utara, y barat). Rumus dan datanya di maps/tult/lereng.js; di sini cuma titik nolnya yang disamakan.
+// Tanjakan dan turunan di koordinat game (x utara, y barat). Rumus dan datanya di maps/telyu/perkakas/lereng.js; di sini cuma titik nolnya yang disamakan.
 // Peta tabrakan .bin dan data lintasan menyimpan tinggi dari tanah datar. Tinggi sebenarnya = nilai itu + tinggiTanah(x, y)
-import { tinggiLereng, landaiLereng } from '../maps/tult/lereng.js';
+import { tinggiLereng, landaiLereng } from '../maps/telyu/perkakas/lereng.js';
 const NOL = [11.85, 4.6];
 export const tinggiTanah = (x, y) => tinggiLereng(x + NOL[0], NOL[1] - y);
 export const landaiTanah = (x, y, e) => { const [a, b] = landaiLereng(x + NOL[0], NOL[1] - y, e); return [a, b ? -b : 0]; };  // naik per meter ke +x dan ke +y

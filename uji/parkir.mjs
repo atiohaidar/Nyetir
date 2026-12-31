@@ -1,13 +1,13 @@
 // Uji warna mobil parkir: tiap mobil harus tetap memakai warna, debu, dan terangnya sendiri dari sudut kamera mana pun. Jalankan: node uji/parkir.mjs
-// jarak.js mengurutkan ulang daftar mobil menurut kamera; kalau datanya ikut tertukar, mobil putih mendadak hitam dan sebaliknya.
+// tampilan/jarak/ mengurutkan ulang daftar mobil menurut kamera; kalau datanya ikut tertukar, mobil putih mendadak hitam dan sebaliknya.
 import fs from 'node:fs';
 import * as T from '../lib/three.module.min.js';
-import { cars, PARKED } from '../maps/tult/cars.js';
-import { jarak, rapatkan, MOBIL } from '../maps/tult/jarak.js';
-import { baca } from '../maps/tult/jaring.js';
+import { cars, PARKED } from '../maps/telyu/benda/mobil.js';
+import { jarak, rapatkan, MOBIL } from '../maps/telyu/tampilan/jarak/index.js';
+import { baca } from '../maps/telyu/perkakas/jaring.js';
 globalThis.fetch = async f => new Response(fs.readFileSync(new URL(f)));
 let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
-const bentuk = async () => { const s = new T.Group(); for (const m of (await baca(T, new URL('../maps/tult/mobil-ringan.bin', import.meta.url).href)).mesh) { const q = new T.Mesh(m.g); q.name = m.nama; s.add(q); } return { scene: s }; };
+const bentuk = async () => { const s = new T.Group(); for (const m of (await baca(T, new URL('../maps/telyu/data/mobil/mobil-ringan.bin', import.meta.url).href)).mesh) { const q = new T.Mesh(m.g); q.name = m.nama; s.add(q); } return { scene: s }; };
 const lepas = m => Object.entries(m.geometry.attributes).filter(([, a]) => a.isInstancedBufferAttribute), pusat = (A, i) => A[i * 16 + 12].toFixed(2) + ',' + A[i * 16 + 14].toFixed(2);
 // terang panggang ditiru: satu angka yang berbeda untuk tiap mobil, seperti panggang/pakai.js
 const terang = m => m.geometry.setAttribute('aPi', new T.InstancedBufferAttribute(Uint8Array.from({ length: m.instanceMatrix.count }, (_, i) => 40 + i * 9), 1, true));

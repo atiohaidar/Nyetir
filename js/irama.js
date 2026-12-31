@@ -66,7 +66,7 @@ export function buatIrama({ tangga = tanggaHP(), i = 2, tunggu = TUNGGU } = {}) 
   };
 }
 
-// Laptop dan komputer. Mutunya diatur penjaga (maps/tult/grafis/lancar.js) yang mengejar 60; selama 60 tercapai, tiap gambar layar dipakai dan di sini tidak ada yang berubah.
+// Laptop dan komputer. Mutunya diatur penjaga (maps/telyu/tampilan/grafis/lancar.js) yang mengejar 60; selama 60 tercapai, tiap gambar layar dipakai dan di sini tidak ada yang berubah.
 // Kalau penjaga sudah tidak punya jalan lagi dan lajunya tetap jauh di bawah 60 (sekitar 45 ke bawah), jarak antar gambarnya melompat-lompat (17, 33, 50 milidetik): rata-ratanya 30 atau 40, tapi terasa lebih tersendat dari 30 yang rata.
 // Jadi iramanya dikunci ke pecahan laju layar yang sanggup dipenuhi (layar 60: 30, layar 144: 48, 36, ...), dan yang lebih cepat dicoba lagi kalau kerjanya longgar.
 //   const D = buatDetak(); if (!D.giliran(t)) return; ...menggambar...; D.selesai(kerja, kartu)

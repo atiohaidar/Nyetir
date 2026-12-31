@@ -1,9 +1,9 @@
 // Mobil pemain (Ertiga dan Avanza): bentuk, bahan, roda, setir, lampu, mata sopir, dan kaca spion. Yang beda tiap mobil ada di rupa.js. Berkasnya ditulis alat/ertiga.mjs dan alat/avanza/berkas.mjs.
 // Sumbu model: +X depan, +Y atas, +Z kanan (sisi sopir). Bentuk ringan dipasang dulu; di komputer bentuk lengkap menyusul, satu bagian tiap gambar.
 import * as T from 'three';
-import { hematkah, MUTU } from '../maps/tult/grafis/mutu.js';
-import { mekarkan } from '../maps/tult/jaring.js';
-import { rapatkan } from '../maps/tult/jarak.js';
+import { hematkah, MUTU } from '../maps/telyu/tampilan/grafis/mutu.js';
+import { mekarkan } from '../maps/telyu/perkakas/jaring.js';
+import { rapatkan } from '../maps/telyu/tampilan/jarak/index.js';
 import { spekMobil } from './kendaraan.js';
 import { rupaMobil } from './rupa.js';
 import { putaranBelakang } from './rem-tangan.js';

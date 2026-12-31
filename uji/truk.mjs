@@ -2,8 +2,8 @@
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { Truk, KEPALA as K, EKOR, ATUR_TRUK as A, otomatisTruk, bengkokTenang, sudutMentok, MUNDUR_TRUK } from '../js/truk.js';
 import { LANGKAH as H, Mobil } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN } from '../js/latihan.js';
-const J = new URL('../maps/tult/jalur/', import.meta.url), D = JSON.parse(fs.readFileSync(new URL('mobil.json', J))), isi = new Uint8Array(zlib.inflateSync(fs.readFileSync(new URL('mobil.bin', J)))), R = 180 / Math.PI, G = 9.81;
-const { PARKED } = await import('../maps/tult/cars.js'), PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
+const J = new URL('../maps/telyu/data/jalur/', import.meta.url), D = JSON.parse(fs.readFileSync(new URL('mobil.json', J))), isi = new Uint8Array(zlib.inflateSync(fs.readFileSync(new URL('mobil.bin', J)))), R = 180 / Math.PI, G = 9.81;
+const { PARKED } = await import('../maps/telyu/benda/mobil.js'), PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
 let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); }, km = v => (v * 3.6).toFixed(1) + ' km/jam', der = v => (v * R).toFixed(1) + '°', cm = v => Math.round(v * 100) + ' cm', dekat = (a, b, t) => Math.abs(a - b) <= t;
 const lapangan = f => { const n = 600, d = { x: -30, z: -30, petak: .1, lebar: n, tinggi: n }, a = new Uint8Array(n * n + 3600 + n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const [k, h] = f(-30 + (i + .5) * .1, 30 - (j + .5) * .1) || [0, 0]; a[j * n + i] = k; a[n * n + 3600 + j * n + i] = Math.round(h * 200); } return new Tabrakan(d, a); };
 // satu putaran permainan: langkah, benturan, kerucut. tiap() boleh menghentikan dengan true

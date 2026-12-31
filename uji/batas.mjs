@@ -3,8 +3,8 @@
 // 2. Semua jalan yang tersambung di peta bisa didatangi.  3. Mobil dan truk melaju acak dan tidak pernah tertahan tepi yang tidak digambar.
 // Jalankan: node uji/batas.mjs, dan node uji/batas.mjs hp untuk map versi HP
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { Tabrakan, pakaiHP } from '../js/tabrak.js'; import { luaskan } from '../js/peta-luas.js'; import { Mobil, otomatis, LANGKAH as H, RODA } from '../js/gerak.js'; import { Truk, kendaliTruk } from '../js/truk.js';
-import { JARINGAN, JALAN } from '../maps/tult/kampus.js';
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), L = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
+import { JARINGAN, JALAN } from '../maps/telyu/tempat/kampus.js';
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), buka = f => new Uint8Array(zlib.inflateSync(fs.readFileSync(p(f)))), D = JSON.parse(fs.readFileSync(p('mobil.json'))), L = JSON.parse(fs.readFileSync(p('mobil/daftar.json')));
 const hp = process.argv[2] === 'hp' ? pakaiHP : isi => isi, K = new Tabrakan(D, hp(buka('mobil.bin'), D.lebar * D.tinggi)); K.pasang([]); luaskan(K, L, async n => hp(buka(`mobil/${n}.bin`), 160000)); await K.luas.siap(-270, 220, 900);
 let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
 

@@ -1,13 +1,13 @@
 // Mutu gambar, penjaga kelancaran, kabur gerak, latar lembut, dan pantulan lingkungan di cat mobil.
-// Gambarnya sendiri (teduh, pendar, sinar, nada warna) milik map: maps/tult/grafis/pasca.js. Di sini cuma diatur seberapa berat.
+// Gambarnya sendiri (teduh, pendar, sinar, nada warna) milik map: maps/telyu/tampilan/grafis/pasca.js. Di sini cuma diatur seberapa berat.
 import * as T from 'three';
-import { MUTU, baku } from '../maps/tult/index.js';
+import { MUTU, baku } from '../maps/telyu/index.js';
 import { I } from './pilihan.js';
-import { hematkah } from '../maps/tult/grafis/mutu.js';
+import { hematkah } from '../maps/telyu/tampilan/grafis/mutu.js';
 import { buatIrama, buatDetak, tanggaHP } from './irama.js';
-import { penjaga, pengukur, TANGGA } from '../maps/tult/grafis/lancar.js';
+import { penjaga, pengukur, TANGGA } from '../maps/telyu/tampilan/grafis/lancar.js';
 
-// ---------- tingkatnya sama dengan map: super, ringan, tinggi, ultra (maps/tult/grafis/mutu.js). Pilihannya diingat js/pilihan.js; dipilih = dikunci, tidak turun sendiri
+// ---------- tingkatnya sama dengan map: super, ringan, tinggi, ultra (maps/telyu/tampilan/grafis/mutu.js). Pilihannya diingat js/pilihan.js; dipilih = dikunci, tidak turun sendiri
 export function pilihMutu(hp) { const mutu = I.mutu || baku(hp); return { mutu, dipilih: I.tetap, Q: MUTU[mutu] }; }
 let saatTurun = null; export const padaTurun = f => { saatTurun = f; }; // f(mutu sekarang, mutu sebelumnya)
 let aktif = null;
@@ -38,7 +38,7 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
     map.gambar(scene, kam, mutu === 'ultra' || latar.kuat > 0 ? opsi : null);
   }
 
-  // ---------- penjaga kelancaran: komputer memakai pengatur bersama (maps/tult/grafis/lancar.js) dan iramanya dikunci rata kalau 60 tidak tercapai (buatDetak), HP mengatur iramanya sendiri di bawah
+  // ---------- penjaga kelancaran: komputer memakai pengatur bersama (maps/telyu/tampilan/grafis/lancar.js) dan iramanya dikunci rata kalau 60 tidak tercapai (buatDetak), HP mengatur iramanya sendiri di bawah
   let kecilkah = false; const contoh = [], jaga = hp ? null : penjaga({ mutu, kunci: paksa, ingat: 'nyetir-tingkat' }), detak = hp ? null : buatDetak(), kartuKini = [], P = pengukur(g, ms => { if (kecilkah) return; kartuKini.push(ms); if (kartuKini.length > 60) kartuKini.shift(); contoh.push(ms); jaga?.kartu(ms); }); if (jaga) { skala = jaga.kini.skala; map.longgar?.(jaga.kini.rinci); }
   function ganti(baru) { if (baru === mutu) return; const ada = !!olah(); mutu = baru; if (MUTU[baru].pasca) map.olah(baru); else if (ada) map.hemat(); }
   function pindah(q) { const lama = mutu; ganti(q.mutu); if (skala !== q.skala || lama !== mutu) { skala = q.skala; ukur(); } if (q.rinci) map.longgar?.(q.rinci); if (mutu !== lama) { const turun = URUT.indexOf(mutu) < URUT.indexOf(lama); I.turunkan(mutu); if (turun && I.diturunkan) saatTurun?.(mutu, lama); } }
