@@ -33,8 +33,10 @@ const dorong = ({ a, o, ax, ay, ox, oy }, x, y) => { if (a.sambungan) a.sambunga
 // ringkasan peta per 8 x 8 petak, dihitung waktu pertama kali dilewati: puncak kanstin tertingginya, Infinity kalau ada tembok, jurang, atau tepi peta, -Infinity kalau rata.
 // Di jalan yang kosong ratusan titik bodi dan ban tidak perlu diperiksa satu per satu, dan hasilnya tetap sama persis
 const BLOK = 8, luasTepi = new WeakMap(), luas = L => { let q = luasTepi.get(L); if (!q) luasTepi.set(L, q = L.reduce((a, [f, w]) => [Math.min(a[0], f), Math.max(a[1], f), Math.min(a[2], w), Math.max(a[3], w)], [1e9, -1e9, 1e9, -1e9])); return q; };
+// f(k) untuk k = 0..n-1, tapi empat petak yang isi[awal + k] & topeng semuanya nol dilewati sekaligus: hampir seluruh peta begitu, dan memeriksanya satu per satu terasa di HP tiap ubin datang
+function perEmpat(isi, awal, n, topeng, f) { let k = 0; if ((isi.byteOffset + awal) % 4 === 0) { const E = new Uint32Array(isi.buffer, isi.byteOffset + awal, n >> 2); for (let w = 0; w < E.length; w++) if (E[w] & topeng) for (let c = w * 4; c < w * 4 + 4; c++) f(c); k = E.length * 4; } for (; k < n; k++) f(k); }
 // motor dan mobil parkir di dalam peta (nilai 5 dan 6, lihat alat/lantai.mjs): biasanya tertutup seperti tembok, waktu balapan petaknya kembali jadi jalan. Hasil: nomor petak -> isi di bawahnya
-export const pisahkanParkir = (isi, n) => { const P = new Map(); for (let c = 0; c < n; c++) if (isi[c] > 4) { P.set(c, isi[c] - 5); isi[c] = 2; } return P; };
+export const pisahkanParkir = (isi, n) => { const P = new Map(); perEmpat(isi, 0, n, 0xfcfcfcfc, c => { if (isi[c] > 4) { P.set(c, isi[c] - 5); isi[c] = 2; } }); return P; };
 export const bukaParkir = (isi, P, ya) => { for (const [c, v] of P) isi[c] = ya ? v : 2; };
 export class Tabrakan {
   constructor(info, isi) { this.D = info; this.isi = isi; this.mobil = []; this.kerucut = []; this.W = Math.round(info.lebar * info.petak); this.H = Math.round(info.tinggi * info.petak); this.awal = info.lebar * info.tinggi; this.parkir = pisahkanParkir(isi, this.awal); this.sepi = false; this.lebarBlok = Math.ceil(info.lebar / BLOK); this.blok = new Float32Array(this.lebarBlok * Math.ceil(info.tinggi / BLOK)).fill(NaN); if (info.basemen) this.gali(info.basemen); }
@@ -150,7 +152,7 @@ export class Tabrakan {
   belakang(m, maks = 2) { const U = spekDari(m).UKURAN; for (let d = 0; d < maks; d += .05) for (const w of [-.65, 0, .65]) { const [x, y] = m.ujung ? m.ujung(d, w) : m.titik(-U.belakang - d, w); if (this.petak(x, y) === 2 || this.dalamMobil(x, y)) return d; } return Infinity; }
 }
 // map versi HP menggambar lebih sedikit benda (alat/hp.mjs): ekor petanya memuat petak yang berbeda, supaya yang ditabrak selalu sama dengan yang tampak. n = banyak petaknya
-export function pakaiHP(isi, n) { const m = isi.length - n; for (let k = 0; k < n; k++) if (isi[m + k]) isi[k] = isi[m + k] - 1; return isi; }
+export function pakaiHP(isi, n) { const m = isi.length - n; perEmpat(isi, m, n, 0xffffffff, k => { if (isi[m + k]) isi[k] = isi[m + k] - 1; }); return isi; }
 export async function muatTabrakan(alamat, hp = false, versi = new URL(import.meta.url).search) {
   const [D, B] = await Promise.all([fetch(alamat + 'mobil.json' + versi).then(r => r.json()), fetch(alamat + 'mobil.bin' + versi).then(async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))]);
   kekasaran(0, 0); if (hp) pakaiHP(B, D.lebar * D.tinggi); return new Tabrakan(D, B);

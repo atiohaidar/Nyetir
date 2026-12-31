@@ -8,7 +8,7 @@ import { JALAN } from './kampus.js';
 import { jalanDaerah, luarJalan, diJalan, geserGaris } from './simpang.js';
 import { motorParkir, deretMotor } from './motor.js';
 import { susurPagar } from './plants.js';
-import { gedungH, garisParkir, tanaman, LARANG, JALANMASUK, HALAMAN, belakangH, tanahBelakang, tanamanBelakang, kulitPohon } from './gsg.js';
+import { gedungH, garisParkir, tanaman, LARANG, JALANMASUK, HALAMAN, belakangH, siapkanNoda, tanahBelakang, tanamanBelakang, kulitPohon } from './gsg.js';
 import { tua } from './gsgbahan.js';
 const PI = Math.PI, kot = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
 const ALAS = [[-640, 401], [-644, 420], [-652, 470], [-792, 470], [-912, 440], [-912, 50], [-653, 50], [-653, 401]];
@@ -121,7 +121,7 @@ async function bangunan(K, T) {
   await K.jeda(); deli(TAPAK.O, 3);
 
   // ---------- Gedung Serba Guna (H) dan Student Affairs di selatannya: gsg.js ----------
-  const TUA = tua(T, D, K); await K.jeda(); TUA.pakai(); gedungH(D, F, K); await K.jeda(); belakangH(D, F, K, T); TUA.selesai();
+  await siapkanNoda(K, T); const TUA = tua(T, D, K); await K.jeda(); TUA.pakai(); gedungH(D, F, K); await K.jeda(); belakangH(D, F, K, T); TUA.selesai();
 
   // ---------- gedung bersekat kaca di sebelah gedung E ----------
   await K.jeda(); { const p = TAPAK.kisi, H = 7.2; D.dinding(p, 0, H, '#b06a55'); F.sisi(p).forEach((f, i) => { if (i !== 2) { for (let u = 3; u < f.L - 2; u += 3.4) F.jendela(f, u - 1.2, u + 1.2, 2.5, 3.1, { bagi: 3 }); f(0, f.L, 3.5, 3.65, '#8f4f3e'); return; }
