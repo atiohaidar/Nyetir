@@ -4,7 +4,7 @@ import * as T from 'three';
 import { MUTU, baku } from '../maps/tult/index.js';
 import { I } from './pilihan.js';
 import { hematkah } from '../maps/tult/grafis/mutu.js';
-import { buatIrama, tanggaHP } from './irama.js';
+import { buatIrama, buatDetak, tanggaHP } from './irama.js';
 import { penjaga, pengukur, TANGGA } from '../maps/tult/grafis/lancar.js';
 
 // ---------- tingkatnya sama dengan map: super, ringan, tinggi, ultra (maps/tult/grafis/mutu.js). Pilihannya diingat js/pilihan.js; dipilih = dikunci, tidak turun sendiri
@@ -38,27 +38,27 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
     map.gambar(scene, kam, mutu === 'ultra' || latar.kuat > 0 ? opsi : null);
   }
 
-  // ---------- penjaga kelancaran: komputer memakai pengatur bersama (maps/tult/grafis/lancar.js), HP mengatur iramanya sendiri di bawah
-  let kecilkah = false; const contoh = [], jaga = hp ? null : penjaga({ mutu, kunci: paksa, ingat: 'nyetir-tingkat' }), kartuKini = [], P = pengukur(g, ms => { if (kecilkah) return; kartuKini.push(ms); if (kartuKini.length > 60) kartuKini.shift(); if (jaga) jaga.kartu(ms); else contoh.push(ms); }); if (jaga) { skala = jaga.kini.skala; map.longgar?.(jaga.kini.rinci); }
+  // ---------- penjaga kelancaran: komputer memakai pengatur bersama (maps/tult/grafis/lancar.js) dan iramanya dikunci rata kalau 60 tidak tercapai (buatDetak), HP mengatur iramanya sendiri di bawah
+  let kecilkah = false; const contoh = [], jaga = hp ? null : penjaga({ mutu, kunci: paksa, ingat: 'nyetir-tingkat' }), detak = hp ? null : buatDetak(), kartuKini = [], P = pengukur(g, ms => { if (kecilkah) return; kartuKini.push(ms); if (kartuKini.length > 60) kartuKini.shift(); contoh.push(ms); jaga?.kartu(ms); }); if (jaga) { skala = jaga.kini.skala; map.longgar?.(jaga.kini.rinci); }
   function ganti(baru) { if (baru === mutu) return; const ada = !!olah(); mutu = baru; if (MUTU[baru].pasca) map.olah(baru); else if (ada) map.hemat(); }
   function pindah(q) { const lama = mutu; ganti(q.mutu); if (skala !== q.skala || lama !== mutu) { skala = q.skala; ukur(); } if (q.rinci) map.longgar?.(q.rinci); if (mutu !== lama) { const turun = URUT.indexOf(mutu) < URUT.indexOf(lama); I.turunkan(mutu); if (turun && I.diturunkan) saatTurun?.(mutu, lama); } }
-  function hemat(dt) { if (irama) return ganjal(); if (jaga?.bingkai(dt)) pindah(jaga.kini); }
+  function hemat(dt) { if (irama) return ganjal(); if (jaga?.bingkai(dt, detak.sasaran)) { detak.pindah(); pindah(jaga.kini); } }
 
   // ---------- HP: iramanya dikunci rata dan bebannya disesuaikan (js/irama.js). Perubahannya dipasang tepat sebelum menggambar, jadi kanvasnya tidak pernah tampil kosong
   let irama = null, adaBaru = false, disimpan = '';
   function siapkanIrama(awal) { if (!hp) return; const kunci = paksa, q = awal && ingatLancar(mutu); irama = buatIrama({ tangga: tanggaHP(mutu, kunci), i: q ? q.i : hematkah(mutu) ? 2 : 0, tunggu: q?.tunggu }); irama.dari = mutu; adaBaru = true; }
   function ganjal() { if (!adaBaru) return; adaBaru = false; pindah(irama.kini); }
-  function catat(ms) { if (!irama) return; const kg = contoh.length ? contoh.at(-1) : null; contoh.length = 0; if (irama.selesai(ms, kg)) adaBaru = true; else if (irama.mantap && irama.kini.mutu === irama.dari) { const t = irama.i + ',' + irama.tunggu; if (t !== disimpan) { disimpan = t; try { localStorage.setItem(INGAT, JSON.stringify({ mutu: irama.dari, i: irama.i, tunggu: irama.tunggu, kapan: Date.now() })); } catch { /* mode privat */ } } } }
+  function catat(ms) { const kg = contoh.length ? contoh.at(-1) : null; contoh.length = 0; if (!irama) return detak.selesai(ms, kg); if (irama.selesai(ms, kg)) adaBaru = true; else if (irama.mantap && irama.kini.mutu === irama.dari) { const t = irama.i + ',' + irama.tunggu; if (t !== disimpan) { disimpan = t; try { localStorage.setItem(INGAT, JSON.stringify({ mutu: irama.dari, i: irama.i, tunggu: irama.tunggu, kapan: Date.now() })); } catch { /* mode privat */ } } } }
 
   addEventListener('resize', ukur); siapkanIrama(true); if (irama) { adaBaru = false; skala = irama.kini.skala; map.longgar?.(irama.kini.rinci); } ukur();
   return aktif = {
-    ukur, hemat, catat, rinci: v => map.longgar?.(v), /* untuk uji/ */ giliran: t => irama ? irama.giliran(t) : true, get irama() { return irama; }, get tingkat() { return irama ? [irama.i + 1, irama.banyak] : jaga && [jaga.i + 1, TANGGA.length]; }, get detail() { return (irama || jaga).kini.rinci || 1; }, waktuKartu: () => kartuKini.splice(0), gambar(dt) { P.mulai(); gambar(dt); P.selesai(); }, muatAwal, get mutu() { return mutu; }, get skala() { return skala; },
+    ukur, hemat, catat, rinci: v => map.longgar?.(v), /* untuk uji/ */ giliran: t => (irama || detak).giliran(t), get irama() { return irama || detak; }, get tingkat() { return irama ? [irama.i + 1, irama.banyak] : jaga && [jaga.i + 1, TANGGA.length]; }, get detail() { return (irama || jaga).kini.rinci || 1; }, waktuKartu: () => kartuKini.splice(0), gambar(dt) { P.mulai(); gambar(dt); P.selesai(); }, muatAwal, get mutu() { return mutu; }, get skala() { return skala; },
     kecil(v) { kecilkah = v; if (!v) { contoh.length = 0; return ukur(); } const P = olah(); if (P) P.skala = .2; else r.setPixelRatio(.2); }, // gladi (utama.js): yang dipanaskan prosesornya, jadi gambarnya cukup kecil
     fokus(v) { tuju = olah() ? v : 0; return !!olah(); },
     kotakMobil(...a) { a.forEach((v, i) => { kotak[i] = v; }); }, // kendaraan lain, misalnya truk
     pakaiMobil(o) { mobil = gerak.benda = o; pMobil.copy(o.position); }, // mobil pemain diganti
     // pilihan dari menu: yang lebih ringan atau sama berlaku langsung, yang lebih berat dari waktu dimuat menunggu muat ulang
-    setMutu(v) { paksa = I.tetap; if (jaga ? jaga.pilih(v, paksa) : URUT.indexOf(v) <= URUT.indexOf(muatAwal)) { ganti(v); skala = 1; if (jaga) map.longgar?.(jaga.kini.rinci); ukur(); siapkanIrama(false); } contoh.length = 0; return URUT.indexOf(v) > URUT.indexOf(muatAwal); },
+    setMutu(v) { paksa = I.tetap; if (jaga ? jaga.pilih(v, paksa) : URUT.indexOf(v) <= URUT.indexOf(muatAwal)) { ganti(v); skala = 1; if (jaga) { map.longgar?.(jaga.kini.rinci); detak.ulang(); } ukur(); siapkanIrama(false); } contoh.length = 0; return URUT.indexOf(v) > URUT.indexOf(muatAwal); },
     biaya() { const u = olah()?.ukuran() || [r.domElement.width, r.domElement.height]; return { lebar: u[0], tinggi: u[1], mutu, skala }; },
   };
 }

@@ -2,6 +2,7 @@
 // Isinya hitungan saja, tanpa three.js. Halaman yang mengubah ketajaman dan mutunya.
 //   const G = penjaga({ mutu, kunci, hp, ingat: 'kunci-localStorage' });
 //   if (G.bingkai(dt)) pakai(G.kini.mutu, G.kini.skala);      tiap bingkai; true = tingkatnya berganti
+//   G.bingkai(dt, sasaran)                                    sasaran = iramanya dikunci sejauh itu (milidetik, js/irama.js): cukup dijaga supaya tidak terlambat, tidak dinaikkan
 //   G.kartu(ms)                                               waktu kartu grafis, kalau browsernya bisa mengukur (pengukur() di bawah)
 // kunci = mutunya tidak boleh berganti, hanya ketajamannya. hp = cukup 30 bingkai per detik
 
@@ -14,28 +15,28 @@ const rata = a => { const b = [...a].sort((x, y) => x - y).slice(0, Math.ceil(a.
 
 export function penjaga({ mutu, kunci = false, hp = false, ingat = null }) {
   const B = [], K = [], simpan = () => { try { localStorage.setItem(ingat, JSON.stringify({ mutu, i, kapan: Date.now() })); } catch { /* mode privat */ } }, dulu = () => { try { const q = JSON.parse(localStorage.getItem(ingat)); return q.mutu === mutu && Date.now() - q.kapan < 6 * 3600e3 && TANGGA[q.i]?.[0] === mutu ? q.i : -1; } catch { return -1; } };
-  let atas = TANGGA.findIndex(a => a[0] === mutu), i = atas, detik = 0, tahan = 15, tenang = 0, tunggu = 12, naikPada = -1e9, curiga = false, tolong = false, asal = null, diam = 0, jeda = 120, lantai = 0;
+  let atas = TANGGA.findIndex(a => a[0] === mutu), i = atas, detik = 0, tahan = 15, tenang = 0, tunggu = 12, naikPada = -1e9, curiga = false, tolong = false, asal = null, diam = 0, jeda = 120, lantai = 0, tadi = 0;
   if (ingat) i = Math.max(i, dulu());
   // tidak naik melewati mutu waktu dimuat, dan tidak kembali dari ringan ke tinggi (atau dari super ke ringan) di tengah jalan karena semua bahannya harus disusun ulang
   const boleh = k => k >= atas && k < TANGGA.length && (!kunci || TANGGA[k][0] === TANGGA[i][0]) && !(k < i && /ringan|super/.test(TANGGA[i][0]) && TANGGA[k][0] !== TANGGA[i][0]);
   const pindah = k => { if (k === i) return false; const ganti = TANGGA[k][0] !== TANGGA[i][0]; if (k < i) { naikPada = detik; tolong = false; } i = k; tahan = ganti ? 30 : 12; tenang = 0; if (ingat && TANGGA[k][0] === mutu) simpan(); return true; };
-  function bingkai(dt) {
-    detik += dt; if (tahan > 0) { tahan--; B.length = K.length = 0; return false; } B.push(dt * 1000); if (B.length < 40 && !(B.length >= 16 && tengah(B) > 45)) return false;
+  function bingkai(dt, sasaran = 0) {
+    if (!sasaran !== !tadi) { B.length = K.length = 0; asal = null; tolong = curiga = false; tenang = 0; } tadi = sasaran; detik += dt; if (tahan > 0) { tahan--; B.length = K.length = 0; return false; } B.push(dt * 1000); if (B.length < 40 && !(B.length >= 16 && tengah(B) > 45)) return false;
     const n = B.length, f = rata(B), ms = K.length >= 8 ? tengah(K) : null, kerja = ms ?? f, beban = k => TANGGA[k][2] / TANGGA[i][2], baruNaik = detik - naikPada < 12; B.length = K.length = 0;
-    const lambat = f > Math.max(hp ? 37 : 18.6, detik < diam ? lantai : 0); if (lambat && !curiga && f < 24) { curiga = true; return false; } curiga = false; // sedikit di bawah 60: dilihat sekali lagi
+    const lambat = f > Math.max(hp ? 37 : 18.6, sasaran * 1.12, detik < diam ? lantai : 0); if (lambat && !curiga && f < 24) { curiga = true; return false; } curiga = false; // sedikit di bawah 60: dilihat sekali lagi
     if (asal && f < asal.f * .92) { asal = null; tolong = true; } // ringannya menolong, jadi boleh diteruskan
     // sudah jauh diringankan tapi bingkainya tidak bertambah: yang lambat bukan kartu grafisnya, atau layarnya memang segitu. Gambarnya dikembalikan
     const kembali = () => { let k = asal.i; while (k < i && !boleh(k)) k++; asal = null; tolong = false; lantai = f * 1.12; diam = detik + jeda; jeda = Math.min(900, jeda * 2); return pindah(k); };
     if (lambat && asal && beban(asal.i) > 1.9) return kembali();
     // ms belum termasuk spion, pantulan, dan peta bayangan, jadi 11 pun sudah patut dicurigai
-    if (lambat && (hp || ms === null || ms > 11 || asal || tolong || baruNaik)) {
-      let k = i; do { let j = k + 1; while (j < TANGGA.length && !boleh(j)) j++; if (j >= TANGGA.length) break; k = j; } while (kerja * beban(k) > (hp ? 32 : TANGGA[k + 1]?.[0] !== TANGGA[k][0] ? 16.5 : 15)); // sebelum mutunya berganti boleh sedikit lebih mepet
+    if (lambat && (hp || ms === null || ms > Math.max(11, sasaran * .66) || asal || tolong || baruNaik)) {
+      let k = i; do { let j = k + 1; while (j < TANGGA.length && !boleh(j)) j++; if (j >= TANGGA.length) break; k = j; } while (kerja * beban(k) > (hp ? 32 : sasaran > 20 ? sasaran * .9 : TANGGA[k + 1]?.[0] !== TANGGA[k][0] ? 16.5 : 15)); // sebelum mutunya berganti boleh sedikit lebih mepet
       // turun ke ringan tidak bisa kembali: hanya kalau kartu grafisnya terukur berat, atau (tanpa pengukur) sesudah ketajamannya habis
       const ini = TANGGA[i][0]; if (TANGGA[k][0] !== ini && (ms !== null ? ms < 13 : TANGGA[i + 1][0] === ini)) { k = i; while (TANGGA[k + 1][0] === ini) k++; }
       if (baruNaik && boleh(i + 1)) { k = i + 1; tunggu = Math.min(600, tunggu * 2); } // baru saja naik dan ternyata tidak kuat: kembali ke yang tadi lancar, dan menunggu dua kali lebih lama
       if (k === i) return asal ? kembali() : false; asal ||= { i, f }; return pindah(k);
     }
-    asal = null; if (f < Math.max(17.6, lantai) && (ms === null || ms < 10)) tenang += f * n / 1000; else tenang = 0;
+    asal = null; if (sasaran) { tenang = 0; return false; } if (f < Math.max(17.6, lantai) && (ms === null || ms < 10)) tenang += f * n / 1000; else tenang = 0;
     let j = i - 1; while (j >= 0 && !boleh(j)) j--; if (j < 0 || tenang < tunggu) return false; if (ms !== null && ms * beban(j) > 13) { tenang = 0; return false; } return pindah(j);
   }
   return { bingkai, kartu: ms => { K.push(ms); }, get kini() { return { mutu: TANGGA[i][0], skala: TANGGA[i][1], rinci: TANGGA[i][3] || 1 }; }, get i() { return i; },
