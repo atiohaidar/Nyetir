@@ -4,7 +4,7 @@ import { bahanDaun } from '../../tampilan/daun-foto.js';
 
 export function alatTanaman(bekal) {
   const { T, aniso, hemat, enteng } = bekal;
-  bekal.seed = -1538871920;
+  bekal.seed = -1538871920; // menyambung dari versi yang masih menggambar atlasnya sendiri, supaya letak semua pohon (dan peta tabrakan) tidak bergeser
   const rnd = () => {
     bekal.seed = (bekal.seed + 0x6d2b79f5) | 0;
     let t = Math.imul(bekal.seed ^ (bekal.seed >>> 15), 1 | bekal.seed);
@@ -33,6 +33,7 @@ export function alatTanaman(bekal) {
     return a + (b - a) * u + (c - a) * v + (a - b - c + acak(i + 1, j + 1)) * u * v;
   };
 
+  // ---------- letak gambar di atlas foto, dalam ukuran nalar 2048 x 1024 (sama dengan REG di alat/tanaman/atlas.py)
   const AW = 2048,
     AH = 1024;
   const REG = {

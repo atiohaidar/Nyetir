@@ -1,12 +1,12 @@
 // Letak perdu bulat telur dan pohon peneduh di tepi dan latar.
-import { diKompleks as diAsrama, pohonAsrama } from '../../tempat/asrama/index.js';
+import { pohonAsrama, diKompleks as diAsrama } from '../../tempat/asrama/index.js';
 import { diKampus } from '../../tempat/kampus.js';
 import { diJalan } from '../../perkakas/simpang.js';
-
 const diKompleks = (x, z) => diAsrama(x, z) || diKampus(x, z);
 
 export function letakTepi(bekal) {
   const { tanam, telur, R, gumpal, hemat, cos, sin } = bekal;
+  // perdu pangkas di tepi plaza dan di kaki menara
   const hijau = [0.38, 0.48, 0.33],
     merah = [0.5, 0.45, 0.35],
     E = [
@@ -44,6 +44,7 @@ export function letakTepi(bekal) {
       return [x, z, [w / 0.82, h, w / 0.82], , (m ? merah : hijau).map(v => v * k * R(0.96, 1.04)), 0.02];
     }),
   );
+  // halaman asrama
   const PA = pohonAsrama();
   tanam(
     'pohonhalaman',
@@ -52,7 +53,7 @@ export function letakTepi(bekal) {
       Rm: 2.7,
       kaki: 1.15,
       reg: 'lebar',
-      n: hemat ? 420 : 900,
+      n: hemat ? 420 : 780,
       besar: hemat ? 0.8 : 0.57,
       lobus: 17,
       pipih: 0.82,
@@ -63,6 +64,7 @@ export function letakTepi(bekal) {
       rl: [0.27, 0.5],
       cabang: 12,
       acakan: 5660,
+      rimba: 1,
     }),
     [
       [-27.7, 4.3, 1.12, [0.43, 0.44, 0.23]],
@@ -102,6 +104,7 @@ export function letakTepi(bekal) {
         [-3, 31.5, [0.42, 0.92, 0.42], , [0.36, 0.42, 0.38]],
       ]),
   );
+  // pohon peneduh besar: barat daya dan latar jauh
   const jauh = [
     [-74.9, 11.6, [1.3, 0.85, 1.3], [0.24, 0.23, 0.2]],
     [-63.6, 23.3, 0.78, [0.18, 0.18, 0.2]],

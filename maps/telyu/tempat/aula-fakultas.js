@@ -1,14 +1,14 @@
 // Gedung di sekitar Convention Hall: Fakultas Industri Kreatif, studio, dan blok Fakultas Ekonomi dan Bisnis. Dipanggil aula.js.
-import { dm, ds, FIK, pt, petak, STUDIO, EKONOMI, ALAT, segi, utara, BAK, KOLAM } from './aula-denah.js';
+import { ds, dm, pt, petak, FIK, EKONOMI, ALAT, STUDIO, BAK, KOLAM, segi, utara } from './aula-denah.js';
 import { pelengkap } from './pelengkap.js';
 import { JALAN } from './kampus.js';
 import { geserGaris } from '../perkakas/simpang.js';
 import { atapLengkung } from '../perkakas/gedung.js';
 import { fasad, undi } from '../perkakas/fasad.js';
-
 const HADAP = Math.atan2(dm[1], dm[0]),
   PUTAR = Math.atan2(ds[1], ds[0]);
 
+// warna kedua fakultas menurut foto: tembok krem, lis dan kolom abu kebiruan, merah menyala di pintu dan pilaster
 const KR = '#ebe5d6',
   AB = '#878b96',
   MR = [0.42, 0.02, 0.012],

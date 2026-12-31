@@ -1,7 +1,7 @@
 // Papan berdiri bertiang hitam dengan dua pelat pudar, batu pemberatnya, dan pita kuning hitam di antaranya.
-
 export function papanBerdiri(bekal) {
   const { dalam, letak, R, titik, balok, CAT, lempeng, badan, pipa, pita, sin, cos } = bekal;
+  // ---------- papan berdiri: tiang hitam, dua pelat abu putih, kaki H dengan pemberat beton, pita kuning di antaranya
   const batu = (x, y, z, w, h, d, r, c = [0.5, 0.485, 0.45]) =>
     dalam(letak(x, y, z, r, R(-0.06, 0.06), R(-0.06, 0.06)), () => {
       const J = () => R(-0.1, 0.1),

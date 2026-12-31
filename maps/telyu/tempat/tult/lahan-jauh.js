@@ -1,10 +1,11 @@
 // Lahan jauh berbentuk cakram, jalannya, dan peta guna lahan (guna, diJalan).
-// Cara pakai: bangunLahanJauh(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunLahanJauh(bersama), dipanggil berurutan oleh ../buildings.js.
 // guna(x, z) dipakai rumah.js, pohon-jauh.js, dan daerah lain lewat G.userData.
 
 export function bangunLahanJauh(bersama) {
   const { selatan, ambil, aW, cv, nL, PI, aH, camp, halus, klem, L2S, ny, R, rnd, QT, T, mk, quad } = bersama;
 
+  // ================= LAHAN JAUH: cakram kutub (sudut x log jarak) supaya tajam di dekat dan sampai kabut =================
   const JC = [-25, -30],
     J0 = 88,
     J1 = 3300,
@@ -142,6 +143,7 @@ export function bangunLahanJauh(bersama) {
         return Math.hypot(x - b[0] - X * t, z - b[1] - Z * t) < wd / 2 + sela;
       }),
     );
+  // peta guna lahan: 0 ladang/semak, 1 sawah hijau, 2 kampung, 3 tegalan kering, 4 lapangan bola, 5 pohon, 6 puing
   const guna = (x, z) => {
     if (dalam(x, z, LAP)) return 4;
     if (x > 200 && x < 305 && z > -6 && z < 60) return 6;

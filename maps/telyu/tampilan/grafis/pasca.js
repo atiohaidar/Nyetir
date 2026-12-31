@@ -6,7 +6,6 @@
 // Adegan digambar ke kanvas rentang terang penuh (16 bit) dengan tepi halus (MSAA), baru diolah di sini.
 import { GLSL_NADA, KUNCI, PUSAT } from './inti.js';
 import { lensa } from './lensa.js';
-
 const VS = 'varying vec2 v; void main() { v = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
 // pajanan, mata, nada, lalu warna: dipakai gambar utama dan gambar kecil di atasnya
 const WARNA = `${GLSL_NADA} uniform sampler2D tMata;
@@ -15,26 +14,32 @@ const WARNA = `${GLSL_NADA} uniform sampler2D tMata;
     return c * uAtur.x * clamp( pow( .32 / max( texture2D( tMata, vec2( .5 ) ).r, .01 ), .62 ), .82, 2.1 );
   }
   vec3 gfWarnai( vec3 c ) {
-    c = gfNada( c ); float l = dot( c, vec3( .2126, .7152,
+    c = gfNada( c * vec3( 1.02, .978, 1.0 ) + vec3( .0052, .0041, .0039 ) );
+    /* kamera: hijaunya sedikit ditahan,
+      dan silau lensa mengangkat hitamnya. Diukur dari foto kampus per sudut */ float l = dot( c, vec3( .2126, .7152,
       .0722 ) );
-	c = mix( vec3( l ), c, uAtur.z );
-    c = mix( c, c * c * ( 3.0 - 2.0 * c ), uAtur.w ); // pekat dan kontras, bawaannya netral
-	return mix( c * 12.92, 1.055 * pow( max( c, vec3( 0.0031308 ) ), vec3( 1.0 / 2.4 ) ) - .055, step( .0031308, c ) );
+    // pekat dan kontras, bawaannya netral
+    c = mix( vec3( l ), c, uAtur.z );
+    c = mix( c, c * c * ( 3.0 - 2.0 * c ), uAtur.w );
+    return mix( c * 12.92, 1.055 * pow( max( c, vec3( 0.0031308 ) ), vec3( 1.0 / 2.4 ) ) - .055, step( .0031308, c ) );
   }`;
 const DALAM = `uniform sampler2D tDalam;
   uniform vec4 uKam;
   uniform vec2 uTan;
-float jauhnya( vec2 u ) {
+  // near far
+  float jauhnya( vec2 u ) {
     float z = textureLod( tDalam, u, 0.0 ).r;
     return uKam.x * uKam.y / ( uKam.y - z * ( uKam.y - uKam.x ) );
-  } // near far
-vec3 letak( vec2 u, float j ) {
+  }
+  vec3 letak( vec2 u, float j ) {
     return vec3( ( u * 2.0 - 1.0 ) * uTan * j, - j );
   }
   float gradien( vec2 p ) {
     return fract( 52.9829189 * fract( dot( p, vec2( .06711056, .00583715 ) ) ) );
   }`;
 
+// Penajaman tepi dimatikan: foto drone kampus lebih lembut dari gambar ini di tiap jarak, dan penajaman memberi garis putih bergerigi di tepi atap
+const TAJAMKAN = 0;
 export function pasca(T, { renderer: r, mutu }) {
   const kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
     segi = new T.Mesh(new T.PlaneGeometry(2, 2));
@@ -77,21 +82,27 @@ export function pasca(T, { renderer: r, mutu }) {
   const mTeduh = bahan(
     `${DALAM} varying vec2 v;
       uniform vec2 px;
+      // di setengah ukuran layar titiknya jatuh persis di batas piksel, dan kedalaman yang terbaca bisa dari kiri atau kanannya:
+      // dinding miring jadi bergaris atau hitam. Karena itu selalu dibaca dari tengah piksel
+      vec2 tengah( vec2 u ) {
+        return ( floor( u / px + .01 ) + .5 ) * px;
+      }
       uniform vec3 uSurya;
       uniform mat4 uProy;
       void main() {
-        float j = jauhnya( v );
+        vec2 v0 = tengah( v );
+        float j = jauhnya( v0 );
         if ( j > 420.0 ) {
           gl_FragColor = vec4( 1.0, 1.0, j, 1.0 );
           return;
         }
-        vec3 p = letak( v, j ), a = letak( v + vec2( px.x, 0.0 ), jauhnya( v + vec2( px.x, 0.0 ) ) ) - p,
-          a2 = p - letak( v - vec2( px.x, 0.0 ), jauhnya( v - vec2( px.x, 0.0 ) ) ), b = letak( v + vec2( 0.0, px.y ),
-          jauhnya( v + vec2( 0.0, px.y ) ) ) - p, b2 = p - letak( v - vec2( 0.0, px.y ), jauhnya( v - vec2( 0.0,
+        vec3 p = letak( v0, j ), a = letak( v0 + vec2( px.x, 0.0 ), jauhnya( v0 + vec2( px.x, 0.0 ) ) ) - p,
+          a2 = p - letak( v0 - vec2( px.x, 0.0 ), jauhnya( v0 - vec2( px.x, 0.0 ) ) ), b = letak( v0 + vec2( 0.0, px.y ),
+          jauhnya( v0 + vec2( 0.0, px.y ) ) ) - p, b2 = p - letak( v0 - vec2( 0.0, px.y ), jauhnya( v0 - vec2( 0.0,
           px.y ) ) );
         vec3 n = normalize( cross( abs( a.z ) < abs( a2.z ) ? a : a2, abs( b.z ) < abs( b2.z ) ? b : b2 ) );
         float g = gradien( gl_FragCoord.xy ), g2 = gradien( gl_FragCoord.yx + 17.0 ), s = 0.0;
-        float R = min( .35 + j * .035, 5.0 ), Rp = min( R / ( j * uTan.y * 2.0 ), .16 );
+        float R = min( .45 + j * .024, 4.2 ), Rp = min( R / ( j * uTan.y * 2.0 ), .16 );
         for ( int i = 0; i < IRIS; i ++ ) {
           float q = ( float( i ) + g ) * 3.14159265 / float( IRIS );
           vec2 e = vec2( cos( q ) * uTan.y / uTan.x, sin( q ) ) * Rp;
@@ -100,11 +111,12 @@ export function pasca(T, { renderer: r, mutu }) {
             for ( int l = 0; l < LANGKAH; l ++ ) {
               float t = ( float( l ) + g2 ) / float( LANGKAH );
               t = t * t + .02;
-              vec2 u = v + e * t;
+              vec2 u = tengah( v0 + e * t );
+              if ( u == v0 ) continue;
               if ( u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ) break;
               vec3 d = letak( u, jauhnya( u ) ) - p;
               float w = length( d );
-              h = max( h, ( dot( d / w, n ) - .06 - .0012 * j ) * ( 1.0 - smoothstep( .4, 1.0, w / R ) ) );
+              h = max( h, ( dot( d / w, n ) - .05 - .0008 * j ) * ( 1.0 - smoothstep( .4, 1.0, w / R ) ) );
             }
             s += h;
             e = - e;
@@ -160,7 +172,8 @@ export function pasca(T, { renderer: r, mutu }) {
         for ( int y = 0; y < 8; y ++ ) for ( int x = 0; x < 12; x ++ ) {
           vec2 u = ( vec2( float( x ), float( y ) ) + .5 ) / vec2( 12.0, 8.0 );
           vec3 c = textureLod( a, u, 0.0 ).rgb;
-          float w = 1.3 - length( u - .5 ); s += w * log( clamp( dot( c, vec3( .2126, .7152,
+          float w = ( 1.3 - length( u - .5 ) ) * mix( 1.35, .60, u.y );
+          /* lahannya lebih menentukan daripada langitnya */ s += w * log( clamp( dot( c, vec3( .2126, .7152,
             .0722 ) ), .01, 6.0 ) );
           W += w;
         }
@@ -250,23 +263,25 @@ export function pasca(T, { renderer: r, mutu }) {
         }
 #endif
 #ifdef TAJAM
-	vec3 c0 = c, n = texture2D( a, v + vec2( 0.0, px.y ) ).rgb, s = texture2D( a, v - vec2( 0.0, px.y ) ).rgb,
-          e = texture2D( a, v + vec2( px.x, 0.0 ) ).rgb, w = texture2D( a, v - vec2( px.x, 0.0 ) ).rgb;
         // menajamkan di ruang nada supaya tepi terang tidak berpendar
-	vec3 k = gfNada( c ), lo = min( k, min( min( gfNada( n ), gfNada( s ) ), min( gfNada( e ), gfNada( w ) ) ) ),
+        vec3 c0 = c, n = texture2D( a, v + vec2( 0.0, px.y ) ).rgb, s = texture2D( a, v - vec2( 0.0, px.y ) ).rgb,
+          e = texture2D( a, v + vec2( px.x, 0.0 ) ).rgb, w = texture2D( a, v - vec2( px.x, 0.0 ) ).rgb;
+        // tidak melewati tetangganya: tanpa batas ini titik di samping kilap jadi hitam atau berwarna
+        vec3 k = gfNada( c ), lo = min( k, min( min( gfNada( n ), gfNada( s ) ), min( gfNada( e ), gfNada( w ) ) ) ),
           hi = max( k, max( max( gfNada( n ), gfNada( s ) ), max( gfNada( e ), gfNada( w ) ) ) );
         vec3 am = sqrt( clamp( min( lo, 1.0 - hi ) / max( hi, vec3( .001 ) ), 0.0, 1.0 ) ) * - .125 * TAJAM;
         c = clamp( ( c + ( n + s + e + w ) * am ) / ( 1.0 + 4.0 * am ), min( c0, min( min( n, s ), min( e,
-          w ) ) ) * .85, max( c0, max( max( n, s ), max( e, w ) ) ) ); // tidak melewati tetangganya: tanpa batas ini titik di samping kilap jadi hitam atau berwarna
-	#endif
-        float ao = pow( t.x, 1.35 ), l = dot( c, vec3( .2126, .7152,
+          w ) ) ) * .85, max( c0, max( max( n, s ), max( e, w ) ) ) );
+#endif
+        float ao = pow( t.x, mix( 1.75, 1.25, smoothstep( 20.0, 110.0, j ) ) ), l = dot( c, vec3( .2126, .7152,
           .0722 ) );
         c *= mix( ao, 1.0, smoothstep( .8, 3.5, l ) * .55 ) * mix( vec3( 1.0 ), vec3( 1.03, 1.0, .97 ),
           ( 1.0 - ao ) * .5 );
         c *= mix( .62, 1.0, t.y );
-	c += texture2D( tPendar, v ).rgb * uAtur.y;
-        c += vec3( 1.0, .93, .82 ) * texture2D( tBerkas, v ).r * uBerkas * ( 1.0 - exp( - j / 420.0 ) ); // makin tebal udaranya makin kelihatan
-	vec2 q = ( v - .5 ) * vec2( 1.0, .85 );
+        // makin tebal udaranya makin kelihatan
+        c += texture2D( tPendar, v ).rgb * uAtur.y;
+        c += vec3( 1.0, .93, .82 ) * texture2D( tBerkas, v ).r * uBerkas * ( 1.0 - exp( - j / 420.0 ) );
+        vec2 q = ( v - .5 ) * vec2( 1.0, .85 );
         c = gfWarnai( gfCahaya( c ) * ( 1.0 - dot( q, q ) * .22 ) );
         l = dot( c, vec3( .2126, .7152, .0722 ) );
         l *= l;
@@ -281,14 +296,14 @@ export function pasca(T, { renderer: r, mutu }) {
       tBerkas: { value: null },
       tMata: { value: mata.texture },
       px: px(),
-      uAtur: { value: new T.Vector4(1, 0.07, 1.03, 0.2) },
+      uAtur: { value: new T.Vector4(1, 0.07, 1.11, 0.2) },
       uBerkas: { value: 0 },
       uWaktu: { value: 0 },
     },
     {
       defines: {
         ...(mutu.teduh ? { TEDUH: mutu.teduh.toFixed(1) } : {}),
-        ...(mutu.tajam ? { TAJAM: mutu.tajam.toFixed(2) } : {}),
+        ...(mutu.tajam * TAJAMKAN ? { TAJAM: (mutu.tajam * TAJAMKAN).toFixed(2) } : {}),
       },
     },
   );

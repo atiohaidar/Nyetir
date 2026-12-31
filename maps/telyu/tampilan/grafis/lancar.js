@@ -1,16 +1,17 @@
-// khusus game: mengenal mutu "Super ringan"
 // Penjaga kelancaran, dipakai game dan peta: gambar diturunkan sampai dapat 60 bingkai per detik, dan dinaikkan lagi
 // pelan-pelan kalau kartu grafisnya longgar.
 // Isinya hitungan saja, tanpa three.js. Halaman yang mengubah ketajaman dan mutunya.
 //   const G = penjaga({ mutu, kunci, hp, ingat: 'kunci-localStorage' });
 //   if (G.bingkai(dt)) pakai(G.kini.mutu, G.kini.skala);      tiap bingkai; true = tingkatnya berganti
-//   G.bingkai(dt, sasaran)                                    sasaran = iramanya dikunci sejauh itu (milidetik, js/irama.js): cukup dijaga supaya tidak terlambat, tidak dinaikkan
+//   G.bingkai(dt, sasaran)                                    sasaran = iramanya dikunci sejauh itu (milidetik): cukup
+//                                                             dijaga supaya tidak terlambat, tidak dinaikkan
 //   G.kartu(ms)                                               waktu kartu grafis, kalau browsernya bisa mengukur (pengukur() di bawah)
+// permainan = boleh turun sampai "Super ringan" (game)
 // kunci = mutunya tidak boleh berganti, hanya ketajamannya. hp = cukup 30 bingkai per detik
+import { hematkah } from './mutu.js';
 
 // [mutu, ketajaman, perkiraan beban, detail yang jauh (map.longgar; hanya mutu ringan)]. Titik gambar yang mengecil
 // tidak menolong kalau yang berat banyaknya bentuk, jadi di ujung bawah detail jauhnya ikut dikurangi
-
 export const TANGGA = [
   ['ultra', 1, 1.7],
   ['ultra', 0.85, 1.32],
@@ -36,7 +37,8 @@ const rata = a => {
   return b.reduce((x, y) => x + y, 0) / b.length;
 };
 
-export function penjaga({ mutu, kunci = false, hp = false, ingat = null }) {
+export function penjaga({ mutu, kunci = false, hp = false, ingat = null, permainan = false }) {
+  const ujung = TANGGA.findLastIndex(a => a[0] === (permainan || mutu === 'super' ? 'super' : 'ringan')) + 1;
   const B = [],
     K = [],
     simpan = () => {
@@ -72,9 +74,9 @@ export function penjaga({ mutu, kunci = false, hp = false, ingat = null }) {
   // tidak naik melewati mutu waktu dimuat, dan tidak kembali dari ringan ke tinggi di tengah jalan karena semua bahannya harus disusun ulang
   const boleh = k =>
     k >= atas &&
-    k < TANGGA.length &&
+    k < ujung &&
     (!kunci || TANGGA[k][0] === TANGGA[i][0]) &&
-    !(k < i && /ringan|super/.test(TANGGA[i][0]) && TANGGA[k][0] !== TANGGA[i][0]);
+    !(k < i && hematkah(TANGGA[i][0]) && TANGGA[k][0] !== TANGGA[i][0]);
   const pindah = k => {
     if (k === i) return false;
     const ganti = TANGGA[k][0] !== TANGGA[i][0];
@@ -138,10 +140,13 @@ export function penjaga({ mutu, kunci = false, hp = false, ingat = null }) {
       let k = i;
       do {
         let j = k + 1;
-        while (j < TANGGA.length && !boleh(j)) j++;
-        if (j >= TANGGA.length) break;
+        while (j < ujung && !boleh(j)) j++;
+        if (j >= ujung) break;
         k = j;
-      } while (kerja * beban(k) > (hp ? 32 : sasaran > 20 ? sasaran * 0.9 : TANGGA[k + 1]?.[0] !== TANGGA[k][0] ? 16.5 : 15)); // sebelum mutunya berganti boleh sedikit lebih mepet
+      } while (
+        kerja * beban(k) >
+        (hp ? 32 : sasaran > 20 ? sasaran * 0.9 : TANGGA[k + 1]?.[0] !== TANGGA[k][0] ? 16.5 : 15)
+      ); // sebelum mutunya berganti boleh sedikit lebih mepet
       // turun ke ringan tidak bisa kembali: hanya kalau kartu grafisnya terukur berat, atau (tanpa pengukur) sesudah ketajamannya habis
       const ini = TANGGA[i][0];
       if (TANGGA[k][0] !== ini && (ms !== null ? ms < 13 : TANGGA[i + 1][0] === ini)) {

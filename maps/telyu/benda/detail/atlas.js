@@ -1,6 +1,5 @@
 // Gambar kecil 512 x 512 di satu kanvas: muka rambu, pelat lapuk, kembang ban, garis merah putih, beton.
 // Dipanggil pertama oleh benda/detail/; hasilnya at (tekstur) dan UV (petak tiap gambar).
-
 export function atlasGambar(bekal) {
   const { T, aniso } = bekal;
   let sd = 5;
@@ -9,6 +8,7 @@ export function atlasGambar(bekal) {
     sd ^= sd + Math.imul(sd ^ (sd >>> 7), 61 | sd);
     return a + (b - a) * (((sd ^ (sd >>> 14)) >>> 0) / 4294967296);
   };
+  // ---------- gambar kecil 512 x 512: muka rambu, pelat lapuk, kembang ban, garis merah putih
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d', { willReadFrequently: true }),

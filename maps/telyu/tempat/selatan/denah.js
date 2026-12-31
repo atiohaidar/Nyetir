@@ -1,5 +1,4 @@
 // Garis denah sisi selatan (OpenStreetMap, © kontributor OpenStreetMap, ODbL) yang dipakai bersama berkas di folder ini.
-
 export const PI = Math.PI,
   kot = (a, b, c, d) => [
     [a, b],
@@ -7,6 +6,8 @@ export const PI = Math.PI,
     [c, d],
     [a, d],
   ];
+// FIT: sudutnya dari OpenStreetMap, muka pintunya dimundurkan karena mobil lewat di bawah kanopinya. FKS (dulu perpustakaan dan gedung
+// "Creating the Future") satu kompleks tiga badan
 export const FIT = [
   [-439.1, 456.2],
   [-438.6, 461],
@@ -59,6 +60,7 @@ export const BUNDAR = [
     [-331, 463.5],
   ],
   LAP = kot(-568, 383, -511, 440);
+// parkiran FKB (dua lajur mengapit jalur pohon) dan parkiran FIT
 export const PULAU = [
     [-319.6, 497.9],
     [-283, 527.3],
@@ -128,6 +130,7 @@ export const geserGaris = (S, d) =>
       l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     return [c[0] - ((b[1] - a[1]) / l) * d, c[1] + ((b[0] - a[0]) / l) * d];
   });
+// atap seng parkiran motor di samping jalan masuk (letaknya dari OpenStreetMap)
 export const SHELTER = [
   [
     [-319.9, 448.9],
@@ -191,6 +194,7 @@ export const SHELTER = [
   ],
 ];
 
+// bak tanaman lonjong di depan pintu FIT, dan kebun pohon rapat yang tanahnya teduh
 export const BAK = (k = 1) =>
   Array.from({ length: 14 }, (_, i) => {
     const a = Math.cos((i / 7) * PI) * 3.4 * k,

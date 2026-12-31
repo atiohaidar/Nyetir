@@ -2,9 +2,8 @@
 import { JALAN } from '../kampus.js';
 import { diJalan } from '../../perkakas/simpang.js';
 import { fasad, undi } from '../../perkakas/fasad.js';
-import { geserGaris, KALI } from './denah.js';
-
-const APART = [-452, 588];
+import { KALI, geserGaris } from './denah.js';
+const APART = [-452, 588]; // pusat podium apartemen
 
 // di luar pagar: warung sepanjang jalan, turap sungai, kampung, apartemen
 export async function luar(K, T) {
@@ -197,7 +196,14 @@ export async function luar(K, T) {
       for (let i = 0; i < 4; i++) {
         const g = D.mukaKe(p, i, 18),
           hh = H - 18;
-        if (m) for (let y = 1.2; y < hh - 2; y += 3.1) D.deret(g, 5, 1.1, y, 1.4, { kaca: '#33383b', kusen: null });
+        if (!K.ringkas) {
+          if (m) for (let y = 1.2; y < hh - 2; y += 3.1) for (let k = 0; k < 5; k++) K.R(0, 1);
+          continue;
+        }
+        /* mukanya di mukaApartemen(), asrama.js: terlihat juga dari jauh. Undiannya tetap ditarik supaya letak pohon tidak bergeser */ if (
+          m
+        )
+          for (let y = 1.2; y < hh - 2; y += 3.1) D.deret(g, 5, 1.1, y, 1.4, { kaca: '#33383b', kusen: null });
         else for (let y = 1.4; y < hh - 2; y += 3.1) g(g.L / 2 - 0.7, g.L / 2 + 0.7, y, y + 1.6, '#24201c');
         if (m) for (const s of [0.18, 0.62]) g.kotak(g.L * s, g.L * s + 2, 0, hh, 0.3, '#a83244');
         else for (const s of [0.32, 0.66]) g.kotak(g.L * s, g.L * s + 0.4, 0, hh, 0.3, c);

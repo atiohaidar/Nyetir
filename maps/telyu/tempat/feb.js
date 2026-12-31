@@ -2,7 +2,7 @@
 // di seberang jalannya. Dipanggil aula.js. Letaknya dari OpenStreetMap (© kontributor OpenStreetMap, ODbL) dan foto 360 atap mobil (30 Desember 2026).
 import { JALAN, FEB_JALAN } from './kampus.js';
 import { HALAMAN } from './fks.js';
-import { jarakGaris, diJalan } from '../perkakas/simpang.js';
+import { diJalan, geserGaris, jarakGaris } from '../perkakas/simpang.js';
 import { fasad, undi } from '../perkakas/fasad.js';
 import { susurPagar } from '../benda/tanaman/index.js';
 import { motorParkir } from '../benda/motor.js';

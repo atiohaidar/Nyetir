@@ -33,6 +33,7 @@ export function nyata(T, { scene, root, hp = false, aniso = 8, kuat = 1, daun = 
       if (m.name && !M[m.name]) M[m.name] = m;
     }
   });
+  // kerangka modul: halaman menggeser semuanya, jadi letak peta = letak dunia + asal
   const asal = new T.Vector3();
   if (root) asal.setFromMatrixPosition(root.matrixWorld).negate();
   const tN = tik('topeng', () => topeng(T, hp, aniso)),
@@ -45,6 +46,7 @@ export function nyata(T, { scene, root, hp = false, aniso = 8, kuat = 1, daun = 
     vb = new T.Vector3(),
     vc = new T.Vector3();
 
+  // alat bersama: v, vb, vc = vektor sementara yang dipakai bergantian
   const alat = { tik, semua, M, uni, lokal, v, vb, vc, hp };
   const letak = petaLetak(T, alat),
     { pohon, ruas } = letak;

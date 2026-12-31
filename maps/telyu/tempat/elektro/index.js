@@ -7,7 +7,7 @@ import { motorParkir, deretMotor } from '../../benda/motor.js';
 import { LOS } from './denah.js';
 import { tanah } from './tanah.js';
 import { bangunan } from './gedung.js';
-import { pohon, mobil } from './pohon.js';
+import { mobil, pohon } from './pohon.js';
 
 export async function bangun({ T, K, lantai, tanam, jeda, mobil: mobilParkir }) {
   const g = await lantai(tanah);

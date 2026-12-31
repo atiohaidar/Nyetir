@@ -6,7 +6,7 @@
 import { JALAN } from '../kampus.js';
 import { motorParkir } from '../../benda/motor.js';
 import { bangunFKS, pohonFKS, MOBILFKS } from '../fks.js';
-import { geserGaris, KALI, TUGU, BATA, PI } from './denah.js';
+import { PI, TUGU, BATA, KALI, geserGaris } from './denah.js';
 import { tanah } from './tanah.js';
 import { gedung } from './gedung.js';
 import { parkir } from './mobil.js';
@@ -14,7 +14,6 @@ import { depan } from './depan.js';
 import { luar } from './luar.js';
 import { pohon } from './pohon.js';
 
-// pusat podium apartemen
 export async function bangun({ T, K, lantai, tanam, hp, jeda, mobil: mobilParkir }) {
   parkir.length = 0;
   const g = await lantai(tanah);

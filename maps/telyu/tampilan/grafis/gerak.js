@@ -5,7 +5,6 @@
 //   G.sentuh(objek);                                                  gelap di celah antara benda dan lantai (1 gambar)
 // Bagian benda dengan userData.tanpaBayangan dan yang tembus pandang dilewati. Benda yang lebih dari JAUH meter dari benda pertama tidak ikut.
 import { bersama } from './inti.js';
-
 const JAUH = 30,
   DALAM = 90;
 // bentuk kasar untuk peta bayangan di HP lemah: titik disatukan per kotak selebar sel meter, segitiga yang gepeng atau kembar dibuang

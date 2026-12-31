@@ -1,5 +1,4 @@
 // Rak sepeda: pipa rak, bentuk sepeda gunung, dan sepeda yang terparkir di sana.
-
 export function rakSepeda(bekal) {
   const {
     HTM,
@@ -404,13 +403,13 @@ export function rakSepeda(bekal) {
       { c: HTM, g: 0.4, tutup: true },
     );
   }
+  // ---------- rak sepeda: pasangan pipa bengkok hitam tegak lurus kanstin, dua rel di tanah
   const RA = [475 / 32 - 22, 1103 / 32 - 24],
     RB = [1035 / 32 - 22, 1038 / 32 - 24],
     RL = Math.hypot(RB[0] - RA[0], RB[1] - RA[1]),
     ru = [(RB[0] - RA[0]) / RL, (RB[1] - RA[1]) / RL],
     RY = Math.atan2(-ru[1], ru[0]),
-    rk = letak(RA[0], 0, RA[1], RY);
-  // x = sepanjang kanstin, z = ke arah petak
+    rk = letak(RA[0], 0, RA[1], RY); // x = sepanjang kanstin, z = ke arah petak
   M.identity();
   dalam(rk, () => {
     for (const [a, b] of [

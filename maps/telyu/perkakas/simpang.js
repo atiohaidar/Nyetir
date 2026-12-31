@@ -1,8 +1,7 @@
 // Persimpangan: kanstin tiap jalan dipotong di mulut jalan lain, lalu kedua ujungnya disambung dengan sudut membulat.
 // Tanpa ini kanstin satu jalan melintang di atas jalan lain, dan kendaraan tersentak di tiap belokan.
 // Koordinat denah: x utara, z timur, meter.
-import { JARINGAN, JALAN } from '../tempat/kampus.js';
-
+import { JALAN, JARINGAN } from '../tempat/kampus.js';
 const beda = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const jarakGaris = (g, x, z) => {
   let d = 1e9;

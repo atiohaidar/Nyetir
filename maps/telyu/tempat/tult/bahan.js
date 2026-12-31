@@ -1,11 +1,13 @@
 // Bahan dan shader untuk menara, lahan, dan bidang jauh (mats).
-// Cara pakai: buatBahan(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: buatBahan(bersama), dipanggil berurutan oleh ../buildings.js.
 // Mengubah isi shader harus menaikkan kunci di beri().
+import { GLSL_SEBERANG } from '../../tampilan/grafis/kaca.js';
 
 export function buatBahan(bersama) {
   const {
     T,
     petaPantul,
+    ringkas,
     O,
     gambar,
     tRinci,
@@ -24,6 +26,7 @@ export function buatBahan(bersama) {
     tJauh,
   } = bersama;
 
+  // ================= BAHAN DAN MESH =================
   const std = o => new T.MeshStandardMaterial(o),
     beri = (m, nama, f) => {
       const l = m.onBeforeCompile;
@@ -35,10 +38,46 @@ export function buatBahan(bersama) {
       m.customProgramCacheKey = () => nama;
       return m;
     };
+  // tiap lembar kaca menara: miring sedikit, rona sendiri, beberapa bertirai gulung. Lembar dikenali dari uv yang
+  // tidak berulang (16 lembar x 2 lantai)
+  const KACALEMBAR = `vec4 lembarIsi() {
+      vec2 u = vMapUv * vec2( 16.0, 2.0 ), i = floor( u ), f = u - i;
+      float b = f.y < .325 ? 2.0 : f.y < .66 ? 1.0 : 0.0, h = fract( sin( dot( vec3( i, b ), vec3( 12.9898, 78.233,
+        37.719 ) ) ) * 43758.5453 );
+      return vec4( h, fract( h * 57.31 ), fract( h * 193.7 ), b );
+    }
+    vec3 lembarMiring( vec3 n ) {
+      vec4 h = lembarIsi();
+      vec3 up = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, tg = normalize( cross( up, n ) );
+      vec2 f = fract( vMapUv.x * 16.0 ) * vec2( 1.0, 0.0 ) + vec2( - .5, 0.0 );
+      return normalize( n + tg * ( ( h.x - .5 ) * .009 + f.x * ( h.z - .5 ) * .008 ) + up * ( ( h.y - .5 ) * .010 ) );
+    }
+    void lembarWarna( inout vec3 c, float a ) {
+      if ( a < .8 ) return;
+      vec4 h = lembarIsi();
+      vec2 f = fract( vMapUv * vec2( 16.0, 2.0 ) );
+      float px = fwidth( vMapUv.x * 16.0 ), kasar = 1.0 - smoothstep( .25, .9, px );
+      float tb = min( f.x, 1.0 - f.x ), rk = ( 1.0 - smoothstep( .022, .022 + px * 1.2,
+        tb ) ) * ( 1.0 - smoothstep( .5, 1.4, px ) ), fy = fwidth( vMapUv.y * 2.0 ), lt = ( 1.0 - smoothstep( .004,
+        .004 + fy * 1.2, abs( f.y - .665 ) ) ) * ( 1.0 - smoothstep( .02, .06, fy ) );
+      if ( h.w > 1.5 ) {
+        c *= vec3( 2.20, 1.55, 1.32 ) * ( .93 + .14 * h.x * kasar ) * ( 1.0 - .55 * rk );
+        return;
+        /* pita di muka pelat lantai: hijau pucat keabuan */
+      }
+      c *= .94 + .13 * h.y * kasar;
+      c = mix( c, c * vec3( .92, .98, 1.05 ), h.z );
+      float gd = step( .955, h.x ) * step( .33 + .5 * h.y, f.y ) * kasar;
+      c = mix( c, vec3( .075, .125, .125 ), gd * .12 );
+      c = mix( c, vec3( .10, .15, .15 ), rk * .45 );
+      c = mix( c, vec3( .15, .26, .28 ), lt * .75 );
+    }
+`;
+  // alfa peta warna = seberapa logam (.6 rangka .. 1 kaca)
   const kacaS = o => {
     const m = std({ vertexColors: true, metalness: 1, envMap: petaPantul, ...o });
     m.userData.pantul = true;
-    return beri(m, 'tultkaca2' + o.roughness, s => {
+    return beri(m, 'tultkaca10' + o.roughness + (ringkas ? 'r' : ''), s => {
       // kaca dilihat dari bawah memantulkan langit di atas asrama: pita gelap jadi biru kehijauan (f2); dilihat datar ke barat lebih gelap (b24)
       if (o.roughness < 0.05)
         s.fragmentShader = s.fragmentShader.replace(
@@ -54,14 +93,60 @@ export function buatBahan(bersama) {
             }
 #endif`,
         );
+      if (!ringkas && o.roughness < 0.05)
+        s.fragmentShader = s.fragmentShader
+          .replace('void main() {', KACALEMBAR + 'void main() {')
+          .replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\n\tlembarWarna( diffuseColor.rgb, sampledDiffuseColor.a );',
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            '#include <normal_fragment_maps>\n\tnormal = lembarMiring( normal );',
+          );
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <roughnessmap_fragment>',
-          'float kacaA = clamp( ( sampledDiffuseColor.a - .6 ) * 2.5, 0.0, 1.0 );\n\tfloat roughnessFactor = mix( .6, roughness, smoothstep( .1, .5, kacaA ) );',
+          `
+            float kacaA = clamp( ( sampledDiffuseColor.a - .6 ) * 2.5, 0.0, 1.0 );
+            float roughnessFactor = mix( .6, roughness, smoothstep( .1, .5, kacaA ) );`,
         )
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * kacaA;');
+      // pantulan: awan yang sama dengan langit di layar, garis cakrawala berpohon, dan kampus di bawahnya dari peta
+      // pantul. Lembar yang miring mematahkannya
+      // kaca menara berlapis: birunya lebih pekat dari langit dan awannya samar; jendela kakinya gelap kelabu, seperti di rekaman
+      const kilap = o.roughness < 0.05 ? '.030, .074, .080' : '.045, .050, .052',
+        ronaLangit =
+          o.roughness < 0.05
+            ? `mix( lg, vec3( dt ) * vec3( .62, 1.02, 1.42 ), .55 ) * 1.12
+                  * mix( .82, 1.48, smoothstep( .60, .96, lg.r / max( lg.b, 1e-3 ) ) )`
+            : 'mix( lg, vec3( dt ), .7 ) * .30';
+      if (!ringkas)
+        s.fragmentShader = s.fragmentShader
+          .replace('void main() {', `#ifdef USE_FOG${GLSL_SEBERANG}\n#endif\nvoid main() {`)
+          .replace(
+            '#include <lights_physical_fragment>',
+            `#include <lights_physical_fragment>
+              material.specularColor = max( material.specularColor, vec3( ${kilap} ) * step( .5, kacaA ) );`,
+          )
+          .replace(
+            '#include <lights_fragment_maps>',
+            `#include <lights_fragment_maps>
+#if defined( USE_FOG ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+              {
+                vec3 kR = inverseTransformDirection( reflect( - geometryViewDir, normal ), viewMatrix ),
+                  kP = cameraPosition + vFogArah;
+                vec3 lg = gfAmbilLangit( normalize( vec3( kR.x, max( kR.y, .015 ), kR.z ) ), 1.6 );
+                float dt = dot( lg, vec3( .3, .6, .1 ) );
+                lg = ${ronaLangit};
+                vec3 jh = gfSeberang( kP, kR, lg, ${o.roughness < 0.05 ? '95.0, 1.0' : '34.0, 1.0'} );
+                radiance = ${o.roughness < 0.05 ? 'mix( radiance, jh, smoothstep( -.10, -.02, kR.y ) )' : 'jh'};
+              }
+#endif`,
+          );
     });
   };
+  // dinding lantai dasar menara mundur 2 m di bawah gelang: teduh, makin gelap ke langit-langit
   const teduhS = (m, nama) =>
     beri(m, nama, s => {
       s.vertexShader = s.vertexShader
@@ -81,6 +166,7 @@ export function buatBahan(bersama) {
           }`,
       );
     });
+  // rincian tanah dari data/gambar/tanah.jpg (semak, tanah kering, sawah), tiga ukuran supaya ulangannya tidak terbaca
   const TANAH = `uniform sampler2D tTanah;
     varying vec2 vLh;
     vec3 tnh( vec2 p ) {
@@ -124,14 +210,16 @@ export function buatBahan(bersama) {
           diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.06, 1.12, .64 ), rJ );
           diffuseColor.rgb = semakin( diffuseColor.rgb, tn, smoothstep( -.10, .22,
             ( diffuseColor.g - diffuseColor.r ) / max( diffuseColor.g, .01 ) ), mix( .30, .92, rJ ) );
-	{
+          // rumput kering itu cokelat kusam, bukan jingga
+          {
             float cL = dot( diffuseColor.rgb, vec3( .2126, .7152, .0722 ) );
             diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.04, 1.0, .86 ) * cL, .5 * smoothstep( -.04, .22,
               ( diffuseColor.r - diffuseColor.g ) / max( diffuseColor.r, .01 ) ) );
-          } // rumput kering itu cokelat kusam, bukan jingga
-	diffuseColor.a = 1.0;
+          }
+          diffuseColor.a = 1.0;
         }`,
     );
+  // peta lahan jauh kasar, jadi tepinya digoyang sedikit; alfa: .5 sawah, .75 semak dan tanah, 1 jalan dan atap
   const jauhS = m =>
     tanahS(
       m,

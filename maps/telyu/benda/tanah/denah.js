@@ -367,6 +367,7 @@ export const WALLR = [
   [25.5, 75],
   [30, 105],
 ];
+// ukuran ulang sisi kanan, gerbang barat, dan jalan selatan dari dua pose kamera (dipakai hanya kalau selatan:true)
 export const UK = {
   kiri: [...b(135, 0, 118, 640, 100, 1250, 92, 1540), [-18.72, -13], [-18.83, -4.3], [-18.95, 9.2], [-19.02, 13.7]],
   gerbang: [
@@ -498,6 +499,7 @@ export const TOWERK = b(
   1960,
   1325,
 );
+// deret petak: [ujung kiri di kanstin, ujung kanan, arah (1 = turun, -1 = naik)]
 export const BAYS = [
   [a(314, 573)[0], a(1183, 482)[0], 1],
   [a(322, 528)[0], a(1192, 437)[0], -1],

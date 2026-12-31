@@ -4,7 +4,7 @@ import { JALAN } from './kampus.js';
 import { diJalan, geserGaris } from '../perkakas/simpang.js';
 import { fasad, undi } from '../perkakas/fasad.js';
 import { posKaki, rumahTepi } from './timur.js';
-import { PI, keTangga, TGr, KANAL } from './tengah-denah.js';
+import { PI, KANAL, TGr, keTangga } from './tengah-denah.js';
 
 // benda yang terlihat dari jalan di foto 299-435: kanopi motor dan pelataran di timur jalan asrama, naungan sepeda dan gedung seng di
 // parkiran Techno Park, gardu listrik, teratai, serta tembok dan rumah kampung di utara jalan selatan (z > 100; sisanya di timur.js)

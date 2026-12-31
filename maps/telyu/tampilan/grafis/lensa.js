@@ -4,7 +4,6 @@
 //   latar: { kuat, jarak }                                                                 latar di belakang jarak
 //     itu melembut, untuk gambar yang diam
 // Kedalaman dan letak dibaca dengan fungsi DALAM milik pasca.js.
-
 export function lensa(T, { bahan, lukis, wadah, U, DALAM }) {
   const BULAT = `uniform float uF, uJ;
     float bulat( vec2 u ) {

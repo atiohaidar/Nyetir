@@ -1,7 +1,6 @@
 // Sisi utara menara TULT: jalan lingkar, pintu ke Jl. Sukapura, dan tembok batas kampus.
 // Bentuknya diukur dari foto satelit (lengkung jalan, tembok, pelataran) dan OpenStreetMap (Jl. Sukapura,
 // © kontributor OpenStreetMap, ODbL). Letak semak dan pohon masih perkiraan. Koordinat denah: x utara, z timur, meter.
-
 const P0 = [53.9, -67.4],
   D = Math.PI / 180; // poros menara
 // titik di lengkung; sudut 0 = utara, 90 = timur. Jalan menempel di utara dan renggang di timur dan barat

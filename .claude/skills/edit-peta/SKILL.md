@@ -12,8 +12,15 @@ Patokan peta ada di repo **Masjid-Syamsul-Ulum/maps-telyu**. Nyetir hanya mengam
 1. **Jangan ubah `maps/telyu/` di repo ini.** Tentukan dulu perubahannya milik siapa, lihat tabel di bawah.
 2. Kalau itu perubahan peta, **berhenti dan minta izin pemiliknya**. Sebutkan apa yang diubah, di tempat mana, dan bahwa mengubahnya berarti mengubah repo maps-telyu. Jangan mulai sebelum dijawab boleh.
 3. Sesudah diizinkan, kerjakan di maps-telyu. Ikuti `CLAUDE.md` di sana: `npm run rapi`, lalu `npm run uji`. Kalau repo itu tidak ada di sesi ini, minta supaya ditambahkan. Periksa juga cabang yang sedang dikerjakan orang lain sebelum mulai.
-4. Sesudah masuk ke `main` di sana, ambil hasilnya ke Nyetir. Caranya di `README.md`, bagian "Susunan peta".
-5. Sebutkan kalau jalan, tanjakan, atau benda yang bergeser mengenai latihan parkir, balapan, patroli, atau main bareng.
+4. Sesudah masuk ke `main` di sana, ambil hasilnya ke Nyetir:
+
+   ```
+   npm i --no-save @napi-rs/canvas playwright
+   node alat/ambil-peta.mjs [folder maps-telyu] [--cabang x]
+   ```
+
+   Perintah ini menyalin, menghitung ulang yang perlu, mengetes, lalu memasang kalau semua lolos. Kalau gagal, peta lama tidak berubah: perbaiki sebabnya di maps-telyu, jangan di sini. Rinciannya di `README.md`, bagian "Susunan peta".
+5. Baca bagian "Yang bergeser di permainan" dan "Beban" di keluarannya. Sebutkan ke pemiliknya kalau latihan, balapan, atau patroli bergeser, atau kalau beban HP naik lebih dari 3%.
 
 ## Milik siapa
 

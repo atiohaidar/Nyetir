@@ -1,7 +1,7 @@
 // Letak ketapang dan pohon menjari.
-
 export function letakPohon(bekal) {
   const { tanam, ketapang, ukuran, lengan, menjari, PI, menjariRig } = bekal;
+  // ketapang: letak pangkal batang dari foto yang diluruskan ke bidang tanah
   const terang = [1.12, 1.1, 0.95],
     redup = [0.8, 0.85, 0.84];
   tanam(

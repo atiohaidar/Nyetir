@@ -27,6 +27,8 @@ for (const mutu of process.argv[2] ? [process.argv[2]] : ['super', 'ringan', 'ti
   const png = (await p.screenshot({ timeout: 0 })).toString('base64');
   const webp = await p.evaluate(async ([png, maks]) => { const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); let u; for (let q = .86; q > .1; q -= .04) { u = c.toDataURL('image/webp', q); if (u.length * .75 < maks) break; } return u.split(',')[1]; }, [png, MAKS - 200]);
   if (BESAR) { fs.writeFileSync(path.join(KE, mutu + '-besar.webp'), Buffer.from(webp, 'base64')); console.log(mutu, 'besar', (Buffer.from(webp, 'base64').length / 1024).toFixed(0), 'KB'); await p.context().close(); continue; }
+  // Tinggi dan Ultra: yang menyusul waktu main (js/susul.js) ikut dihitung
+  if (GAME) await p.evaluate(async () => { const M = UJI.dunia.map; while (M.sisaBerat?.length && await M.perkaya()); });
   fs.writeFileSync(path.join(KE, mutu + '.webp'), Buffer.from(webp, 'base64')); hasil[mutu] = [...terpakai].filter(f => !f.startsWith(KE)).reduce((s, f) => s + besar(f), 0);
   fs.writeFileSync(berkasUkuran, JSON.stringify(Object.fromEntries(['super', 'ringan', 'tinggi', 'ultra'].filter(k => hasil[k]).map(k => [k, hasil[k]]))) + '\n');
   if (process.env.RINCI) console.log([...terpakai].map(f => [besar(f), path.relative(A, f)]).sort((x, y) => y[0] - x[0]).slice(0, 14).map(v => v.join(' ')).join('\n'));

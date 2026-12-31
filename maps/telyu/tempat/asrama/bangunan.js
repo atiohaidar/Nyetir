@@ -73,7 +73,6 @@ export function bangunanAsrama({ shed, box, polos, C, RM }) {
     tembok(B, Math.min(hd, hb), c);
     shed(B[0], B[1], B[2], B[3], hd, hb, B[4], c, sel, atap, 1);
   };
-  const terbuka = (B, hd, hb, sel, atap) => shed(B[0], B[1], B[2], B[3], hd, hb, B[4], putih, sel, atap, 1);
   const krem = C('#c6bba8'),
     putih = C('#d9d8d3');
   pelana(KANTIN, 4.2, 6.4, krem, 1, C('#b9a893'));

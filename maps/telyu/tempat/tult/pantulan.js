@@ -1,5 +1,5 @@
 // Peta pantulan kaca menara: langit berawan, lahan, asrama, dan parkiran.
-// Cara pakai: buatPantulan(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: buatPantulan(bersama), dipanggil berurutan oleh ../buildings.js.
 // Dihitung sekali di prosesor, dipakai bahan.js.
 import { SURYA, langit as langitDunia } from '../../tampilan/cahaya.js';
 import { GEDUNG } from '../asrama/index.js';
@@ -7,6 +7,8 @@ import { GEDUNG } from '../asrama/index.js';
 export function buatPantulan(bersama) {
   const { HP, T, halus, ambil, aW, camp, aH, PI } = bersama;
 
+  // ================= PANTULAN KACA: langit berawan + lahan, asrama dan parkiran dilihat dari muka menara =================
+  // satuan terang sama dengan langit di tampilan/cahaya.js; dihitung sekali di prosesor
   const petaPantul = (() => {
     const w = HP ? 512 : 1024,
       h = w / 2,

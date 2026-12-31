@@ -10,6 +10,8 @@ export function rng(s) {
   };
 }
 
+// ---------- topeng ubin (dibuat sekali, dipakai bersama)
+// R derau lembut (rata 0..1)   G butiran halus   B garis air tegak   A daun gugur (tiap helai satu nilai acak, 0 = kosong)
 let TOPENG = null;
 export function topeng(T, hp, aniso) {
   if (TOPENG) return TOPENG;

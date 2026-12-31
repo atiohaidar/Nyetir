@@ -1,7 +1,7 @@
 // Tanaman hias: glodokan, pelepah (pisang, palem, agave), semak, perdu ungu, manggaan, kolom rimbun.
-
 export function bentukHias(bekal) {
   const { cos, sin, rig, jalur, V, R, pipa, jepit, pada, PI, arah, kartu, tajukN, teduh, REG, UP, AW, AH, rnd } = bekal;
+  // ---------- tanaman lain yang hanya beberapa batang, disatukan ke satu jaring
   const tempel = (o, r, x, y, z, s = 1, putar = 0, w = [1, 1, 1]) => {
     const [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s],
       c = cos(putar),
@@ -20,6 +20,7 @@ export function bentukHias(bekal) {
     for (const v of r.a) o.a.push(v);
     for (const v of r.i) o.i.push(v + b);
   };
+  // glodokan tiang: kolom ramping, daun menggantung
   const glodokan = (H, rapat = 8) => {
     const o = rig(),
       n = (rapat * H * 0.5) | 0,
@@ -143,6 +144,7 @@ export function bentukHias(bekal) {
     }
     return teduh(o, 0.3, 0.35, 0.4);
   };
+  // mangga di samping pos: tajuk rendah, daun panjang merunduk berlapis, pucuk muda kuning-hijau di atas
   const manggaan = () => {
     const o = rig();
     pipa(o, [V(0, -0.05, 0), V(0.04, 0.5, 0.03), V(-0.02, 1.05, 0), V(0.03, 2.3, 0)], 0.06, 0.022, 7, 'kulit1');
@@ -169,6 +171,7 @@ export function bentukHias(bekal) {
     }
     return teduh(o, 0.26, 0.5, 0.16);
   };
+  // kolom rimbun terlilit tanaman rambat
   const kolomRimbun = (H, r0, y0) => {
     const o = rig();
     pipa(o, [V(0, 0, 0), V(0.05, H * 0.5, 0), V(0, H, 0.03)], 0.12, 0.06, 6, 'kulit2');

@@ -5,7 +5,6 @@
 import { fasad } from '../perkakas/fasad.js';
 import { AULA } from './asrama/index.js';
 import { motorParkir, deretMotor } from '../benda/motor.js';
-
 const PI = Math.PI,
   MERAH = '#a8322c',
   PUTIH = '#e2e1da',
@@ -242,7 +241,7 @@ function aula(D, F, K, hp) {
   D.dinding(p, 0, H, KREM);
   D.dinding(D.geser(p, 0.02), 0, 0.5, MERAH);
   D.limas(p, H, 2, GENTENG, { b: 'seng', pelana: true, ujung: KREM, lebih: 0.8, sejajar: 1 });
-  // jendela, pintu, dan tiang dinding badan panjang ini digambar rinci.js bagian 'aula' (dipanggil gku.js) memakai AULA dari asrama/
+  // jendela, pintu, dan tiang dinding badan panjang ini digambar rinci.js bagian 'aula' (dipanggil gku.js) memakai AULA dari asrama.js
   // bangsal depan: atap pelana di atas atap serambi yang mengelilinginya
   const X = -199.3,
     a = D.sudut(X, -0.6, 6.6, 9.2, 0),

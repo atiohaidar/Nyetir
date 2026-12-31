@@ -4,7 +4,6 @@
 //   G.berulang();                           sekali, sesudah semua siluet daerah terpasang: rumah dan pohon di kejauhan
 // Gambarnya sama persis: petaknya tetap disaring, dan jumlah segitiga tiap petak tetap menurut tampilan/jarak/ (drawRange aslinya yang dibaca).
 // Petak aslinya tetap di tempatnya untuk peta bayangan, hanya dipindah ke LAPIS yang tidak dilihat kamera.
-
 const LAPIS = 31,
   SEDIKIT = 2;
 export function gabung(T, { scene, akar }) {

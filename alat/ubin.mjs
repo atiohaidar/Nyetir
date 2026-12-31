@@ -5,15 +5,13 @@
 // daftar.json juga memuat garis pembatas: di mana saja lantainya habis dan mobil bisa sampai ke situ. Tiap garis digambar
 // dan dibuat padat oleh js/pembatas.js, jadi tidak ada batas yang tidak kelihatan. Jalankan sesudah map berubah:
 //   npm i --no-save @napi-rs/canvas && node alat/ubin.mjs
-import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { AKAR } from './rumah.mjs'; import { jenisLantai, rapatkan, galiBasemen, kendaraan, diTubuh, lapisParkir } from './lantai.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { AKAR } from './rumah.mjs'; import { bangun } from './petak.mjs'; import { jenisLantai, rapatkan, galiBasemen, kendaraan, diTubuh, lapisParkir } from './lantai.mjs';
 const S = .1, U = 40, x0 = -940, z0 = -260, NX = 28, NZ = 24, W = Math.round(NX * U / S), H = Math.round(NZ * U / S), N = Math.round(U / S), map0 = path.join(AKAR, 'maps/telyu'), keluar = path.join(map0, 'data/jalur/mobil');
-const T = await import('three'), dari = f => import(pathToFileURL(path.join(map0, f)).href), M = await dari('index.js'), { JARINGAN, JALAN } = await dari('tempat/kampus.js'), { SUKAPURA } = await dari('tempat/lingkar.js'), { jarakGaris } = await dari('perkakas/simpang.js');
-const awas = console.warn; console.warn = () => {}; const map = await M.muat({ scene: new T.Scene(), renderer: { shadowMap: {} }, cahaya: false, rinci: true }); console.warn = awas; map.akar.remove(map.benda.mobil); map.akar.updateMatrixWorld(true);
-const src = fs.readFileSync(new URL('./jalur.mjs', import.meta.url), 'utf8'), { segitiga, cacah } = new Function('T', 'M', 'map', src.slice(src.indexOf('const potong ='), src.indexOf('// ---------- jalan kaki')) + ';return{segitiga,cacah}')(T, M, map);
+const dari = f => import(pathToFileURL(path.join(map0, f)).href), { JARINGAN, JALAN } = await dari('tempat/kampus.js'), { SUKAPURA } = await dari('tempat/lingkar.js'), { jarakGaris } = await dari('perkakas/simpang.js'), { segitiga, cacah } = await bangun();
 
 // ---------- jenis tiap petak. Permukaan tertinggi di bawah 45 cm = lantai, sisanya sampai 1,8 m = halangan
 const lantai = new Float32Array(W * H).fill(-9), halang = new Uint8Array(W * H), air = new Float32Array(W * H).fill(-9), muka = new Uint8Array(W * H), parkir = new Uint8Array(W * H);  // muka = jenis permukaan tiap petak
-for (const [P, jenis, o, I] of segitiga(true)) { if (Math.min(P[0][1], P[1][1], P[2][1]) > 1.8) continue; const rasa = jenisLantai(o, I), motor = kendaraan(o), basah = jenis.benam && Math.max(P[0][1], P[1][1], P[2][1]) < .3;
+for (const [P, jenis, o, I] of segitiga()) { if (Math.min(P[0][1], P[1][1], P[2][1]) > 1.8) continue; const rasa = jenisLantai(o, I), motor = kendaraan(o), basah = jenis.benam && Math.max(P[0][1], P[1][1], P[2][1]) < .3;
   cacah(P, x0, z0, S, W, H, (i, j, a, b) => { const c = j * W + i; if (motor) { if (diTubuh(a, b)) parkir[c] = 1; return; } if (basah) { if (b > air[c]) air[c] = b; return; } if (b <= .45 && b > lantai[c]) { lantai[c] = b; muka[c] = rasa; } if (b > .45 && a < 1.8) halang[c] = 1; }); }
 const A = new Uint8Array(W * H); for (let c = 0; c < W * H; c++) A[c] = halang[c] ? 2 : air[c] > -9 && lantai[c] < air[c] + .012 ? 4 : lantai[c] < -.6 ? 3 : lantai[c] > .07 ? 1 : 0; galiBasemen(A, lantai, x0, z0, S, W);
 // celah sempit di antara dua alas bukan jurang: diisi setinggi sekitarnya

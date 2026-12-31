@@ -2,7 +2,6 @@
 // Bentuk aslinya sengaja tidak diubah di berkas pembuatnya: data panggang mencocokkan mesh lewat titik-titiknya, jadi kalau
 // dipotong lebih dulu bayangan satu gedung penuh ikut hilang. Titik baru di garis potong mewarisi semua atribut tetangganya.
 //   lubangi(T, akar, [{ denah: [[x, z], ...] cembung, y0, y1, nama: /mesh yang boleh dipotong/ }])
-
 const luas = p =>
   p.reduce((s, a, i) => {
     const b = p[(i + 1) % p.length];

@@ -1,6 +1,6 @@
 // Gedung di sekitar danau: rektorat (Gedung Bangkit) dan deret Wiyata. Dipanggil danau.js.
 import { fasad, undi } from '../perkakas/fasad.js';
-import { BADAN, H, elips, kot, PI, WIYATA } from './danau-denah.js';
+import { PI, elips, kot, BADAN, H, WIYATA } from './danau-denah.js';
 
 export async function rektorat(T, K) {
   const D = K.daerah('rektorat'),
@@ -176,6 +176,11 @@ export async function rektorat(T, K) {
       for (let k = 0; k < 10; k++) {
         const u = x0 - 0.4 + 2.58 * k,
           v = u + 2.58;
+        const N = j => {
+          const q = (PI * j) / m,
+            l = Math.hypot(Math.sin(q) / 2.2, Math.cos(q) / 4.5);
+          return [0, Math.sin(q) / 2.2 / l, -Math.cos(q) / 4.5 / l];
+        };
         D.bidang(
           'seng',
           [
@@ -186,6 +191,7 @@ export async function rektorat(T, K) {
           ],
           [0, 1, (a + b) / 2 - 215.4],
           C(k % 2 && i > 1 && i < 8 && k < 9 ? '#5d707c' : '#a3a194'),
+          { arah: [N(i), N(i), N(i + 1), N(i + 1)] },
         );
       }
     }

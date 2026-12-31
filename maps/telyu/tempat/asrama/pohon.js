@@ -64,3 +64,71 @@ export function pohonAsrama() {
     besar.push([R(-203, -198), -62 - i * 14 + R(-3, 3), R(0.55, 0.8), hijau().map(v => v * 0.7), R(0, 6.28)]);
   return { kecil, besar };
 }
+
+// pohon yang di foto drone menutup sela gedung dan Asrama Park, ditambahkan di antara pohon lama (Tinggi dan Ultra, ditanam tempat/timur.js)
+export function rimbunAsrama() {
+  let s = 4099;
+  const R = (a = 0, b = 1) => {
+      s = (s * 16807) % 2147483647;
+      return a + ((b - a) * s) / 2147483647;
+    },
+    P = pohonAsrama(),
+    ada = [...P.kecil, ...P.besar].map(([x, z]) => [x, z]),
+    besar = [],
+    kecil = [];
+  const boleh = (x, z, j) =>
+    GEDUNG.every(g => Math.abs(x - g[0]) > 10.6 || Math.abs(z - g[1]) > 27) &&
+    GEDUNG.every(g => {
+      const e = g[3] ? 1 : -1;
+      return Math.abs(x - g[0] - e * 13) > 6 || Math.abs(z - g[1]) > 6;
+    }) &&
+    GANG.every(g => Math.abs(x - g) > 2) &&
+    LORONG.every(l => Math.abs(z - l) > 2) &&
+    !(x > -124 && x < -89 && z > -84 && z < -56) &&
+    ada.every(q => Math.hypot(q[0] - x, q[1] - z) > j);
+  const warna = () => {
+    const k = R(0.2, 0.34),
+      t = R();
+    return [k * (t < 0.2 ? 1.25 : 1), k * (t < 0.2 ? 1.12 : 1), k * R(0.75, 1)];
+  };
+  for (let i = 0; i < 900 && besar.length < 34; i++) {
+    const [x0, x1, z0, z1] = i % 3 ? [-124, -90, -126, -84] : [-196, -90, -181, -50],
+      x = R(x0, x1),
+      z = R(z0, z1);
+    if (!boleh(x, z, 4.4)) continue;
+    ada.push([x, z]);
+    besar.push([x, z, R(0.52, 0.92), R(0, 6.28), warna(), 0]);
+  }
+  for (let i = 0; i < 2600 && kecil.length < 96; i++) {
+    const x = R(-199, -52),
+      z = R(-184, 9);
+    if (!boleh(x, z, 3.1) || (x > -88 && z < -112)) continue;
+    ada.push([x, z]);
+    kecil.push([x, z, R(0.8, 1.75), R(0, 6.28), warna().map(v => v * 1.45), 0.02]);
+  }
+  return { besar, kecil };
+}
+// tanah gundul, bekas injakan, dan rumput yang lebih lebat di halaman asrama: [x, z, jari-jari, lonjong, arah, jenis]
+export function gundulAsrama() {
+  let s = 90217;
+  const R = (a = 0, b = 1) => {
+      s = (s * 16807) % 2147483647;
+      return a + ((b - a) * s) / 2147483647;
+    },
+    S = [];
+  const kosong = (x, z, e = 0) =>
+    GEDUNG.every(g => Math.abs(x - g[0]) > 10.9 + e || Math.abs(z - g[1]) > 26.4 + e) &&
+    GEDUNG.every(g => {
+      const k = g[3] ? 1 : -1;
+      return Math.abs(x - g[0] - k * 11) > 5.5 || Math.abs(z - g[1]) > 4.5;
+    }) &&
+    GANG.every(g => Math.abs(x - g) > 1.9 + e) &&
+    LORONG.every(l => Math.abs(z - l) > 1.9 + e) &&
+    !(x > -29 && Math.abs(z + 18.7) < 4);
+  for (let i = 0; i < 400 && S.length < 60; i++) {
+    const x = R(-90, -26.6),
+      z = R(-88, 9);
+    if (kosong(x, z, 0.8)) S.push([x, z, R(0.4, 1.9), R(0.3, 0.8), R(0, 3.1), R()]);
+  }
+  return S;
+}

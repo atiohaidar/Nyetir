@@ -1,7 +1,7 @@
 // Vegetasi parkiran TULT. Satuan meter; X kanan, Z ke bawah peta, Y ke atas.
 // Semua tanaman memakai satu atlas foto dan satu material (tampilan/daun-foto.js).
 // hemat: true = untuk telepon, helai rumput pendek dikurangi (tajuk dan tikar jerami tetap)
-// enteng: true = shader daun yang paling sederhana (mutu "Super ringan", khusus game)
+// enteng: true = shader daun yang paling sederhana (mutu "Super ringan")
 // Berkas ini hanya merangkai; isinya di benda/tanaman/. Semua bagian berbagi satu objek bekal, dan urutannya tidak boleh ditukar
 // karena undian acaknya berurutan.
 import { siapkan } from '../../tampilan/daun-foto.js';

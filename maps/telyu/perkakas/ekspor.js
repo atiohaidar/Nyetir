@@ -1,5 +1,4 @@
 // Keterangan untuk berkas unduhan GLB (dibuat oleh alat/glb.mjs). Koordinat denah: x utara, z timur.
-
 const NAMA = [
   // [x, z, jari-jari, nama]: benda yang pusatnya di dalam lingkaran ini diberi nama
   [53.9, -67.4, 14, 'Menara TULT'],

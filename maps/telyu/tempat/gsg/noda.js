@@ -2,6 +2,9 @@
 import { undi } from '../../perkakas/fasad.js';
 import { POT } from './denah.js';
 
+// Kotoran yang ada sebabnya, satu gambar tembus pandang untuk seluruh halaman: lantai teduh berlumut, serasah, dan bayangan kaki benda
+// (kiri), noda tembok (kanan).
+// Dilukis di sini, 50 titik per meter (HP 25); letak = [x0, z0] sudut halaman
 export const NODA = { x0: -839.1, z0: 201.7, w: 580, h: 2010 };
 // Dicicil: sekali jalan ia menahan HP lebih dari sepersepuluh detik
 async function lukisNoda(T, hp, jeda) {
@@ -306,11 +309,12 @@ async function lukisNoda(T, hp, jeda) {
   }); // sisi depan saja, jadi lantainya tidak ikut membuat bayangan
 }
 
-// dipanggil sebelum belakangH; gambarnya disimpan, jadi sekali saja
+// Dipanggil tempat/daerah.js sebelum daerahnya disusun (belakang.js memakai K.BAHAN.noda). Gambarnya disimpan, jadi sekali saja
 export const siapkanNoda = async (K, T) => {
-  K.BAHAN.noda ||= ['nodahalaman', await lukisNoda(T, K.hp, K.jeda), 1];
+  K.BAHAN.noda ||= ['nodahalaman', await lukisNoda(T, K.ringkas, K.jeda), 1];
 };
 
+// huruf tebal bulat: tiap goresan = garis patah dalam kotak 1 x 1,3
 export const GORES = (() => {
   const l = (cx, cy, rx, ry, a, b, n) =>
       Array.from({ length: n + 1 }, (_, i) => {

@@ -5,7 +5,6 @@
 // mobil pemakai (11.85,4.6) dan petak di sebelahnya kosong.
 // Hanya sebagian mobil di rekaman yang dipasang, supaya gambarnya ringan.
 import { KENDARAAN } from './kendaraan.js';
-
 const D = Math.PI / 180;
 // warna sRGB, logam, kasar, lapis bening
 export const CAT = {
@@ -141,7 +140,9 @@ function bahanMobil(T, pohon) {
         f=f*f*(3.-2.*f);
         return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);
       }
-      // pohon dan bangunan di sekeliling parkiran, yang tidak ada di gambar langit: x untuk dasar cat yang kabur, y untuk lapis bening dan kaca yang tajam. Tanahnya juga lebih gelap, karena yang dekat adalah teduh mobil itu sendiri
+      // pohon dan bangunan di sekeliling parkiran, yang tidak ada di gambar langit: x untuk dasar cat yang kabur, y
+      // untuk lapis bening dan kaca yang tajam. Tanahnya juga lebih gelap, karena yang dekat adalah teduh mobil itu
+      // sendiri
       vec2 garisPohon(vec3 r,float am){
         float a=atan(r.z,r.x),h=.17+.06*sin(a*3.+.6)+.03*sin(a*7.+2.),n=ns(vec2(a*11.,r.y*14.));
         vec2 k=smoothstep(vec2(h+.11,h+.07+n*.05),vec2(h-.11,h-.05+n*.05),vec2(r.y))*mix(.88,.72,smoothstep(.03,-.12,
@@ -244,7 +245,14 @@ function bahanMobil(T, pohon) {
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=dalam||pl?0.:vS.y*(1.-ks)*(1.-db);')
         .replace(
           '#include <lights_physical_fragment>',
-          '#include <lights_physical_fragment>\nmaterial.clearcoat*=dalam?0.:vS.z*(1.-ks)*(1.-db*.8);material.clearcoatF0=vec3(.06);if(vW.a>.5){material.specularColor=mix(vec3(.012),diffuseColor.rgb,metalnessFactor);material.specularF90=mix(.25,1.,metalnessFactor);}',
+          `
+            #include <lights_physical_fragment>
+            material.clearcoat*=dalam?0.:vS.z*(1.-ks)*(1.-db*.8);
+            material.clearcoatF0=vec3(.06);
+            if(vW.a>.5){
+              material.specularColor=mix(vec3(.012),diffuseColor.rgb,metalnessFactor);
+              material.specularF90=mix(.25,1.,metalnessFactor);
+            }`,
         )
         .replace(
           '#include <lights_fragment_maps>',
@@ -269,7 +277,11 @@ function bahanMobil(T, pohon) {
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
-          'diffuseColor=vW;float dk=max(vK.x,0.)*.10*(.4+ns(vL.zy*4.+vK.z)*.8);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.22),dk);diffuseColor.a=mix(diffuseColor.a,1.,dk*.6);',
+          `
+            diffuseColor=vW;
+            float dk=max(vK.x,0.)*.10*(.4+ns(vL.zy*4.+vK.z)*.8);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.22),dk);
+            diffuseColor.a=mix(diffuseColor.a,1.,dk*.6);`,
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vS.x+dk*.25;')
         .replace('#include <lights_fragment_maps>', cermin.replace('LAPIS', 'y').replace('AMP', '.88'))

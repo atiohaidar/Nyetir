@@ -3,8 +3,7 @@
 // perkiraan: diundi dengan gaya kampung di sekitar kampus, tidak meniru rumah tertentu.
 // Koordinat denah: x utara, z timur, meter.
 import { JALAN } from './kampus.js';
-import { geserGaris, jalanDaerah, diJalan } from '../perkakas/simpang.js';
-
+import { jalanDaerah, diJalan, geserGaris } from '../perkakas/simpang.js';
 const S = JALAN.sukapura[0],
   LEBAR = 21;
 const alas = (a, b) => [...geserGaris(S, LEBAR).slice(a, b), ...geserGaris(S, -LEBAR).slice(a, b).reverse()];

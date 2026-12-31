@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 31 Des 2026, 21:48 WIB | Isi peta game disamakan dengan Maps Tel-U, dan peta berikutnya diambil dengan satu perintah, `node alat/ambil-peta.mjs`, yang menolak memasang kalau ada tes yang gagal. Basemen TULT dan masjid yang terbaru menyusul sesudahnya. | Lebih aman satu per satu, karena basemen baru mengubah tabrakannya |
 | 31 Des 2026, 14:52 WIB | Repo ini punya skill `edit-peta`: siapa pun yang mau mengubah peta di sini diarahkan ke maps-telyu dan harus minta izin dulu. Isi kedua peta disamakan sekali, tampilannya satu gaya, dan HP tidak boleh lebih berat. | Khawatir petanya teredit di tempat yang salah |
 | 31 Des 2026, 14:49 WIB | Maps Tel-U jadi patokan peta untuk Nyetir. Perubahan bangunan, jalan, dan pohon dikerjakan di sana, lalu Nyetir mengambil hasilnya. | Supaya petanya tidak diedit di dua tempat dan tidak perlu dipindah ulang |
 | 31 Des 2026, 14:45 WIB | Penyebab game berhenti total diperbaiki: benda yang bisa ditabrak baru dicari sesudah daerahnya selesai dipasang. Lukisan noda Gedung H dan peta tabrakan dicicil supaya tidak tersendat. | Terulang di browser waktu mendekati aula. Hasil gambar dan tabrakannya tetap sama. |

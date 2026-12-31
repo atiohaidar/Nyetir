@@ -1,5 +1,5 @@
 // Muka utara menara: kaca hijau, tembok berjendela kecil, dan tulisan nama kampus.
-// Cara pakai: bangunMukaUtara(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunMukaUtara(bersama), dipanggil berurutan oleh ../buildings.js.
 // Dikumpulkan terpisah di utara, tidak ikut B.
 
 export function bangunMukaUtara(bersama) {
@@ -31,6 +31,7 @@ export function bangunMukaUtara(bersama) {
     RY,
     box,
     C,
+    ringkas,
     W,
     CR,
     cr,
@@ -41,6 +42,8 @@ export function bangunMukaUtara(bersama) {
     O,
   } = bersama;
 
+  // muka utara (rekaman 31 Juli 2026): kaca hijau dua belas lantai di antara dua tembok putih berjendela kecil, tulisan nama kampus di atasnya.
+  // Mesh sendiri, supaya bayangan panggang bagian menara yang lain tetap cocok
   const utara = { putih: mk(), kaca: mk(), gelang: mk(), pita: mk() },
     KC = 52.8,
     YU = Y0 + 12 * FL,
@@ -152,7 +155,7 @@ export function bangunMukaUtara(bersama) {
           if (k) kt(s0 + k * (w + 0.32) - 0.16, 0.05, y - 0.7, 0.24, 0.68, 0.1, abu(1), 'bt');
         }
         const l = 3 * w + 0.95,
-          cm = C('#7d1a30');
+          cm = ringkas ? C('#7d1a30') : [0.34, 0.02, 0.036];
         kt(s0 + l / 2 - 0.1, 0.15, y - 0.02, l + 0.24, 0.3, 0.3, cm);
         kt(s0 + l / 2 - 0.1, 0.11, y - 0.07, l + 0.1, 0.05, 0.2, C('#3c0c15'));
         kt(s0 + l, 0.15, y - 0.8, 0.28, 0.82, 0.3, cm);

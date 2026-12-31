@@ -14,6 +14,7 @@ export function siapkanGaris({ selatan }) {
     g2 = smooth(SL.pos, false),
     gt = smooth(SL.gerbang, false),
     tk = smooth(TOWERK, false);
+  // deret petak: titik (f sepanjang kanstin, d menjauhi kanstin)
   const DR = BAYS.map(([A, B, s]) => {
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]),
       u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L],
@@ -29,6 +30,7 @@ export function siapkanGaris({ selatan }) {
       pt: (f, d) => [A[0] + u[0] * f + n[0] * d, A[1] + u[1] * f + n[1] * d],
     };
   });
+  // garis yang digeser sejajar (untuk selokan, setapak, tembok rendah)
   const geser = (p, j) =>
     p.map((q, i) => {
       const d = typeof j === 'function' ? j(q) : j,
@@ -37,6 +39,7 @@ export function siapkanGaris({ selatan }) {
         l = Math.hypot(C[0] - A[0], C[1] - A[1]) || 1;
       return [q[0] - ((C[1] - A[1]) / l) * d, q[1] + ((C[0] - A[0]) / l) * d];
     });
+  // potong garis pada rentang z
   const iris = (p, z0, z1) => {
     const o = [];
     for (let i = 0; i < p.length; i++) {

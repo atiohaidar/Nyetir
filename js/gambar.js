@@ -2,8 +2,9 @@
 // Gambarnya sendiri (teduh, pendar, sinar, nada warna) milik map: maps/telyu/tampilan/grafis/pasca.js. Di sini cuma diatur seberapa berat.
 import * as T from 'three';
 import { MUTU, baku } from '../maps/telyu/index.js';
+import { buatSusul } from './susul.js';
 import { I } from './pilihan.js';
-import { hematkah } from '../maps/telyu/tampilan/grafis/mutu.js';
+import { hematkah, TINGKAT } from '../maps/telyu/tampilan/grafis/mutu.js';
 import { buatIrama, buatDetak, tanggaHP } from './irama.js';
 import { penjaga, pengukur, TANGGA } from '../maps/telyu/tampilan/grafis/lancar.js';
 
@@ -21,7 +22,7 @@ export const mutuKini = () => ({ pilihan: I.pilihan, dipakai: aktif?.mutu || nul
 const INGAT = 'nyetir-lancar', LAMA = 6 * 3600e3, ingatLancar = mutu => { try { const q = JSON.parse(localStorage.getItem(INGAT)); return q?.mutu === mutu && q.i >= 0 ? Date.now() - q.kapan < LAMA ? q : { i: Math.min(q.i, 3) } : null; } catch { return null; } }; // sesudah enam jam HP-nya sudah dingin lagi
 const TITIK = { ultra: 3.7e6, tinggi: 2.4e6, ringan: 1.6e6, super: 4e5 }; // batas titik gambar 3D
 
-const URUT = Object.keys(MUTU); // dari yang paling ringan
+const URUT = TINGKAT; // dari yang paling ringan. super tidak ikut di Object.keys(MUTU)
 
 export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil }) {
   const g = r.getContext(), muatAwal = pilihan.mutu; let mutu = muatAwal, paksa = pilihan.dipilih, skala = 1;
@@ -39,10 +40,11 @@ export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil })
   }
 
   // ---------- penjaga kelancaran: komputer memakai pengatur bersama (maps/telyu/tampilan/grafis/lancar.js) dan iramanya dikunci rata kalau 60 tidak tercapai (buatDetak), HP mengatur iramanya sendiri di bawah
-  let kecilkah = false; const contoh = [], jaga = hp ? null : penjaga({ mutu, kunci: paksa, ingat: 'nyetir-tingkat' }), detak = hp ? null : buatDetak(), kartuKini = [], P = pengukur(g, ms => { if (kecilkah) return; kartuKini.push(ms); if (kartuKini.length > 60) kartuKini.shift(); contoh.push(ms); jaga?.kartu(ms); }); if (jaga) { skala = jaga.kini.skala; map.longgar?.(jaga.kini.rinci); }
+  let kecilkah = false; const contoh = [], jaga = hp ? null : penjaga({ mutu, kunci: paksa, ingat: 'nyetir-tingkat', permainan: true }), detak = hp ? null : buatDetak(), kartuKini = [], P = pengukur(g, ms => { if (kecilkah) return; kartuKini.push(ms); if (kartuKini.length > 60) kartuKini.shift(); contoh.push(ms); jaga?.kartu(ms); }); if (jaga) { skala = jaga.kini.skala; map.longgar?.(jaga.kini.rinci); }
   function ganti(baru) { if (baru === mutu) return; const ada = !!olah(); mutu = baru; if (MUTU[baru].pasca) map.olah(baru); else if (ada) map.hemat(); }
   function pindah(q) { const lama = mutu; ganti(q.mutu); if (skala !== q.skala || lama !== mutu) { skala = q.skala; ukur(); } if (q.rinci) map.longgar?.(q.rinci); if (mutu !== lama) { const turun = URUT.indexOf(mutu) < URUT.indexOf(lama); I.turunkan(mutu); if (turun && I.diturunkan) saatTurun?.(mutu, lama); } }
-  function hemat(dt) { if (irama) return ganjal(); if (jaga?.bingkai(dt, detak.sasaran)) { detak.pindah(); pindah(jaga.kini); } }
+  const susul = jaga && buatSusul(map), penuh = TANGGA.findIndex(a => a[0] === muatAwal); // laptop: yang berat menyusul (susul.js), hanya selama gambarnya setajam mutu yang dimuat
+  function hemat(dt) { if (irama) return ganjal(); if (jaga?.bingkai(dt, detak.sasaran)) { detak.pindah(); pindah(jaga.kini); } susul?.bingkai(dt, jaga.i <= penuh && !detak.terkunci); }
 
   // ---------- HP: iramanya dikunci rata dan bebannya disesuaikan (js/irama.js). Perubahannya dipasang tepat sebelum menggambar, jadi kanvasnya tidak pernah tampil kosong
   let irama = null, adaBaru = false, disimpan = '';

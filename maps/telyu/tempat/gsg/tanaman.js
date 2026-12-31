@@ -1,7 +1,6 @@
 // Letak pohon dan semak di sekitar Gedung H, dan warna kulit batangnya.
 import { undi } from '../../perkakas/fasad.js';
 import { TENGAH, POT, ukuranPohon } from './denah.js';
-
 export function tanaman() {
   const u = (i, k, a, b) => a + (b - a) * undi(i, k),
     hijau = (i, a, b) => {

@@ -8,7 +8,6 @@
 // F.depan(A, B) = muka dengan A di kiri dan B di kanan menurut orang yang memandanginya. hadap = arah muka benda dalam radian: 0 = utara
 // (+x), PI/2 = timur (+z).
 // Tidak memakai R/rnd yang dipakai bersama: ragamnya dihitung dari letaknya, jadi menambah benda di sini tidak menggeser pohon.
-
 const PI = Math.PI;
 export const undi = (...a) => {
   let s = 0;

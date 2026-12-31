@@ -1,11 +1,12 @@
 // Peta warna lahan dekat dan rinciannya (rumput, kerikil, bercak).
-// Cara pakai: buatTeksturLahan(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: buatTeksturLahan(bersama), dipanggil berurutan oleh ../buildings.js.
 // Keduanya digabung di shader bahan lahan, lihat bahan.js.
 import { petaLingkar, SUKAPURA } from '../lingkar.js';
 
 export function buatTeksturLahan(bersama) {
   const { cv, css, R, ny, rnd, selatan, nL, ambil, aW, aH, S2L, halus, camp, klem, T, aniso } = bersama;
 
+  // ================= LAHAN DEKAT: peta warna besar + tekstur rinci diulang (di shader) =================
   const LX = -180,
     LZ = -136,
     LW = 310,
@@ -417,6 +418,7 @@ export function buatTeksturLahan(bersama) {
     },
     { ulang: false },
   );
+  // rinci: R rumput, G kerikil/tanah, B bercak lebar
   const tRinci = (() => {
     const n = 256,
       d = new Uint8Array(n * n * 4),

@@ -4,7 +4,8 @@
 // dasar dan ukuran tiap pelat.
 // Koordinat denah: x utara, z timur, meter. u di tiap muka dihitung dari kiri orang yang memandanginya.
 import { fasad, undi } from '../perkakas/fasad.js';
-
+import { isiPetak } from './gku-lorong.js';
+import { rincianAtap, LIFT } from './gku-atap.js';
 export const G = { x0: -411.5, x1: -345, z0: 96, z1: 152.5, z2: 160, a: -401, b: -355, c: 106, d: 140 };
 const DASAR = 5.2,
   TL = 3.7,
@@ -81,6 +82,7 @@ export async function gku(T, K) {
         if (!hp)
           for (let i = 1; i < 3; i++)
             f(p + (w * i) / 3 - 0.025, p + (w * i) / 3 + 0.025, y + 0.04, y + 1, MERAH, { maju: 1.24 });
+        if (!hp) isiPetak(f, p, w, y);
       }
     }
     for (let k = 0; k <= n; k++)
@@ -491,12 +493,12 @@ export async function gku(T, K) {
     kot(x0, z1, xs, z2),
     kot(xv, z1, x1, z2),
   ])
-    D.plat(q, H, '#a29f95');
+    D.plat(q, H, hp ? '#a29f95' : [0.215, 0.21, 0.185]);
   await K.jeda();
-  D.dinding(I, H, H + 4.2, '#d5d4cc', { kaki: 1 });
+  D.dinding(I, H, H + 4.2, hp ? '#d5d4cc' : '#e2dccd', { kaki: 1 });
   for (let i = 0; i < 4; i++) {
     const f = D.mukaKe(I, i, H);
-    D.deret(f, Math.round(f.L / 7), 3.2, 1.6, 1.3, { kaca: '#252b2f', bagi: 3 });
+    if (hp) D.deret(f, Math.round(f.L / 7), 3.2, 1.6, 1.3, { kaca: '#252b2f', bagi: 3 });
   }
   for (const s of [0, 1]) {
     await K.jeda();
@@ -562,10 +564,7 @@ export async function gku(T, K) {
     }
   }
   // menara lift abu-abu, tandon oranye
-  for (const [x, z, u, v] of [
-    [-379, 104.5, 6.4, 10],
-    [-377, 140, 6.4, 8],
-  ]) {
+  for (const [x, z, u, v] of LIFT) {
     await K.jeda();
     D.kotak(x, z, u, v, 1.2, H + 8.4, 0, '#7f8286');
     D.plat(D.sudut(x, z, u + 0.8, v + 0.8), H + 8.6, '#5a4f49', { tepi: 0.3 });
@@ -576,5 +575,6 @@ export async function gku(T, K) {
     [-351.6, 101],
   ])
     D.tabung(x, z, 0.9, H, H + 2.2, '#c2512f', { n: 10 });
+  if (!hp) await rincianAtap(D, K, { G, H, I });
   return F.pasang(await D.jadi());
 }

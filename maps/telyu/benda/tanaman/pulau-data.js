@@ -1,6 +1,6 @@
 // Garis tepi pulau dan petak rumput beserta sifatnya. Hanya data, dipakai pulau.js.
-
 export function pulauData() {
+  // ---------- rumput kering di pulau: tikar jerami rebah + helai pendek keriting + daun gugur
   const pa = (...p) => {
       const o = [];
       for (let i = 0; i < p.length; i += 2) o.push([p[i] / 32 - 22, p[i + 1] / 32 - 24]);

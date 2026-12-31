@@ -2,7 +2,6 @@
 // Koordinat denah: x utara, z timur, meter. Letak diukur dari foto satelit, bentuk dari rekaman drone (Juli sampai November 2026).
 // Jalan yang sudah dicocokkan dengan foto 360 dari atap mobil (30 Desember 2026) dan OpenStreetMap: selatan, sambung, timur, aula, masuk,
 // raya, utama, boulevard, lapangan, lingkar, barat dan semua cabangnya, putri, samping, gku, kolam.
-
 export const WILAYAH = [
   [
     [-24, 95],
@@ -611,7 +610,7 @@ export const JARINGAN = [
   { nama: 'aula2', titik: JALAN.aula[1][0], lebar: 6, daerah: 'aula' },
   { nama: 'kreatif', titik: JALAN.aula[2][0], lebar: 7.1, y: 0.0285, daerah: 'aula' },
   // jalan kecil di depan FEB, di bawah kanopi FKS, lalu ke parkiran FKS (OpenStreetMap dan foto 521 sampai 545). Halamannya digambar
-  // aula.js/feb.js dan selatan/ dan fks.js, di sini hanya memotong kanstin
+  // aula.js/feb.js dan selatan.js/fks.js, di sini hanya memotong kanstin
   { nama: 'feb', titik: FEB_JALAN, lebar: 5.6, tanpa: true },
   {
     nama: 'pelataran',

@@ -1,7 +1,7 @@
 // Mendaftarkan satu benda berulang (InstancedMesh) beserta tingkat bentuknya ke dorong; disusun tiap bingkai oleh ikut.js.
-
 export function ulangJarak(bekal) {
   const { T, dorong, dariNama, milik } = bekal;
+  // ---------- benda berulang: tiap buah masuk ke tingkat menurut jaraknya, yang di luar pandangan dilewati
   const ulang = (m, tingkat, { skala = false } = {}) => {
     const n = m.count,
       G = m.geometry,
@@ -48,7 +48,8 @@ export function ulangJarak(bekal) {
       q.count = 0;
       q.visible = false;
       m.parent.add(q);
-      L.push({ mulai: t.mulai, m: q });
+      L.push({ mulai: t.mulai ?? 1e9, m: q });
+      if (t.dekat) L.dekat = t.dekat;
     } // helai dekat selalu paling belakang: bayang.js memakai urutan yang di depan
     for (const t of L) {
       t.m.frustumCulled = false;

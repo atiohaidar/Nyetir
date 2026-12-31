@@ -5,7 +5,6 @@
 // Koordinat denah: x utara, z timur, meter.
 
 // [x, z, putar, teras]: teras 0 = di sisi selatan, 1 = di sisi utara
-
 export const GEDUNG = [
   [-39.8, -18.2, 0.037, 0], // 12 (putri)
   [-39.3, -85, 0.008, 0], // 10
@@ -21,6 +20,7 @@ export const GEDUNG = [
   [-177.5, -151, 0, 1], // 6
 ];
 
+// asrama putri di selatan kompleks: bentuk gedungnya sama, letak dari foto satelit
 export const PUTRI = [
   [-297, 15, 0, 0],
   [-341.6, 15, 0, 1],
@@ -52,8 +52,10 @@ export const diKompleks = (x, z) => {
   return c;
 };
 
+// Lapangan bola di timur jalan asrama
 const LAPANGAN = [-143, 32.4, -47.6, 81.8];
 
+// bangunan selain asrama: [x, z, lebar, panjang, putar]; panjang searah z sebelum diputar
 const Q = Math.PI / 4,
   KANTIN = [-58, -147.7, 23.8, 33.7, Q],
   MART = [-83.5, -185, 11.3, 39.8, Q],
@@ -69,10 +71,9 @@ const TAMAN = [
     [-124.5, 26.8, 5.6, 59, Math.PI / 2],
     [-169.5, 26.8, 5.6, 29, Math.PI / 2],
   ];
-export const BANGUNAN = [KANTIN, MART, AULA, KOMPOS, ...TAMAN, ...KIOS];
+export const BANGUNAN = [KANTIN, MART, AULA, KOMPOS, ...TAMAN, ...KIOS]; // dipakai juga oleh alat/terang.mjs
 
 const GANG = [-92, -126, -160, -194],
-  LORONG = [-50, -118, -184.5];
+  LORONG = [-50, -118, -184.5]; // jalan setapak: x tetap (timur-barat), z tetap (utara-selatan)
 
-// jalan setapak: x tetap (timur-barat), z tetap (utara-selatan)
 export { GANG, LORONG, LAPANGAN };

@@ -7,6 +7,8 @@ export const acak = i => {
   return s - Math.floor(s);
 };
 
+// titik yang jatuh di sel yang sama (dan menghadap arah serupa) disatukan. Hitungannya diingat menurut larik
+// letaknya, jadi mobil dan motor di daerah berikutnya tidak dihitung lagi
 const INGAT = new WeakMap(),
   satukan = (g, sel) => {
     const P = g.attributes.position,
@@ -88,6 +90,7 @@ export function rapatkan(T, g, sel) {
   return o;
 }
 
+// geometri yang memakai penyangga yang sama, dengan urutan segitiga baru dan batas gambar sendiri
 export const bagi = (T, g, ix, banyak = ix.count) => {
   const o = new T.BufferGeometry();
   for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);

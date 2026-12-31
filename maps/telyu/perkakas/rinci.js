@@ -2,8 +2,7 @@
 // Ditempelkan di atas kotak bangunan yang sudah ada, memakai alat kit.js, jadi bentuk aslinya tidak berubah.
 // Letak pintu dan jendela kantin, TJ Mart, Dormitory Hall, dan kios asrama belum terekam kamera: masih perkiraan.
 import { diJalan } from './simpang.js';
-import { KANTIN, MART, KOMPOS, TAMAN, AULA, KIOS } from '../tempat/asrama/index.js';
-
+import { KANTIN, MART, AULA, KOMPOS, TAMAN, KIOS } from '../tempat/asrama/index.js';
 const acak = (...a) => {
   let s = 0;
   a.forEach((v, i) => {

@@ -1,13 +1,12 @@
 // Garis denah danau dan rektorat yang dipakai bersama danau.js, danau-gedung.js, dan danau-tepian.js.
 import { JALAN } from './kampus.js';
 import { undi } from '../perkakas/fasad.js';
-
 export const PI = Math.PI,
   elips = (cx, cz, a, b, t0, t1, n) =>
     Array.from({ length: n + 1 }, (_, i) => {
       const t = ((t0 + ((t1 - t0) * i) / n) * PI) / 180;
       return [cx + a * Math.cos(t), cz + b * Math.sin(t)];
-    });
+    }); // 0 = utara, 90 = timur
 export const kot = (a, b, c, d) => [
   [a, b],
   [c, b],
@@ -64,6 +63,7 @@ export const BADAN = [
     ...elips(-513, 215, 7, 9.6, 100, 260, 10),
   ],
   H = 21;
+// tepi boulevard di tiap z: [z, sisi selatan jalur masuk, median di jalur masuk, median di jalur keluar, sisi utara jalur keluar]
 export const TEPIB = [
   [354, -493.2, -486.5, -485.5, -481.2],
   [358, -493.1, -486.4, -485.2, -480.8],
@@ -79,6 +79,7 @@ export const tepiB = (z, i) => {
     t = (z - a[0]) / (b[0] - a[0]);
   return a[i] + (b[i] - a[i]) * t;
 };
+// Grha Wiyata A dan B: dua gedung berbentuk H dengan halaman di dalamnya. Sisi: 0 dan 4 ujung barat, 10 dan 14 ujung timur, 11 sampai 13 halaman timur
 export const WIYATA = [
   [
     [-518.9, 245.1],
@@ -139,7 +140,7 @@ export const SELASAR = [
   [-529, 175],
   [-522, 169.8],
   [-514, 165],
-];
+]; // jalur beratap seng di barat rektorat
 export const sumbu = z => {
   const S = JALAN.utama[0];
   let k = 1;
@@ -147,7 +148,9 @@ export const sumbu = z => {
   const [a, b] = S[k - 1],
     [c, d] = S[k];
   return a + ((c - a) * (z - b)) / (d - b);
-};
+}; // tengah jalan utama di tiap z
+// sawit di kedua trotoar jalan utama: [z, sisi]; sisi 1 = utara
+// pohon di petak tanah sepanjang trotoar barat jalan lapangan
 export const TEPIJALAN = [
   [-506, 340.2],
   [-527, 340.9],
@@ -155,7 +158,7 @@ export const TEPIJALAN = [
   [-571, 343.3],
   [-592, 345.2],
   [-613, 347.2],
-];
+]; // tengah trotoar
 export const JALUR = Array.from({ length: 14 }, (_, i) => {
   const x = -510.5 - i * 7.3,
     k = Math.min(5, 1 + Math.floor((-506 - x) / 21.5)),

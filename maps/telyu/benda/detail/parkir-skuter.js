@@ -3,6 +3,7 @@ import { KENDARAAN } from '../kendaraan.js';
 
 export function parkirSkuter(bekal) {
   const { jadi, T, letak, skuter, R, PI } = bekal;
+  // ---------- skuter: berjajar di kanstin menara (roda depan ke kanstin), satu di pos jaga, sisanya di lahan motor selatan
   const S1 = [
       [29.25, -40.42, 0.42],
       [29.46, -39.83, 0.36],

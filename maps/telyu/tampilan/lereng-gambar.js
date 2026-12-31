@@ -4,15 +4,17 @@
 // satu jaring segitiga bersama yang rapat di lengkungan dan renggang di tanah datar atau miring rata; setiap segitiga map dipotong tepat di garis jaring itu.
 // Dua lapis yang dulu berimpit tetap berimpit, dan sambungan antar benda tidak renggang. Fisika memakai rumus halusnya; selisihnya paling besar TOL.
 import * as T from 'three';
-import { KOTAK, LERENG, landaiLereng, tinggiLereng } from '../perkakas/lereng.js';
+import { LERENG, KOTAK, tinggiLereng, landaiLereng } from '../perkakas/lereng.js';
 
 const SUDUT = [0, 0, 1, 1, -1, 1, 1, -1, -1, -1];
 const TOL = 0.018,
   TOL_HP = 0.045,
   NS = 4096,
   PETAK = NS / KOTAK.sisi; // jaring terhalus 1 m
-export const LANTAI =
-    /^(asphalt|road|lahan|lahandekat|lahanjauh|soil|lawn|rumput|dataran|kebun|herring|block|red|conc|walk|plaza|green|paint|yellow|granit|curb|sekitar|cakrawala)$/,
+export const LANTAI = new RegExp(
+    '^(asphalt|road|lahan|lahandekat|lahanjauh|soil|lawn|rumput|dataran|kebun|herring|block|red|conc|walk|plaza|' +
+      'green|paint|yellow|granit|curb|sekitar|cakrawala)$',
+  ),
   KIRA = 0.05,
   KIRA_KANSTIN = 0.006;
 export function buatJaring({ hp = false, L = LERENG } = {}) {
@@ -252,7 +254,7 @@ export function buatPengangkat({ hp = false } = {}) {
 
   // bentuk baru yang sudah dipotong dan dinaikkan; null kalau semuanya di tanah nol. Generator: halaman memberi jeda di antaranya. Antara
   // dua yield kerjanya harus di bawah 1 ms di komputer (sekitar 3 ms di HP)
-  function* angkat(g, kira = 0) {
+  function* angkat(g, kira = 0, dasar = 0.35) {
     const P = g.attributes.position,
       n = P.count,
       I = g.index,
@@ -382,7 +384,7 @@ export function buatPengangkat({ hp = false } = {}) {
           a = V[F[0]] - U[F[0]],
           b = V[F[1]] - U[F[1]],
           c = V[F[2]] - U[F[2]];
-        if (kira && (kira === KIRA_KANSTIN || Math.max(P.getY(F[0]), P.getY(F[1]), P.getY(F[2])) > 0.35) && lurus(F))
+        if (kira && (kira === KIRA_KANSTIN || Math.max(P.getY(F[0]), P.getY(F[1]), P.getY(F[2])) > dasar) && lurus(F))
           hasil.push(F[0], F[1], F[2]);
         else if (a <= EPS && b <= EPS && c <= EPS) jalan(akar[0], F);
         else if (a >= -EPS && b >= -EPS && c >= -EPS) jalan(akar[1], F);
@@ -554,12 +556,14 @@ export function buatPengangkat({ hp = false } = {}) {
   // supaya jalannya tidak tenggelam di bidang tanah jauh di bawahnya. Dari 150 m lebih tidak kelihatan
   function* siluet(q) {
     const P = q.geometry.attributes.position,
+      kira = 0.15,
       d = new Float32Array(P.count * 3);
     q.updateMatrix();
     for (let i = 0; i < P.count; i++)
       v.fromBufferAttribute(P, i)
         .applyMatrix4(q.matrix)
         .toArray(d, i * 3);
+    if (hp) for (let i = 1; i < d.length; i += 3) d[i] += kira;
     const g = new T.BufferGeometry();
     for (const [k, a] of Object.entries(q.geometry.attributes))
       g.setAttribute(k, k === 'position' ? new T.BufferAttribute(d, 3) : a);
@@ -569,7 +573,7 @@ export function buatPengangkat({ hp = false } = {}) {
     q.position.set(0, 0, 0);
     q.scale.setScalar(1);
     q.updateMatrix();
-    const h = yield* angkat(g, 0.15);
+    const h = yield* angkat(g, kira, hp ? -1e9 : undefined);
     if (h) q.geometry = h;
     else {
       g.computeBoundingBox();
@@ -599,6 +603,7 @@ export const petaLereng = () => {
   const t = new T.DataTexture(d, KG.w, KG.h, T.RedFormat, T.HalfFloatType);
   t.minFilter = t.magFilter = T.LinearFilter;
   t.needsUpdate = true;
+  t.clone = () => t; // satu gambar untuk semua bahan
   peta = { L: LERENG, t };
   return t;
 };
@@ -610,6 +615,16 @@ export const kerutLereng = s => {
 };
 export const GLSL_LERENG = () =>
   LERENG.aktif
-    ? `\n#ifndef GF_LERENG\n#define GF_LERENG\nuniform sampler2D tLereng;
-float lereng( vec2 d ) { return texture2D( tLereng, ( d - vec2( ${KG.x.toFixed(1)}, ${KG.z.toFixed(1)} ) + ${(KG.s / 2).toFixed(1)} ) / vec2( ${(KG.w * KG.s).toFixed(1)}, ${(KG.h * KG.s).toFixed(1)} ) ).r; }\n#endif\n`
+    ? `
+#ifndef GF_LERENG
+#define GF_LERENG
+uniform sampler2D tLereng;
+float lereng( vec2 d ) { return texture2D( tLereng, ( d + vec2( ${letakLereng([0, 0]).geser} ) ) * vec2( ${letakLereng([0, 0]).skala} ) ).r; }
+#endif
+`
     : '';
+// untuk shader yang letaknya dihitung dari sudut kotak lain: (letak - sudut + geser) * skala = letak di gambar tinggi
+export const letakLereng = ([x, z]) => ({
+  geser: `${(x - KG.x + KG.s / 2).toFixed(1)}, ${(z - KG.z + KG.s / 2).toFixed(1)}`,
+  skala: `${(1 / (KG.w * KG.s)).toFixed(9)}, ${(1 / (KG.h * KG.s)).toFixed(9)}`,
+});

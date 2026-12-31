@@ -5,14 +5,12 @@ import { rinci } from '../../perkakas/rinci.js';
 import { JALAN } from '../kampus.js';
 import { diJalan } from '../../perkakas/simpang.js';
 import { fasad, undi } from '../../perkakas/fasad.js';
-import { kot, geserGaris, PI, SHELTER, TUGU, BUNDAR } from './denah.js';
+import { PI, kot, BUNDAR, TUGU, geserGaris, SHELTER } from './denah.js';
 import { mobil } from './mobil.js';
-
 const AIR = (D, F, x, z, r) => {
   D.kotak(x, z, 1.4, 0.4, 0, 0.4, r, F.cat('#d8641f'));
   D.kotak(x, z, 1.4, 0.24, 0.4, 0.85, r, F.cat('#d8641f'));
-};
-// pembatas air jingga
+}; // pembatas air jingga
 export async function depan(K, T) {
   const D = K.daerah('gerbangdepan'),
     { R, C } = K,

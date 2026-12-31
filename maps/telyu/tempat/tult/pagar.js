@@ -1,10 +1,11 @@
 // Pagar jaring di tepi parkiran dan tembok panel di sekelilingnya.
-// Cara pakai: bangunPagar(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunPagar(bersama), dipanggil berurutan oleh ../buildings.js.
 // selatan = true memakai garis hasil ukur ulang di sisi selatan.
 
 export function bangunPagar(bersama) {
   const { camp, selatan, PI, ambil, aW, norm, cross, vsub, quad, B, W1, box, P, R, C, boxA, cBeton } = bersama;
 
+  // ================= PAGAR JARING, PEKARANGAN, BANGUNAN SEKITAR =================
   const jalur = (pts, st) => {
     const o = [pts[0]];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -50,6 +51,7 @@ export function bangunPagar(bersama) {
         : [...X1(1590, 325, 1530, 650, 1480, 960, 1440, 1250, 1400, 1500, 1365, 1680, 1335, 1790), [21.4, 45]]
     ).map(p => [p[0] + 0.15, p[1]]),
     wb = [wr[0], [36.9, -14.5], [59.5, -19.3], [69.5, -21.8]];
+  // jaring: lembar bergelombang, tepi atas melendut di antara tiang
   const jaring = (pts, h) => {
     const p = jalur(pts, 0.62),
       Z = [0, 0.5, 1],
@@ -94,6 +96,7 @@ export function bangunPagar(bersama) {
   };
   jaring(wr, 2.25);
   jaring(wb, 2.25);
+  // tembok panel beton: satu petak lembar aneka per bentang
   const tembok = (pts, h, bent, c = W1, cp = C('#d2ccbe'), sel = 3, hp = 0.16) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i],
@@ -199,8 +202,7 @@ export function bangunPagar(bersama) {
   {
     const p = wb.map(q => [q[0] + 0.1, q[1] + 0.42]);
     tembok(p, 1.75, 3.1, C('#c0a89c'), C('#dcdad4'), 2, 0.55);
-  }
-  // sisi pekarangan: seng cokelat bertiang putih
+  } // sisi pekarangan: seng cokelat bertiang putih
   box(P, -14.4, 0, 31.2, 17, 0.5, 0.2, -0.01, cBeton, 'b');
 
   Object.assign(bersama, { tembok });

@@ -1,10 +1,11 @@
 // Gambar siluet pepohonan dan atap di cakrawala.
-// Cara pakai: lukisCakrawala(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: lukisCakrawala(bersama), dipanggil berurutan oleh ../buildings.js.
 // Dipasang sebagai dua lapis di pasang.js.
 
 export function lukisCakrawala(bersama) {
   const { cv, halus, ambil, aW, aH, rnd, R, css, L2S, QT, T } = bersama;
 
+  // ---------- cakrawala: dua lapis siluet pepohonan dan atap (dekat 1060 m, di luar lingkar elektro; jauh 1700 m); kabut mewarnainya
   const tCakra = cv(
     2048,
     128,

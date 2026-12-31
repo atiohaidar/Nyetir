@@ -1,9 +1,10 @@
 // Daun pohon menurut jarak: kartunya diurutkan menurut hilangnya, tingkat ringannya diturunkan, dan shadernya
 // mengecilkan kartu sedikit demi sedikit. daun(g) memberi daftar tingkat, pasangDaun(bahan) memasang shadernya.
-import { acak, susunIndeks, sisi, bagi } from './rapat.js';
+import { acak, bagi, susunIndeks, sisi } from './rapat.js';
 
 export function daunJarak(bekal) {
-  const { T, irit, penuh, sisa, diUjung, LAMBAT, D0, jauhDaun, pangkat } = bekal;
+  const { T, irit, hp, penuh, sisa, diUjung, LAMBAT, D0, jauhDaun, pangkat } = bekal;
+  // ---------- daun
   const bahanDaun = new Set(),
     daun = g => {
       const P = g.attributes.position,
@@ -46,8 +47,49 @@ export function daunJarak(bekal) {
         q[i * 4 + 3] = k.r < 1 ? k.r + lambat : 1;
       }
       g.setAttribute('gugus', new T.BufferAttribute(q, 4));
-      return bertingkat(g, K, cari, q, lambat);
+      const t = bertingkat(g, K, cari, q, lambat);
+      if (!irit && !hp && g.userData.dekat) t.push(helaian(g, g.userData.dekat));
+      return t;
     };
+  // tingkat terdekat: kartu yang lama ditambah helai satu per satu. Bentuknya dirakit sekali, dipakai bersama semua daerah
+  const helaian = (g, h) => {
+    const kunci = 'jadi' + penuh;
+    if (h[kunci]) return { dekat: h.jauh, g: bagi(T, h[kunci], h[kunci].index) };
+    const o = new T.BufferGeometry(),
+      P = g.attributes.position.count,
+      m = h.p.length / 3,
+      I = g.index.array.subarray(0, g.drawRange.count),
+      ix = new Uint32Array(I.length + h.i.length);
+    ix.set(I);
+    h.i.forEach((v, i) => {
+      ix[I.length + i] = v + P;
+    });
+    const lob = new Float32Array(m * 4),
+      gg = new Float32Array(m * 4);
+    for (let i = 0; i < m; i++) {
+      for (let e = 0; e < 4; e++) lob[i * 4 + e] = h.l[i * 5 + e];
+      for (let e = 0; e < 3; e++) gg[i * 4 + e] = h.v[i * 3 + e];
+      gg[i * 4 + 3] = 5 + h.jauh;
+    }
+    for (const [k, a] of Object.entries(g.attributes)) {
+      const n = { position: h.p, normal: h.n, uv: h.u, color: h.c, aux: h.a, lob, gugus: gg }[k],
+        d = new a.array.constructor((P + m) * a.itemSize);
+      if (a.isInstancedBufferAttribute) continue;
+      d.set(a.array);
+      if (n) d.set(n, P * a.itemSize);
+      else for (let i = P * a.itemSize; i < d.length; i++) d[i] = a.array[i % a.itemSize];
+      /* cahaya cadangan (pakai.js) sama di semua titik */ o.setAttribute(
+        k,
+        new T.BufferAttribute(d, a.itemSize, a.normalized),
+      );
+    }
+    o.setIndex(new T.BufferAttribute(ix, 1));
+    h[kunci] = o;
+    return { dekat: h.jauh, g: bagi(T, o, o.index) };
+  };
+  // kartu daunnya diurutkan menurut hilangnya, dan batang dan cabang (jaring melingkar buatan benda/tanaman/, r titik tiap
+  // lingkar) memakai titik yang lebih sedikit menurut
+  // lebarnya di layar. Titiknya tetap yang lama, jadi letak dan warnanya tidak berubah; cabang yang lebih tipis dari sepertiga titik layar dilewati
   const bertingkat = (g, K, cari, q, lambat) => {
     const P = g.attributes.position,
       I = g.index,
@@ -138,11 +180,15 @@ export function daunJarak(bekal) {
         s.vertexShader.replace(
           '#include <project_vertex>',
           `#ifdef USE_INSTANCING
-            if(gugus.w!=1.){
+            if(gugus.w>4.)transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(.62,.98,distance(cameraPosition,
+              (modelMatrix*instanceMatrix*vec4(gugus.xyz,1.)).xyz)*gfJauhDaun/((gugus.w-5.)*max(1.,
+              length(instanceMatrix[1].xyz)))));
+            else if(gugus.w!=1.){
               float jl=step(1.5,gugus.w),jr=gugus.w-2.*jl,jd=distance(cameraPosition,
                 (modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz)*gfJauhDaun/max(1.,length(instanceMatrix[1].xyz))
                 /(1.+jl*${(LAMBAT - 1).toFixed(2)}),jf=clamp(pow(${D0.toFixed(1)}/max(jd,.01),${pangkat}),${sisa},${penuh.toFixed(2)});
               transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(jf*.996,jf*1.2,jr))*min(pow(jf,-.44),3.4);
+              gSkala=min(pow(jf,-.44),3.4);
             }
 #endif
 #include <project_vertex>`,

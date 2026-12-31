@@ -3,6 +3,7 @@ import { susunIndeks } from './rapat.js';
 
 export function leburJarak(bekal) {
   const { T } = bekal;
+  // jaring berskala (siluet) ditulis ulang dalam meter supaya bisa dipecah seperti yang lain
   const datarkan = m => {
     m.updateMatrix();
     const g = m.geometry,
@@ -28,6 +29,7 @@ export function leburJarak(bekal) {
         n = P.count - 1;
       return [m.name, m.material.uuid, n, u.getX(0), u.getY(0), u.getX(n), P.getY(n)].join();
     };
+  // beberapa benda berulang yang bentuk dan bahannya sama jadi satu gambar. Kelompok asalnya diingat, karena siluet daerah bisa disembunyikan
   const jadiSatu = (L, induk, nama = L[0].name) => {
     const m = L[0],
       n = L.reduce((s, q) => s + q.count, 0),
@@ -86,6 +88,7 @@ export function leburJarak(bekal) {
         semua.push(q);
       }
   };
+  // jaring diam yang sebahan dan sekelompok jadi satu gambar
   const leburDiam = semua => {
     const K = new Map(),
       satu = new T.Matrix4();

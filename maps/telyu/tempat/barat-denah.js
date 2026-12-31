@@ -7,6 +7,7 @@ export const PI = Math.PI,
     [c, d],
     [a, d],
   ];
+// promenade di sebelah jalan satu jalur
 export const PROMENADE = [
     [-641.7, 218],
     [-640.3, 250],
@@ -30,6 +31,7 @@ export const TELKOMART = kot(-566.4, 43, -555.6, 62.6),
   ],
   MUSHOLA = kot(-555.4, 83, -548.4, 89.6),
   POS = kot(-624, 62, -612.4, 66);
+// selasar beratap seng: dari serambi auditorium ke utara, dan keliling timur parkiran sampai jalan utama
 export const SELASAR = [
   [
     [-594, 186.8],
@@ -48,6 +50,7 @@ export const SELASAR = [
     [-622.8, 340],
   ],
 ];
+// letak x sumbu jalan pada z tertentu
 export const sumbu = (n, z) => {
     const g = JALAN[n][0];
     for (let i = 1; i < g.length; i++)

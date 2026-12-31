@@ -3,6 +3,7 @@ import { sisi, susunIndeks, bagi } from './rapat.js';
 
 export function petakJarak(bekal) {
   const { T, irit, potong, batasnya } = bekal;
+  // buang segitiga kecil dari jauh: segitiga diurutkan dari yang terbesar
   const urutBesar = (g, pilih) => {
     const P = g.attributes.position,
       I = g.index,
@@ -34,6 +35,7 @@ export function petakJarak(bekal) {
     };
   };
 
+  // segitiga yang panjangnya sekurangnya a dan tebalnya sekurangnya b
   const tebal = (g, a, b, pilih) => {
     const P = g.attributes.position,
       I = g.index,

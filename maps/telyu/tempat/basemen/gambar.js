@@ -1,40 +1,39 @@
 // Gambar basemen TULT dari denah di tempat/basemen/denah.js. Cahayanya sudah dihitung alat/basemen.mjs (data/panggang/basemen.webp),
 // permukaannya memakai foto bahan yang sama dengan tanah (tempat/basemen/bahan.js).
 import {
-  LAMPU,
   AX,
   AZ,
   keDenah,
-  dasar,
-  muka,
+  DALAM,
   ATAS,
+  BAWAH,
   MASUK,
   KELUAR,
-  BAWAH,
-  tepiDi,
-  lantai,
-  HIDUNG,
-  plafon,
-  DALAM,
-  LUAR,
   PLAFON,
-  PI2,
-  kutub,
+  PUSAT,
   INTI,
+  JALUR,
   TEPI,
+  LUAR,
+  HIDUNG,
+  PI2,
+  BAGI,
+  kutub,
+  tepiDi,
+  muka,
+  lantai,
+  plafon,
   TIANG,
   RT,
-  BAGI,
-  JALUR,
-  PUSAT,
-  jari,
   BATAS,
+  jari,
+  dasar,
+  LAMPU,
   tinggiLantai,
 } from './denah.js';
-import { diPeta, RUPA, KUAT, datar as diDatar } from './peta.js';
-import { JENIS as J, buatBahan, kenaCahaya } from './bahan.js';
+import { RUPA, KUAT, diPeta, datar as diDatar } from './peta.js';
+import { buatBahan, kenaCahaya, JENIS as J } from './bahan.js';
 import { jejerkan } from './pembatas-air.js';
-
 const FONT = '"Trebuchet MS","Segoe UI",Roboto,Arial,sans-serif';
 
 export async function muatCahaya(T) {

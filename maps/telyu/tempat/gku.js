@@ -5,14 +5,13 @@
 import { pelengkap } from './pelengkap.js';
 import { rinci, asramaKecil } from '../perkakas/rinci.js';
 import { JALAN, JARINGAN } from './kampus.js';
-import { jalanDaerah, luarJalan, diJalan, geserGaris } from '../perkakas/simpang.js';
+import { jalanDaerah, diJalan, luarJalan, geserGaris } from '../perkakas/simpang.js';
 import { PUTRI } from './asrama/index.js';
 import { fasad } from '../perkakas/fasad.js';
 import { susurPagar } from '../benda/tanaman/index.js';
-import { gku, G } from './gku-badan.js';
-import { SELASAR, luar, GELANGGANG, GELANGGANG2, GEDUNGL } from './gku-luar.js';
+import { G, gku } from './gku-badan.js';
+import { luar, SELASAR, GELANGGANG, GELANGGANG2, GEDUNGL } from './gku-luar.js';
 import { motorParkir, deretMotor } from '../benda/motor.js';
-
 const kot = (a, b, c, d) => [
   [a, b],
   [c, b],

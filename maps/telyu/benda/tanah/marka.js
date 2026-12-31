@@ -106,6 +106,7 @@ export function lukisMarka({ garis, pj, sa, DR, datar, selatan, kanstin }) {
   panah(24.1, -26.4, 2.0, 3, 2);
   panah(53.4, -25.3, -0.25, 3, 1);
   panah(-16.4, -37, -1.55, 3, 1);
+  // pelat gelap di halaman asrama
   const kotak = (x, z, w, h, r) => {
     const c = Math.cos(r),
       s = Math.sin(r);

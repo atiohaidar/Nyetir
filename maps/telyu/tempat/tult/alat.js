@@ -1,12 +1,12 @@
 // Pengundi acak, warna, kanvas gambar, dan derau yang dipakai semua bagian TULT.
-// Cara pakai: siapkanAlat(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: siapkanAlat(bersama), dipanggil berurutan oleh ../buildings.js.
 // Dipanggil paling awal. Pengundinya satu dan berurutan: acak.seed boleh diganti, tapi jangan menambah panggilan rnd() di tengah.
 import { kumpulan, pudar } from '../sekitar.js';
 
 export function siapkanAlat(bersama) {
   const { T, aniso, max } = bersama;
 
-  const RM = kumpulan(T);
+  const RM = kumpulan(T); // rumah dan gedung pengisi, satu mesh satu lembar gambar
   const G = new T.Group();
   G.name = 'gedung';
   const acak = { seed: 11 };
@@ -38,6 +38,8 @@ export function siapkanAlat(bersama) {
       v /= 255;
       return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     };
+  // warna terukur di rekaman (pajanan c67/a121) -> warna bahan untuk bidang mendatar: kebalikan lengkung nada di tampilan/cahaya.js,
+  // lalu dibagi cahaya dari atas (1,6 x SKALA 1,42, dikurangi sedikit naungan)
   const KE = 1 / 2.2,
     BLK = (() => {
       const f = x => {
@@ -69,6 +71,7 @@ export function siapkanAlat(bersama) {
     };
   const css = (r, g, b, a = 1) => `rgba(${klem(r, 0, 255) | 0},${klem(g, 0, 255) | 0},${klem(b, 0, 255) | 0},${a})`;
 
+  // ---------- kanvas dan derau
   const cv = (w, h, f, { srgb = true, ulang = true, q = QT } = {}) => {
     const c = document.createElement('canvas');
     c.width = Math.round(w * q);
@@ -82,6 +85,7 @@ export function siapkanAlat(bersama) {
     if (srgb) t.colorSpace = T.SRGBColorSpace;
     return t;
   };
+  // derau halus yang menyambung di tepi, n x n
   const derau = (n, sel, okt, sx = 1) => {
     const o = new Float32Array(n * n);
     let amp = 1,
@@ -156,6 +160,7 @@ export function siapkanAlat(bersama) {
       (A[Y * NN + (x % NN)] * (1 - a) + A[Y * NN + X] * a) * b
     );
   };
+  // taburkan derau: overlay (gelap terang) dengan ubin sx x sy piksel
   const tabur = (g, w, h, K, sx, sy, a, mode = 'overlay') => {
     g.save();
     g.globalAlpha = a;
@@ -166,6 +171,7 @@ export function siapkanAlat(bersama) {
     g.fillRect(0, 0, w, h);
     g.restore();
   };
+  // noda air turun
   const luntur = (g, x, y, w, L, a, rgb = '64,60,54') => {
     const q = g.createLinearGradient(0, y, 0, y + L);
     q.addColorStop(0, `rgba(${rgb},${a})`);

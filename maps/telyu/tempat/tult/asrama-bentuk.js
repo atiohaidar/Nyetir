@@ -1,5 +1,5 @@
 // Bentuk satu gedung asrama, dan daftar letak semua gedungnya (DORM).
-// Cara pakai: bangunAsrama(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunAsrama(bersama), dipanggil berurutan oleh ../buildings.js.
 // Bentuknya satu, digandakan di pasang.js.
 import { GEDUNG, PUTRI } from '../asrama/index.js';
 

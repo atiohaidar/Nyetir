@@ -1,7 +1,7 @@
 // Letak tiap permukaan basemen di peta cahayanya (data/panggang/basemen.webp, 1024 x 824): kiri atas lantai, kanan atas
 // plafon (dilihat dari atas, meter setempat), di bawahnya tembok, tiang, dan balok yang dibentangkan.
 // Dipakai alat/basemen.mjs yang menghitung cahayanya dan tempat/basemen/gambar.js yang memakainya.
-import { LUAR, TEPI, PI2, INTI, MASUK, tepiDi, HIDUNG, KELUAR, TIANG, BAGI } from './denah.js';
+import { PUSAT, INTI, TEPI, PI2, TIANG, BAGI, LUAR, MASUK, KELUAR, HIDUNG, tepiDi } from './denah.js';
 // MAKS = terang paling tinggi yang disimpan, KUAT = kuat satu lampu TL (dua-duanya dalam satuan terang map)
 export const LEBAR = 1024,
   TINGGI = 824,

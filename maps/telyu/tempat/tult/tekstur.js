@@ -1,5 +1,5 @@
 // Gambar panel putih, gelang, kaca, pita jendela, kisi, bidang kusam, lembar aneka, dan jaring.
-// Cara pakai: buatTekstur(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: buatTekstur(bersama), dipanggil berurutan oleh ../buildings.js.
 // Semuanya dilukis di kanvas, tanpa mengunduh.
 
 export function buatTekstur(bersama) {
@@ -13,6 +13,7 @@ export function buatTekstur(bersama) {
     kH,
     luntur,
     rnd,
+    ringkas,
     alfa,
     QT,
     derau,
@@ -29,6 +30,8 @@ export function buatTekstur(bersama) {
     aW,
   } = bersama;
 
+  // ---------- tekstur menara
+  // panel putih: 8 kolom x 8 baris = 10,4 x 8,45 m (dua lantai); sambungan mendatar kuat dan samar bergantian, noda air tipis
   const tPanel = cv(1024, 512, (g, w, h) => {
     const a = w / 8,
       b = h / 8;
@@ -64,6 +67,7 @@ export function buatTekstur(bersama) {
       g.fillRect(i * a + 2, 0, 4, h);
     }
   });
+  // gelang podium, dua baris: atas (v .5-1) bersih bernoda samar, bawah (v 0-.5) bernoda air dan kapur; 8 panel tegak
   const tRing = cv(1024, 256, (g, w, h) => {
     const a = w / 8,
       H = h / 2;
@@ -79,8 +83,8 @@ export function buatTekstur(bersama) {
     g.clip();
     tabur(g, w, h, kA, 512, 256, 0.1);
     for (let i = 0; i < 110; i++)
-      luntur(g, rnd() * w, 0, R(2, 9), R(30, 128), R(0.02, 0.085), rnd() < 0.5 ? '118,92,84' : '64,66,70');
-    for (let i = 0; i < 16; i++) luntur(g, rnd() * w, 0, R(20, 60), R(20, 70), R(0.02, 0.06));
+      luntur(g, rnd() * w, 0, R(2, 9), R(16, 90), R(0.01, 0.055), rnd() < 0.5 ? '118,92,84' : '64,66,70');
+    for (let i = 0; i < 16; i++) luntur(g, rnd() * w, 0, R(20, 60), R(20, 70), R(0.01, 0.03));
     g.restore();
     g.save();
     g.beginPath();
@@ -90,8 +94,8 @@ export function buatTekstur(bersama) {
     for (let i = 0; i < 130; i++) {
       const x = rnd() * w,
         W = R(3, 22),
-        L = R(24, 126),
-        k = R(0.05, 0.2);
+        L = R(16, 104),
+        k = R(0.02, 0.11);
       for (const [e, f] of [
         [-1.5, 0.35],
         [0, 1],
@@ -123,7 +127,8 @@ export function buatTekstur(bersama) {
     }
   });
   const RB = { v0: 0.515, v1: 0.985 },
-    RK = { v0: 0.015, v1: 0.485 };
+    RK = { v0: 0.015, v1: 0.485 }; // baris bersih, baris kotor
+  // kaca: 16 lembar x 2 lantai. Warna = pantulan logam bertint; alfa menyimpan "seberapa logam": .6 rangka, .86 pita terang, 1 kaca gelap
   const tKaca = cv(1024, 512, (g, w, h, c) => {
     const a = w / 16,
       f = h / 2,
@@ -136,10 +141,10 @@ export function buatTekstur(bersama) {
       g.fillStyle = css(92, 158, 146);
       g.fillRect(0, y + H, w, L + 1);
       for (let i = 0; i < 16; i++) {
-        const k = R(-0.16, 0.12);
+        const k = R(-0.16, 0.12) * (ringkas ? 1 : 0.3);
         g.fillStyle = k < 0 ? `rgba(0,0,0,${-k})` : `rgba(255,255,255,${k * 0.6})`;
         g.fillRect(i * a, y, a, H);
-        const m = R(-0.12, 0.08);
+        const m = R(-0.12, 0.08) * (ringkas ? 1 : 0.35);
         /* beda antar lembar datang dari pantulannya, bukan dari petak warna */ g.fillStyle =
           m < 0 ? `rgba(0,0,0,${-m})` : `rgba(255,255,255,${m})`;
         g.fillRect(i * a, y + H, a, L);
@@ -162,7 +167,7 @@ export function buatTekstur(bersama) {
       g.save();
       g.translate(x, y);
       g.rotate(-0.06);
-      g.fillStyle = `rgba(232,240,236,${R(0.35, 0.8)})`;
+      g.fillStyle = `rgba(232,240,236,${R(0.35, 0.8) * (ringkas ? 1 : 0.25)})`;
       g.fillRect(0, 0, R(16, 34), 3);
       g.restore();
     } // lampu langit-langit di dalam
@@ -176,6 +181,7 @@ export function buatTekstur(bersama) {
       return x < 0.026 || x > 0.98 ? 0.72 : y > 0.675 ? 0.86 : 1;
     });
   });
+  // kemiringan tiap lembar kaca + gelombang halus; x,y disimpan 16 kali lipat
   const tKacaN = (() => {
     const w = Math.round(512 * QT),
       h = Math.round(256 * QT),
@@ -216,9 +222,10 @@ export function buatTekstur(bersama) {
     t.needsUpdate = true;
     return t;
   })();
+  // jendela pita: kaca cokelat gelap, tiang putih ramping tiap 1 m; 6 jendela = 6 m
   const tPita = cv(512, 256, (g, w, h, c) => {
     const a = w / 6;
-    g.fillStyle = css(44, 41, 42);
+    g.fillStyle = css(30, 25, 24);
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 6; i++) {
       const k = R(-0.1, 0.1);
@@ -234,17 +241,18 @@ export function buatTekstur(bersama) {
       g.fillStyle = `rgba(236,240,240,${R(0.15, 0.45)})`;
       g.fillRect(rnd() * w * 0.9, R(20, 80), R(14, 30), 2);
     }
-    g.fillStyle = '#eeeeec';
-    for (let i = 0; i < 6; i++) g.fillRect(i * a - 3.4, 0, 6.8, h);
-    g.fillRect(w - 3.4, 0, 4, h);
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 6; i++) g.fillRect(i * a - 4.4, 0, 8.8, h);
+    g.fillRect(w - 4.4, 0, 5, h);
     g.fillRect(0, h - 6, w, 6);
     g.fillStyle = 'rgba(30,30,30,.5)';
-    for (let i = 0; i < 6; i++) g.fillRect(i * a + 3.4, 0, 1.6, h - 6);
+    for (let i = 0; i < 6; i++) g.fillRect(i * a + 4.4, 0, 1.6, h - 6);
     alfa(g, c, (u, v) => {
       const x = (u * 6) % 1;
-      return x < 0.043 || x > 0.957 || v > 0.975 ? 0.6 : 1;
+      return x < 0.055 || x > 0.945 || v > 0.975 ? 0.6 : 1;
     });
   });
+  // pita segitiga: 4 modul = 4,6 m x 2,94 m; bawah 30% satu jendela tiap modul, atas segitiga berkisi datar berbingkai putih
   const tKisi = cv(1024, 512, (g, w, h) => {
     const n = 4,
       a = w / n,
@@ -311,6 +319,7 @@ export function buatTekstur(bersama) {
     g.fillRect(0, h - 5, w, 5);
     tabur(g, w, h, kH, 256, 256, 0.07);
   });
+  // kusam halus untuk semua permukaan polos (dikali warna simpul)
   const tKusam = cv(512, 512, (g, w, h) => {
     g.fillStyle = '#ececea';
     g.fillRect(0, 0, w, h);
@@ -319,6 +328,7 @@ export function buatTekstur(bersama) {
     for (let i = 0; i < 170; i++) luntur(g, rnd() * w, rnd() * h * 0.7, R(1, 5), R(20, 150), R(0.03, 0.13));
   });
 
+  // ---------- lembar aneka 4 x 2 petak: 0 papan gubuk, 1 seng abu, 2 seng karat, 3 tembok panel, 4 plester mentah, 5 dak lapuk, 6 bambu, 7 puing
   const tAneka = cv(
     1024,
     512,
@@ -475,6 +485,7 @@ export function buatTekstur(bersama) {
   const boxA = (i, x, y, z, w, h, d, r, c = W1, skip = 'b', kb = 0.7) =>
     box(B.aneka, x, y, z, w, h, d, r, c, skip, kb, sA(i));
 
+  // jaring pagar: hitam kusam, lipatan tegak, jahitan mendatar, celah tembus cahaya (alfa); 1 ubin = 6 x 2,2 m
   const tJaring = cv(1024, 256, (g, w, h, c) => {
     g.fillStyle = '#1f1d1f';
     g.fillRect(0, 0, w, h);

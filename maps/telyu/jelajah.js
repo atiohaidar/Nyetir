@@ -1,7 +1,6 @@
 // Data untuk menjelajahi map TULT. Koordinat dunia: titik nol = petak parkir kosong, [x, z] dalam meter.
 // Setelah mengubah batas, titik mulai, atau bentuk map, jalankan: node alat/jalur.mjs telyu
 import { bawah } from './tempat/basemen/denah.js';
-
 const JARI = 0.28,
   KELILING = Array.from({ length: 8 }, (_, i) => [
     Math.cos((i * Math.PI) / 4) * JARI,
@@ -53,7 +52,10 @@ export const jelajah = {
     [-530, 451],
     [-592, 448],
     [-638, 396],
-    [-664, 440],
+    [-652, 428],
+    [-672, 460],
+    [-722, 457],
+    [-760, 440],
     [-790, 440],
     [-866, 420],
     [-900, 335],

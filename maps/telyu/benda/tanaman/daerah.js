@@ -3,7 +3,7 @@
 import { SEMAK_LINGKAR, POHON_LINGKAR } from '../../tempat/lingkar.js';
 
 export function untukDaerah(bekal) {
-  const { G, tanam, acak, C, uniform, bentukBaru } = bekal;
+  const { G, tanam, acak, C, uniform, bentukBaru, hemat } = bekal;
   const bentuk = n => bentukBaru(n) || G.getObjectByName(n).geometry.clone();
   tanam(
     'perdulingkar',
@@ -15,15 +15,17 @@ export function untukDaerah(bekal) {
     bentuk('pohonhalaman'),
     POHON_LINGKAR.map(([x, z, s]) => [x, z, s, , [0.42, 0.4, 0.4], 0.02]),
   );
+  // untuk daerah lain: bentuk yang sudah ada, ditanam di kelompoknya sendiri. daftar: [x, z, skala, putar, warna, y]
+  // hutan kampus di rekaman tidak seragam: ada yang hijau muda, kekuningan, dan gelap, tingginya juga berbeda
   const ragam = m => {
     const A = m.instanceMatrix.array,
       W = [
         [1, 1, 1],
-        [1.12, 1.1, 0.95],
-        [1.42, 1.26, 0.95],
-        [0.74, 0.82, 0.92],
-        [1.75, 1.45, 0.9],
-        [1.35, 1.05, 0.8],
+        [1.1, 1.12, 0.92],
+        [1.28, 1.3, 0.9],
+        [0.74, 0.84, 0.9],
+        [1.42, 1.46, 0.82],
+        [1.16, 1.04, 0.82],
         [0.88, 1.08, 1.05],
         [1.1, 1.3, 0.8],
       ];
@@ -37,6 +39,7 @@ export function untukDaerah(bekal) {
       for (const k of [4, 5, 6]) A[i * 16 + k] *= h;
     }
   };
+  // pohon besar baru: warnanya cuma bergeser sedikit supaya tetap gelap, tingginya beda menurut letaknya (bukan undian bersama)
   const ragamHalus = m => {
     const A = m.instanceMatrix.array,
       W = [
@@ -53,7 +56,7 @@ export function untukDaerah(bekal) {
         w = W[(a * W.length) | 0];
       m.getColorAt(i, C);
       // biru negatif = tanda untuk daun-foto.js: rumus warna pohon besar kampus barat, bukan pohon bergumpal
-      m.setColorAt(i, C.setRGB(C.r * w[0], C.g * w[1], C.b * w[2]));
+      m.setColorAt(i, C.setRGB(C.r * w[0], C.g * w[1], C.b * w[2] * (hemat ? 1 : -1)));
       for (const k of [4, 5, 6]) A[i * 16 + k] *= h;
     }
     m.computeBoundingSphere();

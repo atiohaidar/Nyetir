@@ -1,12 +1,14 @@
-// Memasang cahaya panggang (hasil panggang.py, dari repo peta) ke bahan yang sudah ada di adegan.
-//   const P = await pakai(T, { scene: akar, dunia: akar, hp, enteng });   // sesudah semua benda diam terpasang
-// enteng = mutu "Super ringan" (khusus game)
+// Memasang cahaya panggang (hasil panggang.py; peta tanah dan nilai per titik yang baru dari alat/cahaya.mjs) ke bahan yang sudah ada di adegan.
+//   const P = await pakai(T, { scene: akar, dunia: akar, hp, ruang });   // sesudah semua benda diam terpasang
+// ruang = cahaya ruang dari ruang.js (Tinggi dan Ultra di laptop): benda selain tanah sudah diurus tampilan/grafis/inti.js
+// menurut letaknya, jadi di sini tinggal tanahnya.
+// enteng = mutu "Super ringan": rumus yang lebih pendek (enteng.js).
+// tunggu: false = cahaya ruang menyusul, map tidak menunggunya.
 // Yang diredupkan hanya cahaya lingkungan (rata dan kilap); matahari langsung tetap urusan peta bayangan.
 // Tidak menambah draw call. Mesh yang bentuknya sudah berubah sejak dipanggang dikenali dari tandanya dan memakai cara cadangan.
-import { F_ENTENG } from './enteng.js'; // khusus game
-import { kerutLereng, GLSL_LERENG } from '../lereng-gambar.js';
+import { GLSL_LERENG, kerutLereng } from '../lereng-gambar.js';
+import { F_ENTENG } from './enteng.js';
 import { LERENG } from '../../perkakas/lereng.js';
-
 const RM = 1.3,
   buka = s => s * s * RM;
 const UJI = { value: 0 };
@@ -64,13 +66,27 @@ export async function pakai(
     hp = false,
     dunia = null,
     cahaya = null,
+    ruang = null,
+    tunggu = true,
     enteng = false,
     dasar = new URL('../../data/panggang/', import.meta.url).href,
     kuat = 1,
   } = {},
 ) {
-  const F = enteng ? F_ENTENG : GLSL_F,
-    t0 = performance.now(),
+  const DASAR_F = enteng ? F_ENTENG : GLSL_F;
+  let kaya = false;
+  if (ruang)
+    try {
+      if (tunggu) kaya = await ruang.siap;
+      else {
+        kaya = true;
+        ruang.siap.catch(e => console.warn('cahaya ruang gagal dimuat:', e.message));
+      }
+    } catch (e) {
+      console.warn('cahaya ruang gagal dimuat, memakai yang sederhana:', e.message);
+    }
+  if (kaya) kuat = 1;
+  const t0 = performance.now(),
     peringatan = [],
     J = await (await fetch(dasar + 'panggang.json')).json();
   const buang = async r =>
@@ -104,10 +120,10 @@ export async function pakai(
   };
   const [bin, luas, lot, petak, atlas] = await Promise.all([
     fetch(dasar + 'panggang.bin').then(buang),
-    gambar('luas.webp', T.RGBAFormat, { s: kecil }),
+    kaya ? ruang.tanah : gambar('luas.webp', T.RGBAFormat, { s: kecil }),
     gambar('lot.webp', T.RedFormat, { s: kecil }),
     gambar('petak.webp', T.RedFormat, { s: kecil }),
-    gambar('bangunan.webp', T.RedFormat, { mip: false }),
+    kaya ? null : gambar('bangunan.webp', T.RedFormat, { mip: false }),
   ]);
   const u8 = r => bin.subarray(r[0], r[0] + r[1]),
     kot = k => new T.Vector4(k[0], k[1], 1 / k[2], 1 / k[3]);
@@ -123,6 +139,11 @@ export async function pakai(
       }
     });
   const asal = new T.Vector3().setFromMatrixPosition(dunia.matrixWorld);
+  pakai.asal = asal;
+  if (kaya) {
+    ruang.letak[0] += asal.x;
+    ruang.letak[1] += asal.z;
+  }
   const U = {
     pgLuas: { value: luas },
     pgLot: { value: lot },
@@ -136,12 +157,13 @@ export async function pakai(
     pgUji: UJI,
   };
   // ---------- atribut
-  const tandaCocok = (g, t) => {
+  const tandaCocok = (g, t, longgar = 0) => {
+    let beda = 0;
     const P = g.attributes.position;
     if (P.count !== t[0]) return false;
     for (let k = 0; k < 16; k++) {
       const i = Math.floor((k * (P.count - 1)) / 15);
-      if (Math.abs(P.getX(i) + P.getY(i) + P.getZ(i) - t[1][k]) > 0.03) return false;
+      if (Math.abs(P.getX(i) + P.getY(i) + P.getZ(i) - t[1][k]) > 0.03 && ++beda > longgar) return false;
     }
     return true;
   };
@@ -247,6 +269,7 @@ export async function pakai(
       return;
     }
     m.userData.panggang = cara;
+    if (kaya) m.defines = { ...m.defines, GF_TANAH: '' };
     const lama = m.onBeforeCompile,
       kunci = m.customProgramCacheKey.bind(m),
       k0 = kunci();
@@ -261,10 +284,7 @@ export async function pakai(
             ? 'attribute vec4 aPg;centroid varying vec4 vPg;'
             : 'attribute vec4 aPg;varying vec4 vPg;\n#ifdef USE_INSTANCING\nattribute float aPi;\n#endif\n';
       s.vertexShader = s.vertexShader
-        .replace(
-          'void main() {',
-          `uniform vec3 pgAsal;varying vec3 vPgW;${at}${LERENG.aktif ? GLSL_LERENG() : ''}\nvoid main() {`,
-        )
+        .replace('void main() {', `uniform vec3 pgAsal;varying vec3 vPgW;${at}${GLSL_LERENG()}\nvoid main() {`)
         .replace(
           /#include <fog_vertex>/,
           `#include <fog_vertex>
@@ -291,8 +311,12 @@ export async function pakai(
       }
       // kegelapan lukisan lama yang sekarang dihitung sungguhan
       f = f.replace('float ao=vS.w;', 'float ao=1.;').replace('ao=mix(1.,.55,smoothstep(.06,.0,vW.y));', 'ao=1.;');
-      f = f.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + F); // peta bayangan dan cahaya ruang sudah memuat pohonnya: bercak matahari di bawah tajuk tidak perlu diredupkan lagi
-      if (!f.includes('vec3 pgTanah(')) f = f.replace('void main() {', F + 'void main() {');
+      f = f.replace(
+        '#include <lights_physical_pars_fragment>',
+        '#include <lights_physical_pars_fragment>\n' +
+          (kaya ? DASAR_F.replace('matahari*=smoothstep(.03,.38,y);', '') : DASAR_F),
+      ); // peta bayangan dan cahaya ruang sudah memuat pohonnya: bercak matahari di bawah tajuk tidak perlu diredupkan lagi
+      if (!f.includes('vec3 pgTanah(')) f = f.replace('void main() {', DASAR_F + 'void main() {');
       f =
         GLSL_U +
         (cara === 'tanah' ? '' : (cara === 'atlas' ? 'centroid ' : '') + 'varying vec4 vPg;') +
@@ -313,7 +337,7 @@ export async function pakai(
       );
       s.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => k0 + '|pg-' + cara;
+    m.customProgramCacheKey = () => k0 + '|pg2-' + cara + (enteng ? 'e' : '');
     m.needsUpdate = true;
   };
   // ---------- semua mesh
@@ -343,9 +367,14 @@ export async function pakai(
       blob++;
       return;
     }
-    const rec = J.mesh[kunci],
-      g = m.geometry,
-      cocok = rec && tandaCocok(g, rec.tanda) /* HP dan laptop beda beberapa titik di ujungnya */,
+    const g = m.geometry,
+      rec =
+        [J.baru?.[kunci], J.mesh[kunci]].find(q => q && tandaCocok(g, q.tanda, q === J.baru?.[kunci] ? 1 : 0)) ||
+        J.baru?.[kunci] ||
+        J.mesh[kunci] /* baru = dihitung ulang per titik oleh alat/cahaya.mjs */,
+      cocok =
+        rec &&
+        tandaCocok(g, rec.tanda, rec === J.baru?.[kunci] ? 1 : 0) /* HP dan laptop beda beberapa titik di ujungnya */,
       n = g.attributes.position.count;
     if (TANAH.test(nm) || nm === 'kanstin') m.receiveShadow = true; // tampilan/cahaya.js update() mematikannya
     if (TANAH.test(nm)) {
@@ -353,16 +382,28 @@ export async function pakai(
       stat.tanah++;
       return;
     }
-    if (nm === 'lahanjauh' || nm === 'jaring') return;
-    if (rec && !cocok) peringatan.push('bentuk berubah sejak dipanggang: ' + kunci);
+    if (nm === 'lahanjauh' || nm === 'jaring' || kaya) return;
+    pakai.catat?.(kunci, m, rec, cocok); // alat/cahaya.mjs mengumpulkan benda yang perlu dihitung ulang
+    if (rec && !cocok && rec.cara !== 'tanah') peringatan.push('bentuk berubah sejak dipanggang: ' + kunci);
     if (!rec) peringatan.push('belum dipanggang: ' + kunci);
     if (cocok && rec.cara === 'atlas') {
       beriAtlas(g, rec, kunci);
       tambal(b, 'atlas');
       stat.atlas++;
-    } else {
+    } else if (cocok && rec.cara === 'sudut') {
+      const a = new Uint16Array(n * 4),
+        v = u8(rec.nilai);
+      for (let i = 0; i < n; i++) {
+        a[i * 4 + 2] = (v[i] / 255) ** 2 * 65535;
+        a[i * 4 + 3] = 65535;
+      }
+      g.setAttribute('aPg', new T.BufferAttribute(a, 4, true));
+      tambal(b, 'atlas');
+      stat.atlas++;
+    } // dinding yang berbagi bahan dengan yang memakai atlas
+    else {
       const v = cocok && rec.cara === 'titik' ? u8(rec.nilai) : null,
-        tn = cocok && rec.cara === 'tanah';
+        tn = rec?.cara === 'tanah';
       beriTitik(g, n, a => {
         for (let i = 0; i < n; i++) {
           a[i * 4] = v ? v[i] : nm === 'granit' ? 200 : 224;
@@ -400,7 +441,7 @@ export async function pakai(
       msHitung: Math.round(performance.now() - t1),
       stat,
       blobDimatikan: blob,
-      teksturMB: +((byte(luas, 4) + byte(lot, 1) + byte(petak, 1) + byte(atlas, 1)) / 1e6).toFixed(1),
+      teksturMB: +((byte(luas, 4) + byte(lot, 1) + byte(petak, 1) + (atlas ? byte(atlas, 1) : 0)) / 1e6).toFixed(1),
       peringatan,
     };
   if (peringatan.length) console.warn('panggang:', peringatan.join('; '));

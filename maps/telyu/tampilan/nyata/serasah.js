@@ -8,6 +8,7 @@ export function taburSerasah(
   T,
   { daun, ruas, tik, SX, SZ, semua, v, vb, vc, lokal, X0, Z0, maks, hp, peta, pohon, uni, root, scene, asal },
 ) {
+  // ---------- daun kering, ranting dan kerikil: satu InstancedMesh, menipis menurut jarak
   let serak = null;
   if (daun && ruas.length)
     tik('daun', () => {

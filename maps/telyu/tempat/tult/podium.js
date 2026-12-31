@@ -1,5 +1,5 @@
 // Podium menara: pita jendela, gelang, teras, lantai dasar, tangga samping, dan kanopi cakram.
-// Cara pakai: bangunPodium(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunPodium(bersama), dipanggil berurutan oleh ../buildings.js.
 // Memakai fungsi busur dari menara.js.
 
 export function bangunPodium(bersama) {
@@ -35,13 +35,13 @@ export function bangunPodium(bersama) {
     beam,
   } = bersama;
 
+  // ---- podium (tinggi garis dan jarak dari poros dihitung bersama dari tiga rekaman; selisih rata-rata 2-3 piksel)
   const E0 = 171.5,
     E1 = 186.5,
     sA0 = -180 + (E1 - 180),
     sB0 = E0,
     cUbin = C('#cdc3b4'),
-    cUbin2 = C('#b9ad9b');
-  // bukaan pintu di ujung tangga (sudut)
+    cUbin2 = C('#b9ad9b'); // bukaan pintu di ujung tangga (sudut)
   // sisi timur dan barat: tembok putih mundur, jendela, teras berubin, pagar atap
   muka(-KA, KA, oW, 11.5, 15.6, RB, { st: 3, kb: 0.7 });
   for (const [a, b] of [
@@ -112,8 +112,7 @@ export function bangunPodium(bersama) {
     2.5,
     cBawah.map(v => v * 0.8),
   );
-  wall(B.kisi, arc(sA0, sB0, 1.0, 1.5), 6.92, 9.86, { tu: 4.6, ...teduh(6.92, 9.86, 0.82, 0.35, 0.5, 0.7) });
-  // melingkar lewat timur
+  wall(B.kisi, arc(sA0, sB0, 1.0, 1.5), 6.92, 9.86, { tu: 4.6, ...teduh(6.92, 9.86, 0.82, 0.35, 0.5, 0.7) }); // melingkar lewat timur
   // gelang terbawah: rak datar, muka licin, garis sambungan, muka berpanel
   ringUbin(sA0, sB0, 1.0, 2.0, 6.92, abu(0.8), { c2: abu(1.02) });
   wall(P, arc(sA0, sB0, 2.0, 2), 6.0, 6.92, { tv: GR, c: abu(1.02), ...teduh(6.0, 6.92, 0.92, 0.2) });

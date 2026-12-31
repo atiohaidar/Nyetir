@@ -1,0 +1,35 @@
+# Mengambil peta dari maps-telyu tanpa laptop: tab Actions, "Ambil peta", Run workflow. Hasilnya cabang baru, tidak langsung tayang.
+name: Ambil peta
+on:
+  workflow_dispatch:
+    inputs:
+      cabang:
+        description: Cabang maps-telyu yang diambil
+        default: main
+permissions:
+  contents: write
+concurrency: ambil-peta
+jobs:
+  ambil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CABANG: ${{ inputs.cabang }}
+      HASIL: peta/${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm i --no-save @napi-rs/canvas playwright && npx playwright install --with-deps chromium
+      - run: node alat/ambil-peta.mjs https://github.com/Masjid-Syamsul-Ulum/maps-telyu --cabang "$CABANG"
+      - name: Simpan ke cabang baru
+        run: |
+          git add maps js index.html
+          if git diff --cached --quiet; then echo "Peta sudah sama."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$HASIL"
+          git commit -m "Ambil peta maps-telyu cabang $CABANG"
+          git push origin "$HASIL"
+          echo "Hasilnya di cabang $HASIL. Periksa dulu, lalu gabungkan ke master." >> "$GITHUB_STEP_SUMMARY"

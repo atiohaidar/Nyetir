@@ -1,9 +1,11 @@
 // Perakit bentuk tanaman: rig (penampung), kartu daun, pipa batang, jalur lengkung, teduh, lalu geo menjadi BufferGeometry.
-
 export function perakit(bekal) {
-  const { V, cos, sin, REG, AW, AH, jepit, UP, PI, R, T } = bekal;
-  const rig = () => ({ p: [], n: [], u: [], c: [], a: [], i: [], s: [] });
+  const { V, cos, sin, REG, AW, AH, hemat, jepit, UP, PI, R, T } = bekal;
+  // ---------- perakit bentuk: p titik, n normal, u uv, c warna, a (daun?, goyang), i indeks, s gumpal daun untuk hitungan teduh
+  // lob: gumpal yang sedang dirakit (lihat atribut lob di tampilan/daun-foto.js)
+  const rig = () => ({ p: [], n: [], u: [], c: [], a: [], i: [], s: [], l: [], lob: null });
   const arah = (yaw, el) => V(cos(yaw) * cos(el), sin(el), sin(yaw) * cos(el));
+  // kartu daun: b pangkal, e vektor panjang, l setengah lebar (ke sisi bawah gambar), sisi = letak pangkal di gambar
   const kartu = (
     o,
     b,
@@ -42,7 +44,13 @@ export function perakit(bekal) {
         o.n.push(n.x, n.y, n.z);
         o.u.push((x + 3 + U * (w - 6)) / AW, (y + 3 + S * (h - 6)) / AH);
         o.c.push(k[0] * q, k[1] * q, k[2] * q);
-        o.a.push(helaiDaun, goyang * (0.4 + 0.6 * s));
+        o.a.push(
+          helaiDaun && !hemat && (reg === 'lebar' || reg === 'halus' || reg.startsWith('ket'))
+            ? 1 + (sisi === 'L' ? L : 2 * l.length())
+            : helaiDaun,
+          goyang * (0.4 + 0.6 * s),
+        );
+        if (o.lob) o.l.push(...o.lob, 0);
       }
       if (j === 0) o.s.push([b.x + e.x * 0.5, b.y + e.y * 0.5, b.z + e.z * 0.5, L * 2 * l.length() * isi]);
       if (j < m) {
@@ -56,7 +64,31 @@ export function perakit(bekal) {
       o.i.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);
     }
   };
-  const pipa = (o, P, r0, r1, sisi, reg = 'kulit1', k = [1, 1, 1], goyang = 0) => {
+  // kaki pohon melebar dan berakar papan, dan batangnya tidak bulat sempurna; hanya ruas yang berpangkal di tanah
+  const lekuk = (y, a, r0, f) => {
+    const k = Math.exp(-Math.max(0, y) / (r0 * 1.7 + 0.03));
+    return (
+      1 +
+      k * (0.32 + 0.34 * Math.pow(Math.max(0, cos(a * 2.5 + f)), 2) + 0.22 * sin(a * 3 + f * 2)) +
+      0.07 * sin(a * 2 + y * 2.3 + f) +
+      0.05 * sin(a * 3 - y * 4.1)
+    );
+  };
+  const pipa = (o, P, r0, r1, sisi, reg = 'kulit1', k = [1, 1, 1], goyang = 0, dahan = null) => {
+    const kaki = !hemat && !dahan && r0 > 0.03 && P[0].y < 0.05;
+    if (kaki) {
+      const Q = [P[0].clone()],
+        N0 = P.length,
+        L0 = P[0].distanceTo(P[1]),
+        A0 = P[0];
+      for (const t of [0.12, 0.3, 0.6])
+        Q.push(P[0].clone().lerp(P[1], jepit((t * r0 * 9) / P[0].distanceTo(P[1]), 0, 0.3 * t + 0.5 * t * t)));
+      Q.push(...P.slice(1));
+      const rr = i => r0 + ((r1 - r0) * (i < 4 ? Q[i].distanceTo(A0) / L0 : i - 3)) / (N0 - 1);
+      P = Q;
+      P.jari = P.map((_, i) => rr(i));
+      sisi += 3;
+    }
     const [x, y, w, h] = REG[reg],
       b = o.p.length / 3,
       n = P.length,
@@ -76,7 +108,7 @@ export function perakit(bekal) {
             .cross(Math.abs(d.y) > 0.9 ? V(1, 0, 0) : UP)
             .normalize();
       const t = s.clone().cross(d),
-        r = r0 + ((r1 - r0) * i) / (n - 1),
+        r = P.jari ? P.jari[i] : r0 + ((r1 - r0) * i) / (n - 1),
         z = (len / ulangan) % 2,
         U = z > 1 ? 2 - z : z;
       for (let j = 0; j <= sisi; j++) {
@@ -85,10 +117,12 @@ export function perakit(bekal) {
           e = sin(a),
           nx = s.x * c + t.x * e,
           ny = s.y * c + t.y * e,
-          nz = s.z * c + t.z * e;
-        o.p.push(P[i].x + nx * r, P[i].y + ny * r, P[i].z + nz * r);
+          nz = s.z * c + t.z * e,
+          rk = kaki ? r * lekuk(P[i].y - P[0].y, a, r0, r0 * 91) : r;
+        if (o.lob) o.l.push(...o.lob, dahan ? dahan[0] + ((dahan[1] - dahan[0]) * i) / (n - 1) : 0);
+        o.p.push(P[i].x + nx * rk, P[i].y + ny * rk, P[i].z + nz * rk);
         o.n.push(nx, ny, nz);
-        o.u.push((x + 4 + (w - 8) * U) / AW, (y + 2 + ((h - 4) * j) / sisi) / AH);
+        o.u.push((x + 4 + (w - 8) * U) / AW, (y + 6 + ((h - 12) * j) / sisi) / AH);
         o.c.push(k[0] * 0.58, k[1] * 0.64, k[2] * 0.8);
         /* foto kulitnya terlalu jingga: di kampus cokelat abu gelap */ o.a.push(0, (goyang * i) / n);
       }
@@ -119,6 +153,7 @@ export function perakit(bekal) {
       const i = Math.min(P.length - 2, (t * (P.length - 1)) | 0);
       return P[i + 1].clone().sub(P[i]).normalize();
     };
+  // teduh: berapa banyak langit yang terlihat dari tiap titik, dihitung dari kerapatan daun di sekitarnya
   const teduh = (o, sel = 0.3, pekat = 0.55, dasar = 0.3, hangat = 1) => {
     const N = 72,
       G = new Float32Array(N * N * N),
@@ -176,7 +211,21 @@ export function perakit(bekal) {
       ['aux', o.a, 2],
     ])
       G.setAttribute(k, new T.Float32BufferAttribute(a, s));
+    if (o.rimba) {
+      const n = o.p.length / 3,
+        L = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        const k = o.l[i * 5 + 3],
+          t = o.l[i * 5 + 4];
+        L.set(
+          [o.l[i * 5], o.l[i * 5 + 1], o.l[i * 5 + 2], k === 1 ? 1 : k < 0 ? k : k + jepit(t, 0, 0.999) * 0.96],
+          i * 4,
+        );
+      }
+      G.setAttribute('lob', new T.BufferAttribute(L, 4));
+    }
     G.setIndex(o.i);
+    if (o.dekat) G.userData.dekat = o.dekat;
     return G;
   };
 

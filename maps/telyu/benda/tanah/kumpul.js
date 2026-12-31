@@ -3,6 +3,8 @@
 
 // R = pengundi bersama, dipakai untuk nomor warna kanstin yang tidak disebut
 export function siapkanPengumpul(T, { R }) {
+  // ---------- kumpulan segitiga datar; lapisan kecil = paling atas, digambar lebih dulu supaya yang tertutup tidak ikut dihitung
+  // datar = segitiga permukaan, kanstin = titik kanstin; ditukar sementara waktu lantai daerah lain dikumpulkan
   const wadah = { datar: [], kanstin: { p: [], n: [], u: [], k: [], i: [] } };
   function datar(jenis, lp, pts, y = 0, { a = 0, o = [0, 0], m = 1, e, sd = 0, lubang = [] } = {}) {
     const V2 = q => new T.Vector2(q[0], -q[1]);
@@ -83,6 +85,7 @@ export function siapkanPengumpul(T, { R }) {
   function kanstin(p, closed, { h = 0.15, w = 0.17, jenis = 0, y = 0, sisi = 0, bl = 0.62, sd = (R() * 60) | 0 } = {}) {
     const P = closed ? [...p, p[0]] : p,
       L = [0];
+    (wadah.kanstin.g ||= []).push([P, closed, sisi, h, w, y, jenis]);
     for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const tot = L[L.length - 1],
       nb = Math.max(1, Math.round(tot / bl / 2)) * 2,

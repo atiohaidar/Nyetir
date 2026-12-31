@@ -2,13 +2,12 @@
 // kebun, kandang rusa, dan kolam. Letak dari foto satelit, bentuk dan warna dari rekaman drone.
 // Yang masih perkiraan: letak tiap pohon, isi muka gedung yang tertutup pohon, dan tinggi tepat tugu.
 import { GEDUNG } from './asrama/index.js';
-import { KANAL, NOMOR, LUAR, PI, PB, LANTAI, keTangga, lingkar, PT, TG } from './tengah-denah.js';
+import { NOMOR, KANAL, PI, PB, LUAR, LANTAI, lingkar, PT, TG, keTangga } from './tengah-denah.js';
 import { techno, bundar } from './tengah-gedung.js';
 import { benda } from './tengah-benda.js';
 import { JALAN } from './kampus.js';
-import { jalanDaerah, luarJalan, geserGaris, diJalan } from '../perkakas/simpang.js';
+import { jalanDaerah, luarJalan, diJalan, geserGaris } from '../perkakas/simpang.js';
 import { pelengkap } from './pelengkap.js';
-
 const KOLAM = [
   [-191.5, 146],
   [-170, 144],
@@ -293,6 +292,8 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
       return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
     });
   await jeda();
+  for (const g of luarJalan(tepi(w / 2 + 0.85), smooth, { sela: 1, kecuali: ['selatan'] }))
+    garis(8, 2, g, 1.5, 0.11, { sd: 2 });
   for (const g of luarJalan(tepi(-w / 2 - 1.35), smooth, { sela: 1, kecuali: ['selatan'] }))
     garis(8, 3, g, 2.4, 0.11, { sd: 1 });
   await jeda();
@@ -570,6 +571,102 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
   datar(9, 1, lingkar(PT, 21.4, TG + 28, TG + 332, 60), LANTAI, { a: 0.3, o: PT });
 }
 
+// isi pondok: lantai semen, lisplang papan yang tidak rata, bubungan, dipan, papan dan bambu bersandar, lembar seng
+// tambalan. Undian dari letaknya, bukan dari deret acak bersama
+function isiPondok(D, x, z, w, d, h, t, r, b) {
+  const h1 = (...q) => {
+      const v = Math.sin(q.reduce((s, a, i) => s + a * (12.99 + 47.1 * i), x * 0.37 + z * 0.11)) * 43758.5;
+      return v - Math.floor(v);
+    },
+    c = Math.cos(r),
+    s = Math.sin(r),
+    L = (u, v) => [x + u * c - v * s, z + u * s + v * c],
+    P = (u, y, v) => {
+      const q = L(u, v);
+      return [q[0], y, q[1]];
+    },
+    W = w / 2 + 0.5,
+    E = d / 2 + 0.5,
+    kayu = (i, k = 1) => [0.165, 0.118, 0.078].map(v => v * k * (0.7 + 0.6 * h1(i, 3)));
+  D.kotak(x, z, w + 0.3, d + 0.3, -0.05, 0.07, r, [0.27, 0.26, 0.235]);
+  [
+    [-W, -E, W, -E],
+    [W, -E, W, E],
+    [W, E, -W, E],
+    [-W, E, -W, -E],
+  ].forEach(([a, e, f, g], i) => {
+    const l = Math.hypot(f - a, g - e),
+      n = Math.max(1, Math.round(l / 2.1));
+    for (let k = 0; k < n; k++) {
+      const m = q => [a + (f - a) * q, e + (g - e) * q],
+        A = m(k / n),
+        B = m((k + 1) / n),
+        y = j => h - 0.1 + (h1(i, k, j) - 0.5) * 0.07;
+      D.balok(P(A[0], y(1), A[1]), P(B[0], y(2), B[1]), 0.035, kayu(i * 7 + k, 1.1), { h: 0.15 });
+    }
+  });
+  // bubungan dan jurai: genteng penutup atau pelat seng yang sudah karatan
+  {
+    const pj = d >= w,
+      k = Math.min(0.5, Math.min(W, E) / 2 / Math.max(W, E)) * 2,
+      u = pj ? [0, E * (1 - k)] : [W * (1 - k), 0],
+      y = h + t,
+      g = i =>
+        b === 'genteng'
+          ? [0.15, 0.08, 0.055].map(v => v * (0.7 + 0.6 * h1(i, 8)))
+          : [0.17, 0.115, 0.085].map(v => v * (0.7 + 0.7 * h1(i, 8))),
+      ruas = (A, B, o) => {
+        const n = Math.max(1, Math.round(Math.hypot(...A.map((v, i) => v - B[i])) / 0.5));
+        for (let i = 0; i < n; i++) {
+          const f = q => A.map((v, j) => v + (B[j] - v) * q + (j === 1 ? 0.045 : 0)),
+            e = f(i / n),
+            m = f((i + 1.08) / n);
+          e[1] += 0.02 * h1(i, o);
+          D.balok(e, m, 0.19, g(i + o), { h: 0.07 });
+        }
+      };
+    ruas(P(-u[0], y, -u[1]), P(u[0], y, u[1]), 1);
+    [
+      [-W, -E],
+      [W, -E],
+      [W, E],
+      [-W, E],
+    ].forEach(([a, e], i) =>
+      ruas(P(a, h + 0.02, e), P(pj ? 0 : Math.sign(a) * u[0], y, pj ? Math.sign(e) * u[1] : 0), 20 + i * 9),
+    );
+  }
+  // dipan bambu, bangku, ember, dan yang bersandar
+  {
+    const q = L(w * 0.16, d * 0.18);
+    D.kotak(...q, 1.5, 1.0, 0.42, 0.48, r + 0.05, kayu(1, 1.3), { bawah: true });
+    for (const [a, e] of [
+      [-0.65, -0.4],
+      [0.65, -0.4],
+      [0.65, 0.4],
+      [-0.65, 0.4],
+    ])
+      D.kotak(q[0] + a * c - e * s, q[1] + a * s + e * c, 0.07, 0.07, 0.05, 0.42, r, kayu(2), { atap: false });
+    D.kotak(...L(-w * 0.3, -d * 0.22), 0.32, 1.3, 0.36, 0.41, r - 0.1, kayu(3, 1.2), { bawah: true });
+    D.kotak(...L(-w * 0.3, -d * 0.22), 0.06, 1.0, 0.05, 0.36, r - 0.1, kayu(4));
+    D.tabung(...L(w * 0.3, -d * 0.32), 0.14, 0.07, 0.36, ['#2c5a86', '#a33a2c', '#c9c8c0'][Math.floor(h1(5) * 3)], {
+      n: 9,
+      r1: 0.17,
+    });
+  }
+  for (let i = 0, n = 2 + Math.floor(5 * h1(6)); i < n; i++) {
+    const e = h1(7) < 0.5 ? 1 : -1,
+      v = -d / 2 + 0.3 + (d - 0.8) * h1(i, 9),
+      y = h * (0.6 + 0.32 * h1(i, 10));
+    D.balok(
+      P(e * (w / 2 + 0.5 + 0.2 * h1(i, 11)), 0, v),
+      P(e * (w / 2 - 0.02), y, v + (h1(i, 12) - 0.5) * 0.5),
+      0.05 + 0.09 * h1(i, 13),
+      kayu(i + 9, 1.3),
+      { h: 0.035 },
+    );
+  }
+}
+
 // pagar kawat, pondok, gawang, pematang kolam
 async function kebun(K) {
   const D = K.daerah('kebun'),
@@ -648,6 +745,7 @@ async function kebun(K) {
     D.limas(p, h, t, c, { b, lebih: 0.5 });
     for (const q of D.geser(p, -0.15)) D.kotak(...q, 0.16, 0.16, -0.3, h, r, '#8f7a62', { atap: false });
     if (h > 2.5 && b === 'genteng') D.dinding(D.geser(p, -0.2), 0, 0.9, '#a99c8a', { lewat: [0] });
+    if (!K.ringkas) isiPondok(D, x, z, w, d, h, t, r, b);
   }
   // pematang kolam dari karung dan beton pucat
   await K.jeda();
@@ -990,7 +1088,7 @@ async function pohon(K, tanam, hp) {
       }
   }
   const gulma = [];
-  for (let z = 46; z < 224; z += hp ? 3.4 : 1.35) {
+  for (let z = 46; z < 224; z += K.ringkas ? 3.4 : 1.35) {
     const [x] = titik(z),
       p = [x + 1.5 + R(0, 2.4), z + R(-0.8, 0.8)];
     if (!dalam(KANAL, ...p) || R(0, 1) < 0.3) gulma.push(p);
@@ -1045,7 +1143,10 @@ async function pohon(K, tanam, hp) {
       ...W(belakang, 0.95, 1.4, 0.24, 0.38),
       ...W(utara, 1, 1.35, 0.26, 0.36),
       ...W(tepi, 0.9, 1.3, 0.3, 0.42),
-      ...W(bibit, 0.32, 0.52, 0.4, 0.6),
+      ...W(bibit, 0.32, 0.52, 0.4, 0.6).map((q, i) => {
+        if (!K.ringkas) q[2] *= 0.45 + 1.9 * (Math.abs(Math.sin(q[0] * 12.99 + q[1] * 78.23) * 43758.5) % 1) ** 2;
+        return q;
+      }),
       ...W(kebunkampung, 0.9, 1.2, 0.3, 0.42),
       ...W(
         [

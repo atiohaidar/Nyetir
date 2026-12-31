@@ -1,5 +1,4 @@
 // Penutup tanah di pulau: tikar rumput, helaian, dan daun gugur.
-
 export function rumputPulau(bekal) {
   const { jepit, rig, R, V, derau, PULAU, cos, sin, kartu, hemat, rnd, arah, jaring, sebelum, G } = bekal;
   const dalam = (p, x, z) => {
@@ -31,6 +30,7 @@ export function rumputPulau(bekal) {
         n = V(a, 1, b).normalize();
       return () => n;
     };
+  // warna jerami: pucat di tepi, coklat merah di tengah yang gundul, berumput zaitun berselang-seling di pulau yang jauh dari tempat mulai
   const rindang = [
     [11.5, 8.8, 1.9, 1],
     [7.7, 8.2, 1.7, 0.8],
@@ -147,6 +147,7 @@ export function rumputPulau(bekal) {
         }
       }
   }
+  // daun gugur: di atas jerami, di kaki kanstin, dan di sela paving
   const gugur = (x, y, z, r, L) => {
     const a = R(0, 6.3),
       e = arah(a, R(-0.05, 0.3)).multiplyScalar(L),

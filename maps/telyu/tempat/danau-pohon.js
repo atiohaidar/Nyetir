@@ -4,23 +4,23 @@ import { susurPagar } from '../benda/tanaman/index.js';
 import { JALAN } from './kampus.js';
 import { diJalan } from '../perkakas/simpang.js';
 import {
+  PI,
+  elips,
+  kot,
   UTARA,
   SELATAN,
   GELADAK,
   MURAL,
   RM,
   PUTAR,
-  WIYATA,
-  kot,
-  SELASAR,
-  elips,
   tepiB,
-  JALUR,
+  WIYATA,
+  SELASAR,
   sumbu,
-  PI,
-  BONSAI,
+  JALUR,
   SAWIT,
   tinggiSawit,
+  BONSAI,
 } from './danau-denah.js';
 
 export async function pohon(K, tanam) {
@@ -304,4 +304,295 @@ export async function pohon(K, tanam) {
     ),
     await tanam('semakdanau', 'semakrendah', hp ? semak.filter((_, i) => i % 2) : semak),
   ]; // semak paling akhir: jumlahnya beda di HP
+}
+
+// air mancur menurut rekaman: empat dudukan pipa, tiap dudukan lima semburan tipis yang melebar dan pecah sesudah puncaknya; di tengah tiang air
+// dari belasan untai yang jatuh kembali sebagai kabut, dan buih putih di permukaan. Airnya pita tembus pandang yang
+// selalu menghadap kamera, satu jaring
+export function airMancur(D, T) {
+  let sd = 4417;
+  const Ra = (a = 0, b = 1) => {
+      sd = (sd * 16807) % 2147483647;
+      return a + ((b - a) * sd) / 2147483647;
+    },
+    G = 9.8,
+    PIPA = '#a9aca6',
+    p = [],
+    ps = [],
+    ar = [],
+    uv = [],
+    ap = [],
+    ix = [];
+  // pita dari n ruas: f(t) letak, lebar(t), pekat(t); pecah = seberapa terurai jadi butir di ujungnya
+  const pita = (f, t0, t1, n, lebar, pekat, pecah) => {
+    const o = p.length / 3,
+      bn = Ra(0, 90);
+    let jr = 0,
+      q0 = f(t0);
+    for (let i = 0; i <= n; i++) {
+      const t = t0 + ((t1 - t0) * i) / n,
+        q = f(t),
+        a = f(t - 0.004),
+        b = f(t + 0.004),
+        l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1,
+        d = [0, 1, 2].map(k => (b[k] - a[k]) / l),
+        w = lebar(t),
+        h = Math.hypot(d[0], d[2]),
+        s = h > 0.05 ? [-d[2] / h, 0, d[0] / h] : [1, 0, 0];
+      jr += Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2]);
+      q0 = q;
+      for (const e of [-1, 1]) {
+        p.push(q[0] + s[0] * w * e, q[1], q[2] + s[2] * w * e);
+        ps.push(...q);
+        ar.push(...d.map(v => v * w));
+        uv.push(e, jr + bn);
+        ap.push(pekat(t), pecah(t));
+      }
+      if (i) ix.push(o + i * 2 - 2, o + i * 2 - 1, o + i * 2, o + i * 2, o + i * 2 - 1, o + i * 2 + 1);
+    }
+  };
+  // gumpal: kabut (tegak, menghadap kamera) atau buih (rebah di air)
+  const gumpal = (x, y, z, w, h, a, c, rebah) => {
+    const o = p.length / 3,
+      bn = Ra(0, 90);
+    for (const [i, j] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      p.push(x + i * w, y + (rebah ? 0 : j * h), z + (rebah ? j * h : 0));
+      if (rebah) ps.push(x + i * w, y, z + j * h);
+      else ps.push(x, y + j * h, z);
+      ar.push(0, rebah ? 0 : rebah === 0 ? 0 : w, 0);
+      uv.push(i, j + (bn | 0) * 8 + 4);
+      ap.push(a, c + (rebah ? 4 : 2));
+    }
+    ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
+  const semburan = (P, V, l0, l1, a0, n, tu) => {
+    const W = (V[1] + Math.sqrt(V[1] ** 2 + 2 * G * P[1])) / G,
+      f = t => [P[0] + V[0] * t, P[1] + V[1] * t - (G * t * t) / 2, P[2] + V[2] * t];
+    pita(
+      f,
+      0,
+      W,
+      n,
+      t => l0 + (l1 - l0) * (t / W) ** 1.4,
+      t => a0 * (1 - (0.55 * t) / W),
+      t => Math.max(0, (t / W - tu) / (1 - tu)),
+    );
+    return f(W);
+  };
+  for (const [x, z, h, s] of [
+    [-378, 344, 5.6, 1],
+    [-379, 279, 5.2, 1],
+    [-367, 359, 1.8, 0],
+    [-383, 288, 1.4, 0],
+  ]) {
+    if (s)
+      for (const [k4, a] of [0.4, 0.4 + PI / 2, 0.4 + PI, 0.4 + 1.5 * PI].entries()) {
+        const mati = k4 === (z > 300 ? 1 : 2),
+          tk = [1.06, 1, 0.74, 0.92][k4];
+        /* di rekaman satu dudukan tidak menyembur dan tekanannya tidak sama */ const c = Math.cos(a),
+          d = Math.sin(a),
+          X = x + c * 4,
+          Z = z + d * 4;
+        for (const e of [-0.34, 0.34])
+          D.balok([x + c * 0.3 - d * e, 0.3, z + d * 0.3 + c * e], [X - d * e, 0.3, Z + c * e], 0.06, PIPA);
+        for (const y of [0.42, 0.72])
+          D.balok([X - d * 0.95, y, Z + c * 0.95], [X + d * 0.95, y, Z - c * 0.95], y > 0.6 ? 0.085 : 0.05, PIPA);
+        for (const e of [-0.62, 0.62])
+          for (const m of [-0.16, 0.16]) {
+            const A = [X - d * e + c * m, Z + c * e + d * m];
+            D.balok(
+              [A[0] + c * m * 0.5, -0.05, A[1] + d * m * 0.5],
+              [A[0] - c * m, 0.72, A[1] - d * m],
+              0.05,
+              [0.27, 0.25, 0.21],
+            );
+          }
+        if (!mati)
+          for (let j = 0; j < 5; j++) {
+            const u = (j - 2) * 0.36,
+              vy = (7.2 + 0.3 * j + Ra(-0.4, 0.4)) * tk,
+              W = (2 * vy) / G,
+              vr = Ra(2.2, 3.2) / W,
+              E = semburan(
+                [X - d * u, 0.76, Z + c * u],
+                [-c * vr - d * u * 0.12, vy, -d * vr + c * u * 0.12],
+                0.013,
+                0.075 + 0.012 * j,
+                0.4,
+                9,
+                Ra(0.1, 0.24),
+              );
+            gumpal(E[0], 0.03, E[2], Ra(0.34, 0.62), Ra(0.28, 0.5), 0.8, 0.35, true);
+            gumpal(E[0], 0.16, E[2], Ra(0.2, 0.34), Ra(0.12, 0.24), 0.34, 0.35);
+          }
+      }
+    // butir yang lepas dari busurnya, jatuh berserak di sekitar
+    if (s)
+      for (let i = 0; i < 26; i++) {
+        const a = Ra(0, 6.28),
+          l = Ra(0.6, 3.4),
+          y = Ra(0.2, 2.2) * (1 - l / 5);
+        gumpal(x + Math.cos(a) * l, y, z + Math.sin(a) * l, Ra(0.05, 0.13), Ra(0.14, 0.4), 0.26, 0.3);
+        if (i % 2)
+          gumpal(x + Math.cos(a) * l, 0.024, z + Math.sin(a) * l, Ra(0.1, 0.26), Ra(0.08, 0.2), 0.4, 0.3, true);
+      }
+    // tiang tengah: untai rapat di pangkal, terurai di puncak, lalu jatuh sebagai kabut
+    const vy = Math.sqrt(2 * G * h),
+      nU = s ? 11 : 10;
+    D.tabung(x, z, s ? 0.3 : 0.22, -0.05, 0.16, '#4a5052', { n: 9 });
+    for (let i = 0; i < nU; i++) {
+      const a = i * 2.4 + Ra(0, 0.5),
+        k = s ? Ra(0.03, 0.24) : Ra(0.45, 1.05),
+        q = s ? 1 - 0.5 * (i / nU) ** 1.6 : Ra(0.7, 1.02);
+      semburan(
+        [x + Math.cos(a) * 0.05, 0.16, z + Math.sin(a) * 0.05],
+        [Math.cos(a) * k, vy * q, Math.sin(a) * k],
+        s ? 0.032 : 0.014,
+        s ? 0.12 : 0.06,
+        s ? 0.42 : 0.55,
+        s ? 9 : 5,
+        s ? Ra(0.18, 0.34) : 0.35,
+      );
+    }
+    if (s) {
+      for (let i = 0; i < 12; i++)
+        gumpal(
+          x + Ra(-0.2, 0.2),
+          h * (1 - 0.075 * i) - 0.1,
+          z + Ra(-0.2, 0.2),
+          0.22 + 0.05 * i,
+          0.6,
+          0.34 - 0.016 * i,
+          0.35,
+        );
+      for (let i = 0; i < 6; i++)
+        gumpal(
+          x + Ra(-0.9, 0.9) + 0.5,
+          0.35 + 0.32 * i,
+          z + Ra(-0.9, 0.9) - 0.3,
+          1.0 + 0.1 * i,
+          0.55,
+          0.1 - 0.01 * i,
+          0.35,
+        );
+    } // tirai air jatuh, lalu kabut tipis yang hanyut
+    // percik rendah dan buih yang menyebar tidak rata
+    for (let i = 0; i < (s ? 12 : 7); i++) {
+      const a = Ra(0, 6.28),
+        l = (s ? 1.0 : 0.55) * Math.sqrt(Ra());
+      gumpal(x + Math.cos(a) * l, 0.13, z + Math.sin(a) * l, Ra(0.16, 0.34), Ra(0.12, 0.22), 0.45, 0.4);
+    }
+    for (let i = 0; i < (s ? 12 : 6); i++) {
+      const a = Ra(0, 6.28),
+        l = (s ? 1.25 : 0.6) * Math.sqrt(Ra()),
+        w = Ra(0.35, 0.85) * (s ? 1 : 0.6);
+      gumpal(
+        x + Math.cos(a) * l,
+        0.022 + i * 0.001,
+        z + Math.sin(a) * l,
+        w,
+        w * Ra(0.6, 1),
+        Ra(0.45, 0.8) * (1 - 0.3 * l),
+        0.3,
+        true,
+      );
+    }
+  }
+  const g = new T.BufferGeometry(),
+    F = T.Float32BufferAttribute;
+  g.setAttribute('position', new F(p, 3));
+  g.setAttribute(
+    'normal',
+    new F(
+      p.map((_, i) => (i % 3 === 1 ? 1 : 0)),
+      3,
+    ),
+  );
+  g.setAttribute('uv', new F(uv, 2));
+  g.setAttribute('pusat', new F(ps, 3));
+  g.setAttribute('arah', new F(ar, 3));
+  g.setAttribute('pekat', new F(ap, 2));
+  g.setIndex(ix);
+  const m = new T.MeshStandardMaterial({
+    color: new T.Color(0.8, 0.84, 0.85),
+    roughness: 0.9,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  m.name = 'semburan';
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 pusat; attribute vec3 arah; attribute vec2 pekat; varying vec2 vPu; varying vec2 vPk;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `vec3 transformed = pusat;
+          vPu = uv;
+          vPk = pekat;
+          {
+            float w = length( arah ), w0 = w;
+            vec3 k = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz - pusat;
+            if ( uv.y < 2000.0 && pekat.y < 1.5 ) {
+              w = max( w, length( k ) * .00125 );
+              vPk.x *= pow( w0 / w, .85 );
+            }
+            /* lebih tipis dari satu piksel: dilebarkan lalu dipudarkan,
+              bukan putus-putus */ if ( w > 1e-4 ) transformed += normalize( cross( arah / w0,
+              normalize( k ) ) + 1e-5 ) * w * uv.x;
+          }`,
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+          varying vec2 vPu;
+          varying vec2 vPk;
+          float amA( vec2 p ) {
+            return fract( sin( dot( p, vec2( 12.99, 78.23 ) ) ) * 43758.5 );
+          }
+          float amD( vec2 p ) {
+            vec2 i = floor( p ), f = p - i;
+            f = f * f * ( 3.0 - 2.0 * f );
+            return mix( mix( amA( i ), amA( i + vec2( 1, 0 ) ), f.x ), mix( amA( i + vec2( 0, 1 ) ), amA( i + vec2( 1,
+              1 ) ), f.x ), f.y );
+          }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `float aA, aU;
+          if ( vPk.y > 1.5 ) {
+            bool rb = vPk.y > 3.5;
+            vec2 q = vec2( vPu.x, mod( vPu.y, 8.0 ) - 4.0 );
+            float bn = floor( vPu.y / 8.0 ), r = length( q ),
+              n = amD( q * ( rb ? 2.6 : 2.2 ) + bn ) * .55 + amD( q * ( rb ? 8.0 : 6.0 ) + bn * 3.1 ) * .45;
+            aA = vPk.x * smoothstep( 1.0, .15, r + ( n - .5 ) * .7 ) * mix( .35, 1.0, smoothstep( .30, .68, n ) );
+          }
+          else {
+            aU = 1.0 - vPu.x * vPu.x;
+            float pc = vPk.y, n = amD( vec2( vPu.x * mix( 1.2, 3.0, pc ) + vPu.y * .7, vPu.y * mix( 2.2, 6.0,
+              pc ) ) ) * .6 + amD( vec2( vPu.x * 5.0, vPu.y * 23.0 ) ) * .4;
+            aA = vPk.x * aU * mix( 1.0, smoothstep( .28 + .16 * pc, .62 + .10 * pc, n ), min( 1.0, .30 + pc * 1.1 ) );
+          }
+          diffuseColor.a *= clamp( aA, 0.0, 1.0 );`,
+      )
+      .replace(
+        '#include <normal_fragment_begin>',
+        'vec3 normal = normalize( ( viewMatrix * vec4( .25, .9, .35, 0.0 ) ).xyz );\n\tvec3 nonPerturbedNormal = normal;',
+      );
+  };
+  m.customProgramCacheKey = () => 'semburan5';
+  const o = new T.Mesh(g, m);
+  o.name = 'semburan';
+  o.castShadow = false;
+  o.receiveShadow = true;
+  o.renderOrder = 2;
+  return o;
 }

@@ -4,27 +4,27 @@
 // Tapak Grha Wiyata A dan B serta selasar di barat rektorat dari OpenStreetMap (© kontributor OpenStreetMap, ODbL).
 // Yang masih perkiraan: susunan bidang warna mural, letak tiap pohon, dan muka barat dan selatan Grha Wiyata (tidak kelihatan dari jalan).
 import {
+  PI,
   UTARA,
   SELATAN,
-  H,
-  PI,
   YG,
-  kot,
+  H,
   elips,
-  PUTAR,
-  TEPIB,
-  BADAN,
+  kot,
   MURAL,
   RM,
+  PUTAR,
+  BADAN,
+  TEPIB,
+  SELASAR,
   sumbu,
   TEPIJALAN,
   JALUR,
-  SELASAR,
   GELADAK,
 } from './danau-denah.js';
 import { rektorat, wiyata } from './danau-gedung.js';
 import { tepian } from './danau-tepian.js';
-import { pohon } from './danau-pohon.js';
+import { pohon, airMancur } from './danau-pohon.js';
 import { jalanDaerah } from '../perkakas/simpang.js';
 import { pelengkap } from './pelengkap.js';
 
@@ -35,7 +35,7 @@ export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
   await jeda();
   g.add(...(await rektorat(T, K)).children);
   await jeda();
-  g.add(...(await danau(K)).children);
+  g.add(...(await danau(K, T)).children);
   await jeda();
   g.add(...(await jalan(K)).children);
   await jeda();
@@ -46,7 +46,7 @@ export async function bangun({ T, K, lantai, tanam, hp, jeda }) {
     K.tulisan('REKTORAT', { w: 9.4, h: 1.5, x: -493, y: H + 2.5, z: 231.6, warna: '#b3242b', tebal: 700 }),
     K.tulisan('Telkom University', { w: 10.4, h: 1.35, x: -493, y: H - 0.35, z: 232.52, warna: '#ddd5bd', jari: 19 }),
   );
-  if (hp)
+  if (K.ringkas)
     for (const [t, w, h, x, y, z, arah, warna] of [
       ['GEDUNG', 5.4, 1, -496.2, 1.1, 246.3, 0, '#c23c2c'],
       ['BANGKIT', 5.4, 1, -489.6, 1.1, 246.3, 0, '#e8e8e4'],
@@ -406,7 +406,7 @@ async function tanah({ datar, garis, kanstin, smooth, jeda }) {
     );
 }
 
-async function danau(K) {
+async function danau(K, T3) {
   const D = K.daerah('danau'),
     { C, R } = K,
     q3 = (p, y) => [p[0], y, p[1]],
@@ -651,88 +651,119 @@ async function danau(K) {
     sd = (sd * 16807) % 2147483647;
     return a + ((b - a) * sd) / 2147483647;
   }; // undian sendiri, supaya letak pohon sesudahnya tidak bergeser
-  await K.jeda();
-  for (const [x, z, h, s] of [
-    [-378, 344, 5.6, 1],
-    [-379, 279, 5.2, 1],
-    [-367, 359, 1.8, 0],
-    [-383, 288, 1.4, 0],
-  ]) {
+  let semprot = null;
+  if (!K.ringkas) {
     await K.jeda();
-    if (s)
-      for (const a of [0.4, 0.4 + PI / 2]) {
-        const c = Math.cos(a) * 4,
-          d = Math.sin(a) * 4;
-        D.balok([x - c, 0.14, z - d], [x + c, 0.14, z + d], 0.1, '#c9ccc9');
-        for (const e of [-1, 1]) {
-          D.kotak(x + c * e, z + d * e, 0.9, 0.9, 0, 0.3, a, '#b5b8b4');
-          if (!K.hp) {
-            for (let j = 0; j < 4; j++) {
-              const p = 5 + j * 1.4,
-                u = (j - 1.5) * 0.16;
-              for (let i = 0; i < 22; i++) {
-                const t = i / 22 + Ra(-0.012, 0.012),
-                  f = t => [
-                    x + c * e * (1 - t * 0.55) - d * e * u * t,
-                    0.3 + p * 1.5 * t * (1 - t),
-                    z + d * e * (1 - t * 0.55) + c * e * u * t,
-                  ];
-                D.balok(f(t), f(t + Ra(0.012, 0.034)), Ra(0.022, 0.04), '#dfe6e4');
+    semprot = airMancur(D, T3);
+  } else
+    for (const [x, z, h, s] of [
+      [-378, 344, 5.6, 1],
+      [-379, 279, 5.2, 1],
+      [-367, 359, 1.8, 0],
+      [-383, 288, 1.4, 0],
+    ]) {
+      await K.jeda();
+      if (s)
+        for (const a of [0.4, 0.4 + PI / 2]) {
+          const c = Math.cos(a) * 4,
+            d = Math.sin(a) * 4;
+          D.balok([x - c, 0.14, z - d], [x + c, 0.14, z + d], 0.1, '#c9ccc9');
+          for (const e of [-1, 1]) {
+            D.kotak(x + c * e, z + d * e, 0.9, 0.9, 0, 0.3, a, '#b5b8b4');
+            if (!K.hp) {
+              for (let j = 0; j < 4; j++) {
+                const p = 5 + j * 1.4,
+                  u = (j - 1.5) * 0.16;
+                for (let i = 0; i < 22; i++) {
+                  const t = i / 22 + Ra(-0.012, 0.012),
+                    f = t => [
+                      x + c * e * (1 - t * 0.55) - d * e * u * t,
+                      0.3 + p * 1.5 * t * (1 - t),
+                      z + d * e * (1 - t * 0.55) + c * e * u * t,
+                    ];
+                  D.balok(f(t), f(t + Ra(0.012, 0.034)), Ra(0.022, 0.04), '#dfe6e4');
+                }
               }
-            }
-          } else
-            for (let i = 0; i < 5; i++) {
-              const f = t => [x + c * e * (1 - t * 0.75), 0.3 + 9 * t * (1 - t), z + d * e * (1 - t * 0.75)];
-              D.balok(f(i / 5), f((i + 1) / 5), 0.055 - i * 0.005, '#c2cbc9');
-            }
+            } else
+              for (let i = 0; i < 5; i++) {
+                const f = t => [x + c * e * (1 - t * 0.75), 0.3 + 9 * t * (1 - t), z + d * e * (1 - t * 0.75)];
+                D.balok(f(i / 5), f((i + 1) / 5), 0.055 - i * 0.005, '#c2cbc9');
+              }
+          }
         }
-      }
-    if (!K.hp) {
-      const n = s ? 190 : 110;
-      for (let i = 0; i < n; i++) {
-        const t = Math.sqrt(Ra(0, 1)),
-          y = h * t,
-          a = Ra(0, 6.28),
-          l = s ? 0.05 + 0.2 * (1 - t) * Ra(0.2, 1) + 0.1 * Ra(0, 1) ** 3 : 0.2 + 1.1 * t * (1.25 - t) * Ra(0.6, 1.2),
-          X = x + Math.cos(a) * l,
-          Z = z + Math.sin(a) * l;
-        D.balok(
-          [X, y, Z],
-          [X + Math.cos(a) * 0.03, y - Ra(0.07, 0.3), Z + Math.sin(a) * 0.03],
-          Ra(0.022, 0.055),
-          '#e2e8e6',
-        );
-      }
-      for (let i = 0; i < 46; i++) {
-        const a = Ra(0, 6.28),
-          l = 0.9 * Math.sqrt(Ra(0, 1));
-        D.balok(
-          [x + Math.cos(a) * l, 0.02, z + Math.sin(a) * l],
-          [x + Math.cos(a) * l + 0.12, Ra(0.03, 0.16), z + Math.sin(a) * l],
-          Ra(0.03, 0.08),
-          '#e6ebe9',
-        );
-      }
-    } else
-      for (let i = 0; i < 9; i++) {
-        const a = i * 2.4,
-          r = s ? 0.3 : 1.5,
-          c = Math.cos(a) * r * 0.5,
-          d = Math.sin(a) * r * 0.5,
-          H = h * (1 - (i % 4) * 0.17);
-        D.balok([x + c * 0.3, 0, z + d * 0.3], [x + c, H * 0.72, z + d], s ? 0.1 : 0.13, '#c6cfcd');
-        D.balok([x + c, H * 0.72, z + d], [x + c * 1.5, H, z + d * 1.5], s ? 0.06 : 0.08, '#d5dcda');
-        D.balok([x + c * 1.5, H, z + d * 1.5], [x + c * 2.6, H * 0.55, z + d * 2.6], 0.04, '#cdd5d3');
-      }
-  }
+      if (!K.hp) {
+        const n = s ? 190 : 110;
+        for (let i = 0; i < n; i++) {
+          const t = Math.sqrt(Ra(0, 1)),
+            y = h * t,
+            a = Ra(0, 6.28),
+            l = s ? 0.05 + 0.2 * (1 - t) * Ra(0.2, 1) + 0.1 * Ra(0, 1) ** 3 : 0.2 + 1.1 * t * (1.25 - t) * Ra(0.6, 1.2),
+            X = x + Math.cos(a) * l,
+            Z = z + Math.sin(a) * l;
+          D.balok(
+            [X, y, Z],
+            [X + Math.cos(a) * 0.03, y - Ra(0.07, 0.3), Z + Math.sin(a) * 0.03],
+            Ra(0.022, 0.055),
+            '#e2e8e6',
+          );
+        }
+        for (let i = 0; i < 46; i++) {
+          const a = Ra(0, 6.28),
+            l = 0.9 * Math.sqrt(Ra(0, 1));
+          D.balok(
+            [x + Math.cos(a) * l, 0.02, z + Math.sin(a) * l],
+            [x + Math.cos(a) * l + 0.12, Ra(0.03, 0.16), z + Math.sin(a) * l],
+            Ra(0.03, 0.08),
+            '#e6ebe9',
+          );
+        }
+      } else
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2.4,
+            r = s ? 0.3 : 1.5,
+            c = Math.cos(a) * r * 0.5,
+            d = Math.sin(a) * r * 0.5,
+            H = h * (1 - (i % 4) * 0.17);
+          D.balok([x + c * 0.3, 0, z + d * 0.3], [x + c, H * 0.72, z + d], s ? 0.1 : 0.13, '#c6cfcd');
+          D.balok([x + c, H * 0.72, z + d], [x + c * 1.5, H, z + d * 1.5], s ? 0.06 : 0.08, '#d5dcda');
+          D.balok([x + c * 1.5, H, z + d * 1.5], [x + c * 2.6, H * 0.55, z + d * 2.6], 0.04, '#cdd5d3');
+        }
+    }
   // lampu taman di tepi danau
   await K.jeda();
   for (const [x, z] of [...elips(-377, 345, 29.6, 32.2, -50, 220, 9), ...elips(-380, 282, 20.4, 16.4, -220, 20, 6)]) {
     await K.jeda();
     D.tabung(x, z, 0.06, 0, 4, '#d6d8d8', { n: 6, tutup: false });
-    D.kotak(x, z, 0.4, 0.4, 4, 4.4, 0, '#eceae0');
+    if (K.ringkas) D.kotak(x, z, 0.4, 0.4, 4, 4.4, 0, '#eceae0');
+    else {
+      D.tabung(x, z, 0.07, 3.96, 4.08, '#4a4d4f', { n: 8 });
+      D.tabung(x, z, 0.11, 4.08, 4.22, '#d9d8d0', { n: 10, r1: 0.17, tutup: false });
+      D.tabung(x, z, 0.17, 4.22, 4.36, '#d9d8d0', { n: 10, r1: 0.08 });
+    }
   }
-  return D.jadi();
+  // untaian pelampung bola merah dan hijau pucat, dan rakit kecil merah di kolong geladak (rekaman 17 Agustus)
+  if (!K.ringkas) {
+    const T8 = (i, k) => Math.abs(Math.sin(i * 12.99 + k * 78.2) * 437.58) % 1;
+    [
+      [-391, 331.5, -382, 327.5, 7],
+      [-377, 333.5, -366.5, 329, 8],
+      [-369, 326, -361.5, 333, 6],
+    ].forEach(([a, b, c, d, n], k) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1),
+          x = a + (c - a) * t + 0.9 * (T8(i, k) - 0.5),
+          z = b + (d - b) * t + 1.5 * Math.sin(t * 3.1) + 1.1 * (T8(i, k + 5) - 0.5),
+          w = i % 3 === 1 ? [0.42, 0.6, 0.44] : [0.62, 0.055, 0.035];
+        D.tabung(x, z, 0.1, -0.1, 0.03, w, { n: 9, r1: 0.16, tutup: false });
+        D.tabung(x, z, 0.16, 0.03, 0.15, w, { n: 9, r1: 0.07 });
+      }
+    });
+    D.kotak(-381.6, 318.4, 1.5, 0.9, -0.08, 0.2, 0.35, [0.6, 0.03, 0.055]);
+    D.kotak(-380.5, 318.9, 0.9, 0.8, -0.08, 0.16, 0.5, [0.52, 0.028, 0.05]);
+  }
+  const GD = await D.jadi();
+  if (semprot) GD.add(semprot);
+  return GD;
 }
 
 // menara pemancar, bundaran, saung, gedung bergenteng di barat

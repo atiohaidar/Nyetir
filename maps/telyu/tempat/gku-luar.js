@@ -4,7 +4,6 @@
 import { MERAH } from './gku-badan.js';
 import { undi } from '../perkakas/fasad.js';
 import { diJalan } from '../perkakas/simpang.js';
-
 const kot = (a, b, c, d) => [
     [a, b],
     [c, b],

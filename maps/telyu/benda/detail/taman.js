@@ -1,6 +1,5 @@
 // Portal pipa di jalan selatan, lampu taman, kotak hidran, bangku, meja bundar, dan bak sampah.
 // Bagian terakhir dari mesh 'keciljauh'; yang di pagar.js ditutup menjadi 'kecildekat'.
-
 export function perabotTaman(bekal) {
   const {
     pagar,
@@ -70,6 +69,7 @@ export function perabotTaman(bekal) {
     );
     dalam(letak(0.62, 0.05, 0.26), () => balok(0, 0, 0, 0.3, 0.09, 0.12, { c: [0.7, 0.68, 0.64], g: 0.7 }));
   });
+  // ---------- asrama: lampu taman bulat, kotak hidran merah, bangku merah, meja bundar; bak sampah biru di plaza
   const taman = (x, z, h = 2.6) =>
     dalam(letak(x, 0, z), () => {
       balok(0, 0.1, 0, 0.3, 0.22, 0.3, { uv: 'beton', c: [0.62, 0.6, 0.56], g: 0.95 });

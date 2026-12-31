@@ -1,5 +1,4 @@
 // Bentuk gedung kampus yang dipakai beberapa daerah. p = empat sudut denah [[x, z], …]; sisi 0 = p[0] ke p[1].
-
 const campur = (a, b, t) => a + (b - a) * t;
 
 // atap lengkung memanjang sejajar sisi 0: naik di tengah (busur) atau miring ke satu sisi
@@ -19,10 +18,21 @@ export function atapLengkung(
       return [campur(a[0], b[0], v), y + tinggi * (1 - (2 * u - 1) ** 2) + miring * u + e, campur(a[1], b[1], v)];
     };
   const N = v => [v ? g[3][0] - g[0][0] : g[0][0] - g[3][0], 0, v ? g[3][1] - g[0][1] : g[0][1] - g[3][1]];
+  // arah tegak lurus busur di tiap ruas: atapnya mulus, tidak bersegi
+  const lx = g[1][0] - g[0][0],
+    lz = g[1][1] - g[0][1],
+    ll = Math.hypot(lx, lz) || 1,
+    tegak = u => {
+      const s = (-4 * tinggi * (2 * u - 1) + miring) / ll,
+        k = Math.hypot(s, 1);
+      return [(-s * lx) / ll / k, 1 / k, (-s * lz) / ll / k];
+    };
   for (let i = 0; i < n; i++) {
     const a = i / n,
       b = (i + 1) / n;
-    D.bidang('seng', [f(a, 0, tebal), f(b, 0, tebal), f(b, 1, tebal), f(a, 1, tebal)], [0, 1, 0], C(warna));
+    D.bidang('seng', [f(a, 0, tebal), f(b, 0, tebal), f(b, 1, tebal), f(a, 1, tebal)], [0, 1, 0], C(warna), {
+      arah: [tegak(a), tegak(b), tegak(b), tegak(a)],
+    });
     D.bidang('tembok', [f(a, 0), f(b, 0), f(b, 1), f(a, 1)], [0, -1, 0], C('#b9b8b2'));
     for (const v of [0, 1]) D.bidang('tembok', [f(a, v), f(b, v), f(b, v, tebal), f(a, v, tebal)], N(v), C(tepi));
   }

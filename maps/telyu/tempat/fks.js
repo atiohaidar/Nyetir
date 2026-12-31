@@ -1,10 +1,9 @@
 // Fakultas Komunikasi dan Ilmu Sosial: satu kompleks yang menyambung, dari muka berkanopi di utara (menempel ke gedung ekonomi blok C) sampai
 // sayap "Creating the Future" di tepi parkiran. Tapaknya dari OpenStreetMap (© kontributor OpenStreetMap, ODbL), bentuk dan warnanya dari foto 360
-// dari atap mobil (30 Desember 2026) dan rekaman drone. Dipanggil selatan/index.js. Yang masih perkiraan: sisi belakang dan bentuk atap di tengah.
-import { undi, fasad } from '../perkakas/fasad.js';
+// dari atap mobil (30 Desember 2026) dan rekaman drone. Dipanggil selatan.js. Yang masih perkiraan: sisi belakang dan bentuk atap di tengah.
+import { fasad, undi } from '../perkakas/fasad.js';
 import { atapLengkung } from '../perkakas/gedung.js';
 import { motorParkir } from '../benda/motor.js';
-
 const PI = Math.PI,
   TL = 3.8,
   H = 4 * TL,

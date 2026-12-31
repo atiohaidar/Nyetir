@@ -1,7 +1,7 @@
 // Perubahan sesudah terpasang: ganti bentuk, geser satu benda, dan sederhana (balapan).
-
 export function ubahJarak(bekal) {
   const { dariNama, keadaanUmum, resetSlot, T, jauhDaun, polos, dorong } = bekal;
+  // bentuk baru untuk benda berulang yang sudah terpasang (mobil: bentuk lengkapnya datang belakangan)
   const ganti = (m, bentuk) => {
     const q = dariNama.get(m);
     if (!q) return;
@@ -20,6 +20,7 @@ export function ubahJarak(bekal) {
     q.versi++;
     /* atribut yang terus diisi ikut(), bukan yang kebetulan menempel di bentuknya */ resetSlot();
   };
+  // satu benda berulang dipindah (mobil parkir yang terdorong); false kalau bendanya tidak diatur di sini
   const v1 = new T.Vector3(),
     geser = (m, i, letak) => {
       const q = dariNama.get(m);

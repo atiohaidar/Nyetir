@@ -1,5 +1,5 @@
 // Pengisi di sekitar kampus: rumah kampung, gudang, gedung jauh, pohon jauh, dan rincian tanah.
-
+import { keadaan } from '../tampilan/grafis/inti.js';
 // Tiga gambar dipakai bersama supaya ringan, semuanya dibuat dari rekaman drone sendiri:
 //   data/gambar/sekitar.jpg  20 petak: genteng, seng, dak, muka rumah, tembok samping, gedung (warna dan noda diukur dari atap di rekaman)
 //   data/gambar/pohon.webp   tajuk pohon dari rekaman, batang digambar
@@ -119,7 +119,7 @@ export const ragamAtap = k => {
   const t = (k * 977.3) % 1,
     l = (k * 3571.7) % 1,
     g = k * (l > 0.8 ? 1.45 : 0.78 + 0.32 * l),
-    a = [g * (0.95 + 0.15 * t), g * (0.98 - 0.05 * t), g * (0.99 - 0.17 * t)];
+    a = [g * (0.7 + 0.16 * t), g * (0.9 - 0.02 * t), g * (1.02 - 0.15 * t)];
   return [a.map(v => v * 0.7), a.map(v => Math.min(1.3, v * 1.1)), a];
 };
 export function kumpulan(T, benih = 5) {
@@ -194,14 +194,14 @@ export function kumpulan(T, benih = 5) {
   };
 
   // w sejajar nok, d melintang; tb tinggi atap; dekat = tambah tritisan, kanopi, dan tandon
-  const rumah = ({ x, z, w, d, h, r = 0, tb = 1.8, dekat = true, y = -0.3 }) => {
+  const rumah = ({ x, z, w, d, h, r = 0, tb = 1.8, dekat = true, y = -0.3, putih = false }) => {
     // putih = rumah baru di barat laut: tembok putih, genteng abu tua
     const [f, n] = letak(x, y, z, r),
       W = w / 2,
       D = d / 2,
       H = h - y,
       lt = Math.max(1, Math.round(h / 3.1)),
-      c = kali(undi(CAT, acak()), R(0.86, 1.1)),
+      c = kali((q => (putih ? cat('#d9d7d0') : undi(CAT, q)))(acak()), R(0.86, 1.1)),
       cb = kali(c, 0.74),
       depan = acak() < 0.5 ? 1 : -1,
       toko = acak() < 0.13,
@@ -229,7 +229,7 @@ export function kumpulan(T, benih = 5) {
       );
     }
     const q = tb <= 0.15 ? 9 : acak(),
-      at = undi(ATAP, acak()),
+      at = (q => (putih ? 2 : undi(ATAP, q)))(acak()),
       [cb0, ca, cm] = ragamAtap(R(0.6, 1)),
       o = 0.55,
       ns = Math.max(1, Math.round(w / 8)),
@@ -524,4 +524,439 @@ export function kumpulan(T, benih = 5) {
     return g;
   };
   return { rumah, kotak, bidang, ubin, tandon, R, acak, geo, Q };
+}
+
+const acakan = s => () => {
+  s = (s + 0x6d2b79f5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// rumput liar dan ilalang: helai melengkung dari satu pangkal. L = [{ x, y, z, h (tinggi m), r, c (warna linear) }]
+export function rumpunLiar(
+  T,
+  L,
+  { helai = 12, lebar = 0.07, tebar = 0.16, benih = 1, nama = 'ilalang', bayang = false } = {},
+) {
+  const q = acakan(benih),
+    P = [],
+    N = [],
+    C = [],
+    I = [];
+  for (let i = 0; i < helai; i++) {
+    const a = i * 2.4 + q(),
+      c = Math.cos(a),
+      s = Math.sin(a),
+      j = tebar * Math.sqrt(q()),
+      l = 0.25 + 0.75 * q(),
+      t = 0.55 + 0.45 * q(),
+      w = lebar * (0.6 + 0.8 * q()),
+      k = 0.75 + 0.5 * q(),
+      o = P.length / 3; // pangkal, tengah, ujung yang merunduk
+    for (const [m, y, e, g] of [
+      [0, 0, -1, 0.42],
+      [0, 0, 1, 0.42],
+      [0.42, 0.62, -0.8, 0.9],
+      [0.42, 0.62, 0.8, 0.9],
+      [1, 1, 0, 1.25],
+    ]) {
+      P.push(c * (j + l * m) - s * e * w, y * t, s * (j + l * m) + c * e * w);
+      const n = Math.hypot(0.35, 1);
+      N.push((c * 0.35) / n, 1 / n, (s * 0.35) / n);
+      C.push(g * k, g * k, g * k * 0.95);
+    }
+    I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+  g.setIndex(I);
+  const b = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9 });
+  b.name = nama;
+  b.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'),
+    );
+  };
+  b.customProgramCacheKey = () => 'tultliar1';
+  const M = new T.InstancedMesh(g, b, L.length),
+    o = new T.Object3D(),
+    w = new T.Color();
+  L.forEach((e, i) => {
+    o.position.set(e.x, (e.y || 0) - 0.01, e.z);
+    o.rotation.y = e.r;
+    const k = e.h * (0.8 + 0.5 * q());
+    o.scale.set(k, e.h, k);
+    o.updateMatrix();
+    M.setMatrixAt(i, o.matrix);
+    const t = 0.75 + 0.5 * q();
+    M.setColorAt(i, w.setRGB(...e.c.map(v => v * t)));
+  });
+  M.name = nama;
+  M.castShadow = bayang;
+  M.receiveShadow = true;
+  M.computeBoundingSphere();
+  keadaan.dekat.push([M, 75]);
+  return M;
+}
+
+// kabel digambar selebar satu piksel, padahal aslinya lebih tipis: makin jauh makin samar. Semua kabel satu gambar; L
+// = [[titik garis, warna, pekat, jauh]]
+function jaringKabel(T, L) {
+  const P = [],
+    C = [],
+    J = [];
+  for (const [p, w, a, j] of L)
+    for (let i = 0; i < p.length; i += 3) {
+      P.push(p[i], p[i + 1], p[i + 2]);
+      C.push(...w, a);
+      J.push(j);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(C, 4));
+  g.setAttribute('jauh', new T.Float32BufferAttribute(J, 1));
+  const b = new T.LineBasicMaterial({ vertexColors: true, transparent: true });
+  b.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float jauh; varying float vJauh;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvJauh = jauh;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vJauh;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\n#ifdef USE_FOG\n\tdiffuseColor.a *= min( 1.0, vJauh / length( vFogArah ) );\n#endif`,
+      );
+  };
+  b.customProgramCacheKey = () => 'tultkabel2';
+  const m = new T.LineSegments(g, b);
+  m.name = 'kabel';
+  m.raycast = () => {};
+  return m;
+}
+
+// tiang listrik beton dan kabelnya yang melendut di Jl. Sukapura (tepi jalan selatan sendiri tidak bertiang), sampah
+// kecil di tepi jalan, dan ilalang di kebun.
+// Hanya hiasan: tidak ikut alat/ dan jalurnya tidak menutup jalan. Letaknya perkiraan, bentuknya umum.
+// Berdiri di bahu timur jalan, di sela tiang sukapura.js, tidak di atas rumah.
+const TIANG = [
+  [25.3, 89.3],
+  [30.7, 127.3],
+  [36.2, 162.3],
+  [40.9, 189.3],
+  [46.2, 225.5],
+  [50.5, 259],
+  [54.6, 292],
+  [58.7, 325],
+  [63.3, 359.5],
+  [67.9, 392.4],
+];
+export function jalanSelatan(T, kabelJauh = []) {
+  const G = new T.Group(),
+    q = acakan(6121),
+    R = (a, b) => a + (b - a) * q();
+  G.name = 'jalanselatan';
+  const Q = { p: [], n: [], c: [], i: [] },
+    tabung = (a, b, r0, r1, w, n = 7) => {
+      const A = new T.Vector3(...a),
+        B = new T.Vector3(...b),
+        d = B.clone().sub(A).normalize(),
+        u = new T.Vector3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(),
+        v = d.clone().cross(u),
+        o = Q.p.length / 3;
+      for (let i = 0; i <= n; i++) {
+        const t = (i / n) * 2 * PI,
+          x = u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t));
+        for (const [K, r, g] of [
+          [A, r0, 0.85],
+          [B, r1, 1],
+        ]) {
+          Q.p.push(K.x + x.x * r, K.y + x.y * r, K.z + x.z * r);
+          Q.n.push(x.x, x.y, x.z);
+          Q.c.push(...w.map(e => e * g));
+        }
+        if (i) {
+          const k = o + i * 2;
+          Q.i.push(k - 2, k, k - 1, k - 1, k, k + 1);
+        }
+      }
+    };
+  const kotak = (x, y, z, w, h, d, r, c) => {
+    const g = new T.BoxGeometry(w, h, d).applyMatrix4(new T.Matrix4().makeRotationY(r).setPosition(x, y, z)),
+      o = Q.p.length / 3;
+    Q.p.push(...g.attributes.position.array);
+    Q.n.push(...g.attributes.normal.array);
+    for (let i = 0; i < 24; i++) Q.c.push(...c);
+    for (const i of g.index.array) Q.i.push(o + i);
+  };
+  const BETON = [0.33, 0.315, 0.285],
+    BESI = [0.15, 0.15, 0.148],
+    PORSELEN = [0.3, 0.2, 0.14],
+    garis = [];
+  const kabel = (a, b, lendut) => {
+    let l = null;
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14,
+        p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - lendut * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+      if (l) garis.push(...l, ...p);
+      l = p;
+    }
+  };
+  {
+    const S = TIANG,
+      J = S.map(([x, z], i) => {
+        const a = S[Math.max(0, i - 1)],
+          b = S[Math.min(S.length - 1, i + 1)],
+          r = Math.atan2(b[1] - a[1], b[0] - a[0]),
+          n = [-Math.sin(r), Math.cos(r)],
+          mx = R(-0.1, 0.1),
+          mz = R(-0.1, 0.1),
+          H = 9.2,
+          p = (y, e = 0) => [x + (mx * y) / H + n[0] * e, y, z + (mz * y) / H + n[1] * e];
+        tabung([x, -0.3, z], p(H), 0.155, 0.095, BETON, 9);
+        tabung(p(8.75, -0.85), p(8.75, 0.85), 0.045, 0.045, BESI, 4);
+        tabung(p(8.2), p(8.72, 0.55), 0.02, 0.02, BESI, 4);
+        for (const e of [-0.8, 0, 0.8]) tabung(p(8.78, e), p(8.98, e), 0.035, 0.05, PORSELEN, 6);
+        tabung(p(7.1, 0.1), p(7.1, 0.28), 0.03, 0.03, BESI, 4);
+        kotak(...p(5.9, 0.17), 0.2, 0.34, 0.16, -r, [0.42, 0.42, 0.4]);
+        if (i % 3 === 1) kotak(...p(1.7, -0.2), 0.3, 0.46, 0.18, -r, [0.36, 0.37, 0.35]);
+        if (i % 2) {
+          const c = p(5.35, 0.2);
+          for (let j = 0; j < 3; j++) {
+            let l = null;
+            for (let t = 0; t <= 12; t++) {
+              const a = (t / 12) * 2 * PI,
+                h = 0.2 + j * 0.035,
+                s = [
+                  c[0] + Math.cos(r) * Math.cos(a) * h,
+                  c[1] + Math.sin(a) * h,
+                  c[2] + Math.sin(r) * Math.cos(a) * h,
+                ];
+              if (l) garis.push(...l, ...s);
+              l = s;
+            }
+          }
+        } // gulungan kabel serat
+        if (i === 3) {
+          kotak(...p(6.9, -0.55), 0.75, 0.95, 0.6, -r, [0.3, 0.32, 0.31]);
+          for (const e of [-0.25, 0, 0.25])
+            tabung(
+              [p(7.4, -0.55)[0] + Math.cos(r) * e, 7.36, p(7.4, -0.55)[2] + Math.sin(r) * e],
+              [p(7.4, -0.55)[0] + Math.cos(r) * e, 7.62, p(7.4, -0.55)[2] + Math.sin(r) * e],
+              0.04,
+              0.05,
+              PORSELEN,
+              6,
+            );
+          kotak(...p(6.4, -0.4), 0.9, 0.08, 0.8, -r, BESI);
+        } // trafo
+        return p;
+      });
+    for (let i = 1; i < J.length; i++) {
+      const a = J[i - 1],
+        b = J[i];
+      for (const e of [-0.8, 0, 0.8]) kabel(a(9, e), b(9, e), R(0.3, 0.55));
+      for (let j = 0; j < 2; j++) kabel(a(7.1, 0.28 + j * 0.03), b(7.1, 0.28 + j * 0.03), 0.62 + j * 0.04);
+      for (let j = 0; j < 5; j++) kabel(a(6.15 - j * 0.13, 0.12), b(6.15 - j * 0.13, 0.12), R(0.45, 1.35));
+      if (q() < 0.8) {
+        const p = a(6.9, 0.2),
+          e = R(-1, 1) > 0 ? 1 : -1,
+          r = Math.atan2(b(0)[2] - a(0)[2], b(0)[0] - a(0)[0]);
+        kabel(p, [p[0] - Math.sin(r) * 13 * e, 4.4, p[2] + Math.cos(r) * 13 * e], 0.8);
+      }
+    }
+  } // sambungan ke rumah
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(Q.p, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(Q.n, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(Q.c, 3));
+  g.setIndex(Q.i);
+  const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), 1);
+  m.setMatrixAt(0, new T.Matrix4());
+  m.name = 'tiangkabel';
+  /* satu contoh: jarak.js tidak memecahnya, jadi bayangannya sekali gambar */ m.castShadow = m.receiveShadow = true;
+  m.computeBoundingSphere();
+  keadaan.dekat.push([m, 160]);
+  G.add(m);
+  G.add(
+    jaringKabel(T, [
+      [garis, [0.035, 0.035, 0.038], 0.85, 24],
+      [kabelJauh, [0.08, 0.085, 0.09], 0.5, 330],
+    ]),
+  );
+  // sampah kecil: kertas dan plastik remuk, gelas, daun pisang kering
+  {
+    const S = [],
+      tinggi = [0.125, 0.03, -0.135, 0.005, 0.005],
+      ke = [0.5, -0.5, -0.5, -0.5, -0.5],
+      awal = [0, 0.1, 0, 0.42, 0.3],
+      tepi = [
+        [
+          [14.6, 36],
+          [13.9, 41.2],
+          [13.1, 46.4],
+          [12, 52],
+          [11, 56],
+          [9, 66],
+          [7.3, 75],
+          [5.4, 88],
+          [2.4, 102],
+        ],
+        [
+          [-30.6, 49.4],
+          [-30.6, 73],
+          [-26, 77],
+          [0.2, 76.4],
+          [1.2, 70],
+          [3.3, 56.8],
+          [5.1, 47.6],
+        ],
+        [
+          [24, 23],
+          [21, 34],
+          [17, 46],
+          [15, 60],
+          [12, 74],
+        ],
+        [
+          [-18.6, -40],
+          [-18.6, 12],
+        ],
+        [
+          [-19, 14.9],
+          [-60, 15.2],
+        ],
+      ];
+    for (const [n, p] of tepi.entries())
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = [p[i - 1], p[i]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let k = 0; k < l * 0.75; k++) {
+          const t = q(),
+            e = ke[n] * q() * q() + Math.sign(ke[n]) * awal[n];
+          S.push([
+            a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * e,
+            b[1] * t + a[1] * (1 - t) + ((b[0] - a[0]) / l) * e,
+            tinggi[n],
+          ]);
+        }
+      } // bergeser hanya ke sisi yang tingginya sama, bukan ke atas kanstin
+    const v = [
+        [-0.5, 0.06, -0.35],
+        [0.5, 0.02, -0.4],
+        [0.55, 0.1, 0.3],
+        [-0.45, 0.03, 0.38],
+        [0.05, 0.3, 0],
+        [-0.1, 0.16, 0.2],
+      ],
+      f = [
+        [0, 4, 1],
+        [1, 4, 2],
+        [2, 4, 5],
+        [5, 4, 3],
+        [3, 4, 0],
+        [2, 5, 3],
+      ],
+      s = new T.BufferGeometry();
+    s.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        f.flat().flatMap(i => v[i]),
+        3,
+      ),
+    );
+    s.computeVertexNormals();
+    const M = new T.InstancedMesh(s, new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.6 }), S.length),
+      o = new T.Object3D(),
+      w = new T.Color(),
+      W = [
+        [0.62, 0.61, 0.57],
+        [0.55, 0.54, 0.5],
+        [0.4, 0.33, 0.22],
+        [0.12, 0.2, 0.34],
+        [0.42, 0.07, 0.06],
+        [0.24, 0.17, 0.1],
+        [0.5, 0.42, 0.14],
+      ];
+    S.forEach(([x, z, y], i) => {
+      const h = R(0.04, 0.15);
+      o.position.set(x, y, z);
+      o.rotation.set(R(-0.2, 0.2), R(0, 6.3), R(-0.2, 0.2));
+      o.scale.set(h * R(0.7, 1.6), h, h);
+      o.updateMatrix();
+      M.setMatrixAt(i, o.matrix);
+      M.setColorAt(i, w.setRGB(...W[Math.min(6, (q() * q() * 8) | 0)]));
+    });
+    M.name = 'sampah';
+    M.receiveShadow = true;
+    M.castShadow = false;
+    M.computeBoundingSphere();
+    keadaan.dekat.push([M, 25]);
+    G.add(M);
+  }
+  // ilalang dan gulma bergerombol: kebun kampung di kanan jalan selatan, tepi lapangan bola, kebun kolam
+  {
+    let L = [];
+    const bising = (x, z) =>
+        0.5 +
+        0.25 * Math.sin(x * 0.31 + 1.7 * Math.sin(z * 0.23)) +
+        0.25 * Math.sin(z * 0.37 + 1.9 * Math.sin(x * 0.19 + 2)),
+      rumah = [
+        [32.4, 103, 11],
+        [17.4, 113, 11],
+        [12.4, 91, 8],
+        [16.2, 67.8, 3.4],
+        [48, 78, 7],
+        [51.4, 13.7, 8],
+        [20, -236, 15],
+        [-110, -222, 20],
+        [-58, -192, 9],
+      ];
+    let b8 = 8;
+    const tanam = () => {
+        if (L.length) G.add(rumpunLiar(T, L, { helai: 10, lebar: 0.046, tebar: 0.34, benih: b8++ }));
+        L = [];
+      },
+      petak = (x0, z0, x1, z1, n, ambang, y, boleh = () => true) => {
+        for (let i = 0; i < n; i++) {
+          const x = R(x0, x1),
+            z = R(z0, z1),
+            b = bising(x, z);
+          if (b < ambang + 0.25 * q() || rumah.some(([a, c, r]) => Math.hypot(x - a, z - c) < r) || !boleh(x, z))
+            continue;
+          const m = 1 + ((q() * 4) | 0);
+          for (let k = 0; k < m; k++) {
+            const t = q();
+            L.push({
+              x: x + R(-0.9, 0.9),
+              z: z + R(-0.9, 0.9),
+              y,
+              h: (0.2 + 0.6 * q() * q()) * (0.6 + b),
+              r: q() * 6.28,
+              c: t < 0.72 ? [0.05, 0.078, 0.02] : t < 0.93 ? [0.1, 0.122, 0.036] : [0.19, 0.165, 0.08],
+            });
+          }
+        }
+      };
+    const pagar = z => 23.4 - (z - 8.6) * 0.2;
+    petak(18, 14, 62, 79, 2100, 0.42, -0.13, (x, z) => x > pagar(z) + 2.2 && Math.abs(x - 22 - (z - 59) * 0.16) > 4.6);
+    tanam(); // di belakang pagar, bukan di jalan kampung
+    petak(-143, 82.5, -84, 100, 800, 0.4, 0);
+    petak(
+      -168,
+      101,
+      -106,
+      146,
+      1300,
+      0.52,
+      0.01,
+      (x, z) => x > -189 && z - 101 > (x + 137) * -0.55 * (x < -137 ? 1 : 0),
+    );
+    tanam(); // dua petak di lapangan bola satu gambar
+    petak(-110, -270, 20, -138, 900, 0.45, -0.35, (x, z) => x > z + 120);
+    tanam();
+  } // lahan utara: di selatan garis ini tanah kampus lebih tinggi 40 cm
+  return G;
 }

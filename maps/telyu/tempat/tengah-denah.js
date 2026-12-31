@@ -1,7 +1,7 @@
 // Garis denah sisi tengah kampus yang dipakai bersama tengah.js, tengah-gedung.js, dan tengah-benda.js.
-
 export const NOMOR = [12, 10, 11, 9, 3, 8, 2, 5, 7, 1, 4, 6],
   PI = Math.PI;
+// gedung bundar: bulat telur; t = 0 ke utara, seperempat putaran ke timur
 const PB = [-102.2, 179.5],
   bulat =
     (a, b, m, c = PB) =>
@@ -30,7 +30,8 @@ export const lingkar = (c, r, a, b, n = 24) =>
     const t = ((a + ((b - a) * i) / n) * PI) / 180;
     return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
   });
-export const PT = [-106, 183.5];
+export const PT = [-106, 183.5]; // pusat bukit gedung bundar; sudut 90 = timur
+// tangga lebar dari parkiran ke pelataran gedung bundar (foto 400-406): arahnya 125 derajat, puncaknya 18,9 m dan kakinya 29,4 m dari PT
 export const TG = 125,
   TGr = (TG * PI) / 180,
   TGa = [18.9, 29.4],

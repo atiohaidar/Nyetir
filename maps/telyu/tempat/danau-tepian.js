@@ -1,6 +1,6 @@
 // Tepian danau: bangku, payung, bak tanaman, warung, dan palem kipas, dicocokkan dengan foto 360. Dipanggil danau.js.
 import { fasad, undi } from '../perkakas/fasad.js';
-import { SAWIT, sumbu, tinggiSawit, PI, BONSAI, elips, tepiB, SELASAR } from './danau-denah.js';
+import { PI, elips, tepiB, SELASAR, sumbu, SAWIT, tinggiSawit, BONSAI } from './danau-denah.js';
 
 // yang berbaris di tepi jalan utama, bundaran, boulevard, dan selasar di barat rektorat; juga toko dan ATM
 export async function tepian(T, K) {
@@ -296,7 +296,7 @@ export async function tepian(T, K) {
     F.rambu(-477.6, 350.4, PI, 'lurus', { h: 2.4 });
     F.tong(-476, 338.6, '#2f6da3');
   }
-  // penunjuk arah di sudut bundaran, papan peta kampus di seberangnya ada di selatan/
+  // penunjuk arah di sudut bundaran, papan peta kampus di seberangnya ada di selatan.js
   F.penunjuk(-504.8, 335.2, 0.9, ['FIT', 'FEB'], [['Rektorat', '#2f62a4']], { h: 2.9 }); // totem biru berpuncak merah miring di taman sudut
   {
     const f = F.depan([-508.6, 335.4], [-507.3, 334.5]),

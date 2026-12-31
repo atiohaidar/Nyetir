@@ -1,5 +1,4 @@
 // Susunan terpisah untuk kamera utama dan kamera pantulan, supaya tidak saling menimpa isi penyangga.
-
 export function slotJarak(bekal) {
   const { T, p0, dorong, potong } = bekal;
   const buatSlotUmum = asli => ({
@@ -15,7 +14,10 @@ export function slotJarak(bekal) {
     }),
     CICIL = 4,
     LEBIH = 3.2,
-    MIRING = 0.2;
+    MIRING = 0.2,
+    // bingkai per putaran; meter dan kemiringan yang dilebihkan di tepi pandangan; meter yang dilebihkan di jarak
+    // ganti pohon, karena daftarnya baru disusun lagi sesudah kamera bergeser
+    SUSUL = 1.3;
   const slotMata = buatSlotUmum(true),
     slotSek = buatSlotUmum(false);
   const resetSlot = () => {
@@ -74,5 +76,5 @@ export function slotJarak(bekal) {
         }
   };
 
-  return { tukarSlot, slotMata, slotSek, resetSlot, keadaanUmum, CICIL, kirim, LEBIH, MIRING };
+  return { tukarSlot, slotMata, slotSek, resetSlot, keadaanUmum, CICIL, kirim, LEBIH, MIRING, SUSUL };
 }

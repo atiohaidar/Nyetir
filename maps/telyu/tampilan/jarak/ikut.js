@@ -1,6 +1,5 @@
 // Tiap bingkai: memilih tingkat tiap benda berulang dan jumlah segitiga tiap petak menurut letak kamera.
 // Dibuat sesudah pasang(akar), karena daftar benda di tepi (tepi) dihitung sekali di sini.
-
 export function ikutJarak(bekal) {
   const {
     T,
@@ -17,8 +16,10 @@ export function ikutJarak(bekal) {
     jauhDaun,
     LEBIH,
     MIRING,
+    SUSUL,
     potong,
   } = bekal;
+  // ---------- tiap bingkai (slot terpisah untuk kamera utama vs cermin/air/kubus supaya tidak saling menimpa buffer GPU)
   const Fr = new T.Frustum(),
     M4 = new T.Matrix4(),
     arah = new T.Vector3();
@@ -66,7 +67,8 @@ export function ikutJarak(bekal) {
     let jatah = daftar === sl.antre ? dorong.reduce((n, e) => n + e.n, 0) / CICIL : Infinity;
     Fr.setFromProjectionMatrix(M4.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse));
     const B = Fr.planes,
-      { x, y, z } = k.position;
+      { x, y, z } = k.position,
+      naik = bekal.imp ? bekal.imp.naik(y) : 1;
     while (daftar.length && jatah > 0) {
       const e = daftar.pop(),
         { n, pusat, L, dari, buang, daun } = e,
@@ -94,8 +96,16 @@ export function ikutJarak(bekal) {
             break;
           }
         if (luar) continue;
-        let t = L.length - 1;
-        while (t && de < L[t].mulai) t--;
+        if (
+          (e.dariJauh && d < R * e.dariJauh * naik * pusat[i * 5 + 4] - SUSUL) ||
+          (e.sampai && d >= R * e.sampai * naik * pusat[i * 5 + 4] + SUSUL) ||
+          (e.kaki && d > 40)
+        )
+          continue;
+        let t = L.length - (L.dekat ? 2 : 1);
+        if (L.dekat && de < L.dekat + R) t++;
+        else while (t && de < L[t].mulai) t--;
+        if (e.jenis) t = e.jenis[i] * 2 + (d > R * e.penuh[i] * naik * pusat[i * 5 + 4] + SUSUL ? 1 : 0);
         const q = isi[t]++,
           dst = st.t[t].isi;
         for (let c = 0; c < dari.length; c++) {

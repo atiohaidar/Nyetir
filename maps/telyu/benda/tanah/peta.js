@@ -5,6 +5,7 @@ import { cv, kabur, smooth, baku, acak } from './alat.js';
 
 // tM = tekstur petanya; X0, Z0, SX, SZ = letak dan ukurannya di lahan
 export function lukisPeta(T, { smoothR, med, left, right, g2, gt, tk, DR, geser, R, aniso }) {
+  // ---------- peta besar 64 x 124 m: R jarak ke kanstin, G terang nisbi, B lapisan debu/karet (di tanah: warna jerami), A derau lebar
   const X0 = -24,
     Z0 = -82,
     SX = 64,
@@ -59,6 +60,7 @@ export function lukisPeta(T, { smoothR, med, left, right, g2, gt, tk, DR, geser,
     for (const p of [left, right, g2, gt, tk]) gores(p, v, w * 2);
   }
   const jarak = ambil(0);
+  // terang nisbi: 128 = 1
   const JK = [
       [-19.6, -97],
       [-13, -97],
@@ -172,8 +174,7 @@ export function lukisPeta(T, { smoothR, med, left, right, g2, gt, tk, DR, geser,
   const terang = ambil(9);
   bersih(128);
   gores(geser(left, -0.25), 222, 0.6, 0.85);
-  gores(geser(left, -0.85), 198, 0.9, 0.7);
-  // debu di tepi barat
+  gores(geser(left, -0.85), 198, 0.9, 0.7); // debu di tepi barat
   for (let i = 0; i < 150; i++)
     bintik(
       X0 + R() * SX,

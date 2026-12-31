@@ -3,7 +3,7 @@ import { penjaga, TANGGA } from '../maps/telyu/tampilan/grafis/lancar.js'; impor
 let gagal = 0; const lapor = (n, ok, isi) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', isi); }; let sd = 5; const acak = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
 // kartu(t) = milidetik kartu grafis di tinggi penuh, js(t) = milidetik JavaScript, tetap = bagian beban kartu grafis yang tidak ikut ringan (spion, bayangan), kaku = layar yang membulatkan tiap bingkai ke gambar layar berikutnya
 function jalan({ kartu, js = () => 5, hz = 60, detik = 120, ukur = true, mutu = 'tinggi', kunci = false, hp = false, tetap = 0, kaku = false, sentak = 0 }) {
-  const G = penjaga({ mutu, kunci, hp }), P = [{ s: 0, i: G.i }], R = [], p = 1000 / hz; let t = 0, siap = 0;
+  const G = penjaga({ mutu, kunci, hp, permainan: true }), P = [{ s: 0, i: G.i }], R = [], p = 1000 / hz; let t = 0, siap = 0;
   while (t < detik * 1000) { const a = .95 + acak() * .1, k = kartu(t / 1000) * TANGGA[G.i][2] * a, w = Math.max(k + tetap, js(t / 1000) * a) + (sentak && acak() < sentak ? 50 : 0); siap = kaku ? t + Math.ceil(w / p - 1e-6) * p : Math.max(siap, t) + w; const u = kaku ? siap : Math.max(t + p, Math.ceil(siap / p - 1e-6) * p), dt = u - t; t = u; R.push([t / 1000, dt]); if (ukur) G.kartu(k); if (G.bingkai(Math.min(.1, dt / 1000))) P.push({ s: t / 1000, i: G.i }); }
   const laju = (a, b = 1e9) => { const J = R.filter(r => r[0] >= a && r[0] < b); return 1000 * J.length / J.reduce((x, r) => x + r[1], 0); }; return { G, P, laju, turun: P.filter((q, n) => n && q.i > P[n - 1].i).length, naik: P.filter((q, n) => n && q.i < P[n - 1].i).length };
 }
@@ -28,7 +28,7 @@ for (const ukur of [true, false]) { const cara = ukur ? 'terukur' : 'tidak teruk
 
 // ---------- irama: rata-rata 30 yang jaraknya melompat 17, 33, 50 terasa lebih tersendat dari 30 yang rata. JavaScript dan kartu grafis jalan bersamaan, paling banyak dua gambar mengantre; yang dihitung waktu gambarnya sampai di layar
 function tampil({ kartu, js = () => 6, hz = 60, detik = 90, ukur = true, mutu = 'tinggi', kunci = false, detak = true }) {
-  const G = penjaga({ mutu, kunci }), D = buatDetak(), p = 1000 / hz, R = [], P = [{ s: 0, i: G.i }], Q = []; let t = 0, bebas = 0, dunia = 0, layar = 0, lepas = 0, dulu = false;
+  const G = penjaga({ mutu, kunci, permainan: true }), D = buatDetak(), p = 1000 / hz, R = [], P = [{ s: 0, i: G.i }], Q = []; let t = 0, bebas = 0, dunia = 0, layar = 0, lepas = 0, dulu = false;
   while (t < detik * 1000) {
     let u = Math.ceil((Math.max(t + .01, bebas) - 1e-6) / p) * p; while (Q.length && Q[0] <= u) Q.shift(); if (Q.length >= 2) { u = Math.ceil(Q[0] / p) * p; while (Q.length && Q[0] <= u) Q.shift(); } t = u; if (detak && !D.giliran(t)) { bebas = t + .2; continue; }
     const s = t / 1000, ayun = 1 + .15 * Math.sin(s * 1.3), k = kartu(s) * TANGGA[G.i][2] * ayun * (.85 + acak() * .3), w = js(s) * ayun * (.8 + acak() * .4), dt = Math.min(.1, (t - dunia) / 1000); dunia = t; bebas = t + w; const jadi = Math.max(Q.at(-1) || 0, bebas) + k, l = Math.ceil(jadi / p) * p; Q.push(jadi); R.push([s, l - layar, l - t]); layar = l;

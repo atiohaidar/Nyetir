@@ -1,7 +1,7 @@
 // Rambu jalan, papan larangan, dan kerucut.
-
 export function rambuKerucut(bekal) {
   const { HTM, dalam, letak, pipa, cakram, lingkar, selatan, balok, PI, PTH, lempeng, T, putar, R } = bekal;
+  // ---------- rambu tetap: cakram pada tiang, menghadap arah ry (0 = selatan)
   const rambu = (x, z, ry, jenis, h = 2.35, tiang = HTM, r = 0.3) =>
     dalam(letak(x, 0, z, ry), () => {
       pipa(
@@ -44,6 +44,7 @@ export function rambuKerucut(bekal) {
         lempeng(1.66, 1.25, s > 0 ? { uv: 'papan', g: 0.55 } : { c: [0.45, 0.44, 0.42], g: 0.6 }, 0.006 * s, s),
       );
   });
+  // ---------- kerucut (pembatas airnya di tempat/basemen/pembatas-air.js)
   const kerucut = (x, z, r = 0, h = 0.68) =>
     dalam(letak(x, 0, z, r).scale(new T.Vector3(h / 0.72, h / 0.72, h / 0.72)), () => {
       const w = [0.56, 0.052, 0.022],

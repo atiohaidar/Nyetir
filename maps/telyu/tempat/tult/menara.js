@@ -1,11 +1,34 @@
 // Menara TULT: dinding lengkung, sirip, mahkota, atap, dan alat pendingin.
-// Cara pakai: bangunMenara(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunMenara(bersama), dipanggil berurutan oleh ../buildings.js.
 // Letak dan ukurannya dari hitungan kamera, jangan digeser. Fungsi busurnya (arc, muka, birai) dipakai juga oleh podium.js.
 
 export function bangunMenara(bersama) {
-  const { PI, C, P, quad, GR, B, wall, W1, teduh, RB, klem, camp, box, cyl, cMerah, poly, sA, R, norm, face, beam } =
-    bersama;
+  const {
+    PI,
+    C,
+    P,
+    quad,
+    GR,
+    B,
+    wall,
+    W1,
+    teduh,
+    RB,
+    klem,
+    camp,
+    box,
+    ringkas,
+    cyl,
+    cMerah,
+    poly,
+    sA,
+    R,
+    norm,
+    face,
+    beam,
+  } = bersama;
 
+  // ================= MENARA (letak dan ukuran dari hitungan kamera, jangan digeser) =================
   const O = [53.9, -67.4],
     ax = [0.9965, -0.083],
     az = [0.083, 0.9965],
@@ -64,6 +87,7 @@ export function bangunMenara(bersama) {
   const cBawah = C('#a9a9a7'),
     cTeras = C('#a3947c'),
     abu = (k, h = '#d6d7d8') => C(h, k);
+  // cincin mendatar antara dua offset
   const ringFlat = (a, b, o0, o1, y, c, up = 1, st = 3, c2 = c, q0 = P) => {
     const A = arc(a, b, o0, st),
       D = arc(a, b, o1, st);
@@ -83,6 +107,7 @@ export function bangunMenara(bersama) {
       );
     }
   };
+  // seperti ringFlat, tetapi berubin (sambungan melintang tiap panel) memakai baris bersih tekstur gelang
   const ringUbin = (a, b, o0, o1, y, c, { st = 2, tu = 9.1, up = 1, c2 = c } = {}) => {
     const A = arc(a, b, o0, st),
       D = arc(a, b, o1, st);
@@ -111,6 +136,7 @@ export function bangunMenara(bersama) {
       s += L;
     }
   };
+  // birai: ubin menonjol di kaki gelang, muka tegak tipis, bawahnya gelap
   const birai = (a, b, o0, o1, y0, y1, st = 2, tu = 9.1) => {
     ringUbin(a, b, o0, o1, y1, abu(1.0), { st, tu, c2: abu(1.08) });
     wall(P, arc(a, b, o1, st), y0, y1, { tv: GR, c: abu(0.98) });
@@ -150,6 +176,8 @@ export function bangunMenara(bersama) {
   wall(B.pita, arc(KA, KB, 0, 2), 11.68, 14.48, { tu: 6, ...teduh(11.68, 14.48, 0.85, 0.4, 0.4, 0.6) });
   wall(P, arc(KA, KB, 0.07, 2), 11.55, 11.7, { tv: GR, c: abu(1.06) });
   ringFlat(KA, KB, 0, 0.07, 11.7, abu(1.08), 1, 2);
+  // tembok samping beserta mahkota: kedua sisi dicerminkan
+  // lingkar sisi timur dan barat: tembok teras mundur, pagar atap melengkung lebih ke dalam (hasil ukur)
   const lk = K => t => {
       t = Math.abs(((((t + 180) % 360) + 360) % 360) - 180);
       let i = 1;
@@ -243,7 +271,7 @@ export function bangunMenara(bersama) {
         if (k) kt(s0 + k * (w + 0.32) - 0.16, 0.05, y - 0.7, 0.24, 0.68, 0.1, abu(1), 'bt');
       }
       const l = 3 * w + 0.95,
-        cm = C('#7d1a30');
+        cm = ringkas ? C('#7d1a30') : [0.34, 0.02, 0.036];
       kt(s0 + l / 2 - 0.1, 0.15, y - 0.02, l + 0.24, 0.3, 0.3, cm);
       kt(s0 + l / 2 - 0.1, 0.11, y - 0.07, l + 0.1, 0.05, 0.2, C('#3c0c15'));
       kt(s0 + l, 0.15, y - 0.8, 0.28, 0.82, 0.3, cm);

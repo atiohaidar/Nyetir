@@ -1,15 +1,15 @@
 // Rumah dan gedung pengisi di kampung sekitar.
-// Cara pakai: bangunRumah(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunRumah(bersama), dipanggil berurutan oleh ../buildings.js.
 // Letaknya mengikuti guna(x, z) dari lahan-jauh.js.
 import { diKompleks as diAsrama } from '../asrama/index.js';
 import { diKampus } from '../kampus.js';
 import { blokPadat } from '../kota.js';
-
 const diKompleks = (x, z) => diAsrama(x, z) || diKampus(x, z);
 
 export function bangunRumah(bersama) {
-  const { C, R, rnd, HP, guna, RM, PI, selatan, xJ, ambil, aW, cyl, P, beam, camp, box } = bersama;
+  const { C, R, rnd, HP, guna, RM, PI, ringkas, selatan, xJ, ambil, aW, cyl, P, beam, camp, box } = bersama;
 
+  // ---------- rumah: pelana sederhana, digabung (bukan dipakai ulang) supaya ragam warna dan bentuk
   const adaRumah = [];
   {
     const cd = [
@@ -34,7 +34,18 @@ export function bangunRumah(bersama) {
           pelana: Math.max(1, tb),
           atap: [0.95, 0.93, 0.9],
         });
-      else RM.rumah({ x, z, w, d, h, r, tb, dekat: Math.hypot(x, z) < (HP ? 190 : 300) });
+      else
+        RM.rumah({
+          x,
+          z,
+          w,
+          d,
+          h,
+          r,
+          tb,
+          dekat: Math.hypot(x, z) < (HP ? 190 : 300),
+          putih: z < -120 && z > -335 && x > -70 && x < 140,
+        });
     };
     for (const [x, z, w, d, h, r, tb] of [
       [63, 88, 13, 14, 6.4, 0.42],
@@ -67,6 +78,37 @@ export function bangunRumah(bersama) {
       [120, 474, 46, 12, 9, 0.1],
     ])
       rumah(x, z, w, d, h, r, tb);
+    if (!ringkas)
+      for (const [x, z, w, d, h, r, g] of [
+        [38, -147, 7, 9, 6.7, 0.1, 0.62],
+        [48.5, -146, 8, 8, 6.1, 0.1 + PI / 2, 0.4],
+      ]) {
+        const cs = Math.cos(r),
+          sn = Math.sin(r),
+          f = (a, y, e) => [x + a * cs + e * sn, y, z - a * sn + e * cs],
+          W = w / 2,
+          D = d / 2,
+          k = [g, g * 0.97, g * 0.93];
+        for (const s of [-1, 1]) {
+          RM.bidang(
+            [
+              f(s * (W + 0.6), h - 0.35, D + 0.5),
+              f(s * (W + 0.6), h - 0.35, -D - 0.5),
+              f(0, h + 2, -D - 0.5),
+              f(0, h + 2, D + 0.5),
+            ],
+            [s * 0.5 * cs, 0.86, -s * 0.5 * sn],
+            2,
+            k,
+          );
+          RM.bidang(
+            [f(-W, h - 0.1, s * D), f(W, h - 0.1, s * D), f(0, h + 1.9, s * D)],
+            [s * sn, 0, s * cs],
+            12,
+            [1.35, 1.38, 1.42],
+          );
+        }
+      } // atap pelana gelap di atas dua rumah putih terdekat
     for (const [x, z, w, d, c] of [
       [-74, -150, 28, 8, '#8f8d88'],
       [-64, -165, 24, 9, '#a5a19a'],
@@ -198,7 +240,7 @@ export function bangunRumah(bersama) {
       };
       mst(12, 248, 41, 3.4, [C('#b9babb')]);
       for (let i = 0; i < 18; i++)
-        rnd(); /* menara di danau: lihat danau.js */ /* apartemen di selatan: lihat tempat/selatan/ */
+        rnd(); /* menara di danau: lihat danau.js */ /* apartemen di selatan: lihat selatan.js */
     }
     for (const [x, z, w, d, h] of [
       [616, -1698, 20, 16, 72],

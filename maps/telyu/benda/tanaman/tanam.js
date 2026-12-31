@@ -1,5 +1,4 @@
 // Menanam: tanam(...) membuat InstancedMesh dari satu bentuk dan daftar letak, jaring(...) membuat satu mesh biasa.
-
 export function penanam(bekal) {
   const { T, sebelum, sesudah, G, mat, V, UP, R, geo } = bekal;
   const M = new T.Matrix4(),
@@ -14,6 +13,7 @@ export function penanam(bekal) {
     G.add(m);
     return m;
   };
+  // tajuk rimbun di foto hijau hangat (L 33-46), bukan kebiruan: warna tiap pohon diangkat, yang gelap lebih banyak
   const hangat = (k, tua) => {
     const l = (k[0] + k[1] + k[2]) / 3,
       f = ((0.16 + 0.85 * l) / l) * (tua ? 0.84 : 1),

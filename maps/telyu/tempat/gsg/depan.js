@@ -1,7 +1,6 @@
 // Muka depan dan sisi jalan Gedung H (Student Affairs): jendela, kanopi, tulisan, undakan, dan kerucut jalan.
 import { undi } from '../../perkakas/fasad.js';
 import { TENGAH } from './denah.js';
-
 const KREM = '#dcd6c8',
   KUNING = '#e0a02c',
   JINGGA = '#e39237',

@@ -22,11 +22,13 @@ export function susunPermukaan({
   SL,
   pita,
 }) {
+  // ---------- permukaan (beda tinggi beberapa milimeter + geseran kedalaman supaya lapisan tidak berkedip)
   const H = 0.1,
     sa = DR[3].a,
     pj = (a, o = [0, 0]) => ({ a, o, m: 1 }),
     barat = iris(left, -99, 5.0),
     selat = iris(left, 5.0, 14.8);
+  // batas batako dan aspal di mulut jalan selatan; aspal hanya di jalan selatan dan jalan barat
   const AS = selatan
       ? [
           [15.6, 26.7],
@@ -149,8 +151,7 @@ export function susunPermukaan({
       ],
       -0.16,
     );
-  }
-  // alas: menutup sela kecil di antara lapisan
+  } // alas: menutup sela kecil di antara lapisan
   datar(
     7,
     4,
@@ -207,6 +208,7 @@ export function susunPermukaan({
     for (let k = 1; k <= tot && k * PITCH < d.L - 0.6; k++)
       garis(3, 1, [d.pt(k * PITCH, 0.3), d.pt(k * PITCH, DEPTH)], 0.215, 0, { sd: i * 8 + (k % 8) });
   });
+  // nilai z garis pada x tertentu
   const di = (p, x) => {
     for (let i = 1; i < p.length; i++) {
       const A = p[i - 1],
@@ -215,6 +217,7 @@ export function susunPermukaan({
     }
     return p[0][1];
   };
+  // jalur menyeberang: pita lurus yang dipotong tepat di tepi dalam poligon
   const potong = (p, A, B, w) => {
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]),
       u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L],
@@ -253,6 +256,7 @@ export function susunPermukaan({
   kanstin(gt, false, { sisi: 1 });
   kanstin(g2, false, { sisi: -1 });
   kanstin(tk, false, { sisi: 1 });
+  // sisi kanan, penampang dari rekaman: setapak 1,36 m, pelat pucat ,56, selokan terbuka ,25, bibir pucat ,4, lalu tanah sampai pagar hitam
   const sk = q => (selatan ? 1 : 1 - 0.12 * Math.min(1, Math.max(0, (q[1] + 17) / 9))),
     zu = selatan ? 21.6 : 30.6,
     rU = iris(right, -99, zu),
@@ -433,6 +437,7 @@ export function susunPermukaan({
   datar(5, 1, [...geser(barat, 5.3), [-23.4, 5], [-23.4, 12], [-120, 11.6], [-120, -97], [-22.6, -97]], 0.04, {
     sd: 16,
   });
+  // lantai hijau di tepi jalan barat dan gang antar asrama; tepinya berhenti di kanstin
   const tg = (x, t) => (selatan ? di(gt, x) - 0.05 : zg + t);
   datar(
     10,

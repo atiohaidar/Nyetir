@@ -11,7 +11,11 @@
 // dan tidak ada yang dipaksa selesai dalam satu bingkai kecuali kameranya benar-benar pindah tempat.
 // Lampu kedua dan seterusnya cuma pembawa peta bayangan; cahayanya dihitung sekali (lihat LAMPU di inti.js).
 import { tinggiLereng } from '../../perkakas/lereng.js';
-
+const SISA = `if(gugus.w!=1.&&gfSisa<1.){
+    float jr=gugus.w-2.*step(1.5,gugus.w);
+    transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(gfSisa*.996,gfSisa*1.2,jr))*min(pow(gfSisa,-.44),3.4);
+  }
+#include <project_vertex>`;
 const CICIL = 65e3,
   BANYAK = 40,
   KALI = 18; // segitiga dan panggilan gambar per bingkai; satu peta paling lama KALI bingkai
@@ -27,7 +31,8 @@ export function bayang(T, { renderer: r, akar, arah, tingkat, hemat = null }) {
     sisa = { value: 1 };
   // bahan kedalaman: hanya bentuk dan lubang daunnya
   const dalam = m => {
-    const k =
+    if (m.userData.bahanBayang) return m.userData.bahanBayang;
+    /* pohon impostor (impostor.js) punya kedalaman sendiri */ const k =
       (m.userData.bayang ||= `${m.side === T.DoubleSide ? 2 : 0}|${m.alphaTest > 0 && m.map ? m.map.uuid : ''}|${m.name === 'daun' ? 1 : 0}`);
     let b = bahan.get(k);
     if (b) return b;
@@ -44,17 +49,32 @@ export function bayang(T, { renderer: r, akar, arah, tingkat, hemat = null }) {
       b.map = m.map;
       b.alphaTest = m.alphaTest * 0.9;
     }
-    if (m.name === 'daun') {
+    if (m.name === 'daun' && !hemat) {
       // kedalaman memakai shader titik bahan aslinya, jadi bayangan di tanah sama bentuknya dengan tajuk yang dilekuk (atribut lob, tampilan/daun-foto.js)
+      b.onBeforeCompile = (s, g) => {
+        const f = s.fragmentShader,
+          P = T.ShaderLib.physical;
+        s.vertexShader = P.vertexShader;
+        s.fragmentShader = P.fragmentShader;
+        m.onBeforeCompile.call(m, s, g);
+        s.fragmentShader = f;
+        s.uniforms.jam = { value: 0 };
+        s.uniforms.gfSisa = sisa;
+        const v = s.vertexShader.replace(
+          /#ifdef USE_INSTANCING\s+if\(gugus\.w[^\n]*\n#endif\s+(?=#include <project_vertex>)/,
+          '',
+        ); // pengurangan daun menurut jarak kamera (tampilan/jarak/) diganti sisa per tingkat
+        s.vertexShader =
+          (/attribute vec4 gugus/.test(v) ? '' : 'attribute vec4 gugus;') +
+          'uniform float gfSisa;\n' +
+          v.replace('#include <project_vertex>', SISA);
+      };
+      b.customProgramCacheKey = () => 'gfbayangdaun2' + m.customProgramCacheKey();
+    } else if (m.name === 'daun') {
       b.onBeforeCompile = s => {
         s.uniforms.gfSisa = sisa;
         s.vertexShader =
-          'attribute vec4 gugus;uniform float gfSisa;\n' +
-          s.vertexShader.replace(
-            '#include <project_vertex>',
-            `if(gugus.w!=1.&&gfSisa<1.){float jr=gugus.w-2.*step(1.5,gugus.w);transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(gfSisa*.996,gfSisa*1.2,jr))*min(pow(gfSisa,-.44),3.4);}
-#include <project_vertex>`,
-          );
+          'attribute vec4 gugus;uniform float gfSisa;\n' + s.vertexShader.replace('#include <project_vertex>', SISA);
       };
       b.customProgramCacheKey = () => 'gfbayangdaun';
     }
@@ -89,6 +109,7 @@ export function bayang(T, { renderer: r, akar, arah, tingkat, hemat = null }) {
     /* tepi bayangan melembut karena udaranya berkabut */ s.normalBias =
       ((jari * 2) / ukuran) * 1.1 * s.radius ** 0.6 + 0.006;
     s.bias = 0;
+    s.intensity = 0.5 / jari;
     /* titipan untuk inti.js: lebar peta per meter */ s.matrix = new T.Matrix4().makeScale(0, 0, 0);
     return {
       lampu,

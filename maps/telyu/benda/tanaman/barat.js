@@ -4,7 +4,6 @@
 //   susurPagar(garis)     letak ruas pagar tanaman di sepanjang garis patah
 // Dibuat waktu pertama diminta tanam(), dengan undian sendiri (benih tetap), jadi letak tanaman lain tidak bergeser.
 // Tinggi dan lebar di bawah untuk skala 1. Dari dekat mode ringan cuma memakai sebagian kartunya (tampilan/jarak/).
-
 export function bentukBarat(bekal) {
   const {
     hemat,
@@ -30,8 +29,9 @@ export function bentukBarat(bekal) {
     tajukN,
     gumpal,
   } = bekal;
+  // kaku: batang lurus yang tidak boleh dilekuk shader (tampilan/daun-foto.js): aux.x -1 batang, daunnya ditambah 100
   const kaku = o => {
-    for (let i = 0; i < o.a.length; i += 2) o.a[i] = o.a[i] < 0.5 ? -1 : 2;
+    for (let i = 0; i < o.a.length; i += 2) o.a[i] = o.a[i] < 0.5 ? -1 : o.a[i] + 100;
     return o;
   };
   const daunan = (o, q, d, besar, reg, nf, k, rebah = 0.8) => {
@@ -51,7 +51,9 @@ export function bentukBarat(bekal) {
       { goyang: 0.02, isi: 0.5 },
     );
   };
-  const KB = [0.7, 0.77, 0.86];
+  // trembesi: batang pendek miring bercabang rendah seperti vas, dahan melengkung ke luar, tajuk payung tipis yang tembus cahaya. Tinggi 11
+  // m, jari-jari tajuk 7 m
+  const KB = [0.7, 0.77, 0.86]; // kulit abu gelap berlumut, bukan cokelat jingga
   const trembesi = () => {
     const o = rig(),
       B = [V(0, -0.1, 0), V(0.05, 0.8, 0.02), V(0.2, 1.6, 0.05), V(0.34, 2.5, 0.1)],
@@ -99,6 +101,7 @@ export function bentukBarat(bekal) {
     }
     return teduh(o, 0.55, 0.3, 0.3);
   };
+  // pohon peneduh yang rapat, gelap, dan tinggi: batang telanjang 4 sampai 5 m, tajuk bergumpal lonjong sampai pucuk
   const rimbun = ({ H = 14, kaki = 5, Rm = 4.3, rb = 0.21, n, besar, dahan = 11, reg = ['lebar'] }) => {
     const o = rig(),
       a0 = R(0, 6.3),
@@ -148,6 +151,7 @@ export function bentukBarat(bekal) {
     }
     return teduh(o, 0.55, 0.42, 0.2);
   };
+  // cemara dan glodokan tiang yang runcing: kerucut gelap, dahan merunduk rapat sampai dekat tanah. Tinggi 12 m
   const cemara = () => {
     const o = rig(),
       n = hemat ? 230 : 520;
@@ -171,6 +175,7 @@ export function bentukBarat(bekal) {
     }
     return kaku(teduh(o, 0.4, 0.5, 0.22));
   };
+  // pelepah palem: dua belah bersirip yang menekuk seperti huruf V, merunduk ke ujung
   const pelepahPalem = (o, p, a, e, L, W, k, ruas = 5) => {
     const [x, y, w, h] = REG.palem,
       q = p.clone(),
@@ -199,6 +204,7 @@ export function bentukBarat(bekal) {
         o.i.push(c, c + 1, c + 3, c + 1, c + 4, c + 3);
       }
   };
+  // palem raja: batang abu-abu licin 11 m, pelepah hijau di pangkal tajuk
   const palemRaja = () => {
     const o = rig(),
       W = [2.7, 2.6, 2.35];
@@ -220,6 +226,7 @@ export function bentukBarat(bekal) {
     }
     return kaku(o);
   };
+  // palem rendah serumpun (palem kuning dan sadeng) setinggi 3 m
   const palemPendek = () => {
     const o = rig();
     for (let i = 0; i < (hemat ? 15 : 24); i++) {
@@ -229,6 +236,7 @@ export function bentukBarat(bekal) {
     }
     return kaku(teduh(o, 0.2, 0.3, 0.35));
   };
+  // pagar tanaman yang dipangkas kotak: satu ruas 1,5 m sepanjang sumbu x, tebal .75 m, tinggi .8 m. Letaknya dari susurPagar()
   const pagarTanaman = () => {
     const o = rig(),
       [x, y] = REG.perdu,
@@ -279,6 +287,7 @@ export function bentukBarat(bekal) {
     }
     return o;
   };
+  // penutup tanah: rumpun rendah 1,3 m, setinggi .5 m
   const semakRendah = () => {
     const o = rig();
     for (let i = 0; i < (hemat ? 32 : 60); i++) {
@@ -300,6 +309,7 @@ export function bentukBarat(bekal) {
     }
     return o;
   };
+  // dadap kuning: tajuk bulat rendah, daunnya kuning pucat. Tinggi 5,5 m
   const dadapKuning = () => {
     const g = gumpal({
         H: 5.6,
@@ -324,6 +334,7 @@ export function bentukBarat(bekal) {
       if (a.getX(i) > 0.5) c.setXYZ(i, c.getX(i) * 4.2, c.getY(i) * 1.95, c.getZ(i) * 1.6);
     return g;
   };
+  // belukar: semak dan anakan pohon setinggi 3 m yang daunnya sampai ke tanah, pengisi sela batang di kebun rapat
   const belukar = () => {
     const o = rig(),
       L = [];
@@ -368,6 +379,7 @@ export function bentukBarat(bekal) {
   return { bentukBaru };
 }
 
+// letak ruas pagartanaman menyusuri garis patah (denah, [x, z]). tinggi dan tebal dalam meter; hindar(x, z) = ruas yang dilewati
 export const susurPagar = (
   garis,
   { tinggi = 0.8, tebal = 0.75, warna = [0.27, 0.35, 0.21], y = 0, hindar = () => false } = {},

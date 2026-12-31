@@ -1,8 +1,8 @@
 // Sisi belakang Gedung H: teras, tangga, kantin, dan halaman parkirnya.
 import { undi } from '../../perkakas/fasad.js';
-import { DEPAN, TENGAH, POT, ukuranPohon } from './denah.js';
+import { TENGAH, DEPAN, POT, ukuranPohon } from './denah.js';
 import { NODA, GORES } from './noda.js';
-
+// batang kedua: [tinggi percabangan, arah, simpangan]
 const CABANG = { 0: [3.4, 1.9, 1.05], 1: [2.9, -1.1, 1.2], 2: [3.1, 0.6, 1.1], 4: [3.8, 2.6, 0.9], 6: [1.1, 1.2, 1] };
 
 export function belakangH(D, F, K, T) {

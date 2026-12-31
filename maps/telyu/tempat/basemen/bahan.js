@@ -1,8 +1,8 @@
 // Bahan basemen TULT: foto beton dan plester (bahan.js), cahaya hasil hitungan (data/panggang/basemen.webp, dibuat
 // alat/basemen.mjs di repo maps-telyu), dan pantulan lampunya di lantai.
 // Letak tiap permukaan di gambar cahayanya ada di tempat/basemen/peta.js.
-import { O, AX, AZ, PUSAT, BAGI, JALUR, INTI, TEPI, PLAFON, DALAM } from './denah.js';
-import { MAKS, DATAR, TINGGI, KUAT } from './peta.js';
+import { O, AX, AZ, PUSAT, INTI, TEPI, PLAFON, DALAM, BAGI, JALUR } from './denah.js';
+import { DATAR, TINGGI, MAKS, KUAT } from './peta.js';
 import { GLSL, L } from '../../tampilan/bahan.js';
 // jenis permukaan, dipakai shader di bawah
 export const JENIS = { TEMBOK: 0, LANTAI: 1, BETON: 2, TIANG: 3, SENG: 4, GARIS: 5, HALUS: 6 };
@@ -81,10 +81,11 @@ const CAT = `
   vec4 bmF(float l,vec2 p){
     return texture(tS,vec3(p,l));
   }
-float bmN(vec2 p){
+  // bercak: rata-rata .5, simpangan .13
+  float bmN(vec2 p){
     return texture(tS,vec3(p,0.)).a;
-  } // bercak: rata-rata .5, simpangan .13
-vec2 bmLr(vec4 t){
+  }
+  vec2 bmLr(vec4 t){
     return(t.rg*2.-1.)*1.2;
   }
   float bmAcak(vec2 p){
@@ -115,9 +116,10 @@ vec2 bmLr(vec4 t){
       w*=1.-.55*exp(-max(u.y,0.)*(5.+9.*l1));
       w*=1.-.45*bmNat(u.x,4.4,.005);
       kasar=.62;
- }
-    else if(K<1.5||(K>4.5&&K<5.5)){ // lantai semen yang dihaluskan mesin: petak cor, bekas ban di jalur, tetesan oli di petak parkir
-  vec2 q=vPq.xz,x=q-vec2(0.,${f(PUSAT)});
+    // lantai semen yang dihaluskan mesin: petak cor, bekas ban di jalur, tetesan oli di petak parkir
+    }
+    else if(K<1.5||(K>4.5&&K<5.5)){
+      vec2 q=vPq.xz,x=q-vec2(0.,${f(PUSAT)});
       vec4 a=bmF(${f(L.beton)},q/3.3),b=bmF(${f(L.beton + 1)},q/3.3);
       float g=bmN(q/11.3),h=bmN(q.yx/1.7+.2),h2=bmN(q/4.7+.6),r=length(x),s=atan(x.x,x.y);
       vec2 X=dFdx(x),Y=dFdy(x),ds=vec2(x.y*X.x-x.x*X.y,x.y*Y.x-x.x*Y.y)/(r*r),dr=vec2(dot(x,X),dot(x,Y))/r;
@@ -145,8 +147,10 @@ vec2 bmLr(vec4 t){
       w*=1.-.55*clamp(jejak,0.,1.);
       kasar=clamp(kasar,.2,.9);
       lr=bmLr(b)*.4;
- }else if(K<2.5){ // beton cor polos di plafon dan balok: bekas papan cetakan, tidak dicat
-  vec2 q=vU;
+    // beton cor polos di plafon dan balok: bekas papan cetakan, tidak dicat
+    }
+    else if(K<2.5){
+      vec2 q=vU;
       vec4 a=bmF(${f(L.beton)},q/2.9+.37),b=bmF(${f(L.beton + 1)},q/2.9+.37);
       vec2 pp=q/vec2(1.22,2.44);
       float papan=bmAcak(floor(pp));
@@ -156,8 +160,10 @@ vec2 bmLr(vec4 t){
       w*=1.-.45*smoothstep(.028,.014,length(lb));
       w*=1.-.3*smoothstep(.62,.74,bmN(q/6.3+.7)*.6+bmN(q/19.+.2)*.4);
       lr=bmLr(b)*.6;
- }else if(K<3.5){ // tiang: cat loreng yang tergores mobil sampai betonnya kelihatan
-  vec4 a=bmF(${f(L.plester)},u/1.3),c=bmF(${f(L.beton)},u/1.7+.2);
+    // tiang: cat loreng yang tergores mobil sampai betonnya kelihatan
+    }
+    else if(K<3.5){
+      vec4 a=bmF(${f(L.plester)},u/1.3),c=bmF(${f(L.beton)},u/1.7+.2);
       w*=mix(vec3(1.),nb(a),.8)*(1.+d*.6+e*.4);
       float gores=bmN(vec2(u.x/3.1,u.y*2.9)),h=exp(-pow((u.y-.55)*2.3,2.));
       float lepas=smoothstep(.60,.66,l2*.4+gores*.35+l1*.25+.06*h);
@@ -165,8 +171,10 @@ vec2 bmLr(vec4 t){
       w*=(1.-.5*exp(-u.y*5.))*(1.-.35*smoothstep(.52,.68,gores)*h);
       kasar=.6;
       lr=bmLr(bmF(${f(L.plester + 1)},u/1.3))*.8;
- }else if(K<4.5){ // seng galvanis: sambungan tiap 1,2 m, buram dan berdebu
-  w*=(1.+d*.7+e*.5)*(1.-.5*bmNat(u.x,1.2,.012))*(.92+.16*bmAcak(floor(vec2(u.x/1.2,2.))));
+    // seng galvanis: sambungan tiap 1,2 m, buram dan berdebu
+    }
+    else if(K<4.5){
+      w*=(1.+d*.7+e*.5)*(1.-.5*bmNat(u.x,1.2,.012))*(.92+.16*bmAcak(floor(vec2(u.x/1.2,2.))));
       kasar=.5;
     }
     else{

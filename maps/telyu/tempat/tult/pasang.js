@@ -1,11 +1,17 @@
 // Mengubah semua bentuk yang terkumpul menjadi mesh di grup gedung.
-// Cara pakai: pasangSemua(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: pasangSemua(bersama), dipanggil berurutan oleh ../buildings.js.
 // Dipanggil paling akhir. Nama dan urutan mesh dipakai berkas lain, jangan diubah.
-import { diKompleks as diAsrama } from '../asrama/index.js';
+import {
+  mukaAsrama,
+  shaderMuka,
+  halamanAsrama,
+  mukaApartemen,
+  mukaLama,
+  diKompleks as diAsrama,
+} from '../asrama/index.js';
 import { bahanSekitar } from '../sekitar.js';
 import { jelajah } from '../../jelajah.js';
 import { diKampus } from '../kampus.js';
-
 const diKompleks = (x, z) => diAsrama(x, z) || diKampus(x, z);
 
 export function pasangSemua(bersama) {
@@ -23,7 +29,12 @@ export function pasangSemua(bersama) {
     DORM,
     PI,
     D,
+    ringkas,
+    uR,
     beri,
+    tAsrama,
+    GUDANG,
+    C,
     RM,
     gambar,
     HP,
@@ -112,14 +123,60 @@ export function pasangSemua(bersama) {
       const k = [1, 0.97, 1.02, 0.96, 0.98, 1.03, 0.97, 1][i % 8];
       return [x, z, r + (f ? PI : 0), null, [k, k * (0.985 + 0.02 * (i % 3)), k * (0.98 + 0.02 * (i % 2))]];
     });
-    inst(
-      geo(D.p),
-      mats.asrama,
-      L.map(l => l.slice(0, 3)),
-      'asrama',
-    );
-    inst(geo(D.r), mats.genteng, L, 'atapasrama');
+    const lama = inst(
+        geo(D.p),
+        mats.asrama,
+        L.map(l => l.slice(0, 3)),
+        'asrama',
+      ),
+      atap = inst(geo(D.r), mats.genteng, L, 'atapasrama');
+    if (!ringkas) {
+      // muka dan atap menurut rekaman. Yang lama dipotong sesudah cahaya panggangnya terpasang (dipanggil tampilan/nyata/), jadi datanya tetap cocok
+      const Q = mukaAsrama(T, uR),
+        mm = beri(
+          std({ map: tAsrama, color: new T.Color(0.8, 0.785, 0.765), vertexColors: true, roughness: 0.8 }),
+          'asramamuka5',
+          shaderMuka,
+        );
+      mm.userData.muka = true;
+      inst(
+        Q.muka,
+        mm,
+        L.map(l => l.slice(0, 3)),
+        'asrama',
+      ).receiveShadow = true;
+      const at = inst(Q.atap, mats.genteng, L, 'atapasrama');
+      {
+        const bh = std({ vertexColors: true, roughness: 0.85 });
+        halamanAsrama(T, DORM, GUDANG).forEach((g, i) => {
+          inst(g, bh, [[0, 0, 0]], 'halamanasrama', !i).receiveShadow = true;
+        });
+      }
+      {
+        const o = new T.Mesh(
+          mukaApartemen(T, h => C(h)),
+          std({ vertexColors: true, roughness: 0.85 }),
+        );
+        o.name = 'apartemen';
+        o.castShadow = false;
+        G.add(o);
+      } // satu buah saja, jadi tidak dipecah per petak
+      lama.userData.sesudahPanggang = () => {
+        const g = lama.geometry,
+          P = g.attributes.position,
+          I = g.index,
+          o = [];
+        for (let i = 0; i < I.count; i += 6) {
+          const v = [...new Set([0, 1, 2, 3, 4, 5].map(k => I.getX(i + k)))];
+          if (!mukaLama(v.map(k => [P.getX(k), P.getY(k), P.getZ(k)])))
+            for (let k = 0; k < 6; k++) o.push(I.getX(i + k));
+        }
+        g.setIndex(o);
+      };
+      atap.userData.sesudahPanggang = () => atap.removeFromParent();
+    }
   }
+  // normal tidak dibalik di sisi belakang papan: kedua sisi terkena langit
   let papan;
   {
     const o = new T.Mesh(RM.geo(), bahanSekitar(T, gambar));
@@ -127,6 +184,7 @@ export function pasangSemua(bersama) {
     o.castShadow = o.receiveShadow = false;
     G.add(o);
   }
+  // rincian daun untuk pohon jauh: derau tiga ukuran di letak dunianya, melubangi tepi dan memecah permukaan yang mulus
   const DAUNAN = HP
     ? ''
     : `#define DAUNAN
@@ -154,12 +212,52 @@ export function pasangSemua(bersama) {
         side: T.DoubleSide,
         roughness: 1,
       }),
-      'tultpapan2',
+      'tultpapan5',
       s => {
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <map_fragment>',
-            '#include <map_fragment>\n\t#if defined( USE_FOG ) && defined( DAUNAN )\n\t{ vec3 wd = cameraPosition + vFogArah; float jd = length( vFogArah ), ad = ( 1.0 - smoothstep( 130.0, 420.0, jd ) ) * smoothstep( -.004, .012, diffuseColor.g - diffuseColor.r ), b1 = bintikDaun( wd * 1.35 ), b2 = bintikDaun( wd * 3.4 + 7.0 ), b3 = bintikDaun( wd * 8.0 + 3.0 ), hl = 1.0 - smoothstep( 40.0, 150.0, jd ), bd = mix( b1 * .5 + b2 * .5, b1 * .34 + b2 * .33 + b3 * .33, hl ); if ( diffuseColor.a < .42 + .56 * ad * smoothstep( .40, .62, bd ) ) discard; diffuseColor.rgb = mix( diffuseColor.rgb, ( diffuseColor.rgb * .55 + vec3( .026, .036, .012 ) * ( .4 + 1.2 * vColor.g ) ) * mix( .26, 1.75, smoothstep( .24, .74, bd ) ), ad ); }\n\t#endif\n\t{ vec3 gn = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); if ( abs( dot( gn, normalize( vViewPosition ) ) ) < .09 ) discard; float lm = dot( diffuseColor.rgb, vec3( .3, .6, .1 ) ); diffuseColor.rgb = mix( vec3( lm ), diffuseColor.rgb, 1.05 ) * vec3( .82, .89, .58 ) * mix( .74, 1.0, smoothstep( 50.0, 260.0, length( vViewPosition ) ) ); /* yang dekat segelap tajuk sungguhan di sebelahnya */\n\t#ifdef USE_FOG\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( .80, .82, .62 ) * lm, .62 * smoothstep( 160.0, 420.0, length( vFogArah ) ) ); // dari jauh sela gelap antar daun ikut terbaur, hijaunya kusam\n\t#endif\n\t /* zaitun berdebu, sama dengan tajuk dekat */ }',
+            `
+              #include <map_fragment>
+#if defined( USE_FOG ) && defined( DAUNAN )
+              {
+                vec3 wd = cameraPosition + vFogArah;
+                float jd = length( vFogArah ), ad = ( 1.0 - smoothstep( 240.0, 620.0, jd ) ) * max( step( vMapUv.y,
+                  .497 ), smoothstep( -.004, .012, diffuseColor.g - diffuseColor.r ) ), b1 = bintikDaun( wd * 1.35 ),
+                  b2 = bintikDaun( wd * 3.4 + 7.0 ), b3 = bintikDaun( wd * mix( 9.0, 3.9, smoothstep( 40.0, 170.0,
+                  jd ) ) + 3.0 ), bd = clamp( ( b1 * .24 + b2 * .28 + b3 * .48 - .5 ) * 1.7 + .5, 0.0, 1.0 );
+                float b0 = .5;
+#ifndef GF_HEMAT
+                vec3 w0 = wd * 1.6;
+                w0 += 1.7 * sin( w0.zxy * .61 );
+                b0 += dot( sin( w0 ), vec3( .17 ) );
+#endif
+                vec2 lp = abs( fract( vMapUv * vec2( 4.0, 2.0 ) ) - .5 ) * 2.0;
+                float tp = length( lp );
+                if ( diffuseColor.a < .42 + .56 * ad * smoothstep( .40, .62,
+                  bd ) || ad * tp > .62 + .75 * ( b0 * .45 + bd * .55 - .28 ) ) discard;
+                /* tepinya digerogoti: tiap gumpal bertepi daun,
+                  tidak lagi bulat rapi */ float ht = dot( diffuseColor.rgb, vec3( .3, .6, .1 ) );
+                vec3 dd = mix( vec3( .054, .081, .028 ), vec3( .078, .104, .034 ), clamp( vColor.r * 1.4 - .45, 0.0,
+                  1.0 ) ) * ( .45 + .75 * vColor.g ) * ( .82 + .55 * min( ht, .5 ) );
+                diffuseColor.rgb = mix( diffuseColor.rgb, dd * mix( .30, 1.62, smoothstep( .24, .74, bd ) ) * mix( .66,
+                  1.20, smoothstep( .25, .72, b0 ) ), ad );
+              }
+#endif
+              {
+                vec3 gn = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) );
+                if ( abs( dot( gn, normalize( vViewPosition ) ) ) < .09 ) discard;
+                float lm = dot( diffuseColor.rgb, vec3( .3, .6, .1 ) );
+                diffuseColor.rgb = mix( vec3( lm ), diffuseColor.rgb, 1.05 ) * vec3( .82, .89, .58 ) * mix( .74, 1.0,
+                  smoothstep( 50.0, 260.0, length( vViewPosition ) ) );
+                /* yang dekat segelap tajuk sungguhan di sebelahnya */
+#ifdef USE_FOG
+                // dari jauh sela gelap antar daun ikut terbaur, hijaunya kusam
+                diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .80, .82, .62 ) * lm, .62 * smoothstep( 160.0, 420.0,
+                  length( vFogArah ) ) );
+#endif
+                /* zaitun berdebu, sama dengan tajuk dekat */
+              }`,
           )
           .replace(
             '#include <normal_fragment_begin>',

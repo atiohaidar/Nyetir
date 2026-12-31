@@ -1,18 +1,20 @@
 // Pengumpul segitiga: bidang, kotak, tabung, dinding, dan balok, digabung per bahan di B.
-// Cara pakai: siapkanPengumpul(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: siapkanPengumpul(bersama), dipanggil berurutan oleh ../buildings.js.
 // Bagian lain menambah bentuk lewat fungsi ini; mesh-nya baru dibuat di pasang.js.
 
 export function siapkanPengumpul(bersama) {
-  const { W1, T, PI, camp, C } = bersama;
+  const { W1, T, PI, camp, C, ringkas } = bersama;
 
+  // ---------- pengumpul geometri
   const mk = () => ({ p: [], n: [], u: [], c: [], i: [] });
-  const GR = 6;
+  const GR = 6; // meter per petak kusam
   const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
     norm = v => {
       const l = Math.hypot(...v) || 1;
       return v.map(x => x / l);
     },
     cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // P 4 titik keliling; N satu atau 4 normal; c satu atau 4 warna
   const quad = (q, P, N, U, c = W1) => {
     const o = q.p.length / 3,
       x = cross(vsub(P[1], P[0]), vsub(P[2], P[0])),
@@ -42,7 +44,8 @@ export function siapkanPengumpul(bersama) {
     if (out && n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(v => -v);
     quad(q, P, n, U || uvG(P, n), c);
   };
-  const TNM = 0.2;
+  // kotak berputar, x y z = pusat alas. skip: b tanpa alas, t tanpa atap; kb = gelap di kaki; sel = fungsi uv [u,v] 0..1 -> uv atlas
+  const TNM = 0.2; // benda yang berdiri di tanah ditanam 20 cm supaya tidak melayang di lahan yang sedikit lebih rendah
   const box = (q, x, y, z, w, h, d, r = 0, c = W1, skip = '', kb = 1, sel = null) => {
     if (y === 0) {
       y = -TNM;
@@ -142,6 +145,7 @@ export function siapkanPengumpul(bersama) {
         c,
       );
   };
+  // gelap di pertemuan: kb = terang di kaki (jarak db), ka = terang di atas/bawah tritisan (jarak da)
   const teduh = (lo, hi, kb = 0.62, db = 1.1, ka = 1, da = 0.8) => ({
     k: y => (1 - (1 - kb) * Math.exp(-Math.max(0, y - lo) / db)) * (1 - (1 - ka) * Math.exp(-Math.max(0, hi - y) / da)),
     ys: [
@@ -151,6 +155,7 @@ export function siapkanPengumpul(bersama) {
       .filter(y => y > lo + 0.02 && y < hi - 0.02)
       .sort((a, b) => a - b),
   });
+  // dinding menyusuri garis; normal keluar = (tz,-tx) untuk urutan sudut naik. ys = potongan mendatar, k(y) = terang
   const wall = (
     q,
     pts,
@@ -206,6 +211,7 @@ export function siapkanPengumpul(bersama) {
       s += L;
     }
   };
+  // batang miring antara dua titik 3D
   const beam = (q, a, b, t, c, h = t, sel) => {
     const d = norm(vsub(b, a)),
       s = norm(cross(d, Math.abs(d[1]) > 0.97 ? [1, 0, 0] : [0, 1, 0])),
@@ -229,7 +235,7 @@ export function siapkanPengumpul(bersama) {
     P = B.polos;
   const cPutih = C('#dfe0e2'),
     cBeton = C('#a8a49b'),
-    cMerah = C('#8e1626'),
+    cMerah = ringkas ? C('#8e1626') : [0.46, 0.014, 0.02] /* merah menyala, seperti cat tiang di rekaman */,
     cGelap = C('#1b1d1f');
 
   Object.assign(bersama, {

@@ -2,7 +2,8 @@
 // Dipanggil tampilan/nyata/ sekali untuk menara dan asrama.
 
 // tTm = tetes menara, tTa = tetes asrama, Mn = pusat menara
-export function petaTetes(T, { M, tik }) {
+export function petaTetes(T, { M, tik, semua }) {
+  // ---------- peta tetes: di mana air menetes di bawah ambang, topi tembok dan rangka jendela (dibaca dari bidang datar gedung)
   const tetes = (W, H, tinggi, pilih, meluruh) => {
     const o = new Float32Array(W * H * 4);
     pilih((k, u0, u1, y, w) => {
@@ -88,20 +89,22 @@ export function petaTetes(T, { M, tik }) {
         128,
         17.5,
         taruh =>
-          datarAtas(M.asrama, (x, y, z) => {
-            const x0 = Math.min(...x),
-              x1 = Math.max(...x),
-              z0 = Math.min(...z),
-              z1 = Math.max(...z);
-            if (z1 - z0 < 9) {
-              if (x1 > 6.8) taruh(0, z0 / 54 + 0.5, z1 / 54 + 0.5, y, 0.9);
-              if (x0 < -6.8) taruh(1, z0 / 54 + 0.5, z1 / 54 + 0.5, y, 0.9);
-            }
-            if (x1 - x0 < 9) {
-              if (z1 > 23.6) taruh(2, x0 / 54 + 0.5, x1 / 54 + 0.5, y, 0.9);
-              if (z0 < -23.6) taruh(3, x0 / 54 + 0.5, x1 / 54 + 0.5, y, 0.9);
-            }
-          }),
+          [M.asrama, ...semua.filter(m => m.material.userData.muka)].forEach(q =>
+            datarAtas(q, (x, y, z) => {
+              const x0 = Math.min(...x),
+                x1 = Math.max(...x),
+                z0 = Math.min(...z),
+                z1 = Math.max(...z);
+              if (z1 - z0 < 9) {
+                if (x1 > 6.8) taruh(0, z0 / 54 + 0.5, z1 / 54 + 0.5, y, 0.9);
+                if (x0 < -6.8) taruh(1, z0 / 54 + 0.5, z1 / 54 + 0.5, y, 0.9);
+              }
+              if (x1 - x0 < 9) {
+                if (z1 > 23.6) taruh(2, x0 / 54 + 0.5, x1 / 54 + 0.5, y, 0.9);
+                if (z0 < -23.6) taruh(3, x0 / 54 + 0.5, x1 / 54 + 0.5, y, 0.9);
+              }
+            }),
+          ),
         0.84,
       ),
     );

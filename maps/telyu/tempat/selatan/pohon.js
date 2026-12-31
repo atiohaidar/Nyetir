@@ -1,10 +1,9 @@
 // Pohon, perdu, dan pagar tanaman sisi selatan. Dipanggil index.js sesudah semua bangunan.
-import { kot, FIT, BATA, BUNDAR, LAP, PARKIR, SHELTER, geserGaris, KALI } from './denah.js';
+import { kot, FIT, BUNDAR, BATA, LAP, PARKIR, KALI, geserGaris, SHELTER } from './denah.js';
 import { JALAN } from '../kampus.js';
 import { diJalan } from '../../perkakas/simpang.js';
 import { BADAN as FKS, HALAMAN as HALAMANFKS } from '../fks.js';
 import { susurPagar } from '../../benda/tanaman/index.js';
-
 const FEB2 = [
   [-201.4, 362.7],
   [-186.9, 384.6],

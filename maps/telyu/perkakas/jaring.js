@@ -1,6 +1,5 @@
 // Berkas bentuk yang padat: JSON kecil berisi daftar mesh, diikuti isi penyangganya, lalu semuanya dimampatkan (deflate).
 // Ditulis oleh alat/ringan.mjs, dibaca di browser. Dipakai untuk bentuk ringan mobil dan siluet daerah yang jauh.
-
 const JENIS = { Float32Array, Int16Array, Uint16Array, Int8Array, Uint8Array, Uint32Array };
 
 // daftar: [{ nama, atribut: { position: { d: TypedArray, n: ukuran, normal: bool }, … }, indeks: TypedArray }]

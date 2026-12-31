@@ -1,10 +1,12 @@
 // Lembar gambar muka asrama dan genteng metalnya, dengan letak petaknya.
-// Cara pakai: buatTeksturAsrama(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: buatTeksturAsrama(bersama), dipanggil berurutan oleh ../buildings.js.
 // uR dan sR mengubah nama petak menjadi letak di lembar.
 
 export function buatTeksturAsrama(bersama) {
   const { cv, tabur, kA, kV, luntur, rnd, R, kH, HP, QT, css } = bersama;
 
+  // ================= ASRAMA: satu geometri dipakai delapan kali, satu lembar tekstur untuk muka gedung =================
+  // petak lembar (piksel di 1024 x 512); muka gedung 12,6 m = 512 px
   const SR = {
     teluk: [0, 0, 100, 512],
     lajur: [104, 0, 212, 512],
@@ -198,6 +200,7 @@ export function buatTeksturAsrama(bersama) {
     },
     { ulang: false, q: HP ? QT : 2 },
   );
+  // genteng metal merah muda berdebu: 12 m sepanjang bubungan x 10 m kemiringan (9 lajur)
   const tAtap = cv(1024, 512, (g, w, h) => {
     const ny = 9,
       b = h / ny;

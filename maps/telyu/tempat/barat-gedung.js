@@ -4,21 +4,21 @@ import { JALAN } from './kampus.js';
 import { diJalan } from '../perkakas/simpang.js';
 import { fasad, undi } from '../perkakas/fasad.js';
 import {
+  PI,
   kot,
   GUDANG,
-  PI,
-  SELASAR,
-  W0,
-  sumbu,
-  median,
-  TEMBOK,
-  UTILITAS,
   TELKOMART,
   RIUNG,
   ATM,
   ASRAMA,
+  UTILITAS,
   PUTRI,
   MUSHOLA,
+  SELASAR,
+  sumbu,
+  median,
+  TEMBOK,
+  W0,
   BAMBU,
   BERINGIN,
 } from './barat-denah.js';

@@ -18,6 +18,8 @@ const NOL = [11.85, 4.6];  // titik nol map di koordinat denahnya
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
 const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(await fetch(alamat))).buffer, '');
 
+// bentuk gedung selalu lengkap di laptop, supaya peta tabrakannya cukup satu (alat/petak.mjs memakai pilihan yang sama). Hemat data: tanpa yang berat, dan cahayanya memakai yang sederhana sejak awal
+const rincian = () => ({ gedung: 'selalu', ...(navigator.connection?.saveData && { tanah: false, ruang: false, pohon: false }) });
 // jenis = yang dipakai dulu ('ertiga', 'avanza', atau 'truk'). Yang lain baru dimuat waktu dipilih
 export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const pilihan = pilihMutu(hp), mutu = pilihan.mutu; // tepi halus diurus pengolahan akhir map kalau ada, jadi kanvasnya tidak perlu antialias lagi
@@ -25,7 +27,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   r.debug.checkShaderErrors = new URLSearchParams(location.search).has('uji'); // memeriksa kesalahan shader memaksa halaman menunggu kartu grafis
   // urutan bawaan Three.js, ditambah satu hal: di bahan yang sama, benda berulang dan benda tunggal tidak berselang-seling. Tiap selingan memaksa Three.js mencari ulang program bahannya
   const ulang = o => o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0; r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || ulang(a.object) - ulang(b.object) || a.z - b.z || a.id - b.id);
-  const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap });
+  const map = await muat({ scene, renderer: r, hp, mutu, bergerak: true, tahap, permainan: true, kendaraan: true, rincian: rincian() });
   tahap('Menyiapkan mobil…');
   const muatMobil = jenis => (jenis === 'motor' ? buatMotorPemain : buatMobilPemain)({ jenis, renderer: r, scene, map, mutu }).catch(e => { e.mobil = true; throw e; }); // mobil = yang gagal cuma berkas mobilnya, lihat gagalMobil di utama.js
   // langsung pakai truk: mobilnya belum diunduh, tempatnya diisi benda kosong sampai pemain memilih mobil

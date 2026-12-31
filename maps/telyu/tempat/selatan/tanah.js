@@ -2,8 +2,7 @@
 import { JALAN } from '../kampus.js';
 import { jalanDaerah, luarJalan } from '../../perkakas/simpang.js';
 import { tanahFKS } from '../fks.js';
-import { geserGaris, KALI, LAP, kot, BATA, PARKIR, PULAU, PULAU2, FIT, BAK, PI, BUNDAR, TUGU } from './denah.js';
-
+import { PI, kot, FIT, BUNDAR, TUGU, BATA, LAP, PULAU, PARKIR, PULAU2, KALI, geserGaris, BAK } from './denah.js';
 const KEBUN = [
   [
     [-572, 356.4],
@@ -128,7 +127,7 @@ export async function tanah({ datar, garis, kanstin, smooth, jeda }) {
       garis(8, 2, g, 4.4, 0.05, { sd: 2 }); // trotoar lebar di kedua sisi jalan masuk
   // lapangan rumput dengan bekas injakan, dan pelat beton di tepinya
   await jeda();
-  datar(5, 4, LAP, 0.03, { sd: 16 });
+  datar(5, 4, LAP, 0.03, { sd: 17 });
   datar(7, 2, kot(-566, 372, -553, 381), 0.04, { e: () => [3, 3], sd: 1 });
   // parkir motor batu bata di samping jalan masuk, parkir mobil, halaman FIT
   await jeda();

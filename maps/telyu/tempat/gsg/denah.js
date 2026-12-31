@@ -1,6 +1,7 @@
 // Sumbu, garis parkir, dan halaman Gedung H yang dipakai bersama berkas di folder ini.
 import { undi } from '../../perkakas/fasad.js';
-export const TENGAH = 219;
+export const TENGAH = 219; // z sumbu pintu masuk
+// halaman: a = utara (0) ke selatan (1), b = barat (0) ke timur (1), menurut tepi parkirannya
 const titik = (a, b) => {
   const x = -659.6 + a * -73.4,
     z0 = 195.6 + a * 2.6,
@@ -47,6 +48,7 @@ export function garisParkir(garis) {
   );
 }
 
+// tanaman khas di depan gedung H dan gedung D, dan barisan peneduh rapat di sisi barat halaman
 export const LARANG = [
   [
     [-744, 189],
@@ -66,8 +68,10 @@ export const JALANMASUK = [
   [-732, 215.4],
   [-732, 222.6],
   [-742, 222.6],
-];
+]; // tidak ditumbuhi semak
 
+// ---------- Student Affairs, muka belakang gedung H: dicocokkan dengan foto 72 sampai 82 ----------
+// POT = pohon berpot batu; tiga yang pertama berdiri di dekat payung dan batangnya dililit gelang putih (foto 79)
 const DEPAN = -826,
   POT = [
     [-831.2, 207.6],

@@ -1,7 +1,5 @@
 // Motor matik parkir. Satu bentuk digambar berulang; bentuk jauhnya diturunkan otomatis oleh tampilan/jarak/.
 // Badannya disusun dari penampang lonjong berurutan, dan sengaja tanpa merek dan pelat nomor.
-import { KENDARAAN } from './kendaraan.js';
-
 function bentuk(T) {
   const p = [],
     n = [],
@@ -253,7 +251,7 @@ function bentuk(T) {
   g.setIndex(ix);
   return g;
 }
-/*IMPOR*/
+import { KENDARAAN } from './kendaraan.js';
 const WARNA = [
     ['#0d0e10', 9],
     ['#16181b', 5],

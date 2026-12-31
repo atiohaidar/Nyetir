@@ -1,12 +1,10 @@
-// khusus game: mengenal mutu "Super ringan"
 // Ingatan pilihan gambar, dipakai game dan peta. Tanpa three.js.
 //   <kunci>         mutu yang dipilih orangnya
 //   <kunci>-turun   'ultra>tinggi' = pernah tersendat, jadi dipakai yang lebih ringan
 //   <kunci>-tetap   'ultra' = orangnya minta tetap di mutu itu walaupun tersendat
 //   <kunci>-cocok   hasil pemeriksaan perangkat
 // ?mutu=... di alamat mengalahkan semuanya dan tidak disimpan.
-import { MUTU } from './mutu.js';
-
+import { MUTU, TINGKAT } from './mutu.js';
 export const sah = v => (v === 'sedang' ? 'tinggi' : Object.hasOwn(MUTU, v || '') ? v : null); // 'sedang' = nama lama
 export function ingatan(kunci, { gudang, alamat } = {}) {
   const cadangan = {},
@@ -33,7 +31,7 @@ export function ingatan(kunci, { gudang, alamat } = {}) {
   };
   const cari = alamat ?? globalThis.location?.search ?? '';
   let paksa = sah(new URLSearchParams(cari).get('mutu'));
-  const urut = Object.keys(MUTU);
+  const urut = TINGKAT;
   const pilihan = () => sah(baca('')),
     turun = () => {
       const [a, b] = (baca('-turun') || '').split('>'),
@@ -95,6 +93,7 @@ export function ingatan(kunci, { gudang, alamat } = {}) {
 }
 // kalimat pemberitahuan waktu gambarnya turun sendiri; sama di game dan peta
 export const kabarTurun = (pakai, pilih) => [
-  `Gambar diturunkan ke ${MUTU[pakai].nama} karena tersendat.${pakai === 'super' ? ' Paling ringannya mulai waktu dibuka lagi.' : ''}`,
+  `Gambar diturunkan ke ${MUTU[pakai].nama} karena tersendat.` +
+    (pakai === 'super' ? ' Paling ringannya mulai waktu dibuka lagi.' : ''),
   `Tetap ${MUTU[pilih].nama}`,
 ];

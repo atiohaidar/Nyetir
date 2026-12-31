@@ -15,13 +15,13 @@ import {
   PUTRI,
   MUSHOLA,
   POS,
+  kot,
   PROMENADE,
   SELASAR,
-  kot,
-  BERINGIN,
-  median,
   sumbu,
+  median,
   BAMBU,
+  BERINGIN,
   PI,
 } from './barat-denah.js';
 import { motorParkir, deretMotor } from '../benda/motor.js';
@@ -29,7 +29,6 @@ import { bangunan } from './barat-gedung.js';
 import { JALAN } from './kampus.js';
 import { jalanDaerah, luarJalan, geserGaris, diJalan } from '../perkakas/simpang.js';
 import { susurPagar } from '../benda/tanaman/index.js';
-
 const ALAS = [
   [-654, 26],
   [-580, 26],
@@ -44,6 +43,7 @@ const ALAS = [
   [-654, 402],
 ];
 
+// parkiran utara: dua lengan mengapit pulau, bertemu di ujung
 const PARKIR = [
     [-627, 200.6],
     [-621, 197],
@@ -72,7 +72,7 @@ const TELUK = [
   [-545, 72.2],
   [-545, 79.4],
   [-594.6, 81.3],
-];
+]; // petak parkir di timur jalan asrama
 const HALAMAN = [
   [-584, 42],
   [-567, 42],
@@ -82,7 +82,7 @@ const HALAMAN = [
   [-580, 67.4],
   [-580, 63.6],
   [-584, 63.6],
-];
+]; // halaman paving tempat motor
 const TERPAKAI = [AUDITORIUM, GUDANG, TELKOMART, RIUNG, KANTIN, ATM, ASRAMA, UTILITAS, PUTRI, MUSHOLA, POS];
 
 export async function bangun({ T, K, lantai, tanam, jeda, mobil: mobilParkir }) {

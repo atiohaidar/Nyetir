@@ -35,10 +35,10 @@ const DAFTAR = [
   ['tanpa WebGL2', { ...PC, gl2: false }, null],
   ['tidak ada data sama sekali', null, null],
 ];
-for (const [nama, d, mau, yakin] of DAFTAR) { const h = nilai(d); cek(nama, h.mutu === mau && (!yakin || h.yakin === yakin) && !!h.alasan, `-> ${h.mutu} (${h.yakin}) ${h.perkiraan ? JSON.stringify(h.perkiraan) : ''} ${h.alasan}`); }
+for (const [nama, d, mau, yakin] of DAFTAR) { const h = nilai(d, { permainan: true }); cek(nama, h.mutu === mau && (!yakin || h.yakin === yakin) && !!h.alasan, `-> ${h.mutu} (${h.yakin}) ${h.perkiraan ? JSON.stringify(h.perkiraan) : ''} ${h.alasan}`); }
 // lebih cepat tidak pernah membuat sarannya turun
-{ const urut = ['super', 'ringan', 'tinggi', 'ultra']; let lalu = 0, naik = true; for (let v = 100; v < 30000; v *= 1.15) { const i = urut.indexOf(nilai({ ...PC, nama: 'Kartu X', isi: v, segitiga: v / 3, layar: FHD }).mutu); if (i < lalu) naik = false; lalu = i; } cek('makin cepat, sarannya tidak turun', naik && lalu === 3); }
-{ const kata = DAFTAR.map(([, d]) => nilai(d).alasan).join(' '); cek('alasannya tanpa istilah teknis', !/fps|gpu|shader|benchmark|webgl|render/i.test(kata)); }
+{ const urut = ['super', 'ringan', 'tinggi', 'ultra']; let lalu = 0, naik = true; for (let v = 100; v < 30000; v *= 1.15) { const i = urut.indexOf(nilai({ ...PC, nama: 'Kartu X', isi: v, segitiga: v / 3, layar: FHD }, { permainan: true }).mutu); if (i < lalu) naik = false; lalu = i; } cek('makin cepat, sarannya tidak turun', naik && lalu === 3); }
+{ const kata = DAFTAR.map(([, d]) => nilai(d, { permainan: true }).alasan).join(' '); cek('alasannya tanpa istilah teknis', !/fps|gpu|shader|benchmark|webgl|render/i.test(kata)); }
 
 // ---------- cara mengukur, dengan jam tiruan
 const alat = (f, langkah = .1) => { let t = 0; const jam = () => Math.floor(t / langkah) * langkah; return { o: { jam, jeda: async () => { t += 1; } }, jalan: n => { const a = jam(); t += f(n, t); return jam() - a; }, get t() { return t; } }; };

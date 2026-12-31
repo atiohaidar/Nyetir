@@ -4,7 +4,6 @@
 // Penutupnya balok pejal di dalam badan gedung, sengaja lebih kecil daripada gedungnya. SUSUT = sejauh apa mata boleh bergeser sebelum dihitung lagi.
 import { tinggiLereng } from '../perkakas/lereng.js';
 import { GEDUNG, PUTRI } from '../tempat/asrama/index.js';
-
 const persegi = (x, z, w, d, r) => {
   const c = Math.cos(r),
     s = Math.sin(r);

@@ -3,7 +3,6 @@
 // dan di jalan atas ada pembatas di antara keduanya, jadi semua mobil harus lewat basemen dulu. Ukuran dan hiasannya perkiraan.
 // Bagian atas berkas ini denahnya saja, tanpa Three.js. Gambar, tabrakan (js/tabrak.js), kamera, dan jalan kaki (jelajah.js) membaca denah yang sama,
 // jadi tidak ada tembok yang tidak kelihatan. Koordinat setempat: p = searah utara menara, q = ke timur, meter dari poros menara.
-
 export const O = [53.9, -67.4],
   AX = [0.9965, -0.083],
   AZ = [0.083, 0.9965];

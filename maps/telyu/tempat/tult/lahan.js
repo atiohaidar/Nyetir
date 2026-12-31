@@ -1,5 +1,5 @@
 // Bidang lahan dekat, kanstin, dan halaman asrama.
-// Cara pakai: bangunLahan(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunLahan(bersama), dipanggil berurutan oleh ../buildings.js.
 // Warnanya dari lahan-tekstur.js.
 import { bangunanLingkar } from '../lingkar.js';
 import { bangunanAsrama } from '../asrama/index.js';

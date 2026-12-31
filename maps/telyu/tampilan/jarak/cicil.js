@@ -1,6 +1,6 @@
 // Memilah semua mesh sebuah grup menurut nama dan jenisnya, lalu menentukan tingkat ringannya.
 // pasang(grup) sekaligus, cicil(grup) langkah demi langkah; keduanya memberi fungsi pelepas.
-import { rapatkan, MOBIL, bagi } from './rapat.js';
+import { MOBIL, rapatkan, bagi } from './rapat.js';
 
 export function cicilJarak(bekal) {
   const {
@@ -22,9 +22,11 @@ export function cicilJarak(bekal) {
     urutBesar,
     dariNama,
     pecah,
+    pasangImpor,
     batasnya,
     milik,
   } = bekal;
+  // pasang() sekaligus; cicil() = langkah-langkahnya, supaya halaman bisa memberi jeda. Hasil akhirnya sama: pelepasnya
   const pasang = grup => {
     const G = cicil(grup);
     let q;
@@ -41,12 +43,31 @@ export function cicilJarak(bekal) {
     yield;
     return o;
   }
-  // langkah-langkah pasang(), supaya halaman bisa memberi jeda. Hasil akhirnya sama: pelepasnya
-  function* cicil(grup) {
+  // Semua mesh satu daerah: tiap mesh disusun sendiri, lalu pohonnya diganti sekaligus. Selagi dicicil, gambar pohon bisa
+  // selesai diunduh; impostor() melewati daerah yang masih disusun (bekal.dulu = yang sudah ada sebelumnya). Jadi susunan
+  // pohonnya selalu sama, tidak tergantung mana yang datang lebih dulu
+  function* cicil(...M) {
+    const lepas = [];
+    let dulu = (bekal.dulu = new Set(dorong)),
+      beres = false;
+    try {
+      for (const m of M) lepas.push(yield* susun(m));
+      if (bekal.imp) {
+        pasangImpor(dorong.filter(e => !dulu.has(e)));
+        bekal.resetSlot();
+      }
+      beres = true;
+      return () => lepas.forEach(f => f());
+    } finally {
+      if (bekal.dulu === dulu) bekal.dulu = null;
+      dulu = null; // jangan ikut tertahan oleh pelepasnya: daerah lain yang sudah dibuang jadi tidak lepas dari memori
+      if (!beres) lepas.forEach(f => f());
+    }
+  }
+  function* susun(grup) {
     const semua = [];
-    // yang sudah ada sebelum grup ini. Bukan nomor urutnya: daerah lain bisa dibuang selagi ini dicicil, urutannya
-    // bergeser, dan sebagian petak tidak pernah dilepas lagi
-    let dulu = new Set([...dorong, ...potong]);
+    let dulu = new Set(dorong),
+      dulunya = new Set(potong);
     grup.updateWorldMatrix(true, true);
     /* induk daerah yang baru dimuat belum tentu sudah di letaknya */ grup.traverse(o => {
       if (o.isMesh) semua.push(o);
@@ -66,10 +87,17 @@ export function cicilJarak(bekal) {
           dorong.at(-1).batas = 18;
           dorong.at(-1).buang = true;
           continue;
-        } // dari 17 m daunnya sudah mengecil sampai hilang (nyata.js)
+        } // dari 17 m daunnya sudah mengecil sampai hilang (tampilan/nyata/)
         if (PARKIR.test(nm) && n <= 200) {
           polos.add(m);
           m.visible = !bekal.tanpa;
+        }
+        if (/^ilalang$/.test(nm) && !g.attributes.aux) {
+          if (!irit && !hp) {
+            ulang(m, []);
+            dorong.at(-1).liar = true;
+          }
+          continue;
         }
         if (nm === 'serasah') {
           lihat.push([m, hp ? 24 : 42]);
@@ -204,13 +232,13 @@ export function cicilJarak(bekal) {
                 ],
       );
     }
-    const a = dorong.filter(q => !dulu.has(q)),
-      b = potong.filter(q => !dulu.has(q));
-    dulu = null; // jangan ikut tertahan oleh pelepas di bawah
+    const a = dorong.filter(e => !dulu.has(e)),
+      b = potong.filter(e => !dulunya.has(e));
+    dulu = dulunya = null; // sama seperti di cicil()
     bekal.resetSlot();
     return () => {
       for (const [L, x] of [
-        [dorong, a],
+        [dorong, a.filter(q => !q.pohon).flatMap(q => [q, ...(q.ganti || [])])],
         [potong, b],
       ])
         for (const q of x) {

@@ -1,7 +1,8 @@
 // Memori HP: keliling bolak-balik antar daerah tidak boleh menumpuk. Butuh playwright. Jalankan: node uji/memori.mjs
 // Daerah yang sudah jauh dibuang (maps/telyu/tempat/daerah.js). Kalau ada daftar yang masih memegangnya, tiap putaran bertambah belasan MB sampai HP-nya kehabisan.
 import { spawn } from 'node:child_process'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
-const A = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), { chromium } = createRequire(import.meta.url)('playwright'), P = 9000 + process.pid % 900, srv = spawn('node', [path.join(A, 'server.js'), P]);
+let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('dilewati: playwright tidak ada, memorinya belum diukur'); process.exit(0); }
+const A = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), P = 9000 + process.pid % 900, srv = spawn('node', [path.join(A, 'server.js'), P]);
 let gagal = 0; const lapor = (n, ok, isi) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', isi); }; await new Promise(f => setTimeout(f, 900));
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
 try {

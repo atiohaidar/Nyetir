@@ -1,7 +1,125 @@
 // Pohon ketapang, dan bagian yang dipakai pohon lain: rantai, kakiPohon, tajukN.
-
 export function bentukKetapang(bekal) {
-  const { pipa, R, rnd, PI, cos, sin, V, kartu, rig, UP, hemat, pada, jepit, jalur, tuju, geo, teduh } = bekal;
+  const { T, pipa, R, rnd, PI, cos, sin, V, kartu, rig, UP, hemat, pada, jepit, jalur, tuju, geo, teduh } = bekal;
+  // ---------- helai satu per satu untuk pohon yang tepat di depan mata (hanya Tinggi dan Ultra): ranting kecil,
+  // helai terlipat di tulangnya dan melengkung, tiap helai menghadap ke arahnya sendiri
+  const rantai = (h, b, d, up, L, n, pj, k, nf, lob) => {
+    const T0 = new T.Vector3().crossVectors(d, up).normalize(),
+      v0 = h.p.length / 3;
+    h.lob = lob;
+    pipa(
+      h,
+      [
+        b,
+        b
+          .clone()
+          .addScaledVector(d, L * 0.5)
+          .addScaledVector(up, L * 0.05),
+        b.clone().addScaledVector(d, L),
+      ],
+      Math.max(pj * 0.035, 0.003),
+      Math.max(pj * 0.014, 0.0018),
+      3,
+      'kulit1',
+      [0.8, 0.85, 0.7],
+      0.02,
+    );
+    while (h.v.length < (h.p.length / 3) * 3) h.v.push(b.x, b.y, b.z);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.6) / n,
+        s = i % 2 ? 1 : -1,
+        q = b
+          .clone()
+          .addScaledVector(d, L * t)
+          .addScaledVector(up, L * 0.2 * t * (1 - t)),
+        ujung = i > n - 2,
+        e = d
+          .clone()
+          .multiplyScalar(ujung ? 1 : R(0.35, 0.8))
+          .addScaledVector(T0, s * (ujung ? 0.15 : R(0.5, 0.95)))
+          .addScaledVector(up, R(-0.25, 0.45))
+          .normalize(),
+        pl = pj * R(0.7, 1.2),
+        lb = pl * R(0.17, 0.24),
+        w = new T.Vector3().crossVectors(e, up).normalize().applyAxisAngle(e, R(-0.7, 0.7)),
+        at = new T.Vector3().crossVectors(w, e).normalize(),
+        m = nf(q.x, q.y, q.z),
+        kk = R(0.72, 1.25),
+        q0 = h.p.length / 3,
+        un = 1 + rnd() * 0.98,
+        turun = R(0.1, 0.42);
+      for (let j = 0; j < 3; j++) {
+        const a = j / 2,
+          c = q
+            .clone()
+            .addScaledVector(e, pl * a)
+            .addScaledVector(at, -pl * turun * a * a);
+        for (const x of [-1, 0, 1]) {
+          const g = c
+              .clone()
+              .addScaledVector(w, x * lb)
+              .addScaledVector(at, Math.abs(x) * lb * 0.45),
+            nn = m
+              .clone()
+              .multiplyScalar(0.7)
+              .addScaledVector(at, 0.8)
+              .addScaledVector(w, -x * 0.35)
+              .addScaledVector(e, 0.5 * (a - 0.4))
+              .normalize();
+          h.p.push(g.x, g.y, g.z);
+          h.n.push(nn.x, nn.y, nn.z);
+          h.u.push(2 + a, 2 + (x + 1) / 2);
+          h.c.push(k[0] * kk, k[1] * kk, k[2] * kk);
+          h.a.push(un, 0.02 + 0.012 * a);
+          h.v.push(q.x, q.y, q.z);
+          h.l.push(...lob, 0);
+        }
+      }
+      for (let j = 0; j < 2; j++)
+        for (let x = 0; x < 2; x++) {
+          const c = q0 + j * 3 + x;
+          h.i.push(c, c + 3, c + 1, c + 1, c + 3, c + 4);
+        }
+    }
+  };
+  // kaki pohon: tanah teduh berserasah (lingkaran datar, gambarnya dihitung di tampilan/daun-foto.js) dan gulma yang tumbuh di sekitarnya
+  const kakiPohon = (o, r, n, H = 0.34) => {
+    const b = o.p.length / 3,
+      lob = [0, 0, 0, 1];
+    o.lob = lob;
+    for (let i = 0; i <= 14; i++) {
+      const a = (i / 14) * PI * 2,
+        x = i ? cos(a) * r : 0,
+        z = i ? sin(a) * r : 0;
+      o.p.push(x, i ? 0.012 : 0.05, z);
+      o.n.push(0, 1, 0);
+      o.u.push(-4 + (x / r) * 0.4, 0.412 + ((z / r) * 1.6) / 200);
+      o.c.push(1, 1, 1);
+      o.a.push(0, 0);
+      o.l.push(...lob, 0);
+      if (i) o.i.push(b, b + i, b + (i % 14) + 1);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + R(-0.6, 0.6),
+        d = r * R(0.16, 0.95),
+        s = H * R(0.4, 1.25),
+        f = V(R(-0.3, 0.3) * s, s, R(-0.3, 0.3) * s),
+        t = R(0, 6.3),
+        g = ['gulma', 'gulma', 'pita', 'heli', 'gulma', 'tunas'][i % 6],
+        k = R(1.5, 2.5);
+      kartu(
+        o,
+        V(cos(a) * d, -0.02, sin(a) * d),
+        f,
+        V(cos(t) * s * 0.55, 0, sin(t) * s * 0.55),
+        g,
+        tajukN(0, -0.6, 0, 0.9, 0.4),
+        g === 'heli' ? [k * 0.7, k * 0.66, k * 0.7] : [k * 1.05, k, k * 0.8],
+        { sisi: g === 'tunas' ? 'T' : 'B', goyang: 0.02, kb: 0.45, isi: 0.1 },
+      );
+    }
+  };
+  // normal tajuk: keluar dari pusat dan condong ke atas, dengan sedikit acak per kartu
   const tajukN = (cx, cy, cz, naik, jt) => {
     const a = R(-jt, jt),
       b = R(-jt, jt),
@@ -15,6 +133,8 @@ export function bentukKetapang(bekal) {
     };
   };
 
+  // ---------- ketapang kencana: batang lurus ramping, lengan panjang nyaris lurus naik ke luar dan meruncing seperti bulu.
+  // Ranting pendek berselang-seling ke samping dan tunas tegak di atas lengan; langit terlihat di antara lengan.
   const ketapang = ({
     fork,
     arms,
@@ -145,7 +265,9 @@ export function bentukKetapang(bekal) {
     }
     return geo(teduh(o, 0.3, pekat, dasar));
   };
+  // lengan yang letaknya diukur dari satu bingkai: [tinggi dari cabang, sudut di bidang gambar (0 kanan, 90 ke arah kamera), elevasi, panjang]
   const ukuran = (yaw0, A) => A.map(([h, f, e, l]) => [h, ((yaw0 + f) * PI) / 180, e, l]);
+  // lapisan lengan: [tinggi dari cabang, jumlah, elevasi, panjang]
   const lengan = (lap, y0 = R(0, 6.3)) => {
     const A = [];
     for (const [h, n, el, l] of lap) {
@@ -156,5 +278,5 @@ export function bentukKetapang(bekal) {
     return A;
   };
 
-  return { tajukN, ketapang, ukuran, lengan };
+  return { tajukN, rantai, kakiPohon, ketapang, ukuran, lengan };
 }

@@ -1,7 +1,6 @@
 // Pembatas jalan plastik berisi air, satu bentuk untuk semua tempat: mulut basemen (map), pinggir lintasan balapan
 // (js/lawan.js), dan ujung jalan (js/pembatas.js).
 // Selang-seling merah bata pudar dan putih kusam. Panahnya menunjuk ke +x benda itu. Panjang 2,14 m, lebar 0,5 m, tinggi 0,86 m.
-
 export const PANJANG = 2.14,
   TINGGI = 0.86;
 // penampang [z, y, v di gambar]: kaki lebar, bahu miring, badan tegak, bibir membulat

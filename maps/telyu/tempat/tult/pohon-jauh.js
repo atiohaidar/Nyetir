@@ -1,10 +1,12 @@
 // Pohon jauh, semak, dan pisang: daftar letaknya dan papan gambarnya.
-// Cara pakai: tanamPohonJauh(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: tanamPohonJauh(bersama), dipanggil berurutan oleh ../buildings.js.
 // Menjadi mesh di pasang.js.
 
 export function tanamPohonJauh(bersama) {
-  const { mk, HP, quad, norm, W1, PI, cross, camp, halus, R, rnd, guna } = bersama;
+  const { mk, HP, quad, norm, W1, PI, cross, camp, halus, R, rnd, guna, ringkas } = bersama;
 
+  // ---------- pohon jauh: papan bersilang + tajuk datar; empat gambar dalam satu lembar
+  // gambarnya di data/gambar/pohon.webp (4 x 2 petak): empat pohon dari samping, dua tajuk dari atas, semak, dan pisang
   const POHON = [],
     SEMAK = [],
     PISANG = [],
@@ -440,6 +442,27 @@ export function tanamPohonJauh(bersama) {
       3,
       5.5,
     );
+    // jalur pohon gelap di antara tembok kampus dan perumahan barat laut (ada di rekaman drone); undiannya sendiri
+    if (!ringkas && !HP)
+      for (let i = 0; i < 46; i++) {
+        const h = j => {
+            const v = Math.sin(i * 12.9898 + j * 78.233 + 4.1) * 43758.5453;
+            return v - Math.floor(v);
+          },
+          a = i < 26,
+          x = a ? 23 + 47 * h(1) : -46 + 62 * h(1),
+          z = a ? -131 - 7 * h(2) : -196 - 14 * h(2),
+          s = (a ? 1.7 : 2.6) + 1.5 * h(3),
+          k = 0.62 + 0.34 * h(4);
+        POHON.push([
+          x,
+          z,
+          6 * h(5),
+          [s * (0.95 + 0.5 * h(6)), s * (0.8 + 0.4 * h(7)), s * (0.95 + 0.5 * h(8))],
+          [k, k, k * 0.92],
+          -0.1 * s,
+        ]);
+      }
     for (let i = 0, n = 0; n < (HP ? 300 : 520) && i < 6000; i++) {
       const a = rnd() * 2 * PI,
         r = R(185, 620),

@@ -1,5 +1,5 @@
 // Bangunan kecil di sekitar TULT: gudang, atap seng, pekarangan, dan pos jaga.
-// Cara pakai: bangunSekitar(bersama), dipanggil berurutan oleh index.js.
+// Cara pakai: bangunSekitar(bersama), dipanggil berurutan oleh ../buildings.js.
 // shed (gudang beratap satu arah) dipakai lagi oleh lahan.js.
 import { KENDARAAN } from '../../benda/kendaraan.js';
 
@@ -100,48 +100,51 @@ export function bangunSekitar(bersama) {
       box(P, p[0], y, p[2], 0.03, 0.26, 0.26, r, C('#0c0c0c'), 'b');
     }
   }
-  const shed = (x, z, w, d, hd, hb, r, cw, sel, ca = W1, buka = 0) => {
-    const cs = Math.cos(r),
-      sn = Math.sin(r),
-      f = (a, y, e) => [x + a * cs + e * sn, y, z - a * sn + e * cs],
-      o = 0.32,
-      A = w / 2 + o,
-      D = d / 2 + o,
-      hh = Math.min(hd, hb) - 0.06,
-      u = sA(sel),
-      n = Math.max(1, Math.round(d / 4.2));
-    if (buka) {
-      box(P, x, 0.02, z, w - 0.3, hh - 0.1, d - 0.3, r, C('#2a2724'), 'bt');
-      for (const a of [-1, 1])
-        for (let i = 0; i <= n; i++) {
-          const p = f(a * (w / 2 - 0.1), 0, -d / 2 + (d * i) / n);
-          box(P, p[0], 0, p[2], 0.1, a < 0 ? hd : hb, 0.1, r, C('#8a8278'), 'bt');
+  // gudang atap satu arah: hd = tinggi tepi x-, hb = tinggi tepi x+
+  const GUDANG = [],
+    shed = (x, z, w, d, hd, hb, r, cw, sel, ca = W1, buka = 0) => {
+      GUDANG.push([x, z, w, d, hd, hb, r, buka, sel]);
+      const cs = Math.cos(r),
+        sn = Math.sin(r),
+        f = (a, y, e) => [x + a * cs + e * sn, y, z - a * sn + e * cs],
+        o = 0.32,
+        A = w / 2 + o,
+        D = d / 2 + o,
+        hh = Math.min(hd, hb) - 0.06,
+        u = sA(sel),
+        n = Math.max(1, Math.round(d / 4.2));
+      if (buka) {
+        box(P, x, 0.02, z, w - 0.3, hh - 0.1, d - 0.3, r, C('#2a2724'), 'bt');
+        for (const a of [-1, 1])
+          for (let i = 0; i <= n; i++) {
+            const p = f(a * (w / 2 - 0.1), 0, -d / 2 + (d * i) / n);
+            box(P, p[0], 0, p[2], 0.1, a < 0 ? hd : hb, 0.1, r, C('#8a8278'), 'bt');
+          }
+      } else
+        for (let i = 0; i < n; i++) {
+          const p = f(0, 0, -d / 2 + (d * (i + 0.5)) / n);
+          boxA(sel === 2 ? 0 : 4, p[0], 0, p[2], w, hh, d / n, r, cw, 'bt', 0.6);
         }
-    } else
       for (let i = 0; i < n; i++) {
-        const p = f(0, 0, -d / 2 + (d * (i + 0.5)) / n);
-        boxA(sel === 2 ? 0 : 4, p[0], 0, p[2], w, hh, d / n, r, cw, 'bt', 0.6);
+        const e0 = -D + (2 * D * i) / n,
+          e1 = -D + (2 * D * (i + 1)) / n,
+          q = [f(-A, hd, e0), f(A, hb, e0), f(A, hb, e1), f(-A, hd, e1)],
+          k = R(0.9, 1.08);
+        quad(
+          B.aneka,
+          q,
+          norm([((hd - hb) / (2 * A)) * cs, 1, (-(hd - hb) / (2 * A)) * sn]),
+          [u(0, 1), u(0, 0), u(1, 0), u(1, 1)],
+          ca.map(v => v * k),
+        );
+        face(
+          P,
+          q.map(v => [v[0], v[1] - 0.05, v[2]]),
+          C('#4a4844'),
+          [0, -1, 0],
+        );
       }
-    for (let i = 0; i < n; i++) {
-      const e0 = -D + (2 * D * i) / n,
-        e1 = -D + (2 * D * (i + 1)) / n,
-        q = [f(-A, hd, e0), f(A, hb, e0), f(A, hb, e1), f(-A, hd, e1)],
-        k = R(0.9, 1.08);
-      quad(
-        B.aneka,
-        q,
-        norm([((hd - hb) / (2 * A)) * cs, 1, (-(hd - hb) / (2 * A)) * sn]),
-        [u(0, 1), u(0, 0), u(1, 0), u(1, 1)],
-        ca.map(v => v * k),
-      );
-      face(
-        P,
-        q.map(v => [v[0], v[1] - 0.05, v[2]]),
-        C('#4a4844'),
-        [0, -1, 0],
-      );
-    }
-  };
+    };
   shed(26.0, 6.7, 3.1, 9, 2.75, 4.0, -0.236, C('#a39b90'), 1, C('#a7a7a4'), 1);
   shed(26.3, 1.15, 2.8, 1.5, 2.7, 2.9, -0.2, C('#c9c4ba'), 1, C('#ffffff'));
   shed(31, -9.2, 3.6, 2.2, 1.95, 1.75, -0.15, C('#9a9186'), 1, C('#f4f4f0'));
@@ -472,12 +475,12 @@ export function bangunSekitar(bersama) {
       cs = Math.cos(r),
       sn = Math.sin(r),
       f = (a, e) => [x + a * cs + e * sn, z - a * sn + e * cs],
-      kr = C('#b29a76'),
+      kr = C('#c6c0b0'),
       td = teduh(0, 3.75, 0.66, 0.6, 0.52, 0.45),
       k4 = (h, w) => [f(-w, -h), f(-w, h), f(w, h), f(w, -h), f(-w, -h)];
     wall(P, k4(3.7, 11.8), 0, 3.75, { smooth: false, inv: -1, tv: GR, c: kr, ...td });
     wall(P, k4(3.72, 11.82), 0, 0.34, { smooth: false, inv: -1, tv: GR, c: C('#80735c'), ...teduh(0, 0.34, 0.7, 0.2) });
-    wall(P, k4(4.15, 12.25), 3.75, 4.02, { smooth: false, inv: -1, tv: GR, c: C('#a0565a') });
+    wall(P, k4(4.15, 12.25), 3.75, 4.02, { smooth: false, inv: -1, tv: GR, c: C('#a89f90') });
     {
       const o = k4(4.15, 12.25),
         i4 = k4(3.7, 11.8);
@@ -496,7 +499,7 @@ export function bangunSekitar(bersama) {
     }
     for (let i = 0; i < 3; i++) {
       const p = f(-8.17 + i * 8.17, 0);
-      boxA(5, p[0], 3.96, p[1], 8.17, 0.07, 8.3, r, C('#cfc3ba', R(0.96, 1.05)), 'b', 1);
+      boxA(5, p[0], 3.96, p[1], 8.17, 0.07, 8.3, r, C('#e9e8e2', R(0.96, 1.05)), 'b', 1);
     }
     for (let i = 0; i <= 9; i++)
       for (const e of [-1, 1]) {
@@ -535,11 +538,14 @@ export function bangunSekitar(bersama) {
     for (const [a, e] of [
       [3.3, -1],
       [-9.0, -1],
+    ])
+      jk(a, e);
+    for (const [a, e] of [
       [6.2, 1],
       [-1.6, 1],
       [-6.8, 1],
     ])
-      jk(a, e);
+      jk(a, e, 2.1, 2.86, 0.5);
     for (const [a, e] of [
       [-3.9, 1],
       [-11, 1],
@@ -565,5 +571,5 @@ export function bangunSekitar(bersama) {
   // gedung utilitas barat: lihat tempat/plaza.js
   acak.seed = -958688863;
 
-  Object.assign(bersama, { shed });
+  Object.assign(bersama, { shed, GUDANG });
 }

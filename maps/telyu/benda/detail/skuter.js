@@ -1,7 +1,7 @@
 // Bentuk skuter listrik. Hanya bentuknya; letaknya di parkir-skuter.js.
-
 export function bentukSkuter(bekal) {
   const { kisi, cos, sin, pipa, lingkar, KARET, dalam, letak, PI, balok, badan, HTM, cakram, BESI } = bekal;
+  // ---------- skuter listrik pendek yang berjajar di menara: sepatbor pucat, kotak badan ungu, jok tebal hitam, rak belakang
   const sepatbor = (x, y, r, a0, a1, b, w, q, n = 9) =>
     kisi(
       Array.from({ length: n }, (_, i) => {

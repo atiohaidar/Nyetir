@@ -5,7 +5,6 @@
 import { rinci } from '../perkakas/rinci.js';
 import { JALAN } from './kampus.js';
 import { geserGaris } from '../perkakas/simpang.js';
-
 const KREM = '#ddd6c4',
   MERAH = '#a33a33',
   KACA = '#262d31',
@@ -178,6 +177,6 @@ export async function pelengkap(D, K, daerah) {
   if (daerah === 'aula') D.kotak(-131.8, 266.6, 12.4, 0.8, 0, 0.5, 0.57, '#c98f35');
   if (daerah === 'selatan') {
     for (const x of [-500, -492.2]) D.tabung(x, 428, 0.14, 0, 7, PUTIH, { n: 7 });
-    D.kotak(-496.2, 428, 9.6, 0.25, 3.2, 7, 0, '#c7ccd0', { bawah: true }); /* gambarnya di selatan/ */
+    D.kotak(-496.2, 428, 9.6, 0.25, 3.2, 7, 0, '#c7ccd0', { bawah: true }); /* gambarnya di selatan.js */
   }
 }

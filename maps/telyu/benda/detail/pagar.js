@@ -1,7 +1,7 @@
 // Pagar geser, pilar gerbang barat, dan pengeras suara (corong) di tiang lampu.
-
 export function pagarPilar(bekal) {
   const { dalam, letak, pipa, balok, selatan, PI, lempeng, CAT, putar, jadi } = bekal;
+  // ---------- pagar geser pipa putih (dua rel, kaki melintang), pengeras suara dan kamera di tiang lampu
   const PTH = { c: [0.74, 0.74, 0.72], g: 0.5 },
     pagar = (x, z, ry, L, c = PTH) =>
       dalam(letak(x, 0, z, ry), () => {
@@ -59,6 +59,7 @@ export function pagarPilar(bekal) {
       });
   pagar(-18.5, 15.35, -0.48, 1.75);
   selatan ? pagar(17.72, 19.35, PI / 2 + 0.1, 1.82) : pagar(19.4, 20.35, PI / 2 + 0.16, 1.82);
+  // tiang gerbang barat: pilar gelap dengan lampu kotak di atasnya; pilar selatan memasang rambu dilarang masuk ke arah parkiran
   const pilar = (x, z) =>
     dalam(letak(x, 0, z, 0.02), () => {
       const c = { c: [0.04, 0.036, 0.034], g: 0.7 };

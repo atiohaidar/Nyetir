@@ -4,6 +4,8 @@ import { rng } from './topeng.js';
 
 // pohon dan ruas = daftar tajuk dan ruas kanstin, dipakai serasah.js
 export function petaLetak(T, { tik, semua, lokal, v, vb, vc, uni }) {
+  // ---------- peta letak 64 x 124 m: R tajuk pohon  G kaki kanstin  B pangkal batang dan tiang  A derau lebar tanpa
+  // ulangan; tinggi permukaan untuk menaruh daun
   const X0 = -24,
     Z0 = -82,
     SX = 64,

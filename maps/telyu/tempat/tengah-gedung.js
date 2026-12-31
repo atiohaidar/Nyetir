@@ -1,7 +1,6 @@
 // Gedung di sisi tengah kampus: Techno Park di tepi kolam dan gedung bundar di bukitnya. Dipanggil tengah.js.
 import { undi } from '../perkakas/fasad.js';
-import { PI, LANTAI, PB, LUAR, DALAM, lingkar, PT, TG, TGa, TGr, keTangga, TGw } from './tengah-denah.js';
-
+import { PI, PB, LUAR, DALAM, LANTAI, lingkar, PT, TG, TGr, TGa, TGw, keTangga } from './tengah-denah.js';
 const BTP1 = [
     [-77.6, 96.2],
     [-49.4, 96],
@@ -44,12 +43,12 @@ export async function techno(K) {
         for (let j = 0; j < 5; j++)
           if ((k * 3 + j * 2) % 7 !== 1)
             f.kotak(
-              a + (j % 2 ? 0.1 : (b - a) * 0.3),
-              b - (j % 2 ? (b - a) * 0.25 : 0.1),
-              4.35 + j * 0.47,
-              4.63 + j * 0.47,
+              a + (b - a) * [0, 0, 0.22, 0, 0.09][(j * 3 + k) % 5],
+              b - (b - a) * [0.17, 0, 0, 0, 0.06][(j + k * 2) % 5],
+              4.24 + j * 0.49,
+              4.65 + j * 0.49,
               0.14,
-              j % 3 ? '#d3d6d5' : '#bfc3c3',
+              (j * 5 + k * 3) % 4 ? '#eceeed' : '#dcdfde',
               { mulai: -0.1 },
             );
         f.kotak(a - 0.06, a + 0.06, 4.2, 6.7, 0.12, AB, { mulai: -0.2 });
@@ -78,9 +77,9 @@ export async function techno(K) {
       t = (i, j) => (i && j && i < nx && j < nz ? 0.35 + 0.28 * Math.sin(i * 2.1 + j * 1.3) : 0.1),
       W = (i, j) => {
         const k = 0.5 + 0.5 * Math.sin(i * 1.7 + Math.cos(j * 0.9 + p[0][1]) * 2.2),
-          q = C('#6f7d42'),
-          e = C('#7d7a48'),
-          h = C('#5f7a38');
+          q = C('#9c8358'),
+          e = C('#a1865c'),
+          h = C('#958157');
         return q.map((v, m) => v * (1 - k) + (j % 3 ? e : h)[m] * k);
       };
     for (let i = 0; i < nx; i++)

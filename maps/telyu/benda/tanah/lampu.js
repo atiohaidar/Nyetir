@@ -4,7 +4,8 @@ import { LAMPS } from './denah.js';
 import { cv, baku, kabur, acak, rng } from './alat.js';
 
 // LM = titik semua lampu, galv = tekstur bercak kristal seng
-export function siapkanLampu(T, { wadah, G, aniso }) {
+export function siapkanLampu(T, { wadah, G, max, aniso, geser, barat }) {
+  // ---------- lampu galvanis: tapak beton, pelat baut, tiang segi delapan, lengan melengkung
   const LM = { p: [], n: [], u: [], c: [], i: [] },
     m4 = new T.Matrix4(),
     tr = (x, y, z, r = 0) => new T.Matrix4().makeRotationY(r).setPosition(x, y, z);
@@ -109,8 +110,8 @@ export function siapkanLampu(T, { wadah, G, aniso }) {
       );
     }
   }
-  const ABU = [0.41, 0.425, 0.42],
-    GELAP = [0.045, 0.045, 0.05],
+  const ABU = [0.47, 0.485, 0.48],
+    GELAP = [0.5, 0.51, 0.5],
     PUTIH = [0.66, 0.67, 0.66],
     KARAT = [0.105, 0.066, 0.045],
     lengan = (titik, rr) => new T.TubeGeometry(new T.CatmullRomCurve3(titik.map(v => new T.Vector3(...v))), 9, rr, 6);
@@ -128,8 +129,7 @@ export function siapkanLampu(T, { wadah, G, aniso }) {
       [-Math.PI / 2 + 0.1, Math.PI / 2 + 0.1],
     ],
     [[15.8, -83.2], [0]],
-  ];
-  // tiang di rumput segitiga, sisi menara, dan parkiran barat
+  ]; // tiang di rumput segitiga, sisi menara, dan parkiran barat
   [...LAMPS(), ...TAMBAHAN].forEach(([[x, z], arms], i) => {
     const r0 = 0.1 + ((i % 3) - 1) * 0.05,
       hb = 0.385,
@@ -258,8 +258,20 @@ export function siapkanLampu(T, { wadah, G, aniso }) {
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i),
         y = P.getY(i);
-      P.setXYZ(i, x * 0.72, y - x * 0.42, Math.sin(x * 5 + y) * 0.12 * x);
-      c.push(...(y > 0 ? [0.62, 0.02, 0.03] : [0.8, 0.8, 0.78]));
+      {
+        const u = x / 1.8,
+          v = y / 1.2 + 0.5,
+          k = Math.pow(u, 0.7);
+        P.setXYZ(
+          i,
+          0.02 + k * (0.34 + 0.44 * v) + 0.05 * Math.sin(u * 9 + v * 3) * u,
+          0.6 - (1 - v) * 1.8 * (1 - 0.18 * u) - 2.25 * u * (1 - 0.12 * v),
+          Math.sin(u * 11 + v * 4.2) * 0.15 * Math.min(1, u * 3),
+        );
+      }
+      /* kain 1,8 x 2,7 m tanpa angin: jatuh berlipat di sisi tiang, ujungnya kira-kira 4 m di bawah pucuk seperti di rekaman */ c.push(
+        ...(y > 0 ? [0.62, 0.02, 0.03] : [0.8, 0.8, 0.78]),
+      );
     }
     f.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     f.computeVertexNormals();
@@ -269,6 +281,50 @@ export function siapkanLampu(T, { wadah, G, aniso }) {
     m.name = 'bendera';
     G.add(m);
   }
+  if (max >= 1024) {
+    // pagar kawat las asrama di atas dinding talang: tiang tiap 2,4 m, jeruji tegak rapat, empat batang mendatar bertekuk
+    const [c, g] = cv(512, 256);
+    g.fillStyle = 'rgba(205,208,204,.0)';
+    g.fillRect(0, 0, 512, 256);
+    g.fillStyle = 'rgba(206,209,205,.62)';
+    for (let i = 0; i < 24; i++) g.fillRect(i * 21.33 + 8, 14, 2.2, 242);
+    g.fillStyle = 'rgba(214,217,213,.95)';
+    for (const y of [22, 30, 96, 104, 170, 178, 236, 244]) g.fillRect(0, y, 512, 2.6);
+    g.fillStyle = '#c9ccc8';
+    g.fillRect(0, 0, 6, 256);
+    g.fillRect(506, 0, 6, 256);
+    const t = new T.CanvasTexture(c);
+    t.wrapS = T.RepeatWrapping;
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = aniso;
+    const p = geser(barat, 1.68),
+      P = [],
+      U = [],
+      I = [];
+    let s = 0;
+    p.forEach((q, i) => {
+      if (i) s += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]);
+      P.push(q[0], 0.4, q[1], q[0], 1.92, q[1]);
+      U.push(s / 2.4, 0, s / 2.4, 1);
+      if (i) {
+        const o = i * 2;
+        I.push(o - 2, o - 1, o, o - 1, o + 1, o);
+      }
+    });
+    const f = new T.BufferGeometry();
+    f.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    f.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    f.setIndex(I);
+    f.computeVertexNormals();
+    const m = new T.Mesh(
+      f,
+      new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, roughness: 0.6 }),
+    );
+    m.name = 'kawatasrama';
+    m.receiveShadow = true;
+    G.add(m);
+  }
+  // ---------- galvanis: bercak kristal seng
   const galv = (() => {
     const w = 256,
       h = 256,

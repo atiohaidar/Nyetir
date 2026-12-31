@@ -6,7 +6,6 @@
 // Shader disusun bersamaan di latar (KHR_parallel_shader_compile), ditunggu tanpa membekukan halaman, lalu tiap benda digambar
 // tiga titik ke kanvas 4 x 4 lewat lapis kamera 30 (31 milik tampilan/gabung.js: petak yang sudah tampil tidak ikut digambar
 // lagi). Itu yang benar-benar menyelesaikan kerja susulan di kartu grafis HP.
-
 const LAPIS = 30,
   POTONG = 4,
   POTONG_MUAT = 45,
@@ -14,6 +13,8 @@ const LAPIS = 30,
   KB_MUAT = 12e6,
   GAMBAR = ['map', 'alphaMap', 'normalMap', 'roughnessMap', 'emissiveMap'];
 
+// C.pakai() = { ms, kb } kerja memuat daerah sejak dipanggil terakhir, C.tahap(teks) = sedang apa, C.saat = fungsi yang
+// dikabari tahapnya. Untuk perekam di halaman pemakai (map.muatan)
 export function cicil() {
   let aktif = false,
     ms = 0,
@@ -73,8 +74,9 @@ export function cicil() {
     pakai() {
       const q = { ms, kb: Math.round(kb) };
       ms = kb = 0;
+      // dipanggil dari gambar halaman: potongan daerahnya pasti sudah berhenti, yang belum ditutup sedang menunggu unduhan
       aktif = false;
-      /* dipanggil dari gambar game: potongan daerahnya pasti sudah berhenti, yang belum ditutup berarti sedang menunggu unduhan */ return q;
+      return q;
     },
   };
 }
@@ -271,8 +273,9 @@ export function panas(T, { renderer: r, scene, L, C }) {
             keLayar(() => r.compile(m, kam, scene));
           }
       if (U.size) {
-        (r.userData ||= {}).gagal ||= new Set();
+        (r.userData ||= {}).gagal ||= new Set(); // dibaca halaman pemakai
         for (const b of U) r.userData.gagal.add(b.name || b.type);
+        console.warn('shader ditolak kartu grafis, diganti versi polos:', [...U].map(b => b.name || b.type).join(', '));
         for (let t0 = performance.now(); performance.now() - t0 < 8000 && r.info.programs.some(p => !p.isReady());)
           await C.napas();
       }
@@ -280,8 +283,8 @@ export function panas(T, { renderer: r, scene, L, C }) {
     // 3. pemakaian pertama dan unggahan, dicicil menurut besarnya. Shader yang baru satu per satu
     const baru = new Set(B);
     let D = [],
-      n = 0;
-    let kini = 0;
+      n = 0,
+      kini = 0;
     const kirim = async () => {
       if (!D.length) return;
       keLayar(() => gambar(D, scene));

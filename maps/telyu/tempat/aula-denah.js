@@ -1,7 +1,7 @@
 // Sumbu dan garis denah Convention Hall dan dua fakultas di sebelahnya, dipakai bersama aula.js dan aula-fakultas.js.
 import { JALAN } from './kampus.js';
 import { geserGaris } from '../perkakas/simpang.js';
-
+// Kedua fakultas sejajar, jadi memakai satu sumbu: s = meter ke timur laut dari sudut barat laut gedung kreatif, m = meter ke tenggara (ke parkirannya)
 const L0 = [-303.4, 262.3],
   ds = [0.81, 0.5864],
   dm = [-0.5864, 0.81],
@@ -30,6 +30,7 @@ export const STUDIO = [
     [-342, 280],
   ],
   TEDUH = petak(15.6, 19.6, 26, 51);
+// bak tanaman bertembok putih di taman tengah parkiran, sudut-sudutnya tumpul
 const tumpul = (s0, s1, m0, m1, r = 1.4) =>
   [
     [s0 + r, m0],

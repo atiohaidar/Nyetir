@@ -9,7 +9,6 @@
 //
 // Semua warna diberi sebagai '#rrggbb'. Tekstur dilukis di sini, tidak ada piksel rekaman.
 import { kumpulan, bahanSekitar, pudar } from '../tempat/sekitar.js';
-
 export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
   // rumah dan ruko pengisi: K.rumah(benih).rumah({...}), lalu K.jadiRumah(kumpulan)
   const rumah = benih => kumpulan(T, benih),
@@ -75,7 +74,7 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
     g.fillRect(0, 0, w, h);
     bintik(g, w, h, 160, 0.035, 8, 44);
     for (let i = 0; i < 60; i++) {
-      g.fillStyle = `rgba(86,82,74,${R(0.015, 0.06)})`;
+      g.fillStyle = `rgba(86,82,74,${R(0.004, 0.018)})`;
       g.fillRect(rnd() * w, rnd() * h, R(1, 4), R(20, 110));
     }
   });
@@ -206,10 +205,26 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
       }),
       1,
     ],
+    // kaca tanpa polygonOffset: dari samping offsetnya melampaui kisi yang cuma beberapa sentimeter di depannya
+    kacarata: ['kacagedung', std({ color: hp ? 0xffffff : new T.Color(3, 3, 3), roughness: 0.12, metalness: 0.55 }), 1],
+    kacafilm: [
+      'kacagedung',
+      std({ color: hp ? 0xffffff : new T.Color(3, 3, 3), roughness: 0.12, metalness: 0.55, defines: { KACAFILM: '' } }),
+      1,
+    ], // kaca berlapis film gelap
     atapkebun: ['atapkebun', std({ map: tKebun, roughness: 1 }), 9],
     rumput: ['rumput', std({ map: tKebun, roughness: 1 }), 5],
     bilah: ['bilah', std({ map: tBilah, roughness: 0.7 }), 1.6],
-    tenda: ['tenda', std({ map: tTenda, roughness: 0.75, side: T.DoubleSide }), 8],
+    tenda: [
+      'tenda',
+      std({
+        map: tTenda,
+        roughness: 0.75,
+        ...(ringkas ? {} : { emissive: new T.Color(0.085, 0.076, 0.058) }),
+        /* kainnya tembus cahaya: sisi bawahnya tidak pernah gelap */ side: T.DoubleSide,
+      }),
+      8,
+    ],
     granit: ['granit', std({ map: tGranit, roughness: 0.62 }), 1.2],
     logam: ['logam', std({ roughness: 0.34, metalness: 0.75 }), 1],
     bata: ['polos', std({ map: tBata, roughness: 0.9 }), 1.6],
@@ -225,7 +240,7 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
   const daerah = (nama, { jauh = 0 } = {}) => {
     const B = {},
       ambil = b => (B[b] ||= { p: [], n: [], u: [], c: [], i: [] });
-    // selama sulih dipasang, bahan b dialihkan ke bahan lain di semua alat D (juga yang dipanggil fasad.js): gedung dengan bahan sendiri, lihat tempat/gsg/bahan.js
+    // selama sulih dipasang, bahan b dialihkan ke bahan lain di semua alat D (juga yang dipanggil fasad.js): gedung dengan bahan sendiri, lihat gsgbahan.js
     let ganti = {},
       catat = null;
     const sulih = (m = {}, f = null) => {
@@ -233,7 +248,7 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
       catat = f;
     };
     // bidang segi-n cembung; luar = arah normal yang diinginkan. atas = kaki dinding lebih gelap
-    const bidang = (b, P, luar, w, { uv, gelap } = {}) => {
+    const bidang = (b, P, luar, w, { uv, gelap, arah: hadap } = {}) => {
       // arah = normal tiap sudut, untuk permukaan yang melengkung
       b = ganti[b] || b;
       const q = ambil(b),
@@ -252,7 +267,7 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
         datar && Math.hypot(n[0], n[2]) > 0.05 ? [sat([-n[2], 0, n[0]]), sat(sil(n, sat([-n[2], 0, n[0]])))] : [t, s];
       P.forEach((v, k) => {
         q.p.push(...v);
-        q.n.push(...n);
+        q.n.push(...(hadap ? hadap[k] : n));
         const U = uv ? uv[k] : ar.map(a => (a[0] * v[0] + a[1] * v[1] + a[2] * v[2]) / m);
         q.u.push(U[0], U[1]);
         const g = (gelap && gelap[k]) || 1;
@@ -315,19 +330,52 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
           N = luarnya(p, i, dalam ? -s : s),
           c = C(Array.isArray(w) && typeof w[0] === 'string' ? w[i % w.length] : w),
           h = y0 < 0.3 && y1 - y0 > 1.6 ? y0 + 1.1 : 0,
-          f = (l, r, g0) =>
-            bidang(
-              b,
-              [
-                [a[0], l, a[1]],
-                [e[0], l, e[1]],
-                [e[0], r, e[1]],
-                [a[0], r, a[1]],
-              ],
-              N,
-              c,
-              { gelap: [g0, g0, 1, 1] },
-            );
+          L0 = Math.hypot(e[0] - a[0], e[1] - a[1]),
+          rusuk = !ringkas && !hp && tutup && !dalam && b === 'tembok' && L0 > 2.5 && y1 - y0 > 2,
+          f = (l, r, g0) => {
+            if (!rusuk)
+              return bidang(
+                b,
+                [
+                  [a[0], l, a[1]],
+                  [e[0], l, e[1]],
+                  [e[0], r, e[1]],
+                  [a[0], r, a[1]],
+                ],
+                N,
+                c,
+                { gelap: [g0, g0, 1, 1] },
+              );
+            const k = 0.055 / L0,
+              m = t => [a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t],
+              M = q => {
+                const v = [N[0] + q[0], 0, N[2] + q[2]],
+                  z = Math.hypot(v[0], v[2]);
+                return z > 0.3 ? v.map(x => x / z) : N;
+              },
+              Na = M(luarnya(p, (i + p.length - 1) % p.length, s)),
+              Nb = M(luarnya(p, (i + 1) % p.length, s));
+            for (const [t0, t1, n0, n1, kc] of [
+              [0, k, Na, N, 1.06],
+              [k, 1 - k, N, N, 1],
+              [1 - k, 1, N, Nb, 1.06],
+            ]) {
+              const A = m(t0),
+                E = m(t1);
+              bidang(
+                b,
+                [
+                  [A[0], l, A[1]],
+                  [E[0], l, E[1]],
+                  [E[0], r, E[1]],
+                  [A[0], r, A[1]],
+                ],
+                N,
+                kc === 1 ? c : c.map(v => v * kc),
+                { gelap: [g0, g0, 1, 1], arah: [n0, n1, n1, n0] },
+              );
+            }
+          };
         const y = y0 === 0 ? -0.4 : y0;
         if (h) {
           f(y, h, kaki);
@@ -373,7 +421,18 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
       const L = Math.hypot(E[0] - A[0], E[1] - A[1]),
         t = [(E[0] - A[0]) / L, (E[1] - A[1]) / L],
         N = [t[1] * s, 0, -t[0] * s];
-      const f = (u0, u1, v0, v1, w, { b = 'hias', maju = 0.03, k = 1 } = {}) => {
+      const f = (u0, u1, v0, v1, w, { b = 'hias', maju = 0.03, k = 1, polos = false } = {}) => {
+        if (
+          b === 'kaca' &&
+          !polos &&
+          !ringkas &&
+          !hp &&
+          u1 - u0 > 1.15 &&
+          u1 - u0 < 9 &&
+          v1 - v0 > 0.7 &&
+          v1 - v0 < 4.2
+        )
+          rangka(u0, u1, v0, v1, maju);
         const P = [
           [u0, v0],
           [u1, v0],
@@ -382,6 +441,43 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
         ].map(([u, v]) => [A[0] + t[0] * u + N[0] * maju, y0 + v, A[1] + t[1] * u + N[2] * maju]);
         bidang(b, P, N, C(w, k));
       };
+      // jendela polos diberi rangka yang menonjol, jeruji, ambang bawah, bayangan di bibir atas, dan sesekali satu daun yang terbuka
+      const rangka = (u0, u1, v0, v1, m) => {
+          const h = q =>
+              Math.abs(Math.sin(A[0] * 12.99 + A[1] * 37.7 + (y0 + v0) * 78.23 + u0 * 5.31 + q * 3.7) * 43758.5) % 1,
+            g =
+              Math.abs(Math.sin(A[0] * 3.1 + A[1] * 7.7) * 437.5) % 1 < 0.5 ? [0.4, 0.41, 0.41] : [0.115, 0.118, 0.12],
+            c = g.map(v => v * (0.88 + 0.2 * h(1))),
+            t = 0.06,
+            d = 0.1,
+            o = { mulai: m - 0.02 },
+            W = u1 - u0;
+          f.kotak(u0 - t, u1 + t, v1, v1 + t, d + 0.05, c, o);
+          f.kotak(u0 - t, u0, v0, v1, d, c, o);
+          f.kotak(u1, u1 + t, v0, v1, d, c, o);
+          f.kotak(u0 - t - 0.05, u1 + t + 0.05, v0 - 0.1, v0, d + 0.1, [0.42, 0.415, 0.395], o);
+          f(u0, u1, v1 - 0.07 - 0.1 * Math.min(1, v1 - v0 - 0.7), v1, [0.007, 0.008, 0.009], { maju: m + 0.006 });
+          const n = Math.max(2, Math.round(W / 1.05));
+          for (let k = 1; k < n; k++) {
+            const u = u0 + (W * k) / n;
+            f(u - 0.025, u + 0.025, v0, v1, c, { maju: m + 0.02 });
+          }
+          if (v1 - v0 > 1.5) f(u0, u1, v1 - (v1 - v0) * 0.3, v1 - (v1 - v0) * 0.3 + 0.045, c, { maju: m + 0.02 });
+          if (h(2) < 0.16) {
+            const k = Math.floor(h(3) * n),
+              a = u0 + (W * k) / n + 0.03,
+              e = u0 + (W * (k + 1)) / n - 0.03,
+              y = v1 - 0.05,
+              z = Math.max(v0 + 0.1, v1 - (v1 - v0) * 0.3),
+              q = 0.16 + 0.3 * h(4),
+              P = (u, v, r) => [A[0] + t3[0] * u + N[0] * r, y0 + v, A[1] + t3[1] * u + N[2] * r],
+              L = [P(a, y, m + d), P(e, y, m + d), P(e, z + 0.06, m + d + q), P(a, z + 0.06, m + d + q)];
+            bidang('kaca', L, [N[0], 0.7, N[2]], C([0.05, 0.06, 0.065]));
+            bidang('tembok', L, [-N[0], -0.7, -N[2]], [0.05, 0.05, 0.05]);
+            f.kotak(a, e, z + 0.03, z + 0.07, 0.03, c, { mulai: m + d + q - 0.02 });
+          }
+        },
+        t3 = t;
       // kotak menonjol sejauh d dari dinding
       f.kotak = (u0, u1, v0, v1, d, w, { b = 'tembok', mulai = 0 } = {}) => {
         const q = (u, v, e) => [A[0] + t[0] * u + N[0] * e, y0 + v, A[1] + t[1] * u + N[2] * e],
@@ -401,6 +497,7 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
         bidang(b, [q(u0, v0, e0), q(u0, v0, e1), q(u0, v1, e1), q(u0, v1, e0)], neg(T3), c);
         bidang(b, [q(u1, v0, e0), q(u1, v0, e1), q(u1, v1, e1), q(u1, v1, e0)], T3, c);
       };
+      f.y0 = y0;
       f.L = L;
       f.N = N;
       f.titik = (u, d = 0) => [A[0] + t[0] * u + N[0] * d, A[1] + t[1] * u + N[2] * d];
@@ -408,6 +505,151 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
     };
     const mukaKe = (p, i, y0 = 0) => muka(p[i], p[(i + 1) % p.length], y0, arah(p));
     // kusen menonjol dengan sisi dalam, supaya kacanya tampak masuk ke dinding; sebagian bertirai (undian dari letaknya sendiri)
+    const lubang = (f, u0, u1, v0, v1, w, t = 0.06, d = 0.13, m0 = 0.04) => {
+      const g = (a, b, c, e) => f(a, b, c, e, w, { b: 'tembok', maju: m0 + d }),
+        [p, q] = [f.titik(0), f.titik(1)],
+        T3 = [q[0] - p[0], 0, q[1] - p[1]],
+        y0 = f.y0,
+        c = C(w, 0.78),
+        k = (u, v, e) => {
+          const r = f.titik(u, e);
+          return [r[0], y0 + v, r[1]];
+        },
+        a = m0,
+        b = m0 + d;
+      g(u0 - t, u1 + t, v1, v1 + t);
+      g(u0 - t, u1 + t, v0 - t, v0);
+      g(u0 - t, u0, v0, v1);
+      g(u1, u1 + t, v0, v1);
+      for (const [U, s] of [
+        [u0, 1],
+        [u1, -1],
+      ])
+        for (const [X, e] of [
+          [U, s],
+          [U - s * t, -s],
+        ])
+          bidang(
+            'tembok',
+            [k(X, v0, a), k(X, v0, b), k(X, v1, b), k(X, v1, a)],
+            T3.map(x => x * e),
+            c,
+          );
+      for (const [V, s] of [
+        [v0, 1],
+        [v1, -1],
+      ])
+        bidang(
+          'tembok',
+          [k(u0, V, a), k(u1, V, a), k(u1, V, b), k(u0, V, b)],
+          [0, s, 0],
+          s > 0 ? c : c.map(x => x * 0.6),
+        );
+      const h = Math.abs(Math.sin(k(u0, v0, 0).reduce((s, x, i) => s + x * (12.99 + 31.7 * i), 0)) * 43758.5) % 1;
+      if (h < 0.42) {
+        const l = (u1 - u0) * (0.22 + 0.9 * h),
+          z = h < 0.2 ? u0 : u1 - l,
+          n = [
+            [0.17, 0.16, 0.14],
+            [0.13, 0.075, 0.06],
+            [0.09, 0.11, 0.13],
+            [0.21, 0.19, 0.13],
+          ][Math.floor(h * 97) % 4];
+        for (let i = 0; i < 3; i++)
+          f(
+            z + (l * i) / 3,
+            z + (l * (i + 1)) / 3,
+            v0 + 0.02,
+            v1 - 0.02,
+            n.map(x => x * (i % 2 ? 0.8 : 1)),
+            { maju: m0 + 0.012 },
+          );
+      }
+    };
+    // kulit dinding setebal t di depan muka f, berlubang di L = [[u0, u1, v0, v1], …]; kaca di dalamnya jadi benar-benar masuk
+    const kulit = (f, L, v0, v1, t, w, { a = -t, z = f.L + t } = {}) => {
+      const V = [...new Set([v0, v1, ...L.flatMap(q => [q[2], q[3]])])]
+          .filter(v => v >= v0 && v <= v1)
+          .sort((x, y) => x - y),
+        [p, q] = [f.titik(0), f.titik(1)],
+        T3 = [q[0] - p[0], 0, q[1] - p[1]],
+        c = C(w),
+        k = (u, v, e) => {
+          const r = f.titik(u, e);
+          return [r[0], f.y0 + v, r[1]];
+        };
+      for (let i = 0; i < V.length - 1; i++) {
+        let u = a;
+        for (const h of [...L.filter(h => h[2] <= V[i] && h[3] >= V[i + 1]).sort((x, y) => x[0] - y[0]), [z, z]]) {
+          if (h[0] > u + 0.001) f(u, h[0], V[i], V[i + 1], w, { b: 'tembok', maju: t });
+          u = h[1];
+        }
+      }
+      for (const [x0, x1, y0, y1] of L) {
+        for (const [U, s] of [
+          [x0, 1],
+          [x1, -1],
+        ])
+          bidang(
+            'tembok',
+            [k(U, y0, 0), k(U, y0, t), k(U, y1, t), k(U, y1, 0)],
+            T3.map(x => x * s),
+            c.map(x => x * 0.86),
+          );
+        for (const [Y, s] of [
+          [y0, 1],
+          [y1, -1],
+        ])
+          bidang(
+            'tembok',
+            [k(x0, Y, 0), k(x1, Y, 0), k(x1, Y, t), k(x0, Y, t)],
+            [0, s, 0],
+            c.map(x => x * (s > 0 ? 0.9 : 0.6)),
+          );
+      }
+    };
+    // daun jendela di dalam lubang: kaca, kusen tipis, tirai, ambang bercucuran, dan kadang satu daun terbuka
+    const jendela = (
+      f,
+      [u0, u1, v0, v1],
+      t,
+      { kaca = '#1f2326', bingkai = '#33373a', bagi = 1, palang = 0, h = 0 } = {},
+    ) => {
+      f(u0, u1, v0, v1, kaca, { b: 'kaca', polos: true, maju: 0.015, k: 0.7 + 0.6 * h });
+      const x = (a, b, c, e) => f.kotak(a, b, c, e, 0.05, bingkai, { mulai: 0.015 }),
+        n = bagi,
+        w = (u1 - u0) / n;
+      for (let i = 0; i <= n; i++) {
+        const u = u0 + w * i;
+        x(Math.max(u0, u - 0.025), Math.min(u1, u + 0.025), v0, v1);
+      }
+      x(u0, u1, v0, v0 + 0.05);
+      x(u0, u1, v1 - 0.05, v1);
+      if (palang) x(u0, u1, v0 + (v1 - v0) * palang - 0.02, v0 + (v1 - v0) * palang + 0.02);
+      if (h < 0.45) {
+        const l = (u1 - u0) * (0.3 + 1.5 * h),
+          s = h < 0.22 ? u0 : u1 - l,
+          m = 4;
+        for (let i = 0; i < m; i++)
+          f(
+            s + (l * i) / m,
+            s + (l * (i + 1)) / m,
+            v0 + 0.05,
+            v1 - 0.05,
+            [
+              [0.19, 0.18, 0.16],
+              [0.12, 0.085, 0.06],
+              [0.1, 0.12, 0.14],
+            ][Math.floor(h * 71) % 3].map(q => q * (i % 2 ? 0.78 : 1)),
+            { maju: 0.024 },
+          );
+      }
+      f.kotak(u0 - 0.06, u1 + 0.06, v0 - 0.07, v0, 0.07, '#a5a39c', { mulai: t });
+      const g = 0.52 + 0.12 * h;
+      for (const u of [u0 + 0.02, u1 - 0.06])
+        f(u, u + 0.05, v0 - 0.5 - 0.9 * h, v0 - 0.07, [g, g * 0.985, g * 0.94], { maju: t + 0.006 });
+    };
+    // jendela berderet: n buah selebar w setinggi h di ketinggian v
     const deret = (
       f,
       n,
@@ -418,8 +660,9 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
     ) => {
       for (let i = 0; i < n; i++) {
         const u = a + ((z - a) * (i + 0.5)) / n;
-        if (kusen) f(u - w / 2 - tebal, u + w / 2 + tebal, v - tebal, v + h + tebal, kusen);
-        f(u - w / 2, u + w / 2, v, v + h, kaca, { b: 'kaca', maju: 0.045, k: R(0.75, 1.25) });
+        if (kusen && !ringkas) lubang(f, u - w / 2, u + w / 2, v, v + h, kusen, tebal);
+        else if (kusen) f(u - w / 2 - tebal, u + w / 2 + tebal, v - tebal, v + h + tebal, kusen);
+        f(u - w / 2, u + w / 2, v, v + h, kaca, { b: 'kaca', polos: true, maju: 0.045, k: R(0.75, 1.25) });
         if (!hp && kusen) {
           f.kotak(u - w / 2 - 0.14, u + w / 2 + 0.14, v - 0.16, v - 0.05, 0.15, '#bcbab2');
           f.kotak(u - w / 2 - 0.1, u + w / 2 + 0.1, v + h + 0.03, v + h + 0.13, 0.22, kusen);
@@ -495,6 +738,8 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
     const tabung = (x, z, r, y0, y1, w, { b = 'tembok', n = 12, r1 = r, tutup = true } = {}) => {
       b = ganti[b] || b;
       const c = C(w),
+        kurus = !ringkas && b === 'tembok' && r < 0.11 && y1 - y0 > 2.2 && y0 < 0.7,
+        kb = kurus ? c.map((v, i) => v * [0.7, 0.66, 0.58][i]) : c,
         f = (i, q, y) => [x + Math.cos((i / n) * 2 * PI) * q, y, z + Math.sin((i / n) * 2 * PI) * q],
         o = ambil(b),
         m = BAHAN[b][2];
@@ -509,11 +754,31 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
           o.p.push(...f(j, q, y));
           o.n.push(Math.cos((j / n) * 2 * PI), 0, Math.sin((j / n) * 2 * PI));
           o.u.push(((j / n) * 2 * PI * r) / m, y / m);
-          o.c.push(...c);
+          o.c.push(...(y === y0 ? kb : c));
         }
         o.i.push(a, a + 2, a + 1, a, a + 3, a + 2);
       }
-      if (tutup)
+      if (kurus) {
+        const h = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.5) % 1;
+        tabung(x, z, r * 1.1, y0, y0 + 0.06 + 0.16 * h, [0.2, 0.105, 0.062], {
+          n: Math.min(n, 7),
+          r1: r * 1.04,
+          tutup: false,
+        });
+        if (h > 0.45) {
+          const q = y0 + (y1 - y0) * (0.18 + 0.4 * h);
+          tabung(
+            x,
+            z,
+            r * 1.05,
+            q,
+            q + 0.12 + 0.3 * h,
+            c.map((v, i) => v * [0.72, 0.62, 0.52][i]),
+            { n: Math.min(n, 7), r1: r * 1.03, tutup: false },
+          );
+        }
+      }
+      /* karat di kaki dan bekas cat terkelupas */ if (tutup)
         plat(
           Array.from({ length: n }, (_, i) => {
             const q = f(i, r1, 0);
@@ -570,7 +835,7 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
         g.computeBoundingSphere();
         const m = new T.Mesh(g, BAHAN[b][1]);
         m.name = BAHAN[b][0];
-        m.castShadow = b !== 'hias' && b !== 'kaca' && b !== 'jala';
+        m.castShadow = b !== 'hias' && b !== 'jala' && !b.startsWith('kaca');
         m.receiveShadow = true;
         G.add(m);
       }
@@ -587,6 +852,8 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
       muka,
       mukaKe,
       deret,
+      kulit,
+      jendela,
       sudut,
       kotak,
       limas,
@@ -672,7 +939,10 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
     return m;
   };
   // tulisan di bidang w x h meter; arah = sudut Y (0 menghadap +z). lengkung: jari-jari kalau ditempel di dinding bundar
-  const tulisan = (teks, { w, h, x, y, z, arah = 0, warna = '#d6d8d8', latar = null, tebal = 700, jari = 0 }) => {
+  const tulisan = (
+    teks,
+    { w, h, x, y, z, arah = 0, warna = '#d6d8d8', latar = null, tebal = 700, jari = 0, timbul = 0, kasar = 0.55 },
+  ) => {
     const px = Math.min(1024, Math.round((w / h) * 128)),
       t = kanvas(px, 128, (g, W, H) => {
         g.clearRect(0, 0, W, H);
@@ -697,7 +967,47 @@ export function kit(T, { aniso = 8, hp = false, ringkas = hp, gambar } = {}) {
       }
       g.computeVertexNormals();
     }
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: t, alphaTest: latar ? 0 : 0.45, roughness: 0.55 }));
+    // timbul: huruf berdiri setebal sekian meter, dari lembar yang ditumpuk rapat ke belakang; lembar belakang jadi sisi huruf yang lebih gelap
+    if (timbul && !ringkas) {
+      const L = Math.max(3, Math.ceil(timbul / 0.014)),
+        P = g.attributes.position,
+        U = g.attributes.uv,
+        N = g.attributes.normal,
+        I = g.index,
+        p = [],
+        n = [],
+        u = [],
+        c = [],
+        ix = [];
+      for (let k = 0; k < L; k++) {
+        const o = p.length / 3,
+          d = k ? 0.5 : 1;
+        for (let i = 0; i < P.count; i++) {
+          p.push(P.getX(i), P.getY(i), P.getZ(i) - (k * timbul) / (L - 1));
+          n.push(N.getX(i), N.getY(i), N.getZ(i));
+          u.push(U.getX(i), U.getY(i));
+          c.push(d, d, d);
+        }
+        for (let i = 0; i < I.count; i++) ix.push(o + I.getX(i));
+      }
+      for (const [k, a, q] of [
+        ['position', p, 3],
+        ['normal', n, 3],
+        ['uv', u, 2],
+        ['color', c, 3],
+      ])
+        g.setAttribute(k, new T.Float32BufferAttribute(a, q));
+      g.setIndex(ix);
+    }
+    const m = new T.Mesh(
+      g,
+      new T.MeshStandardMaterial({
+        map: t,
+        alphaTest: latar ? 0 : 0.45,
+        roughness: kasar,
+        vertexColors: timbul > 0 && !ringkas,
+      }),
+    );
     m.position.set(x, y, z);
     m.rotation.y = arah;
     m.name = 'tulisan';

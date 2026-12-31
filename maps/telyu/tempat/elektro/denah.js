@@ -8,6 +8,7 @@ export const PI = Math.PI,
     [a, d],
   ];
 export const S = JALAN.lingkar[0];
+// tapak gedung. L = lantai, g = gaya mukanya
 export const GEDUNG = [
   {
     n: 'C',
@@ -264,6 +265,7 @@ export const GEDUNG = [
     ],
   },
 ];
+// lorong pejalan beratap genteng (foto 50, 78, 80, dan 154)
 export const LORONG = [
   [
     [-836.6, 193.4],
@@ -290,6 +292,7 @@ export const LORONG = [
     [-735.6, 243.6],
   ],
 ];
+// los parkir motor di timur dan los pool kendaraan
 export const LOS = [
   [
     [-741.7, 381.6],
@@ -385,4 +388,19 @@ export const TOKO = [
   [-848, 318],
   [-846.6, 318],
   [-846.2, 300],
+];
+// koordinat setempat masjid: u = meter ke utara, t = meter ke timur dari pusatnya, mengikuti arah kiblat (dinding baratnya)
+export const msu = (u, t) => [-675.8 + 0.934 * u - 0.355 * t, 409.5 + 0.358 * u + 0.935 * t];
+export const petakMsu = (u0, u1, t0, t1) => [msu(u0, t0), msu(u1, t0), msu(u1, t1), msu(u0, t1)];
+// yang ditempati masjid dan bangunan di sekelilingnya: pohon tidak tumbuh di sini
+export const TAPAK_MSU = [
+  petakMsu(-18, 18, -18, 18), // ruang utama
+  petakMsu(18, 30, -13, 13), // serambi kisi
+  petakMsu(-15, 15, 18, 44), // aula beratap lengkung
+  petakMsu(13, 21, 18, 44), // tempat wudu dan halamannya
+  petakMsu(-31, -18, -24, -11), // paviliun
+  petakMsu(-34, -18, -8, 17), // tangga selatan dan kamar kecil
+  petakMsu(10, 18, -45, -37), // menara
+  petakMsu(19, 29, -29, -11), // plaza
+  petakMsu(-60, 20, -28, -24), // jalan setapak barat
 ];

@@ -46,6 +46,7 @@ export function smooth(p, closed, step = 0.65) {
   if (!closed) out.push(p[n - 1]);
   return out;
 }
+// ---------- alat bikin tekstur (semua digambar sendiri di sini, tanpa berkas gambar)
 export const cv = (w, h) => {
   const c = document.createElement('canvas');
   c.width = w;
@@ -101,9 +102,8 @@ export function baku(a) {
   v = 1 / Math.sqrt(v / n || 1);
   for (let i = 0; i < n; i++) a[i] = (a[i] - m) * v;
   return a;
-}
-const SL = 1.2;
-// kemiringan terbesar yang disimpan di tekstur
+} // rata 0, simpangan 1
+const SL = 1.2; // kemiringan terbesar yang disimpan di tekstur
 // Butiran halus 1,1 m, lapisan 0 susunan tekstur (lapisan lain = foto, lihat tampilan/bahan.js). R,G = kemiringan, B = akar(terang/2), A = topeng bercak
 export function butir(N) {
   const M = N * N,

@@ -1,8 +1,8 @@
 // Alat perakit benda kecil: bahan, penampung titik (bekal.o), kisi, pipa, badan, balok, cakram, lempeng.
 // jadi(nama) menutup penampung menjadi satu mesh, lalu bekal.o diganti penampung baru yang kosong.
-
 export function alatBentuk(bekal) {
   const { T, at, UV, PI, cos, sin, G } = bekal;
+  // ---------- bahan: aR = (seberapa kuat warna per buah dipakai, kasar, logam)
   const mat = new T.MeshStandardMaterial({
     map: at,
     vertexColors: true,
@@ -26,6 +26,7 @@ vColor*=mix(vec3(1.),instanceColor.xyz,aR.x);
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vR.x;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vR.y;');
   };
+  // ---------- alat bangun: semua bentuk masuk ke satu kumpulan o lewat matriks M
   const baru = () => ({ p: [], n: [], u: [], c: [], r: [], i: [] });
   bekal.o = baru();
   const M = new T.Matrix4(),
@@ -175,6 +176,7 @@ vColor*=mix(vec3(1.),instanceColor.xyz,aR.x);
       });
     kisi(P, { tutup: true, ...q });
   }
+  // putaran pada sumbu y: [jari, y]
   const putar = (p, k = 12, q = {}) =>
     kisi(
       p.map(([r, y]) => Array.from({ length: k }, (_, j) => [cos((j / k) * 2 * PI) * r, y, sin((j / k) * 2 * PI) * r])),

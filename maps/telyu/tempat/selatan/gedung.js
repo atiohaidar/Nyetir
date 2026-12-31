@@ -1,6 +1,6 @@
 // Gedung FIT dengan kanopi, lorong berkaki V, dan isi atapnya. FKS ada di ../fks.js. Dipanggil index.js.
 import { fasad, undi } from '../../perkakas/fasad.js';
-import { FIT, BAK, geserGaris } from './denah.js';
+import { FIT, geserGaris, BAK } from './denah.js';
 
 // lorong beratap seng di atas kaki baja berbentuk V, menyusuri garis p
 function lorongV(D, K, p, { lebar = 2.6, h = 2.75, jarak = 4.6 } = {}) {
@@ -42,7 +42,7 @@ export async function gedung(K, T) {
   F.hp = hp;
   // FIT: panel logam abu, muka timur laut melengkung berpita kaca biru dengan lis merah, lantai dasar kaca gelap, lis hijau di atap
   await K.jeda();
-  D.dinding(FIT, 0, H, ABU);
+  D.dinding(K.ringkas ? FIT : D.geser(FIT, -0.4), 0, H, ABU);
   D.plat(FIT, H, '#8a8d8d');
   {
     const M = F.sisi(FIT),

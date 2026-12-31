@@ -1,5 +1,5 @@
 // Tanaman satuan yang digabung ke satu mesh: glodokan, pisang, palem, hanjuang, juntai, agave.
-
+// Rentang titiknya dicatat di userData.ganti supaya bisa diganti pohon utuh (tampilan/jarak/impor.js).
 export function tanamanSatuan(bekal) {
   const {
     rig,
@@ -23,12 +23,22 @@ export function tanamanSatuan(bekal) {
     jepit,
     arah,
     tajukN,
+    acak,
     derau,
     semak,
     jaring,
+    G,
   } = bekal;
-  const lain = rig();
-  tempel(lain, menjariBesar, 13.05, SOIL, 8.85, 1, -PI / 6);
+  // tanaman satuan
+  const lain = rig(),
+    ganti = { titik: [], daftar: [] },
+    catat = f => {
+      const a = lain.p.length / 3;
+      f();
+      ganti.titik.push([a, lain.p.length / 3]);
+    }; // bagian yang nanti diganti tampilan/impostor.js: rentang titiknya, dan gantinya [jenis, x, y, z, lebar, tinggi, putaran, undian]
+  catat(() => tempel(lain, menjariBesar, 13.05, SOIL, 8.85, 1, -PI / 6));
+  ganti.daftar.push(['jari', 13.05, SOIL, 8.85, 1.42, 1.5, -PI / 6, 0.4]);
   for (const [x, z, h, n] of [
     [-4, 25.8, 3.3],
     [-7.5, 26.8, 3.6],
@@ -224,47 +234,51 @@ export function tanamanSatuan(bekal) {
     1,
   );
   // dua jalur tanaman di sepanjang selokan asrama: daun pita gelap, lalu pacing kuning-hijau
-  for (let z = -84; z < 10; z += 0.58) {
-    const x = -21.3 + R(-0.16, 0.16),
-      a = R(0, 6.3),
-      k = R(0.72, 1.1),
-      H = R(0.62, 0.95);
-    for (let i = 0; i < 2; i++) {
-      const b = a + i * 1.5;
-      kartu(
-        lain,
-        V(x, -0.05, z),
-        V(R(-0.12, 0.12), H, R(-0.12, 0.12)),
-        V(cos(b) * 0.46, 0, sin(b) * 0.46),
-        'pita',
-        tajukN(x, -0.6, z, 0.9, 0.3),
-        [k, k, k],
-        { sisi: 'B', goyang: 0.02, kb: 0.4 },
-      );
+  catat(() => {
+    for (let z = -84; z < 10; z += 0.58) {
+      const x = -21.3 + R(-0.16, 0.16),
+        a = R(0, 6.3),
+        k = R(0.72, 1.1),
+        H = R(0.62, 0.95);
+      for (let i = 0; i < 2; i++) {
+        const b = a + i * 1.5;
+        kartu(
+          lain,
+          V(x, -0.05, z),
+          V(R(-0.12, 0.12), H, R(-0.12, 0.12)),
+          V(cos(b) * 0.46, 0, sin(b) * 0.46),
+          'pita',
+          tajukN(x, -0.6, z, 0.9, 0.3),
+          [k, k, k],
+          { sisi: 'B', goyang: 0.02, kb: 0.4 },
+        );
+      }
+      ganti.daftar.push(['selokan', x, 0, z, 0.62 * k + 0.18, H * 1.05, a, acak((z * 37) | 0, 3)]);
     }
-  }
-  // dua jalur tanaman di sepanjang selokan asrama: daun pita gelap, lalu pacing kuning-hijau
-  for (let z = -84; z < 5; z += R(0.6, 1.5)) {
-    if (derau(z * 0.23, 5) < 0.4) continue;
-    const x = -20.15 + R(-0.14, 0.14),
-      Z = z + R(-0.25, 0.25),
-      k = R(0.62, 0.95),
-      H = R(0.95, 1.5),
-      a = R(0, 6.3);
-    for (let i = 0; i < 3; i++) {
-      const b = a + i * 1.05;
-      kartu(
-        lain,
-        V(x, -0.05, Z),
-        V(R(-0.2, 0.2), H, R(-0.2, 0.2)),
-        V(cos(b) * 0.62, 0, sin(b) * 0.62),
-        'heli',
-        tajukN(x, -0.4, Z, 1, 0.3),
-        [k * 0.74, k * 0.7, k * 0.8],
-        { sisi: 'B', goyang: 0.025, kb: 0.42 },
-      );
+    for (let z = -84; z < 5; z += R(0.6, 1.5)) {
+      if (derau(z * 0.23, 5) < 0.4) continue;
+      const x = -20.15 + R(-0.14, 0.14),
+        Z = z + R(-0.25, 0.25),
+        k = R(0.62, 0.95),
+        H = R(0.95, 1.5),
+        a = R(0, 6.3);
+      for (let i = 0; i < 3; i++) {
+        const b = a + i * 1.05;
+        kartu(
+          lain,
+          V(x, -0.05, Z),
+          V(R(-0.2, 0.2), H, R(-0.2, 0.2)),
+          V(cos(b) * 0.62, 0, sin(b) * 0.62),
+          'heli',
+          tajukN(x, -0.4, Z, 1, 0.3),
+          [k * 0.74, k * 0.7, k * 0.8],
+          { sisi: 'B', goyang: 0.025, kb: 0.42 },
+        );
+      }
+      ganti.daftar.push(['selokan', x, 0, Z, 0.7 * k + 0.3, H * 1.15, a, acak((z * 41) | 0, 7)]);
     }
-  }
+  });
+  // gulma dan perdu ungu di kaki pagar hitam
   const WR = [
       [28.78, -22.75],
       [28, -19.94],
@@ -308,6 +322,7 @@ export function tanamanSatuan(bekal) {
     [26.1, -8.8, 0.85],
   ])
     tempel(lain, ungu, x, 0.1, z, s, R(0, 6), [0.95, 0.95, 1]);
+  // runcing (agave) di median, palem kecil di ujung pulau, tanaman berduri berbunga merah di pulau dekat mobil
   const agave = semak('runcing', 5, 0.62, 0.03, [1, 1, 1], 0.7),
     kecil = pelepah('palem', 9, 0.85, 0.16, 0.35, 0.3, 1.2, 0.03);
   tempel(lain, agave, 16.75, 0.1, -55.7, 1.2, 0);
@@ -315,4 +330,5 @@ export function tanamanSatuan(bekal) {
   tempel(lain, kecil, 10.9, 0.1, -44.2, 1.2, 0);
   tempel(lain, kecil, 23.2, 0.1, -39.4, 1.1, 2);
   jaring('lain', lain, true);
+  G.userData.ganti = ganti;
 }
