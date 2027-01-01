@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Pohon dikurangi di semua mutu, termasuk Tinggi dan Ultra: yang berdiri di trotoar dibuang semua, sisanya tinggal kira-kira separuh (`maps/telyu/benda/tanaman/kurang.js`). Mengganti keputusan 30 Des 2026 untuk jumlah pohon. | Pohonnya tidak berguna di game dan paling memberatkan |
 | 1 Jan 2027 | Map di repo ini dianggap selesai: tidak ditambah lagi, dan perubahannya tidak perlu lewat atau disamakan dengan repo Maps Tel-U. Skill `edit-peta` dihapus. Fokusnya optimalisasi di semua tempat. Mengganti keputusan 31 Des 2026 tentang patokan peta. | Map-nya sudah cukup |
 | 1 Jan 2027 | Pohon bukan prioritas: boleh disederhanakan kalau memberatkan. Pohon di tengah trotoar samping TULT dan di depan BTP dibuang. | Aslinya tidak ada pohon di trotoar itu |
 | 1 Jan 2027, 13:05 WIB | Studio film menyimpan banyak film di browser (Film saya), dengan riwayat tiap film. Naskahnya bisa disimpan jadi berkas dan dibuka lagi, supaya AI lain bisa menjalankannya. Studio yang baru digabung ke master begitu tesnya lolos. | Film yang lama tidak tertimpa, dan pekerjaannya bisa diteruskan AI mana pun |
