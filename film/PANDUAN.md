@@ -17,10 +17,10 @@ Alamat webnya https://atiohaidar.github.io/Nyetir/film.html. Tanpa repo ini, bac
 
 1. Tulis naskah dari contoh di bawah.
 2. `node alat/film.mjs periksa naskah.json` : laporan teks, beberapa detik. Betulkan `[SALAH]` dan `[PENTING]`; `[RINGAN]` boleh dibiarkan.
-3. `node alat/film.mjs lihat naskah.json` : gambar contoh tiap shot. **Buka dan lihat gambarnya.** Mobilnya kelihatan? Ceritanya jelas?
+3. `node alat/film.mjs lihat naskah.json` : gambar contoh tiap shot. Letak berkasnya ditulis di akhir laporan. **Buka dan lihat gambarnya.** Mobilnya kelihatan? Ceritanya jelas?
 4. Belum pas? **Ubah sepotong, jangan menulis ulang semuanya:**
    `node alat/film.mjs lihat naskah.json 0.1.kamera=samping 0.1.tinggi=[1,6]`
-   Berkasnya tersimpan, dan hanya shot yang berubah yang dipotret.
+   Berkas naskahnya langsung ditimpa dengan perubahannya, dan hanya shot yang berubah yang dipotret.
 5. `node alat/film.mjs pratinjau naskah.json` : video cepat, mutunya kasar.
 6. `node alat/film.mjs ekspor naskah.json` : versi bagus. Lama, jadi sekali saja, di akhir.
 

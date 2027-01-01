@@ -37,7 +37,7 @@ Nama benda boleh dipakai di `lihat`, `fokus`, dan `pusat`, seperti nama pemain. 
 | bendanya jelas, mobil lewat | `{ "kamera": "bebas", "pusat": "warung", "sudut": 30, "detik": 3 }` (0 = dari muka bendanya, 90 = dari kanannya; jaraknya otomatis) |
 | ikut mobil, benda jadi latarnya | `{ "kamera": "samping", "lihat": ["budi", "warung"] }` |
 
-Laporan menulis benda mana yang masuk layar, dan sebesar apa. Mengubah benda ke-0 di adegan 0: `0.benda.0.maju=40`, dan menambah: `'0.benda+={"benda":"peti"}'`.
+Laporan menulis benda mana yang masuk layar dan sebesar apa; yang dibidik juga ditulis berapa persen tertutupnya. Mengubah benda ke-0 di adegan 0: `0.benda.0.maju=40`, dan menambah: `'0.benda+={"benda":"peti"}'`.
 
 ## Siap pakai
 
@@ -79,7 +79,7 @@ Simpan sekali di `cetakan` (bagian paling atas naskah), pakai berkali-kali:
 
 ```
 "cetakan": { "warung": { "berat": 200, "bagian": [
-  { "bentuk": "kotak", "ukuran": [2, 1.5, 1], "warna": "cokelat" },
+  { "bentuk": "kotak", "ukuran": [2, 1.5, 2], "warna": "cokelat" },
   { "bentuk": "limas", "ukuran": [2.4, 2, 0.8], "di": [0, 0, 2], "warna": "merah" },
   { "bentuk": "tulisan", "teks": "KOPI", "ukuran": [0, 1.4, 0.5], "di": [1.02, 0, 0.3] } ] } },
 "adegan": [{ "benda": [{ "benda": "warung", "di": "budi", "maju": 24, "kiri": -5 }], ... }]

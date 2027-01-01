@@ -37,7 +37,7 @@ export function buatBenda({ scene, map, K, F, kam }) {
   }
   function letak(q, t) { const { o, G } = q, { b } = o, k = o.kotak; if (G.userData.tetap) return; const v = n => nilai(b.K?.[n], t) ?? b[n]; let x = k ? k.x : o.x, y = k ? k.y : o.y, a = k ? k.t : o.t; if (b.K) { const f = v('maju') - b.maju, w = v('kiri') - b.kiri, h = o.t + b.putar * RAD; x += f * Math.cos(h) - w * Math.sin(h); y += f * Math.sin(h) + w * Math.cos(h); a -= (v('putar') - b.putar) * RAD; } G.position.set(x, K.tinggi(x, y) + v('tinggi'), -y); G.rotation.set(k ? -k.miring : 0, a, k ? k.angguk : 0, 'YXZ'); }
   return {
-    get lampu() { return lampu; },
+    get lampu() { return lampu; }, milik: b => hidup.filter(q => q.o.b === b).map(q => q.G),
     async pasang(daftar) { this.lepas(); if (!daftar.length) return; akar = new T.Group(); akar.name = 'benda film'; for (const o of daftar) { const G = await satu(o), q = { o, G }; letak(q, 0); akar.add(G); hidup.push(q); } scene.add(akar); akar.updateMatrixWorld(true); lepas = map.bayangan?.tambah(akar); this.langkah(0); },
     langkah(t) { lampu = []; let pindah = false; for (const q of hidup) { if (q.o.b.K || q.o.kotak?.bangun || q.geser) { letak(q, t); q.geser = q.o.kotak?.bangun; pindah = true; } const r = q.G.userData.riak; if (r) r.offset.set(t * .02, t * .013); q.G.traverse(m => { if (m.userData.lampu) { const p = m.getWorldPosition(new T.Vector3()); lampu.push({ p: [p.x, p.y + .1, p.z], ...m.userData.lampu }); } }); } if (pindah) map.bayangan?.goyang(); },
     lepas() { lepas?.(); lepas = null; if (akar) { scene.remove(akar); for (const m of sampah) { m.map?.dispose(); m.dispose(); } } akar = null; hidup = []; lampu = []; sampah = []; } };

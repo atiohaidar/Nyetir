@@ -4,7 +4,7 @@
 
 | kamera | hasilnya | cocok untuk |
 | --- | --- | --- |
-| `belakang` | mengikuti dari belakang | kejaran |
+| `belakang` | mengikuti dari belakang | mobil yang dikejar. Pengejarnya ada di balik kamera; untuk memperlihatkan dua-duanya, `"lihat": ["pengejar", "buruan"]` atau pakai `depan` |
 | `depan` | melihat muka mobil | dikejar dari belakang |
 | `samping` | sejajar di samping | ngebut, ngobrol |
 | `rendah` | dekat aspal, serong depan | pembuka, gagah |
