@@ -4,8 +4,13 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 13:05 WIB | Studio film menyimpan banyak film di browser (Film saya), dengan riwayat tiap film. Naskahnya bisa disimpan jadi berkas dan dibuka lagi, supaya AI lain bisa menjalankannya. Studio yang baru digabung ke master begitu tesnya lolos. | Film yang lama tidak tertimpa, dan pekerjaannya bisa diteruskan AI mana pun |
 | 1 Jan 2027, 12:39 WIB | AI boleh menambah benda ke film, misalnya becek. Studionya cukup menyediakan caranya: memakai aset yang sudah ada di repo ini, atau membuat sendiri. | Supaya permintaan apa pun bisa dipenuhi tanpa mengubah studionya |
 | 1 Jan 2027, 12:39 WIB | Semua hal di studio film dibuat bisa disetel: angka kamera boleh bergerak, letak kamera bebas, hujan, kabut, warna gambar. Mengubah cukup sepotong, laporan dan panduannya dipendekkan. | Gampang disetel, hemat token, dan AI kecil pun mengerti |
+| 1 Jan 2027, 12:40 WIB | Lawan Jago tidak boleh memakai nyetir niat (ngebut). Kecepatannya sama seperti sebelum mereka dibuat liar. | Permintaan Tio sesudah mencoba |
+| 1 Jan 2027, 12:40 WIB | Semak tidak boleh terasa seperti dinding, juga di HP. | Mobilnya berhenti total di semak dekat TULT |
+| 1 Jan 2027, 12:07 WIB | Lawan balapan tingkat Jago dibuat liar: PIT, menyerempet supaya menabrak pohon atau tembok, menutup jalur, dan J-turn, apa pun caranya supaya jadi yang pertama. Santai dan Sedang tetap bersih. | Cuma menyalip terasa kurang seru di tingkat yang paling jago |
+| 1 Jan 2027, 12:07 WIB | Mobil lawan Jago tetap tidak diberi tenaga atau ban tambahan. Motor tidak pernah sengaja disenggol. | Pilihan Claude: liarnya dari cara menyetir, bukan dari curang; motor yang disenggol pasti jatuh |
 | 1 Jan 2027, 11:53 WIB | Studio film punya kamera POV orang: berdiri di pinggir jalan melihat mobil lewat, orangnya tidak kelihatan. Sesudah itu studionya digabung ke master dan ditayangkan. | Supaya penonton terasa ada di sana |
 | 1 Jan 2027, 11:37 WIB | Studio film bisa memilih waktu: terang, sore, senja, malam, untuk seluruh film atau per adegan. | Suasananya bisa disesuaikan dengan cerita |
 | 1 Jan 2027, 11:37 WIB | Kamera film bawaannya natural seperti drone, dan fokusnya boleh bangunan, tidak harus mobil. Yang menempel kaku di mobil tetap bisa dipilih. AI harus mengerti caranya dari panduan. | Kamera yang selalu mengikuti mobil terasa kaku |

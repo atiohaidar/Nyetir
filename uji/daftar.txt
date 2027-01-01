@@ -13,6 +13,7 @@ latihan-truk.mjs
 lintasan.mjs            peta
 balap.mjs
 bareng-balap.mjs
+liar.mjs
 lereng.mjs              peta
 motor-balap.mjs
 tanah.mjs

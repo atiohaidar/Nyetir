@@ -1,13 +1,14 @@
 // Studio film dari terminal, untuk AI dan orang. Panduan naskahnya: film/PANDUAN.md
 //   node alat/film.mjs periksa naskah.json [--lengkap 1]
 //   node alat/film.mjs lihat   naskah.json 1.0.kamera=orang 1.0.detik=4      ubah sepotong, simpan, lalu lihat shot itu saja (berlaku di semua perintah)
+//   node alat/film.mjs riwayat naskah.json, lalu mundur naskah.json [nomor]   kembali ke versi sebelumnya
 //   node alat/film.mjs bantu   [kamera|gerak|tempat|suasana|benda|alat]      panduan per topik
 //   node alat/film.mjs lihat   naskah.json [--keluar hasil] [--shot 1.0] [--gambar 6]
 //   node alat/film.mjs pratinjau naskah.json [--keluar hasil] [--shot 1.0]      video cepat untuk menilai
 //   node alat/film.mjs ekspor  naskah.json [--keluar hasil] [--shot 1.0] [--ukuran 0.5] [--mutu super|ringan|tinggi|ultra]      versi bagus
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const A = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), opsi = {}, sisa = []; for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) opsi[a.slice(2)] = process.argv[++i]; else sisa.push(a); } const ubahan = sisa.filter((a, i) => i > 1 && a.includes('='));
-const [perintah, berkas] = sisa, cara = 'Pakai: node alat/film.mjs periksa|lihat|pratinjau|ekspor|bantu naskah.json [letak=isi ...] [--keluar map] [--shot 1.0] [--gambar 6] [--ukuran 0.5] [--mutu super|ringan|tinggi|ultra]. Panduan naskah: film/PANDUAN.md';
+const [perintah, berkas] = sisa, cara = 'Pakai: node alat/film.mjs periksa|lihat|pratinjau|ekspor|riwayat|mundur|bantu naskah.json [letak=isi ...] [--keluar map] [--shot 1.0] [--gambar 6] [--ukuran 0.5] [--mutu super|ringan|tinggi|ultra]. Panduan naskah: film/PANDUAN.md';
 const keluar = (kode, pesan) => { console.error(pesan); process.exit(kode); };
 
 // kampus tanpa gambar: jalan, tembok, benda, dan mobil parkirnya saja
@@ -18,10 +19,14 @@ export async function muatKampus() {
 }
 export async function periksaFilm(isi, { K, parkir }) { const { bacaNaskah } = await import('../js/film/naskah.js'), { hitungAdegan, laporan } = await import('../js/film/periksa.js'), T = bacaNaskah(isi), H = T.naskah && T.naskah.adegan.map(a => hitungAdegan({ K, parkir, naskah: T.naskah, adegan: a })); return { ...laporan(T, H), H, T }; }
 
+// tiap kali berkasnya diubah lewat sini, isi sebelumnya disimpan di naskah.riwayat.json
+const arsip = () => berkas.replace(/(\.json)?$/, '.riwayat.json'), bacaRiwayat = () => { try { return JSON.parse(fs.readFileSync(arsip(), 'utf8')); } catch { return []; } }, catatRiwayat = isi => { const R = bacaRiwayat(); if (R.at(-1)?.naskah !== isi) fs.writeFileSync(arsip(), JSON.stringify([...R, { t: new Date().toISOString(), naskah: isi }].slice(-40)) + '\n'); };
 async function utama() {
   if (perintah === 'bantu') { const d = path.join(A, 'film/rinci'), f = berkas ? path.join(d, path.basename(berkas) + '.md') : path.join(A, 'film/PANDUAN.md'); if (!fs.existsSync(f)) keluar(2, `Topiknya: ${fs.readdirSync(d).map(n => n.replace('.md', '')).join(', ')}`); console.log(fs.readFileSync(f, 'utf8')); return; }
+  if (['riwayat', 'mundur'].includes(perintah) && berkas && fs.existsSync(berkas)) { const R = bacaRiwayat(), kini = fs.readFileSync(berkas, 'utf8'); if (!R.length) keluar(1, 'Belum ada riwayat: berkasnya belum pernah diubah lewat letak=isi.'); if (perintah === 'riwayat') { const { beda } = await import('../js/film/proyek.js'); R.forEach((r, i) => console.log(`${i}  ${r.t.slice(0, 16).replace('T', ' ')}  sesudahnya diubah: ${beda(r.naskah, R[i + 1]?.naskah ?? kini) || 'tidak ada'}`)); console.log(`Kembali: node alat/film.mjs mundur ${berkas} <nomor>`); return; }
+    const no = sisa[2] == null ? R.length - 1 : +sisa[2]; if (!R[no]) keluar(2, `Versi ${sisa[2]} tidak ada; yang ada 0 sampai ${R.length - 1}.`); catatRiwayat(kini); fs.writeFileSync(berkas, R[no].naskah); console.log(`${berkas} kembali ke versi ${no}. Isi sebelumnya masih ada di riwayat.`); return; }
   if (!['periksa', 'lihat', 'pratinjau', 'ekspor'].includes(perintah) || !berkas) keluar(2, cara); if (!fs.existsSync(berkas)) keluar(2, `Naskah ${berkas} tidak ada.`); let isi = fs.readFileSync(berkas, 'utf8');
-  if (ubahan.length) { const { ubahNaskah } = await import('../js/film/ubah.js'); let N; try { N = JSON.parse(isi); const r = ubahNaskah(N, ubahan); if (r.shot.length && !r.semua) opsi.shot ??= r.shot.join(','); } catch (e) { keluar(2, 'GAGAL mengubah: ' + e.message); } isi = JSON.stringify(N, null, 1).replace(/\[\s+([-\d.,\s]+?)\s+\]/g, (_, q) => `[${q.replace(/\s+/g, ' ')}]`); fs.writeFileSync(berkas, isi + '\n'); }
+  if (ubahan.length) { const { ubahNaskah } = await import('../js/film/ubah.js'); let N; try { N = JSON.parse(isi); const r = ubahNaskah(N, ubahan); if (r.shot.length && !r.semua) opsi.shot ??= r.shot.join(','); } catch (e) { keluar(2, 'GAGAL mengubah: ' + e.message); } isi = JSON.stringify(N, null, 1).replace(/\[\s+([-\d.,\s]+?)\s+\]/g, (_, q) => `[${q.replace(/\s+/g, ' ')}]`); catatRiwayat(fs.readFileSync(berkas, 'utf8')); fs.writeFileSync(berkas, isi + '\n'); }
   const L = await periksaFilm(isi, await muatKampus()); if (perintah === 'periksa' || !L.bisa) { console.log(opsi.lengkap ? L.teks : L.ringkas); process.exit(L.bisa ? 0 : 1); }
   let playwright; try { playwright = createRequire(import.meta.url)('playwright'); } catch { try { playwright = createRequire(path.join(process.cwd(), 'x.js'))('playwright'); } catch { keluar(3, 'Playwright belum terpasang: npm i playwright && npx playwright install chromium. Atau pakai halaman film.html langsung di browser.'); } }
   const map = opsi.keluar || 'hasil-film'; fs.mkdirSync(map, { recursive: true }); // model dan gambar di komputer ini ikut dimasukkan ke naskahnya, karena halamannya hanya bisa mengambil dari alamat web

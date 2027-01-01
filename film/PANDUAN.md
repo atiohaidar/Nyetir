@@ -9,7 +9,7 @@ Kamu menulis satu naskah JSON. Studio menjalankan mobilnya dengan fisika game, m
 | semua nama tempat | `film/rinci/tempat.md` |
 | malam, hujan, kabut, hitam putih, kecerahan | `film/rinci/suasana.md` |
 | becek, peti, papan, benda buatan sendiri, model .glb | `film/rinci/benda.md` |
-| di browser lewat `FILM`, semua cara mengubah sepotong | `film/rinci/alat.md` |
+| di browser lewat `FILM`, banyak film dan riwayatnya, semua cara mengubah sepotong | `film/rinci/alat.md` |
 
 Alamat webnya https://atiohaidar.github.io/Nyetir/film.html. Tanpa repo ini, baca `film/rinci/alat.md` di alamat yang sama.
 
@@ -24,7 +24,7 @@ Alamat webnya https://atiohaidar.github.io/Nyetir/film.html. Tanpa repo ini, bac
 5. `node alat/film.mjs pratinjau naskah.json` : video cepat, mutunya kasar.
 6. `node alat/film.mjs ekspor naskah.json` : versi bagus. Lama, jadi sekali saja, di akhir.
 
-Alamat untuk mengubah: `adegan.shot.isian=nilai`, nomornya mulai dari 0. Contoh: `0.1.detik=4`, `0.waktu=malam`, `0.raka.laju=70`, `raka.warna=biru`, `0.1.sudut=` (hapus), `'0.1+={"kamera":"atas","detik":2}'` (shot baru sesudah 0.1).
+Alamat untuk mengubah: `adegan.shot.isian=nilai`, nomornya mulai dari 0. Salah ubah: `node alat/film.mjs mundur naskah.json`. Contoh: `0.1.detik=4`, `0.waktu=malam`, `0.raka.laju=70`, `raka.warna=biru`, `0.1.sudut=` (hapus), `'0.1+={"kamera":"atas","detik":2}'` (shot baru sesudah 0.1).
 
 ## Contoh
 

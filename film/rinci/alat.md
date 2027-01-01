@@ -53,6 +53,25 @@ Browser: `FILM.ubah('1.0.kamera=orang')`, lalu `await FILM.lihat(undefined, { sh
 | `1+={"kamera":"atas"}` | shot baru di akhir adegan 1 |
 | `+={"gerak":{},"shot":[]}` | adegan baru di akhir |
 
+Salah mengubah? Versi sebelumnya selalu disimpan.
+
+Terminal: `node alat/film.mjs riwayat naskahku.json`, lalu `node alat/film.mjs mundur naskahku.json 2` (tanpa nomor = versi terakhir). Browser: lihat di bawah.
+
 Nomor adegan dan shot mulai dari 0. Kalau isinya memakai spasi atau kurung kurawal, apit dengan kutip satu: `'1.0.teks=Ayo cepat!'`.
+
+## Banyak film, riwayat, dan berkas
+
+Di browser, tiap film tersimpan sendiri di browser itu, lengkap dengan riwayat dan video terakhirnya. Mulai film yang benar-benar baru dengan `FILM.baru`, supaya tidak tercampur dengan film yang sedang dibuka.
+
+```js
+await FILM.daftar()          // [{ id, nama, diubah, versi, sekarang }]
+await FILM.baru(naskah)      // film baru, langsung dibuka
+await FILM.buka('Kejaran')   // melanjutkan film lama, dengan nama atau id
+await FILM.riwayat()         // [{ no, kapan, kenapa, berubah }]
+await FILM.kembali(2)        // memakai lagi versi nomor 2
+FILM.berkas()                // teks naskah untuk disimpan atau diberikan ke AI lain
+```
+
+**Diberi berkas naskah oleh orang atau AI lain?** Berkasnya naskah biasa, jadi langsung bisa dijalankan: `node alat/film.mjs lihat berkas.json`, atau `await FILM.baru(isiBerkas)` lalu `await FILM.lihat()`. Model dan gambar yang ditulis sebagai letak berkas di komputer tidak ikut terbawa; pakai alamat https kalau filmnya mau dibagikan.
 
 Kembali ke [panduan utama](../PANDUAN.md).
