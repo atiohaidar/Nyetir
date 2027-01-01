@@ -96,7 +96,7 @@ const LEBAT = [
     [-587, 138, 60], // jalan barat
     [-643, 140, 68], // jalan utama barat dan mediannya
     [-690, 90, 45],
-    [-247, 112, 72, 9], // parkiran motor GKU
+    [-247, 112, 72, 13], // parkiran motor GKU
     [-580, 212, 52, 6], // parkiran antara GSG dan Gedung Bangkit
     [-697, 220, 52, 7], // tepi halaman GSG
   ],
