@@ -71,6 +71,15 @@ const diTrotoar = (x, z) => {
   return false;
 };
 
+// Deret di dua sisi jalan ke MSU ciri khas jalannya, jadi tidak dibuang: digeser ke tanah di belakang trotoarnya.
+// Hasilnya daftar yang sama urutannya, jadi undian tiap pohon tidak berubah
+export const geserDeret = daftar =>
+  daftar.map(p => {
+    const [x, z] = p;
+    if (x < -800 || x > -640 || z < 349 || z > 367 || !diTrotoar(x, z)) return p;
+    return [x, z + (z > 357.5 ? 4 : -4.5), ...p.slice(2)];
+  });
+
 // tempat yang memang lebat (denah): x, z, jari-jari
 const LEBAT = [
     [-155, 250, 115], // BTP dan TUCH
@@ -79,6 +88,9 @@ const LEBAT = [
     [-395, 320, 75], // tepi danau
     [-450, 385, 70], // danau sebelah selatan
     [-668, 388, 80], // MSU
+    [-545, 355, 65], // jalan ke MSU
+    [-605, 262, 55],
+    [-290, 345, 65], // parkiran Fakultas Industri Kreatif
     [-739, 129, 90], // fakultas belakang
     [-805, 305, 85],
     [-587, 138, 60], // jalan barat

@@ -1,7 +1,7 @@
 // Tepi jalan lingkar menara, lalu dua fungsi untuk berkas lain di G.userData: tanam (bentuk yang sudah ada ditanam di
 // daerah lain) dan ikut (daun di antara kamera dan kendaraan memudar).
 import { diJalan } from '../../perkakas/simpang.js';
-import { pengganti } from './kurang.js';
+import { pengganti, geserDeret } from './kurang.js';
 import { SEMAK_LINGKAR, POHON_LINGKAR } from '../../tempat/lingkar.js';
 
 export function untukDaerah(bekal) {
@@ -65,7 +65,8 @@ export function untukDaerah(bekal) {
   };
   const gantinya = pengganti(diJalan),
     sisipan = (G.userData.sisipan = []);
-  G.userData.tanam = (nama, jenis, daftar) => {
+  G.userData.tanam = (nama, jenis, semula) => {
+    const daftar = geserDeret(semula);
     const m = tanam(nama, bentuk(jenis), daftar, jenis),
       kecil = gantinya(nama, daftar);
     if (kecil) {
