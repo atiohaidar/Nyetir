@@ -163,6 +163,21 @@ Pilih kartu **Truk** di layar pertama: kepala 4x2 dengan ekor peti 20 kaki, panj
 
 Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul, dan garis putih menunjukkan jalur ban ekor. Setir yang dilepas menahan bengkoknya, jadi `A` dan `D` cukup untuk koreksi. Waktu maju, setir yang dilepas langsung pulang ke lurus seperti di mobil: makin kencang makin cepat, dan diam waktu berhenti. Dari kamera kabin, tahan `C` untuk menoleh ke kanan.
 
+## Studio film
+
+Kameranya melayang seperti drone dan boleh membidik bangunan; yang menempel kaku tetap bisa diminta. Waktunya bisa terang, sore, senja, atau malam.
+
+**Buka:** https://atiohaidar.github.io/Nyetir/film.html
+
+Membuat film pendek di kampus: kejar-kejaran, cerita, atau pertemanan. Naskahnya satu berkas JSON berisi siapa naik mobil apa, pergi ke mana, melakukan apa, dan kameranya di mana. Mobilnya dikemudikan sopir otomatis di fisika yang sama seperti game, jadi yang mustahil ditolak dengan alasannya. Dibuat untuk AI, termasuk yang murah: semua petunjuknya ada di [`film/PANDUAN.md`](film/PANDUAN.md).
+
+1. **Periksa** menghitung geraknya saja dan membalas laporan teks: siapa terlihat di shot mana, kejadian apa di detik berapa, dan apa yang harus dibetulkan.
+2. **Lihat gambar** membuat lembar contoh, tiga gambar tiap shot.
+3. **Video cepat** membuat MP4 kecil untuk menilai gerak, tempo, dan suaranya. Revisi di sini.
+4. **Ekspor versi bagus** memakai mutu Ultra dan ukuran penuh. Direkam gambar demi gambar bersama suara mesin, sirine, tabrakan, dan musiknya. Tidak pernah tersendat, karena waktunya tidak ikut jam.
+
+Dari terminal: `node alat/film.mjs periksa|lihat|pratinjau|ekspor naskah.json`. Kodenya di `js/film/`: `naskah.js` membaca naskah, `jalan.js` mencari rute, `sutradara.js` menyetir, `kamera.js` membingkai, `periksa.js` menulis laporan, `panggung.js` menggambar, `cahaya.js` mengatur sore sampai malam, `suara.js` dan `rekam.js` membuat MP4. Musiknya dibuat dari rumus, jadi bebas dipakai. Tesnya `uji/film.mjs`, dan `uji/film-browser.mjs` untuk gambar dan videonya.
+
 ## Patroli
 
 Di Jalan bebas (main sendiri) selalu ada mobil patroli hitam doff (Avanza dan Ertiga, selang-seling kalau yang datang lebih dari satu) yang berkeliling pelan. Ia mengejar kalau melihatmu di atas 40 km/jam, atau kalau kamu menabraknya. Terhalang gedung berarti tidak kelihatan.
@@ -459,6 +474,7 @@ Nama yang dipakai game dan tidak boleh diganti di sana tercatat di `README.md` m
 - Bentuk Toyota Avanza dibuat khusus untuk proyek ini dengan `alat/avanza/`. Bodinya diukur dari foto mobil aslinya, yang tidak ikut di dalam repo; kabinnya mengikuti Avanza 2006 sampai 2011 pada umumnya karena hampir tidak terlihat di foto. Tanpa lambang pabrik.
 - Sirine patroli: [SS2000_wail_seamless](https://freesound.org/s/800708/) (ThePeasantJoe) dan [Whelen Yelp](https://freesound.org/s/157866/) (Jefflix), Freesound, keduanya [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - Three.js r170, MIT (`lib/LICENSE-three.txt`).
+- mp4-muxer 5.2.2, MIT (`lib/LICENSE-mp4-muxer.txt`).
 - Trystero 0.27.0, MIT (`lib/LICENSE-trystero.txt`).
 
 ## Log keputusan
