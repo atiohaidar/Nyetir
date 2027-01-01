@@ -3,14 +3,14 @@ import { acak, bagi, susunIndeks, sisi } from './rapat.js';
 
 // pohon dan semak memakai satu bentuk tetap dari jauh sampai dekat (TETAP bagian kartunya, yang tersisa membesar), jadi tidak berubah atau
 // tiba-tiba lebih lebat waktu didekati
-const TETAP = { irit: 0.2, lain: 0.32 },
+const TETAP = { irit: 0.2, lain: 0.32, semakIrit: 0.3, semak: 0.5 }, // semak: kartunya memang sudah sedikit
   BATANG_JAUH = 60; // m; dari sini batang dan cabangnya bersisi lebih sedikit, daunnya sama
 
 export function daunJarak(bekal) {
   const { T, irit } = bekal;
   // ---------- daun
   const bahanDaun = new Set(),
-    daun = g => {
+    daun = (g, semak = false) => {
       const P = g.attributes.position,
         A = g.attributes.aux,
         I = g.index,
@@ -51,12 +51,12 @@ export function daunJarak(bekal) {
         q[i * 4 + 3] = k.r < 1 ? k.r + lambat : 1;
       }
       g.setAttribute('gugus', new T.BufferAttribute(q, 4));
-      return bertingkat(g, cari, q, lambat);
+      return bertingkat(g, cari, q, lambat, semak);
     };
   // kartu daunnya diurutkan menurut hilangnya, dan batang dan cabang (jaring melingkar buatan benda/tanaman/, r titik tiap
   // lingkar) memakai titik yang lebih sedikit menurut
   // lebarnya di layar. Titiknya tetap yang lama, jadi letak dan warnanya tidak berubah; cabang yang lebih tipis dari sepertiga titik layar dilewati
-  const bertingkat = (g, cari, q, lambat) => {
+  const bertingkat = (g, cari, q, lambat, semak) => {
     const P = g.attributes.position,
       C = new Map(),
       kartu = [];
@@ -71,7 +71,7 @@ export function daunJarak(bekal) {
       (C.get(r) || C.set(r, []).get(r)).push(i);
     }
     kartu.sort((a, b) => a[0] - b[0]); // dari dekat: batang utuh dulu, lalu kartunya menurut urutan hilangnya
-    const bagian = lambat ? 1 : irit ? TETAP.irit : TETAP.lain, // palem dan pohon lain yang kartunya sedikit dipakai semua
+    const bagian = lambat && semak ? (irit ? TETAP.semakIrit : TETAP.semak) : lambat ? 1 : irit ? TETAP.irit : TETAP.lain, // palem dan pohon lain yang kartunya sedikit dipakai semua
       dipakai = kartu.filter(([r]) => r < bagian);
     const besar = Math.pow(bagian, -0.36);
     for (let i = 0; i < P.count; i++) {

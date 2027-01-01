@@ -2,6 +2,8 @@
 // pasang(grup) sekaligus, cicil(grup) langkah demi langkah; keduanya memberi fungsi pelepas.
 import { MOBIL, rapatkan, bagi } from './rapat.js';
 
+const SEMAK = /^(semak|perdu|belukar|pagartanaman|puring|hanjuang)/;
+
 export function cicilJarak(bekal) {
   const {
     dorong,
@@ -69,6 +71,16 @@ export function cicilJarak(bekal) {
       if (!beres) lepas.forEach(f => f());
     }
   }
+  // benda berulang yang cuma satu buah di titik nol jadi jaring biasa, supaya bisa dipecah per petak
+  const tunggal = m => {
+    const q = new T.Mesh(m.geometry, m.material);
+    for (const k of ['name', 'castShadow', 'receiveShadow', 'renderOrder', 'userData', 'onBeforeRender', 'onAfterRender'])
+      q[k] = m[k];
+    m.parent.add(q);
+    q.updateMatrixWorld(true);
+    m.removeFromParent();
+    return q;
+  };
   function* susun(grup) {
     const semua = [];
     let dulu = new Set(dorong),
@@ -81,9 +93,10 @@ export function cicilJarak(bekal) {
       lebur(semua);
       leburDiam(semua);
     }
-    for (const m of semua) {
+    for (const asal of semua) {
       yield;
-      const g = m.geometry,
+      const m = asal.name === 'halamanasrama' && asal.count === 1 && !asal.geometry.attributes.aux ? tunggal(asal) : asal,
+        g = m.geometry,
         n = (g.index ? g.index.count : g.attributes.position.count) / 3,
         nm = m.name;
       if (m.isInstancedMesh) {
@@ -111,7 +124,7 @@ export function cicilJarak(bekal) {
         if (g.attributes.aux) {
           if (n < 60) continue;
           pasangDaun(m.material);
-          ulang(m, daun(g), { skala: true });
+          ulang(m, daun(g, SEMAK.test(nm)), { skala: true });
           const e = dorong.at(-1);
           e.daun = true;
           // daun digambar sebelum tanah dan gedung, dari tingkat yang dekat: yang tertutup daun tidak usah dihitung
@@ -183,6 +196,10 @@ export function cicilJarak(bekal) {
               ]
             : [[400, 4, 2]],
         );
+        continue;
+      }
+      if (n > 9000 && /^lahan(jauh)?$/.test(nm)) {
+        yield* pecah(m, 80); // tanah: hanya yang di luar pandangan yang dilewati
         continue;
       }
       if (
