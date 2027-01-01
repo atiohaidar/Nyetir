@@ -98,7 +98,17 @@ Sebelum start ada kamera pembuka 4 detik: dari atas asrama menghadap TULT, lalu 
 
 Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya lebih sedikit.
 
-Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
+Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Jago juga menyetir liar, lihat di bawah. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
+
+Di tingkat **Jago** lawannya liar (`js/liar.js`). Mobilnya tetap tidak ditambah apa-apa; yang berubah cuma cara menyetirnya:
+
+- **PIT**: menempel di samping roda belakangmu, menyamakan laju, lalu membanting setir ke buntutmu.
+- **Serempet**: sudah bersebelahan dan di sisi sana ada pohon, tiang, atau tembok, kamu didorong ke situ.
+- **Tutup jalur**: yang di depan bergeser menghalangi yang mau menyalip.
+- **J-turn dan putar balik rem tangan**: kalau terlempar menghadap ke belakang, mereka berputar sendiri dan lanjut balapan.
+- **Nyetir niat**: selama belum yang pertama, mereka memakai tenaga yang sama dengan `W` + `↑` milikmu.
+
+Mereka juga saling serang, jadi kadang yang melintir bukan kamu. Serangan baru mulai sesudah 90 m (keluar dari tikungan basemen), yang baru kena dibiarkan 7 detik, yang hampir berhenti dan motor tidak diserang. Angkanya di `LIAR` dan `SETEL`. Di Main bareng, bot Jago juga begitu.
 
 | Berkas | Isi |
 | --- | --- |
@@ -112,6 +122,7 @@ Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, ber
 | `alat/peta-patroli.mjs` | Membuat `js/peta-patroli.js`, peta jalan yang bisa dilewati patroli |
 | `alat/sirine.py` | Membuat suara sirine di `aset/suara` dari dua rekaman CC0 |
 | `alat/patroli.mjs` | Membuat `js/rute-patroli.js`: lajur patroli yang menghindari mobil parkir. Jalankan sesudah `sirkuit.mjs` |
+| `js/liar.js` | Sopir liar di tingkat Jago: PIT, serempet, tutup jalur, J-turn |
 | `js/balap.js` | Aturan: susunan start, putaran, posisi, hasil |
 | `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, `mobil/lawan-avanza.bin`, butuh paket `meshoptimizer`) |
 | `js/balap-layar.js` | Posisi, putaran, waktu, dan peta kecil di layar |
@@ -321,6 +332,7 @@ node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan lat
 node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain, dan hitungan yang lebih pendek waktu diulang
 node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
 node uji/bareng.mjs        # main bareng lewat jaringan tiruan (Wi-Fi sampai sinyal jelek): beda letak mobil, tabrakan, empat orang saling seruduk
+node uji/liar.mjs          # lawan Jago: J-turn, PIT, serempet, yang tidak boleh diserang, dan balapan penuh tanpa ada yang terkunci
 node uji/bareng-balap.mjs  # balapan bareng: mulai serempak, hasil sama, sinyal putus, teman keluar, pesan rusak
 node uji/bareng-lancar.mjs # beban hitungan main bareng (jalankan sendirian)
 node uji/shader-gagal.mjs  # shader yang ditolak kartu grafis: bahannya diganti versi polos, rodanya tetap tergambar (butuh playwright)

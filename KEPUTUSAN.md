@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 12:07 WIB | Lawan balapan tingkat Jago dibuat liar: PIT, menyerempet supaya menabrak pohon atau tembok, menutup jalur, dan J-turn, apa pun caranya supaya jadi yang pertama. Santai dan Sedang tetap bersih. | Cuma menyalip terasa kurang seru di tingkat yang paling jago |
+| 1 Jan 2027, 12:07 WIB | Mobil lawan Jago tetap tidak diberi tenaga atau ban tambahan. Mereka memakai "nyetir niat" yang juga dimiliki pemain. Motor tidak pernah sengaja disenggol. | Pilihan Claude: liarnya dari cara menyetir, bukan dari curang; motor yang disenggol pasti jatuh |
 | 1 Jan 2027, 07:23 WIB | Detail luar Masjid Syamsul Ulum terbaru dari Maps Tel-U dipasang. Tes memori HP dihitung sesudah satu putaran pemanasan, batasnya tetap 6 MB. | Putaran pertama selalu naik sedikit lalu datar, jadi peta yang sehat sempat ditolak |
 | 1 Des 2027, 01:26 WIB | Basemen TULT dan masjid terbaru dari Maps Tel-U dipasang. Isi masjid tidak dimuat di game, dan truk sedikit lebih kuat di tanjakan karena gerbang batu TULT sekarang lebih curam. | Mobil tidak bisa masuk masjid, jadi HP tidak perlu menanggungnya |
 | 31 Des 2026, 21:48 WIB | Isi peta game disamakan dengan Maps Tel-U, dan peta berikutnya diambil dengan satu perintah, `node alat/ambil-peta.mjs`, yang menolak memasang kalau ada tes yang gagal. Basemen TULT dan masjid yang terbaru menyusul sesudahnya. | Lebih aman satu per satu, karena basemen baru mengubah tabrakannya |
