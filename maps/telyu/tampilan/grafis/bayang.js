@@ -11,7 +11,7 @@
 // dan tidak ada yang dipaksa selesai dalam satu bingkai kecuali kameranya benar-benar pindah tempat.
 // Lampu kedua dan seterusnya cuma pembawa peta bayangan; cahayanya dihitung sekali (lihat LAMPU di inti.js).
 import { tinggiLereng } from '../../perkakas/lereng.js';
-const SISA = `if(gugus.w!=1.&&gfSisa<1.){
+const SISA = `if(gugus.w>0.&&gugus.w!=1.&&gfSisa<1.){
     float jr=gugus.w-2.*step(1.5,gugus.w);
     transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(gfSisa*.996,gfSisa*1.2,jr))*min(pow(gfSisa,-.44),3.4);
   }

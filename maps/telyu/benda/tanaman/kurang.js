@@ -75,6 +75,8 @@ const diTrotoar = (x, z) => {
 const LEBAT = [
     [-155, 250, 115], // BTP dan TUCH
     [-272, 200, 75], // parkiran GKU
+    [-450, 235, 80], // sekeliling Rektorat (rekaman drone 17 Agustus 2026)
+    [-395, 320, 75], // tepi danau
     [-450, 385, 70], // danau sebelah selatan
     [-668, 388, 80], // MSU
     [-739, 129, 90], // fakultas belakang

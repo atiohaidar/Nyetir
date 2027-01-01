@@ -532,11 +532,13 @@ const acakan = s => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-// rumput liar dan ilalang: helai melengkung dari satu pangkal. L = [{ x, y, z, h (tinggi m), r, c (warna linear) }]
+// rumput liar dan ilalang, tampak sampai jauh (m): dari jarak itu sampai separuhnya tiap rumpun tumbuh sedikit demi sedikit dari
+// tanah. Di luar itu besarnya nol, jadi waktu gerombolannya dinyalakan (keadaan.dekat) tidak ada yang tiba-tiba muncul.
+// Helainya melengkung dari satu pangkal. L = [{ x, y, z, h (tinggi m), r, c (warna linear) }]
 export function rumpunLiar(
   T,
   L,
-  { helai = 12, lebar = 0.07, tebar = 0.16, benih = 1, nama = 'ilalang', bayang = false } = {},
+  { helai = 12, lebar = 0.07, tebar = 0.16, benih = 1, nama = 'ilalang', bayang = false, jauh = 75 } = {},
 ) {
   const q = acakan(benih),
     P = [],
@@ -575,12 +577,20 @@ export function rumpunLiar(
   const b = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9 });
   b.name = nama;
   b.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+#ifdef USE_INSTANCING
+      transformed *= 1.0 - smoothstep( ${(jauh * 0.5).toFixed(1)}, ${(jauh * 0.97).toFixed(1)},
+        distance( cameraPosition, ( modelMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xyz ) );
+#endif`,
+    );
     s.fragmentShader = s.fragmentShader.replace(
       '#include <normal_fragment_begin>',
       T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'),
     );
   };
-  b.customProgramCacheKey = () => 'tultliar1';
+  b.customProgramCacheKey = () => 'tultliar2,' + jauh;
   const M = new T.InstancedMesh(g, b, L.length),
     o = new T.Object3D(),
     w = new T.Color();
@@ -598,7 +608,7 @@ export function rumpunLiar(
   M.castShadow = bayang;
   M.receiveShadow = true;
   M.computeBoundingSphere();
-  keadaan.dekat.push([M, 75]);
+  keadaan.dekat.push([M, jauh]);
   return M;
 }
 

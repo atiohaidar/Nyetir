@@ -2,11 +2,16 @@
 // mengecilkan kartu sedikit demi sedikit. daun(g) memberi daftar tingkat, pasangDaun(bahan) memasang shadernya.
 import { acak, bagi, susunIndeks, sisi } from './rapat.js';
 
+// pohon memakai satu bentuk tetap dari jauh sampai dekat (TETAP bagian kartunya, yang tersisa membesar), jadi tidak berubah atau
+// tiba-tiba lebih lebat waktu didekati. Semak tetap berkurang sedikit demi sedikit menurut jarak
+const TETAP = { irit: 0.2, lain: 0.32 },
+  BATANG_JAUH = 60; // m; dari sini batang dan cabangnya bersisi lebih sedikit, daunnya sama
+
 export function daunJarak(bekal) {
   const { T, irit, hp, penuh, sisa, diUjung, LAMBAT, D0, jauhDaun, pangkat } = bekal;
   // ---------- daun
   const bahanDaun = new Set(),
-    daun = g => {
+    daun = (g, tetap = false) => {
       const P = g.attributes.position,
         A = g.attributes.aux,
         I = g.index,
@@ -47,8 +52,8 @@ export function daunJarak(bekal) {
         q[i * 4 + 3] = k.r < 1 ? k.r + lambat : 1;
       }
       g.setAttribute('gugus', new T.BufferAttribute(q, 4));
-      const t = bertingkat(g, K, cari, q, lambat);
-      if (!irit && !hp && g.userData.dekat) t.push(helaian(g, g.userData.dekat));
+      const t = bertingkat(g, K, cari, q, lambat, tetap);
+      if (!tetap && !irit && !hp && g.userData.dekat) t.push(helaian(g, g.userData.dekat));
       return t;
     };
   // tingkat terdekat: kartu yang lama ditambah helai satu per satu. Bentuknya dirakit sekali, dipakai bersama semua daerah
@@ -90,11 +95,11 @@ export function daunJarak(bekal) {
   // kartu daunnya diurutkan menurut hilangnya, dan batang dan cabang (jaring melingkar buatan benda/tanaman/, r titik tiap
   // lingkar) memakai titik yang lebih sedikit menurut
   // lebarnya di layar. Titiknya tetap yang lama, jadi letak dan warnanya tidak berubah; cabang yang lebih tipis dari sepertiga titik layar dilewati
-  const bertingkat = (g, K, cari, q, lambat) => {
+  const bertingkat = (g, K, cari, q, lambat, tetap) => {
     const P = g.attributes.position,
-      I = g.index,
       C = new Map(),
       kartu = [];
+    let I = g.index;
     for (let i = 0; i < I.count; i += 3) {
       const a = I.getX(i);
       if (q[a * 4 + 3] !== 1) {
@@ -105,7 +110,24 @@ export function daunJarak(bekal) {
       (C.get(r) || C.set(r, []).get(r)).push(i);
     }
     kartu.sort((a, b) => a[0] - b[0]); // dari dekat: batang utuh dulu, lalu kartunya menurut urutan hilangnya
-    {
+    const bagian = lambat ? 1 : irit ? TETAP.irit : TETAP.lain, // palem dan pohon lain yang kartunya sedikit dipakai semua
+      dipakai = kartu.filter(([r]) => r < bagian);
+    if (tetap) {
+      const besar = Math.pow(bagian, -0.36);
+      for (let i = 0; i < P.count; i++) {
+        if (q[i * 4 + 3] === 1) continue;
+        P.setXYZ(i, ...[0, 1, 2].map(e => q[i * 4 + e] + (P.getComponent(i, e) - q[i * 4 + e]) * besar));
+        q[i * 4 + 3] = -besar; // negatif = sudah tetap, isinya pembesaran kartunya
+      }
+      P.needsUpdate = true;
+      const ix = [];
+      for (const L of C.values()) for (const i of L) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+      for (const [, i] of dipakai) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+      const asli = g.index.clone();
+      g.setIndex(susunIndeks(T, ix, P.count));
+      g.setDrawRange(0, ix.length);
+      I = asli;
+    } else {
       const ix = [];
       for (let i = 0; i < I.count; i += 3)
         if (q[I.getX(i) * 4 + 3] === 1) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
@@ -149,6 +171,12 @@ export function daunJarak(bekal) {
           o.push(U(j, k), U(j + 1, k), U(j, k + 1), U(j, k + 1), U(j + 1, k), U(j + 1, k + 1));
       return o;
     };
+    if (tetap) {
+      const ix = [];
+      for (const [, i] of dipakai) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+      for (const L of C.values()) for (const v of jaring(L, BATANG_JAUH)) ix.push(v);
+      return [{ mulai: BATANG_JAUH, g: bagi(T, g, susunIndeks(T, ix, P.count)) }];
+    }
     return [
       [0.42, 1],
       [0.17, 1],
@@ -183,6 +211,7 @@ export function daunJarak(bekal) {
             if(gugus.w>4.)transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(.62,.98,distance(cameraPosition,
               (modelMatrix*instanceMatrix*vec4(gugus.xyz,1.)).xyz)*gfJauhDaun/((gugus.w-5.)*max(1.,
               length(instanceMatrix[1].xyz)))));
+            else if(gugus.w<0.)gSkala=-gugus.w;
             else if(gugus.w!=1.){
               float jl=step(1.5,gugus.w),jr=gugus.w-2.*jl,jd=distance(cameraPosition,
                 (modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz)*gfJauhDaun/max(1.,length(instanceMatrix[1].xyz))

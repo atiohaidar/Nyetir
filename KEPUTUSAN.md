@@ -4,6 +4,9 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Pohon satu bentuk tetap dari jauh sampai dekat di semua mutu (pohon dari foto keliling 17 MB tidak dipakai lagi), dan bagian kecil gedung, dinding, dan gapura baru dibuang kalau tinggal kira-kira satu piksel. | Pohon berubah bentuk dan tiba-tiba makin lebat waktu didekati; yang penting dari jauh kelihatan di depan ada apa |
+| 1 Jan 2027 | Sekeliling Rektorat dan tepi danau ikut tempat lebat. | Di rekaman aslinya rimbun, di game jadi kosong |
+| 1 Jan 2027 | Ilalang dan gulma tumbuh sedikit demi sedikit menurut jarak. | Dulu muncul serentak satu gerombolan |
 | 1 Jan 2027 | Pohon besar kembali, tapi jarang, hanya di tempat yang memang lebat (BTP, TUCH, parkiran GKU, danau sebelah selatan, MSU, fakultas belakang, jalan barat); letaknya dari pohon aslinya, bukan di trotoar. Sekitar 310 dari 3.500. Merapatkannya lagi atau memakai batang tanpa daun tidak jadi. | Tanpa pohon besar tempat itu kelihatan gundul; yang jarang sudah cukup dan tetap ringan |
 | 1 Jan 2027 | Pohon besar di luar TULT diganti pohon kecil seperti di TULT, renggang, cuma di pinggir jalan dan taman, bukan di trotoar. Palem di pot dekat danau tetap ada. | Ciri khas kampusnya tetap ada dan tidak gundul, tapi ringan |
 | 1 Jan 2027 | Pohon kecil di sekitar TULT (ketapang, menjari, pohon di jalan lingkar dan halamannya) tetap ada; yang hilang pohon besar yang lebat dan banyak. | Pohon kecil hampir tidak memberatkan |

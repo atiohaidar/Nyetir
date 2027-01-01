@@ -2,6 +2,9 @@
 // pasang(grup) sekaligus, cicil(grup) langkah demi langkah; keduanya memberi fungsi pelepas.
 import { MOBIL, rapatkan, bagi } from './rapat.js';
 
+// pohon: satu bentuk dari jauh sampai dekat (daun.js)
+const POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|ketapang|menjari|palem|kipas|dadap|pucuk)/;
+
 export function cicilJarak(bekal) {
   const {
     dorong,
@@ -26,6 +29,11 @@ export function cicilJarak(bekal) {
     batasnya,
     milik,
   } = bekal;
+  // segitiga kecil gedung, dinding, gapura, lampu, dan kanstin baru dibuang kalau besarnya di layar tinggal HILANG piksel, jadi
+  // bentuknya tidak kelihatan berubah waktu didekati. Daftarnya [jarak paling dekat, panjang, tebal]
+  const TITIK = irit ? 627 : 1500, // satu meter di jarak satu meter, sama dengan di daun.js
+    HILANG = 1.2,
+    samar = L => L.map(([d, a, ...b]) => [Math.max(d, (a * TITIK) / HILANG), a, ...b]);
   // pasang() sekaligus; cicil() = langkah-langkahnya, supaya halaman bisa memberi jeda. Hasil akhirnya sama: pelepasnya
   const pasang = grup => {
     const G = cicil(grup);
@@ -106,7 +114,7 @@ export function cicilJarak(bekal) {
         if (g.attributes.aux) {
           if (n < 60) continue;
           pasangDaun(m.material);
-          ulang(m, daun(g), { skala: true });
+          ulang(m, daun(g, POHON.test(nm)), { skala: true });
           const e = dorong.at(-1);
           e.daun = true;
           // daun digambar sebelum tanah dan gedung, dari tingkat yang dekat: yang tertutup daun tidak usah dihitung
@@ -138,8 +146,10 @@ export function cicilJarak(bekal) {
             I = g.index,
             D = [
               [0, 0, 0],
-              [55, 0.45, 0.08],
-              [105, 0.9, 0.15],
+              ...samar([
+                [55, 0.45, 0.08],
+                [105, 0.9, 0.15],
+              ]),
             ],
             di = (i, e) =>
               [0, 1, 2].every(k => {
@@ -159,8 +169,8 @@ export function cicilJarak(bekal) {
           const { ix, banyak } = urutBesar(g);
           g.setIndex(ix);
           ulang(m, [
-            { mulai: 70, g: bagi(T, g, ix, banyak(0.45)) },
-            { mulai: 150, g: bagi(T, g, ix, banyak(1.1)) },
+            { mulai: samar([[70, 0.45]])[0][0], g: bagi(T, g, ix, banyak(0.45)) },
+            { mulai: samar([[150, 1.1]])[0][0], g: bagi(T, g, ix, banyak(1.1)) },
           ]);
         }
         if (PARKIR.test(nm) && dariNama.has(m)) dariNama.get(m).buang = true;
@@ -188,51 +198,55 @@ export function cicilJarak(bekal) {
         yield* pecah(
           m,
           irit ? 60 : 30,
-          irit
-            ? [
-                [25, 0.06, 0.02],
-                [50, 0.12, 0.05],
-                [110, 0.4, 0.1],
-              ]
-            : [
-                [60, 0.12],
-                [140, 0.4],
-              ],
+          samar(
+            irit
+              ? [
+                  [25, 0.06, 0.02],
+                  [50, 0.12, 0.05],
+                  [110, 0.4, 0.1],
+                ]
+              : [
+                  [60, 0.12],
+                  [140, 0.4],
+                ],
+          ),
         );
         continue;
       }
       yield* pecah(
         m,
         80,
-        irit
-          ? nm === 'kanstin'
-            ? [
-                [18, 0.1, 0.05],
-                [60, 0.1, 0.1],
-              ]
-            : nm === 'lampu'
+        samar(
+          irit
+            ? nm === 'kanstin'
               ? [
-                  [14, 0.1, 0],
-                  [40, 0.2, 0],
-                  [110, 0.5, 0],
+                  [18, 0.1, 0.05],
+                  [60, 0.1, 0.1],
                 ]
-              : [
-                  [30, 0.15, 0.04],
-                  [60, 0.25, 0.08],
-                  [125, 0.6, 0.15],
-                  [240, 1.2, 0.3],
-                ]
-          : nm === 'kanstin'
-            ? []
-            : nm === 'lampu'
-              ? [
-                  [60, 0.2],
-                  [150, 0.5],
-                ]
-              : [
-                  [70, 0.22],
-                  [150, 0.6],
-                ],
+              : nm === 'lampu'
+                ? [
+                    [14, 0.1, 0],
+                    [40, 0.2, 0],
+                    [110, 0.5, 0],
+                  ]
+                : [
+                    [30, 0.15, 0.04],
+                    [60, 0.25, 0.08],
+                    [125, 0.6, 0.15],
+                    [240, 1.2, 0.3],
+                  ]
+            : nm === 'kanstin'
+              ? []
+              : nm === 'lampu'
+                ? [
+                    [60, 0.2],
+                    [150, 0.5],
+                  ]
+                : [
+                    [70, 0.22],
+                    [150, 0.6],
+                  ],
+        ),
       );
     }
     const a = dorong.filter(e => !dulu.has(e)),
