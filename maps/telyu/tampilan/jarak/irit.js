@@ -162,7 +162,7 @@ export function susunIrit(bekal) {
       while (paling > 1 && d < e.L[paling].mulai) paling--;
     } // jenis yang buahnya sedikit: paling banyak dua gambar
     const { n, pusat, L, dari, induk, belah } = e,
-      ujung = e.batas ? e.batas + GESER * 1.35 : JAUHNYA,
+      ujung = e.batas ? e.batas + GESER * 1.35 : induk ? JAUHNYA : irit.jauh, // yang dipendekkan hanya kota dan pohon di kejauhan
       jauhK = k.far + GESER * 1.35,
       /* kamera spion pandangannya pendek */ { x: ox, z: oz } = akar.position,
       B = Fr.planes,
@@ -292,7 +292,7 @@ export function susunIrit(bekal) {
       sl.lapis[i] = tutup ? 0 : 1;
       m.layers.mask = tutup ? 0 : asal;
       if (p && mata) {
-        const d = (p.pusat.distanceTo(k.position) - p.r) * dekatkan;
+        const d = (p.pusat.distanceTo(k.position) - p.r) * Math.min(dekatkan, 1.5); // titik gambarnya juga lebih besar, jadi tetap tidak kelihatan
         let n = p.batas[0][1];
         for (const [q, v] of p.batas) if (d >= q) n = v;
         p.g.setDrawRange(0, n);

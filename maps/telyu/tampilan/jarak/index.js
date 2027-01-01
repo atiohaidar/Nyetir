@@ -9,11 +9,7 @@
 //   const lepas = J.pasang(grup);      // daerah yang dimuat belakangan; lepas() sebelum dibuang. J.cicil(...mesh) = sama, sedikit demi sedikit
 //
 // Tidak ada bentuk kedua yang dibuat tangan; versi ringannya diturunkan dari bentuk yang sama:
-//   pohon      kartu daun berkurang sedikit demi sedikit dan yang tersisa membesar, dihitung di shader. Tingkat yang lebih
-//              ringan hanya membuang kartu yang ukurannya memang sudah nol di jarak itu, jadi pergantiannya tidak terlihat.
-//              Pohon yang kartunya sedikit dan besar (gugus.w >= 2) berkurang lebih lambat. penuh (mutu.js) = bagian kartu yang dipakai dari dekat.
-// Pohon dan perdu yang tepat di depan mata memakai satu tingkat tambahan berisi helai satu per satu
-// (geometry.userData.dekat, buatan benda/tanaman/), hanya Tinggi dan Ultra.
+//   pohon      pohon dan semak satu bentuk dari jauh sampai dekat (daun.js), hanya batangnya yang bersisi lebih sedikit dari jauh.
 //   kendaraan  titik-titik yang berdekatan disatukan (selisihnya di bawah dua piksel di jarak gantinya).
 //   gedung     dipecah per petak supaya yang di luar pandangan tidak digambar; dari jauh, bagian yang sangat kecil dilewati.
 //

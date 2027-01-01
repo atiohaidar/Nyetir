@@ -33,8 +33,9 @@ export const DAERAH = [
   },
   { nama: 'sukapura', benih: 1733902145, judul: 'Jl. Sukapura', ambil: () => import('./sukapura.js') },
 ];
-const DEKAT = [150, 260],
-  JAUH = [230, 420],
+// dimuat jauh sebelum kelihatan dekat: kalau telat, semua semak satu daerah muncul sekaligus di depan mata
+const DEKAT = [260, 500],
+  JAUH = [360, 700],
   DEPAN = 9,
   // meter (HP, komputer), meter, detik, detik. Komputer memorinya cukup: digantinya lebih jauh dan daerah yang baru
   // dilewati tidak dimuat ulang
@@ -267,7 +268,13 @@ export async function buatDaerah({
         if (!q.janji && !(w - q.gagal < Math.min(60e3, 5000 * 2 ** (q.kali - 1)))) ingin.push([d, q]);
       } else if (d > JAUH[+!hp] && q.isi) buang(q);
     }
-    if (ingin.length) ingin.sort((a, b) => a[0] - b[0]).forEach(([, q]) => muat(q)); // yang terdekat dulu
+    // yang terdekat dulu, paling banyak dua sekaligus: kalau semuanya antre bersamaan, yang di depan mata ikut menunggu yang jauh
+    const jalan = L.filter(q => q.janji && !q.isi).length;
+    if (ingin.length && jalan < 2)
+      ingin
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, 2 - jalan)
+        .forEach(([, q]) => muat(q));
   };
   // radius 60 m = yang pasti terlihat dekat; DEKAT = semua yang toh akan dimuat ikut() begitu mulai jalan
   const siap = (x, z, radius = 60) =>

@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Semak juga satu bentuk tetap, dan daerah dimuat dari 500 m di komputer (260 m di HP), yang terdekat didahulukan. Tiang kabel selalu digambar. | Semak tiba-tiba muncul atau menebal waktu didekati |
 | 1 Jan 2027 | Pohon satu bentuk tetap dari jauh sampai dekat di semua mutu (pohon dari foto keliling 17 MB tidak dipakai lagi), dan bagian kecil gedung, dinding, dan gapura baru dibuang kalau tinggal kira-kira satu piksel. | Pohon berubah bentuk dan tiba-tiba makin lebat waktu didekati; yang penting dari jauh kelihatan di depan ada apa |
 | 1 Jan 2027 | Sekeliling Rektorat dan tepi danau ikut tempat lebat. | Di rekaman aslinya rimbun, di game jadi kosong |
 | 1 Jan 2027 | Ilalang dan gulma tumbuh sedikit demi sedikit menurut jarak. | Dulu muncul serentak satu gerombolan |

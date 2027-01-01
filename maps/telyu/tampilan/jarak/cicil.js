@@ -2,9 +2,6 @@
 // pasang(grup) sekaligus, cicil(grup) langkah demi langkah; keduanya memberi fungsi pelepas.
 import { MOBIL, rapatkan, bagi } from './rapat.js';
 
-// pohon: satu bentuk dari jauh sampai dekat (daun.js)
-const POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|ketapang|menjari|palem|kipas|dadap|pucuk)/;
-
 export function cicilJarak(bekal) {
   const {
     dorong,
@@ -114,7 +111,7 @@ export function cicilJarak(bekal) {
         if (g.attributes.aux) {
           if (n < 60) continue;
           pasangDaun(m.material);
-          ulang(m, daun(g, POHON.test(nm)), { skala: true });
+          ulang(m, daun(g), { skala: true });
           const e = dorong.at(-1);
           e.daun = true;
           // daun digambar sebelum tanah dan gedung, dari tingkat yang dekat: yang tertutup daun tidak usah dihitung
@@ -183,7 +180,6 @@ export function cicilJarak(bekal) {
           nm === 'tikar'
             ? [
                 [30, 0.4, 0.1],
-                [80, 1e9, 0],
               ]
             : [[400, 4, 2]],
         );

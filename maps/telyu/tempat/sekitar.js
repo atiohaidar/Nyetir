@@ -788,7 +788,7 @@ export function jalanSelatan(T, kabelJauh = []) {
   m.name = 'tiangkabel';
   /* satu contoh: jarak.js tidak memecahnya, jadi bayangannya sekali gambar */ m.castShadow = m.receiveShadow = true;
   m.computeBoundingSphere();
-  keadaan.dekat.push([m, 160]);
+  // selalu digambar: tiang 8 m yang baru muncul di 160 m kelihatan sekali
   G.add(m);
   G.add(
     jaringKabel(T, [
@@ -903,7 +903,7 @@ export function jalanSelatan(T, kabelJauh = []) {
     M.receiveShadow = true;
     M.castShadow = false;
     M.computeBoundingSphere();
-    keadaan.dekat.push([M, 25]);
+    keadaan.dekat.push([M, 90]); // di jarak ini tinggal dua piksel
     G.add(M);
   }
   // ilalang dan gulma bergerombol: kebun kampung di kanan jalan selatan, tepi lapangan bola, kebun kolam
