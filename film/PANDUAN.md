@@ -69,7 +69,7 @@ Gambarnya bernama `naskahku-lembar1.jpg`, `naskahku-lembar2.jpg`, atau `naskahku
 }
 ```
 
-Contoh yang lebih panjang: `film/contoh-kejaran.json` dan `film/contoh-sahabat.json`.
+Contoh yang lebih panjang: `film/contoh-kejaran.json`, `film/contoh-sahabat.json`, dan `film/contoh-malam.json` (drone, senja, malam).
 
 ## Susunannya
 
@@ -78,7 +78,20 @@ Contoh yang lebih panjang: `film/contoh-kejaran.json` dan `film/contoh-sahabat.j
 - **gerak**: di dalam adegan, tiap pemain melakukan apa.
 - **shot**: potongan kamera, diputar berurutan. Waktu di dalam adegan terus berjalan dari satu shot ke shot berikutnya. Panjang adegan = jumlah `detik` semua shot-nya.
 
-Pilihan paling atas: `judul`, `ukuran` (`tegak` 1080x1920, `datar` 1920x1080, `kotak` 1080x1080), `musik` (`tegang`, `santai`, `sedih`, `megah`, `tanpa`), `fps` (30), `sinema` (`true` = pita hitam bioskop), `halus` (rasa kamera, lihat bagian shot).
+Pilihan paling atas: `judul`, `ukuran` (`tegak` 1080x1920, `datar` 1920x1080, `kotak` 1080x1080), `musik` (`tegang`, `santai`, `sedih`, `megah`, `tanpa`), `fps` (30), `sinema` (`true` = pita hitam bioskop), `halus` (rasa kamera, lihat bagian shot), `waktu` (`terang`, `sore`, `senja`, `malam`).
+
+### waktu: sore, senja, malam
+
+`"waktu": "malam"` di bagian paling atas berlaku untuk seluruh film. Di dalam satu adegan, `"waktu"` hanya untuk adegan itu: `{ "waktu": "sore", "gerak": {...}, "shot": [...] }`.
+
+| waktu | hasilnya |
+| --- | --- |
+| `terang` | pagi cerah (bawaan) |
+| `sore` | matahari jingga, bayangan hangat |
+| `senja` | langit jingga ke ungu, lampu mulai menyala |
+| `malam` | bulan dan bintang; lampu jalan, jendela gedung, dan lampu mobil menyala. Lampu rem dan strobo polisi memantul di jalan |
+
+Lampu mobil menyala sendiri, tidak perlu ditulis. Di malam hari, warna mobil terang (putih, kuning, perak) paling terbaca, dan `depan`, `belakang`, serta `drone` paling bagus. Arah mataharinya tetap, jadi panjang bayangannya sama di semua waktu.
 
 ### pemain
 
@@ -181,7 +194,7 @@ Di `lihat` dan `fokus` boleh ditulis nama pemain, nama tempat (bangunannya yang 
 | mulai dari bangunan, lalu pindah ke mobil | `{ "kamera": "udara", "fokus": [{ "lihat": "rektorat" }, { "detik": 2, "lihat": "budi" }], "detik": 5 }` |
 | mobil di pinggir layar, bukan di tengah | `"bingkai": "kiri"` atau `"kanan"` |
 
-`gerak` untuk `drone`: `melintas` (bawaan, bergeser menyamping), `mendekat`, `menjauh`, `naik`, `turun`, `memutar`. Mobilnya harus lewat dekat bangunan itu; atur dengan `dari`, `ke`, dan `maju`. Laporan menulis berapa persen mobilnya terlihat: untuk `drone` 40% ke atas sudah cukup. Di `fokus`, `detik` dihitung dari awal shot, dan `selama` (bawaan 1.8) adalah lamanya berpindah.
+`gerak` untuk `drone`: `melintas` (bawaan, bergeser menyamping), `mendekat`, `menjauh`, `naik`, `turun`, `memutar`. Mobilnya harus lewat dekat bangunan itu; atur dengan `dari`, `ke`, dan `maju`. Laporan menulis berapa persen mobilnya terlihat: untuk `drone` 40% ke atas sudah cukup. Di `fokus`, `detik` dihitung dari awal shot, dan `selama` (bawaan 1.8) adalah lamanya berpindah. Mobilnya baru jelas sesudah `detik` + `selama`, jadi sisakan paling sedikit 2 detik lagi sebelum shotnya habis.
 
 Campurkan: buka dengan `drone`, lalu `belakang` atau `samping`, dan pakai yang kaku hanya kalau memang mau terasa tegang.
 

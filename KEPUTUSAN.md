@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 11:37 WIB | Studio film bisa memilih waktu: terang, sore, senja, malam, untuk seluruh film atau per adegan. | Suasananya bisa disesuaikan dengan cerita |
+| 1 Jan 2027, 11:37 WIB | Kamera film bawaannya natural seperti drone, dan fokusnya boleh bangunan, tidak harus mobil. Yang menempel kaku di mobil tetap bisa dipilih. AI harus mengerti caranya dari panduan. | Kamera yang selalu mengikuti mobil terasa kaku |
 | 1 Jan 2027, 10:24 WIB | Studio film punya dua video: video cepat yang mutunya boleh jelek untuk revisi, dan versi bagus mode Ultra yang dirender sesudah semuanya pas. | Revisinya jadi cepat, yang lama cukup sekali |
 | 1 Jan 2027, 09:56 WIB | Studio film dibuat: AI menulis naskah JSON, mobilnya boleh diganti-ganti termasuk warna, truk, dan polisi, geraknya diatur tapi tetap taat fisika game. Harus bisa dipakai AI yang murah, dan diuji dengan model yang lebih kecil. | Supaya AI apa pun bisa membuat film dari kampus ini, kejar-kejaran atau cerita, tanpa memasang repo |
 | 1 Jan 2027, 09:56 WIB | AI melihat beberapa gambar contoh dan laporan teks dulu. Video MP4 baru diekspor kalau sudah pas. | AI cuma bisa melihat gambar, dan mengekspor video itu lama |

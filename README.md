@@ -154,6 +154,8 @@ Tombolnya sama dengan mobil. Waktu mundur, dua spion dan sudut bengkoknya muncul
 
 ## Studio film
 
+Kameranya melayang seperti drone dan boleh membidik bangunan; yang menempel kaku tetap bisa diminta. Waktunya bisa terang, sore, senja, atau malam.
+
 **Buka:** https://atiohaidar.github.io/Nyetir/film.html
 
 Membuat film pendek di kampus: kejar-kejaran, cerita, atau pertemanan. Naskahnya satu berkas JSON berisi siapa naik mobil apa, pergi ke mana, melakukan apa, dan kameranya di mana. Mobilnya dikemudikan sopir otomatis di fisika yang sama seperti game, jadi yang mustahil ditolak dengan alasannya. Dibuat untuk AI, termasuk yang murah: semua petunjuknya ada di [`film/PANDUAN.md`](film/PANDUAN.md).
@@ -163,7 +165,7 @@ Membuat film pendek di kampus: kejar-kejaran, cerita, atau pertemanan. Naskahnya
 3. **Video cepat** membuat MP4 kecil untuk menilai gerak, tempo, dan suaranya. Revisi di sini.
 4. **Ekspor versi bagus** memakai mutu Ultra dan ukuran penuh. Direkam gambar demi gambar bersama suara mesin, sirine, tabrakan, dan musiknya. Tidak pernah tersendat, karena waktunya tidak ikut jam.
 
-Dari terminal: `node alat/film.mjs periksa|lihat|pratinjau|ekspor naskah.json`. Kodenya di `js/film/`: `naskah.js` membaca naskah, `jalan.js` mencari rute, `sutradara.js` menyetir, `kamera.js` membingkai, `periksa.js` menulis laporan, `panggung.js` menggambar, `suara.js` dan `rekam.js` membuat MP4. Musiknya dibuat dari rumus, jadi bebas dipakai. Tesnya `uji/film.mjs`, dan `uji/film-browser.mjs` untuk gambar dan videonya.
+Dari terminal: `node alat/film.mjs periksa|lihat|pratinjau|ekspor naskah.json`. Kodenya di `js/film/`: `naskah.js` membaca naskah, `jalan.js` mencari rute, `sutradara.js` menyetir, `kamera.js` membingkai, `periksa.js` menulis laporan, `panggung.js` menggambar, `cahaya.js` mengatur sore sampai malam, `suara.js` dan `rekam.js` membuat MP4. Musiknya dibuat dari rumus, jadi bebas dipakai. Tesnya `uji/film.mjs`, dan `uji/film-browser.mjs` untuk gambar dan videonya.
 
 ## Patroli
 
