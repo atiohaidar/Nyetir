@@ -198,6 +198,7 @@ export function cicilJarak(bekal) {
         );
         continue;
       }
+      if (/^(rumput|dataran|lahandekat)$/.test(nm) && !m.renderOrder) m.renderOrder = 1.2; // di bawah tanah lain: lihat lahanjauh
       if (n > 9000 && /^lahan(jauh)?$/.test(nm)) {
         yield* pecah(m, 80); // tanah: hanya yang di luar pandangan yang dilewati
         continue;

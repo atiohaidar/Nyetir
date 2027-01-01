@@ -98,7 +98,9 @@ export function pasangSemua(bersama) {
     const o = pasang(TL, mats.lahan, 'lahandekat', { lempar: false });
     o.userData.gelap = true;
   }
-  pasang(TJ, mats.jauh, 'lahanjauh', { lempar: false, terima: false });
+  // digambar sesudah tanah lain (renderOrder 1): hampir seluruhnya tertutup, jadi jangan sampai dihitung dua kali
+  const dasar = pasang(TJ, mats.jauh, 'lahanjauh', { lempar: false, terima: false });
+  if (dasar) dasar.renderOrder = 1.5;
   const mx = new T.Matrix4(),
     qt = new T.Quaternion(),
     UP = new T.Vector3(0, 1, 0),

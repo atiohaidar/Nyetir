@@ -95,7 +95,7 @@ const LEBAT = [
     [-805, 305, 85],
     [-587, 138, 60], // jalan barat
   ],
-  RAPAT = 11, // jarak terdekat antarpohon di sana, meter: selebar tajuknya
+  RAPAT = 7.5, // jarak terdekat antarpohon di sana, meter: selebar tajuknya
   RAPAT_JAUH = 16, // yang jauhnya lebih dari TEPI dari jalan
   TEPI = 18;
 const diLebat = (x, z) => LEBAT.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
