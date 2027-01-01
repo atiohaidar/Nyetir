@@ -9,9 +9,9 @@
 export const ADA_POHON = false;
 const SEMUA =
     /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem|kipas|ketapang|menjari|dadap|pucuk|kecilaula|halamanasrama)/,
-  // palem sawit, ketapang danau, palem kipas selatan, dan palem GSG: batang atau potnya ada di jaring lain, jadi daunnya tidak
+  // palem raja jalan utama barat (ciri khas jalannya, murah), palem sawit, ketapang danau, palem kipas selatan, dan palem GSG: batang atau potnya ada di jaring lain, jadi daunnya tidak
   // boleh hilang sendiri
-  KECIL = /^(ketapang\d|ketapangbarat|ketapangdanau|palemsawit|palemgsg|kipasselatan|menjari|pohonlingkar|pohonhalaman$)/,
+  KECIL = /^(ketapang\d|ketapangbarat|ketapangdanau|palemsawit|palemgsg|palembarat|kipasselatan|menjari|pohonlingkar|pohonhalaman$)/,
   POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem)/,
   DIKURANGI = /^(peneduh|pohon(?!lingkar)|trembesi|teduh)/,
   SEDIKIT = 4, // jenis yang buahnya cuma segini tidak dikurangi
@@ -80,7 +80,7 @@ export const geserDeret = daftar =>
     return [x, z + (z > 357.5 ? 4 : -4.5), ...p.slice(2)];
   });
 
-// tempat yang memang lebat (denah): x, z, jari-jari
+// tempat yang memang lebat (denah): x, z, jari-jari, lalu jarak terdekat antarpohon kalau sama rata sampai ke tengahnya (parkiran)
 const LEBAT = [
     [-155, 250, 115], // BTP dan TUCH
     [-272, 200, 75], // parkiran GKU
@@ -94,11 +94,16 @@ const LEBAT = [
     [-739, 129, 90], // fakultas belakang
     [-805, 305, 85],
     [-587, 138, 60], // jalan barat
+    [-643, 140, 68], // jalan utama barat dan mediannya
+    [-690, 90, 45],
+    [-247, 112, 72, 9], // parkiran motor GKU
+    [-580, 205, 48, 9], // parkiran belakang Rektorat
   ],
   RAPAT = 7.5, // jarak terdekat antarpohon di sana, meter: selebar tajuknya
   RAPAT_JAUH = 16, // yang jauhnya lebih dari TEPI dari jalan
   TEPI = 18;
-const diLebat = (x, z) => LEBAT.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+const diLebat = (x, z) => LEBAT.some(([a, b, r]) => Math.hypot(x - a, z - b) < r),
+  rataDi = (x, z) => LEBAT.find(([a, b, r, j]) => j && Math.hypot(x - a, z - b) < r)?.[3];
 
 const diLega = (x, z) => Math.hypot(x - LEGA.x, z - LEGA.z) < LEGA.r;
 
@@ -139,9 +144,9 @@ export function penyaring(diJalan) {
       L = berdiri.get(daerah) || [];
     berdiri.set(daerah, L);
     return daftar.map(([x, z]) => {
-      if (!diLebat(x, z) || diTrotoar(x, z) || diJalan(x, z, 1.2)) return false;
+      if (!diLebat(x, z) || diTrotoar(x, z) || diJalan(x, z, nama === 'peneduhmudabarat' ? 0.7 : 1.2)) return false; // pohon muda di median
       if (L.some(([a, b]) => Math.hypot(a - x, b - z) < 0.01)) return true;
-      const jarak = diJalan(x, z, TEPI) ? RAPAT : RAPAT_JAUH;
+      const jarak = rataDi(x, z) || (diJalan(x, z, TEPI) ? RAPAT : RAPAT_JAUH);
       if (L.some(([a, b]) => Math.hypot(a - x, b - z) < jarak)) return false;
       L.push([x, z]);
       return true;

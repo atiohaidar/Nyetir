@@ -3,7 +3,7 @@ import { acak, bagi, susunIndeks, sisi } from './rapat.js';
 
 // pohon dan semak memakai satu bentuk tetap dari jauh sampai dekat (TETAP bagian kartunya, yang tersisa membesar), jadi tidak berubah atau
 // tiba-tiba lebih lebat waktu didekati
-const TETAP = { irit: 0.2, lain: 0.32, semakIrit: 0.3, semak: 0.5 }, // semak: kartunya memang sudah sedikit
+const TETAP = { irit: 0.2, lain: 0.32, semakIrit: 0.3, semak: 0.5, kecilIrit: 0.45, kecil: 0.7 }, // semak dan pohon kecil (ketapang, menjari): kartunya memang sudah sedikit
   BATANG_JAUH = 60; // m; dari sini batang dan cabangnya bersisi lebih sedikit, daunnya sama
 
 export function daunJarak(bekal) {
@@ -71,7 +71,8 @@ export function daunJarak(bekal) {
       (C.get(r) || C.set(r, []).get(r)).push(i);
     }
     kartu.sort((a, b) => a[0] - b[0]); // dari dekat: batang utuh dulu, lalu kartunya menurut urutan hilangnya
-    const bagian = lambat && semak ? (irit ? TETAP.semakIrit : TETAP.semak) : lambat ? 1 : irit ? TETAP.irit : TETAP.lain, // palem dan pohon lain yang kartunya sedikit dipakai semua
+    const kecil = kartu.length > 200; // segitiga; yang kurang dari ini (palem) dipakai semua
+    const bagian = lambat && semak ? (irit ? TETAP.semakIrit : TETAP.semak) : lambat ? (!kecil ? 1 : irit ? TETAP.kecilIrit : TETAP.kecil) : irit ? TETAP.irit : TETAP.lain,
       dipakai = kartu.filter(([r]) => r < bagian);
     const besar = Math.pow(bagian, -0.36);
     for (let i = 0; i < P.count; i++) {
