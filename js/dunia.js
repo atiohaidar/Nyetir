@@ -5,7 +5,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { muat } from '../maps/telyu/index.js';
 import { cars, PARKED } from '../maps/telyu/benda/mobil.js';
-import { mekarkan } from '../maps/telyu/perkakas/jaring.js';
+import { KOTAK } from '../maps/telyu/tempat/basemen/denah.js'; import { mekarkan } from '../maps/telyu/perkakas/jaring.js';
 import { muatTabrakan } from './tabrak.js';
 import { muatLuas } from './peta-luas.js'; import { gambarBenda } from './benda-gambar.js';
 import { buatPembatas } from './pembatas.js';
@@ -57,7 +57,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     for (const w of [U.jejakBelakang / 2, -U.jejakBelakang / 2]) for (let i = 0; i < N; i++) { const d = dari + i / (N - 1) * 5.5, t = m.t + arah * d * k, s = Math.abs(k) < 1e-5 ? null : 1 / k, x = s ? m.x + (Math.sin(t) - Math.sin(m.t)) * s : m.x + arah * d * Math.cos(m.t), y = s ? m.y - (Math.cos(t) - Math.cos(m.t)) * s : m.y + arah * d * Math.sin(m.t); for (const e of [.07, -.07]) { const X = x - Math.sin(t) * (w + e), Y = y + Math.cos(t) * (w + e); p.setXYZ(n++, X, K.tinggi(X, Y) + .035, -Y); } } p.needsUpdate = true; }
 
   const bahanKerucut = [new T.MeshStandardMaterial({ color: 0xd9481c, roughness: .6 }), new T.MeshStandardMaterial({ color: 0xf2f2ee, roughness: .5 }), new T.MeshStandardMaterial({ color: 0x1d1d1b, roughness: .8 })];
-  const batas = buatPembatas({ K, akar: scene, bayangan: map.bayangan, kerucut: bahanKerucut });
+  const batas = buatPembatas({ K, akar: scene, bayangan: map.bayangan, kerucut: bahanKerucut, enteng: !!pilihan.Q.enteng });
   const buatKerucut = (x, y) => { const g = new T.Group(), a = new T.Mesh(new T.CylinderGeometry(.03, .14, .66, 20), bahanKerucut[0]), b = new T.Mesh(new T.CylinderGeometry(.075, .1, .15, 20), bahanKerucut[1]), c = new T.Mesh(new T.BoxGeometry(.36, .035, .36), bahanKerucut[2]); a.position.y = .36; b.position.y = .4; c.position.y = .018; b.scale.setScalar(1.02); g.add(a, b, c); g.traverse(o => { o.castShadow = o.receiveShadow = true; }); g.position.set(x, K.tinggi(x, y), -y); return g; };
 
   // balapan tidak memakai mobil dan motor parkir, supaya jalannya lega dan gambarnya ringan
@@ -173,6 +173,9 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const warnai = cat => { for (const { cat: c, asli } of Object.values(punya)) { if (cat) c.color.setRGB(...cat); else c.color.copy(asli.warna); c.metalness = cat ? 0 : asli.metalness; c.roughness = cat ? .3 : asli.roughness; } };
   map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); ringan.siap(); };
 
+  // isi basemen TULT cuma kelihatan dari mulut rampnya. Di Super ringan tidak digambar kalau kameranya jauh di atas tanah
+  let isiBasemen; const [bx0, bz0, bx1, bz1] = KOTAK; function sembunyikanBasemen() { if (!pilihan.Q.enteng) return; isiBasemen ??= map.akar.getObjectByName('basemendalam') || null; if (!isiBasemen) return; const x = kam.position.x + NOL[0], z = kam.position.z + NOL[1]; isiBasemen.visible = Math.hypot(Math.max(bx0 - x, 0, x - bx1), Math.max(bz0 - z, 0, z - bz1)) < 30; }
+
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
   // yang dipakai panggung studio film (js/film/panggung.js)
   const film = { ambil, lapis, PUTIH, HIJAU, geser, bahan, tersembunyi, kenaBasemen, parkir, sekitar, siapDaerah, luas, batas, G, pantulan, get cermin() { return cermin; }, get lawan() { return lawan; } };
@@ -184,7 +187,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     guncangkan(v) { if (!tenang) guncang = Math.max(guncang, Math.min(.16, v)); },
     segar() { geser.a = geser.b = geser.k = 0; geser.z = 1; mulai = true; asap.bersih(); truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
-    hemat: G.hemat, giliran: G.giliran, catat: G.catat, setMutu: G.setMutu, olah: G,
+    hemat(dt) { sembunyikanBasemen(); G.hemat(dt); }, giliran: G.giliran, catat: G.catat, setMutu: G.setMutu, olah: G,
     gambar(dt) { const panggil0 = r.info.render.frame; if (!K.gelap(mobil.position.x, -mobil.position.z)) cermin?.langkah(mobil.position); /* di basemen pantulannya dihitung bahannya sendiri */ if (pakaiTruk) truk.sebelum(dt); else aktif.spion(sopir, kam, dt); if (map.cahaya.air) map.cahaya.air.tahan = r.info.render.frame !== panggil0; map.ikut(kam, dt, mobil.position, rute()); luas.ikut(mobil.position.x, mobil.position.z); batas.langkah(kam.position.x, kam.position.z); G.gambar(dt); if (pakaiTruk) truk.sesudah(); else aktif.bingkai(); },
     // latar kabur lembut untuk layar hasil: fokus(1) sesudah permainan berhenti, fokus(0) waktu mulai lagi
     fokus(v) { if (!G.fokus(v)) return; const no = fokusNo = (fokusNo || 0) + 1; if (!v) return; let t0 = performance.now(), n = 0; const satu = t => { if (no !== fokusNo || n++ > 70) return; const dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t; this.gambar(dt); requestAnimationFrame(satu); }; requestAnimationFrame(satu); },

@@ -347,6 +347,7 @@ node uji/drift.mjs         # latihan drift: contohnya lulus untuk tiap mobil, pe
 node uji/contoh.mjs        # contoh sungguhan: sama di kelancaran berapa pun, sempat dibaca, kameranya halus dan tidak terhalang. Tambah `layar` untuk mencobanya di permainan sungguhan (butuh playwright)
 node uji/latihan-truk.mjs  # sopir tiruan membaca petunjuk dan menyelesaikan latihan truk
 node uji/pembuka.mjs       # kamera pembuka balapan: halus, tidak menembus apa-apa, mendarat di kamera pemain, dan hitungan yang lebih pendek waktu diulang
+node uji/beban.mjs         # beban gambar di Super ringan waktu empat mobil berkumpul (butuh playwright)
 node uji/balap.mjs         # lima balapan sampai garis akhir: lawannya finis sendiri, tingkatnya berbeda, tidak ada yang mencuri start
 node uji/bareng.mjs        # main bareng lewat jaringan tiruan (Wi-Fi sampai sinyal jelek): beda letak mobil, tabrakan, empat orang saling seruduk
 node uji/liar.mjs          # lawan Jago: J-turn, PIT, serempet, yang tidak boleh diserang, dan balapan penuh tanpa ada yang terkunci
