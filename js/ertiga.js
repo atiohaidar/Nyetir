@@ -150,7 +150,7 @@ export async function buatMobilPemain({ jenis = 'ertiga', renderer: r, scene, ma
 
   // mutu ringan, dilihat dari luar: isi kabin di balik kaca gelap memakai bentuk yang dirapatkan (ukuran selnya R.rapat), dan yang tertutup bodi tidak digambar. Dari kursi sopir semuanya lengkap
   const luar = []; if (MUTU[mutu].enteng) for (const [nama, sel] of Object.entries(R.rapat)) { const D = isi.get(nama), dekat = D[0].geometry, jauh = rapatkan(T, dekat, sel); luar.push(ya => { for (const m of D) m.geometry = ya ? jauh : dekat; }); }
-  if (hematkah(mutu)) { { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
+  if (hematkah(mutu)) { if (!MUTU[mutu].enteng) { const [m] = isi.get('kabin'), dekat = m.geometry, jauh = rapatkan(T, dekat, .05); luar.push(ya => { m.geometry = ya ? jauh : dekat; }); } for (const nama of ['panel', 'steering_wheel', ...Object.keys(RUAS)]) for (const m of isi.get(nama) || []) luar.push(ya => { m.visible = !ya; }); } let diLuar = false;
 
   // gelap sentuh di bawah keempat ban: 1 gambar
   const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = Math.abs((i % n + .5) / n * 2 - 1), y = Math.abs(((i / n | 0) + .5) / n * 2 - 1), q = Math.hypot(Math.max(0, x - .22), Math.max(0, y - .34)) / .66; d[i * 4 + 3] = 235 * Math.max(0, 1 - q) ** 2.2; }

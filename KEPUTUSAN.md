@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 13:30 WIB | Mutu Super ringan dibuat lebih ringan: bentuk mobil disederhanakan, dan pembatas, pagar, garis balap, serta isi basemen yang jauh tidak digambar. Peta kampusnya tidak diubah. | Rekaman HP Mali-G57: turun ke 17 sampai 22 gambar per detik waktu mobil lain berkumpul, karena segitiganya di atas 450 ribu |
 | 1 Jan 2027, 12:40 WIB | Lawan Jago tidak boleh memakai nyetir niat (ngebut). Kecepatannya sama seperti sebelum mereka dibuat liar. | Permintaan Tio sesudah mencoba |
 | 1 Jan 2027, 12:40 WIB | Semak tidak boleh terasa seperti dinding, juga di HP. | Mobilnya berhenti total di semak dekat TULT |
 | 1 Jan 2027, 12:07 WIB | Lawan balapan tingkat Jago dibuat liar: PIT, menyerempet supaya menabrak pohon atau tembok, menutup jalur, dan J-turn, apa pun caranya supaya jadi yang pertama. Santai dan Sedang tetap bersih. | Cuma menyalip terasa kurang seru di tingkat yang paling jago |
