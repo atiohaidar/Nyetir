@@ -28,60 +28,139 @@ function anyam(T) {
   return new T.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.4, roughness: 0.6, side: T.DoubleSide });
 }
 
-// ubin batu hitam mengilap 30 x 60 cm dengan urat putih tipis
-function batuHitam(T, undi, cermin) {
+// ubin batu hitam mengilap (foto 930 dan 940): lajur 30 cm berisi ubin 30, 45, dan 60 cm, natnya nyaris tak kelihatan. Rona tiap ubin
+// berlainan halus, uratnya pendek dan pudar berkelompok, dan di sebagian nat ada garis krem tipis
+function batuHitam(T, undi) {
+  const n = 1024,
+    H = n / 8,
+    k = document.createElement('canvas');
+  k.width = k.height = n;
+  const g = k.getContext('2d');
+  g.fillStyle = '#262423';
+  g.fillRect(0, 0, n, n);
+  for (let j = 0; j < 8; j++) {
+    // panjang ubin satu lajur, jumlahnya pas selebar gambar
+    const P = [];
+    for (let sisa = 16, q = 0; sisa > 0; q++) {
+      const p = Math.min(sisa, [2, 3, 4, 4][Math.floor(4 * undi(q, j, 41))]);
+      P.push(sisa - p === 1 ? sisa : p);
+      sisa -= P[q];
+    }
+    let mulai = Math.floor(undi(j, 3, 42) * 4) * (n / 16);
+    P.forEach((p, i) => {
+      const L = (p * n) / 16,
+        m = (a, b = 0) => undi(i + 9 * b, j, a),
+        v = 58 + 58 * m(4) ** 1.3,
+        y = j * H;
+      for (const x of mulai + L > n ? [mulai, mulai - n] : [mulai]) {
+        g.save();
+        g.beginPath();
+        g.rect(x + 0.6, y + 0.6, L - 1.2, H - 1.2);
+        g.clip();
+        g.fillStyle = `rgb(${v | 0},${(v * (0.93 + 0.06 * m(5))) | 0},${(v * (0.93 + 0.12 * m(6))) | 0})`;
+        g.fillRect(x, y, L, H);
+        // kusam tidak merata
+        for (let q = 0; q < 22; q++) {
+          const r = 10 + 50 * m(14, q),
+            [a, b] = [x + L * m(15, q), y + H * m(16, q)],
+            w = g.createRadialGradient(a, b, 0, a, b, r);
+          w.addColorStop(0, m(17, q) > 0.5 ? 'rgba(214,204,196,.07)' : 'rgba(16,13,14,.16)');
+          w.addColorStop(1, 'rgba(120,115,110,0)');
+          g.fillStyle = w;
+          g.fillRect(a - r, b - r, 2 * r, 2 * r);
+        }
+        // butiran batu
+        for (let q = 0; q < 90 * p; q++) {
+          g.fillStyle = m(26, q) > 0.5 ? 'rgba(236,226,214,.1)' : 'rgba(10,8,10,.18)';
+          g.fillRect(x + L * m(27, q), y + H * m(28, q), 1 + 2 * m(29, q), 1.3);
+        }
+        // urat pendek berkelompok, searah dalam satu ubin; banyak ubin yang polos
+        const arah = 6.28 * m(23),
+          pusat = [x + L * m(20), y + H * m(21)];
+        for (let q = 0; q < (m(18) > 0.45 ? 3 + 9 * m(19) : 0); q++) {
+          let a = arah + 0.9 * (m(30, q) - 0.5),
+            [e, f] = [pusat[0] + 90 * (m(31, q) - 0.5), pusat[1] + 70 * (m(32, q) - 0.5)];
+          g.strokeStyle = `rgba(240,230,218,${(0.22 + 0.5 * m(33, q) ** 2).toFixed(3)})`;
+          g.lineWidth = 1 + 1.6 * m(34, q);
+          g.beginPath();
+          g.moveTo(e, f);
+          for (let s = 0; s < 2 + 4 * m(35, q); s++) {
+            a += 1.1 * (undi(s, q + 40 * i, j + 36) - 0.5);
+            g.lineTo((e += 9 * Math.cos(a)), (f += 9 * Math.sin(a)));
+          }
+          g.stroke();
+        }
+        if (m(11) > 0.76) {
+          const w = L * (0.45 + 0.4 * m(13)),
+            t = x + (L - w) * m(12);
+          g.fillStyle = 'rgba(214,196,156,.85)';
+          g.beginPath();
+          g.moveTo(t, y + H - 3);
+          g.lineTo(t + w * 0.4, y + H - 5 - 3 * m(10));
+          g.lineTo(t + w, y + H - 2.5);
+          g.lineTo(t + w, y + H);
+          g.lineTo(t, y + H);
+          g.fill();
+        }
+        g.strokeStyle = 'rgba(196,190,184,.13)';
+        g.lineWidth = 1.6;
+        g.strokeRect(x, y, L, H);
+        g.restore();
+      }
+      mulai = (mulai + L) % n;
+    });
+  }
+  const t = new T.CanvasTexture(k);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 16;
+  const m = new T.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.3 });
+  return bahanDalam(T, m, { lantai: 1, kasar: 0.014 });
+}
+
+// pasangan batu kali: bongkah beda ukuran dan nada, permukaannya berbintik, selanya sempit dan berlumut
+function batuKali(T, undi) {
   const n = 512,
     k = document.createElement('canvas');
   k.width = k.height = n;
   const g = k.getContext('2d');
-  for (let j = 0; j < 8; j++)
-    for (let i = -1; i < 4; i++) {
-      const v = 120 + 70 * undi(i & 3, j, 4),
-        x = i * 128 + (j % 2) * 64;
-      g.fillStyle = `rgb(${v | 0},${(v * 0.97) | 0},${(v * 0.97) | 0})`;
-      g.fillRect(x, j * 64, 126.5, 62.5);
-      g.strokeStyle = 'rgba(255,250,240,.32)';
-      g.lineWidth = 1;
-      if (undi(i & 3, j, 6) > 0.45) {
-        const a = undi(i & 3, j, 7) * 120,
-          b = undi(i & 3, j, 8) * 120;
+  g.fillStyle = '#77756a';
+  g.fillRect(0, 0, n, n);
+  const baris = [0, 58, 126, 186, 262, 318, 392, 452, 512];
+  for (let j = 0; j < 8; j++) {
+    const [y0, y1] = [baris[j], baris[j + 1]],
+      x = [0];
+    while (x.at(-1) < n - 60) x.push(x.at(-1) + 62 + 74 * undi(x.length, j, 20));
+    x[x.length - 1] = n;
+    const geser = 90 * undi(j, 21);
+    for (let i = 0; i < x.length - 1; i++) {
+      const v = 150 + 85 * undi(i, j, 1),
+        o = m => 7 * undi(i, j, m);
+      for (const s of [0, -n]) {
+        const [a, b] = [x[i] + geser + s, x[i + 1] + geser + s];
+        g.save();
         g.beginPath();
-        g.moveTo(x + a, j * 64);
-        g.quadraticCurveTo(x + 60, j * 64 + 30, x + b, j * 64 + 62);
-        g.stroke();
+        g.moveTo(a + 2 + o(2), y0 + 2 + o(3) * 0.6);
+        g.lineTo(b - 2 - o(4) * 0.5, y0 + 2 + o(5) * 0.6);
+        g.lineTo(b - 2 - o(6) * 0.5, y1 - 2 - o(7) * 0.6);
+        g.lineTo(a + 2 + o(8) * 0.5, y1 - 2 - o(9) * 0.6);
+        g.closePath();
+        g.fillStyle = `rgb(${v | 0},${(v * (0.96 + 0.04 * undi(i, j, 22))) | 0},${(v * (0.88 + 0.08 * undi(i, j, 23))) | 0})`;
+        g.fill();
+        g.clip();
+        for (let q = 0; q < 130; q++) {
+          g.fillStyle = undi(q, i, j) > 0.5 ? 'rgba(255,250,235,.1)' : 'rgba(20,20,14,.13)';
+          const r = 1 + 7 * undi(q, j, i + 30) ** 3;
+          g.fillRect(a + (b - a) * undi(q, i, 31), y0 + (y1 - y0) * undi(q, j, 32), r * 1.7, r);
+        }
+        g.fillStyle = 'rgba(255,250,235,.16)';
+        g.fillRect(a, y0 + 3, b - a, 3);
+        g.fillStyle = 'rgba(16,18,10,.3)';
+        g.fillRect(a, y1 - 8, b - a, 8);
+        g.restore();
       }
     }
-  const t = new T.CanvasTexture(k);
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = 8;
-  const m = new T.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.3 });
-  return cermin ? bahanDalam(T, m, { lantai: 1, kasar: 0.02 }) : m;
-}
-
-// pasangan batu kali: bongkah tak beraturan dengan sela gelap
-function batuKali(T, undi) {
-  const n = 256,
-    k = document.createElement('canvas');
-  k.width = k.height = n;
-  const g = k.getContext('2d');
-  g.fillStyle = '#6d6a64';
-  g.fillRect(0, 0, n, n);
-  for (let j = 0; j < 6; j++)
-    for (let i = -1; i < 5; i++) {
-      const a = i & 3,
-        x = i * 64 + (j % 2) * 30 + 4,
-        y = j * 42.67 + 2,
-        o = m => 9 * undi(a, j, m),
-        v = 165 + 75 * undi(a, j, 1);
-      g.fillStyle = `rgb(${v | 0},${(v * 0.98) | 0},${(v * 0.94) | 0})`;
-      g.beginPath();
-      g.moveTo(x + o(2), y + o(3));
-      g.lineTo(x + 58 - o(4), y + o(5));
-      g.lineTo(x + 60 - o(6), y + 38 - o(7));
-      g.lineTo(x + o(8), y + 38 - o(9));
-      g.fill();
-    }
+  }
   const t = new T.CanvasTexture(k);
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.colorSpace = T.SRGBColorSpace;
@@ -89,12 +168,12 @@ function batuKali(T, undi) {
   return new T.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.95 });
 }
 
-export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, undi }) {
+export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, undi, tanam }) {
   // HP memakai bahan yang sudah ada saja, supaya tidak menambah panggilan gambar
   if (!hp) {
     K.BAHAN.anyam ||= ['anyam', anyam(T), 0.16];
     K.BAHAN.batukali ||= ['batukali', batuKali(T, undi), 1.2];
-    K.BAHAN.batuhitam ||= ['batuhitam', batuHitam(T, undi, !K.luarSaja), 2.4];
+    K.BAHAN.batuhitam ||= ['batuhitam', batuHitam(T, undi), 2.4];
   }
   const KISI = hp ? 'kisi' : 'anyam',
     skala = hp ? 0.5 : 0.16;
@@ -177,27 +256,17 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
       [-16.75, -13.6, -11, 11],
       [-11, 11, 13.6, 16.75],
     ]) {
-      D.plat(petak(...q), LT + 0.014, hp ? '#35312f' : '#4a4443', { b: hp ? 'tembok' : 'batuhitam' });
-      D.plat(petak(...q), 4.06, '#7b4029', { turun: true, b: hp ? 'tembok' : 'bilah' });
+      // yang rinci di masjid-teras.js
+      if (!hp) continue;
+      D.plat(petak(...q), LT + 0.014, '#35312f', { b: 'tembok' });
+      D.plat(petak(...q), 4.06, '#7b4029', { turun: true, b: 'tembok' });
     }
-    if (!hp)
-      for (let i = 0; i < 6; i++) {
-        const s = -9.2 + i * 3.7;
-        for (const [u, t] of [
-          [15.1, s],
-          [-15.1, s],
-          [s, 15.1],
-        ]) {
-          kotak(u - 0.13, u + 0.13, t - 0.13, t + 0.13, 3.99, 4.06, '#d8cfbd', { bawah: true });
-          kotak(u - 0.09, u + 0.09, t - 0.09, t + 0.09, 3.98, 3.99, '#fff6dd', { bawah: true });
-        }
-      }
+    if (!hp) return; // selebihnya di masjid-selasar.js
     const utara = muka(-13.6, 13.6, -17, 13.6).U,
       timur = muka(-13.6, 13.6, -17, 13.6).T;
     loker(utara, utara.L - 8, utara.L - 6.2, LT, LT + 1.55, 0.38);
     // rak sepatu kayu dan meja kecil di samping pintu timur
     timur.kotak(timur.L / 2 + 2.2, timur.L / 2 + 3.2, LT, LT + 0.75, 0.42, '#9a6a44', { mulai: 0.06 });
-    if (!hp) timur(timur.L / 2 + 2.35, timur.L / 2 + 3.05, LT + 0.85, LT + 1.6, '#23262a', { maju: 0.1 });
     // kantor di ujung barat selasar selatan: kaca gelap berbingkai hitam, papan nama putih di atasnya
     const k = muka(-18, -11, -18, -11).T,
       [a, b] = [k.L - 5.6, k.L - 2.7];
@@ -210,8 +279,6 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
       tonjol: 0.05,
     });
     k(a, b, 3.1, 4.05, '#eceee9', { maju: 0.05 });
-    if (!hp)
-      F.tulis(k, a + 0.5, b - 0.5, 3.35, 3.75, { teks: ['KANTOR DKM'], warna: '#2f8a5b', tebal: 700 }, { titik: 90 });
   }
 
   function serambi() {
@@ -222,32 +289,46 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
       for (let i = 1; i < 6; i++) {
         const v = LT - ((LT - 0.05) / 6) * i,
           d = 0.32 * i;
-        for (const e of [-3.9, 0, 3.9]) p.kotak(c + e - 0.09, c + e + 0.09, 0, v + 0.004, d + 0.004, '#26221f');
-        p.kotak(c - 7.8, c + 7.8, v - 0.012, v + 0.006, 0.08, '#8d8270', { mulai: d - 0.075 });
+        // pijakannya cokelat abu, bibirnya tetap krem (foto 950)
+        kotak(16.8 + d - 0.32, 16.8 + d - 0.045, 0.25, 5.25, v, v + 0.006, '#a99d8e');
+        // garis hitam menyambung dengan garis lantai di t 5,05, 3,10, dan 1,15
+        for (const e of [-5.15, -3.2, -1.25]) p.kotak(c + e - 0.085, c + e + 0.085, 0, v + 0.01, d + 0.004, '#26221f');
+        // tiga alur tipis penahan licin di bibir pijakan
+        for (const o of [0.075, 0.1, 0.125])
+          p.kotak(c - 5.25, c - 0.25, v - 0.01, v + 0.009, 0.008, '#5b5047', { mulai: d - o });
       }
-    // lantai ubin terang bergaris gelap
-    D.plat(petak(18.2, 28, -11, 11), 0.056, '#cfcac0');
-    // plafon bilah kayu dibagi balok krem, dengan bidang turun di tengahnya
+    // tepi atap di luar kisi; plafon dan lantai yang rinci digambar masjid-teras.js
     D.plat(petak(17, 29.7, -12.9, 12.9), 3.83, '#9a5f3f', { turun: true, b: hp ? 'tembok' : 'bilah' });
-    if (hp) return;
-    // garis hitam searah, menyambung dengan garis di undakan yang sumbunya di t = -0,1
-    for (let i = -5; i <= 5; i++) kotak(18.2, 28, i * 1.95 - 0.19, i * 1.95 - 0.01, 0.056, 0.059, '#26221f');
-    for (const t of [-7.3, 0, 7.3]) kotak(17, 27.8, t - 0.12, t + 0.12, 3.62, 3.83, '#d9d2c2', { bawah: true });
-    for (const t of [-3.65, 3.65]) kotak(20.5, 25.5, t - 2.3, t + 2.3, 3.7, 3.83, '#a4684a', { bawah: true });
+    if (hp) D.plat(petak(18.2, 28, -11, 11), 0.056, '#cfcac0');
   }
 
   function aula() {
     // loker dan papan sekat di kaki tiang, lampu gantung, alas karet, dan tulisan batas suci
     for (const s of [-1, 1]) {
-      for (const [i, w] of [
-        [0, '#b06a48'],
-        [2, '#c79a8c'],
-        [4, '#b06a48'],
-      ]) {
+      // papan partisi sepasang di dua kaki tiang tiap sisi: bata, atau merah muda pucat (foto 892 dan 895)
+      const [BT, PC] = ['#b06a48', hp ? '#c9a596' : '#d9beb2'];
+      for (const [i, w, v] of s > 0
+        ? [
+            [1, PC, PC],
+            [2, BT, PC],
+          ]
+        : [
+            [1, BT, BT],
+            [2, BT, PC],
+          ]) {
         const t = 19.4 + i * 4.4,
           u = s * 11.2;
-        kotak(u - 0.04, u + 0.04, t - 1.15, t - 0.25, 0.14, 1.35, w);
-        kotak(u - 0.04, u + 0.04, t + 0.25, t + 1.15, 0.14, 1.35, w);
+        for (const [k, c] of [
+          [-1, w],
+          [1, v],
+        ]) {
+          const [p, q] = [t + k * 0.25, t + k * 1.42].sort((x, y) => x - y),
+            e = !hp && i === 2 && k < 0 ? 0.17 : 0.05; // yang dekat wudu berupa kotak tebal
+          kotak(u - e, u + e, p, q, 0.17, 1.42, c);
+          if (hp) continue;
+          for (const x of [p, q - 0.03]) kotak(u - e - 0.006, u + e + 0.006, x, x + 0.03, 0.17, 1.42, '#a08a7d');
+          for (const y of [0.17, 1.39]) kotak(u - e - 0.006, u + e + 0.006, p, q, y, y + 0.03, '#a08a7d');
+        }
       }
       const kaki = kotakKaki(s * 6, 25.5);
       for (const f of hp ? [kaki.B] : Object.values(kaki)) loker(f, 0.02, f.L - 0.02, 0.14, 1.95, 0.02);
@@ -261,7 +342,6 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
         D.tabung(x, z, 0.36, y, y + 0.22, '#cfd2cf', { n: 12, r1: 0.1 });
         D.tabung(x, z, 0.12, y - 0.1, y + 0.02, '#fdf8e6', { n: 8 });
       }
-    for (let i = 0; i < 5; i++) kotak(12.1, 13.1, 27.6 + i * 1.7, 29.1 + i * 1.7, 0.14, 0.158, '#2b2a28');
     // garis ubin krem di tepi timur, di luar garis ini alas kaki dipakai
     kotak(-13.6, 13.6, 42.4, 42.7, 0.14, 0.152, '#d8cfb8');
   }
@@ -274,7 +354,7 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
   function ruang(q) {
     const c = q.L / 2;
     for (const s of [-1, 1]) {
-      const u = c + s * 4.3,
+      const u = c + s * 5.3,
         n = hp ? 8 : 20,
         d = 0.66;
       for (let i = 0; i < n; i++) {
@@ -293,36 +373,17 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
       q.kotak(u - 0.12, u + 0.12, 3.6, 3.95, 0.26, '#9b9d9b', { mulai: 0.6 });
     }
     // papan waktu salat menyala merah di balok selatan
-    kotak(-11, -10.92, -1.1, 1.1, 4.25, 4.6, '#1a1210');
-    kotak(-10.92, -10.905, -1, 1, 4.33, 4.52, '#ff2a1c');
-    for (const s of [-1, 1]) for (const t of [-5.1, 5.1]) bola(s * 10.55, t, 3.75);
-    for (const u of [-5.1, 5.1]) bola(u, 10.55, 3.75);
-    if (hp) return;
-    for (const [u, t] of [
-      [0, -7],
-      [0, 2],
-    ]) {
-      const [x, , z] = titik3(u, t, 0);
-      D.tabung(x, z, 0.03, 6.9, 9, '#d7dadb', { n: 6, tutup: false });
-      D.tabung(x, z, 0.16, 6.75, 6.95, '#e3e5e4', { n: 10 });
-      for (let i = 0; i < 4; i++) {
-        const w = 0.4 + (Math.PI * i) / 2;
-        D.balok(
-          titik3(u + 0.15 * Math.cos(w), t + 0.15 * Math.sin(w), 6.84),
-          titik3(u + 1.25 * Math.cos(w), t + 1.25 * Math.sin(w), 6.84),
-          0.26,
-          '#eceeec',
-          { h: 0.02 },
-        );
-      }
-    }
+    kotak(-13.55, -13.47, -1.1, 1.1, 4.25, 4.6, '#1a1210');
+    kotak(-13.47, -13.455, -1, 1, 4.33, 4.52, '#ff2a1c');
+    for (const s of [-1, 1]) for (const t of [-5.1, 5.1]) bola(s * 13.1, t, 3.75);
+    for (const u of [-5.1, 5.1]) bola(u, 13.1, 3.75);
   }
 
   // balkon utara: dua sekat kaca buram berbingkai hitam melintang, lampu benam, dan papan tulis di antaranya
   function balkon() {
     for (const t of [-10.9, -3.75])
       for (const s of [-1, 1]) {
-        const f = F.depan(...[11.2, 16.4].map(u => titik3(u, t, 0)).map(([x, , z]) => [x, z])),
+        const f = F.depan(...[13.8, 16.4].map(u => titik3(u, t, 0)).map(([x, , z]) => [x, z])),
           g = s > 0 ? f : F.depan(f.titik(f.L), f.titik(0));
         F.dindingkaca(g, 0.02, g.L - 0.02, 4.82, 7.9, {
           kolom: hp ? 2 : 4,
@@ -335,7 +396,7 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
       }
     if (hp) return;
     for (const t of [-9, -5.6, -1.5, 2.6, 6.7]) {
-      kotak(13.66, 13.94, t - 0.14, t + 0.14, 7.84, 7.9, '#fdf9ea', { bawah: true });
+      kotak(15, 15.28, t - 0.14, t + 0.14, 7.84, 7.9, '#fdf9ea', { bawah: true });
     }
   }
 
@@ -347,11 +408,12 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
       atas = -18.4,
       bawah = -27.5,
       ujung = -36.4,
-      HIJAU = '#4c7a62',
+      HIJAU = hp ? '#4c7a62' : '#f4d4b8', // pengali gambar lantai hijau di Tinggi dan Ultra
+      CAT = hp ? 'tembok' : 'lantaihijau',
       TEPI = '#b5b9b4',
       q = (u, t, y) => titik3(u, t, y),
       landai = (u0, u1, y0, y1) => {
-        D.bidang('tembok', [q(u0, t0, y0), q(u1, t0, y1), q(u1, t1, y1), q(u0, t1, y0)], [0, 1, 0], C(HIJAU));
+        D.bidang(CAT, [q(u0, t0, y0), q(u1, t0, y1), q(u1, t1, y1), q(u0, t1, y0)], [0, 1, 0], C(HIJAU));
         for (const t of [t0, t1])
           for (const s of [-1, 1])
             D.bidang(
@@ -371,8 +433,8 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
         }
       };
     kotak(atas, -16.8, -2.6, 2.6, 0, LT, '#a9a59a'); // bordes di depan pintu
-    kotak(ujung, atas, -1.3, t0 - 0.06, 0, JH, HIJAU);
-    kotak(ujung, bawah, t0 - 0.06, 2.62, 0, JH, HIJAU);
+    kotak(ujung, atas, -1.3, t0 - 0.06, 0, JH, HIJAU, { b: CAT });
+    kotak(ujung, bawah, t0 - 0.06, 2.62, 0, JH, HIJAU, { b: CAT });
     kotak(ujung, atas, -1.42, -1.3, 0, JH + 0.06, TEPI);
     kotak(ujung, bawah, 2.62, 2.74, 0, JH + 0.06, TEPI);
     landai(bawah, atas, JH, LT);
@@ -391,7 +453,7 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
         LT - ((LT - JH) / 4) * i,
         i % 2 ? '#a19a90' : '#aea79c',
       );
-    kotak(ujung - 0.36, ujung, -1.3, t0 - 0.06, 0, JH / 2, HIJAU);
+    kotak(ujung - 0.36, ujung, -1.3, t0 - 0.06, 0, JH / 2, HIJAU, { b: CAT });
     // pegangan pipa di antara tangga dan ramp
     const Y0 = u => JH + ((u - bawah) / (atas - bawah)) * (LT - JH);
     for (const h of hp ? [0.85] : [0.45, 0.85])
@@ -479,6 +541,7 @@ export function rincian({ hp, T, K, D, F, LT, C, muka, petak, kotak, titik3, und
   const arahTimur = s => [-0.355 * s, 0, 0.935 * s];
   // rumpun daun melengkung, tinggi r dari alas y
   const semai = (x, z, y, daun, r) => {
+    if (tanam) return tanam(x, z, y, daun, r);
     for (let i = 0; i < daun; i++) {
       const a = i * 2.4 + 6 * undi(x, z),
         k = r * (0.6 + 0.5 * undi(x, i, z)),

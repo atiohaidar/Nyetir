@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 07:23 WIB | Detail luar Masjid Syamsul Ulum terbaru dari Maps Tel-U dipasang. Tes memori HP dihitung sesudah satu putaran pemanasan, batasnya tetap 6 MB. | Putaran pertama selalu naik sedikit lalu datar, jadi peta yang sehat sempat ditolak |
 | 1 Des 2027, 01:26 WIB | Basemen TULT dan masjid terbaru dari Maps Tel-U dipasang. Isi masjid tidak dimuat di game, dan truk sedikit lebih kuat di tanjakan karena gerbang batu TULT sekarang lebih curam. | Mobil tidak bisa masuk masjid, jadi HP tidak perlu menanggungnya |
 | 31 Des 2026, 21:48 WIB | Isi peta game disamakan dengan Maps Tel-U, dan peta berikutnya diambil dengan satu perintah, `node alat/ambil-peta.mjs`, yang menolak memasang kalau ada tes yang gagal. Basemen TULT dan masjid yang terbaru menyusul sesudahnya. | Lebih aman satu per satu, karena basemen baru mengubah tabrakannya |
 | 31 Des 2026, 14:52 WIB | Repo ini punya skill `edit-peta`: siapa pun yang mau mengubah peta di sini diarahkan ke maps-telyu dan harus minta izin dulu. Isi kedua peta disamakan sekali, tampilannya satu gaya, dan HP tidak boleh lebih berat. | Khawatir petanya teredit di tempat yang salah |

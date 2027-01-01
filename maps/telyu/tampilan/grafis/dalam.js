@@ -18,7 +18,8 @@ export const DALAM = {
   y: [0, 9.24],
 };
 export const SEL = { u: 141, t: 111, y: 28, batas: 3 };
-const LANTAI = 1.012; // tinggi muka lantai kayu, sama dengan masjid-salat.js
+const LANTAI = 1.012, // tinggi muka lantai kayu, sama dengan masjid-salat.js
+  SERAMBI = 0.06; // dan ubin krem serambi, sama dengan masjid-teras.js
 
 bersama.gfDalamL = { value: new Float32Array(4) }; // letak pusat di dunia (x, tinggi tanah, z) dan 1 kalau sudah termuat
 // gambarnya harus sudah ada sebelum bahan pertama disusun, karena tiap bahan menyimpan rujukannya; isinya diganti sesudah terunduh
@@ -66,6 +67,7 @@ const U = {
   gfLantaiZ: { value: null },
   gfLantaiM: { value: null },
   gfLantaiV: { value: null },
+  gfLantaiY: { value: 0 }, // tinggi lantai yang sedang dicerminkan; lantai di tinggi lain memakai pantulan biasa
   gfLantaiB: { value: new Float32Array(4) }, // baris kedalaman kamera cermin, untuk mendapat jarak benda yang terpantul
   gfLantaiS: { value: new Float32Array(4) }, // ukuran cermin (x, y), jumlah tingkat, dan 1 kalau ada isinya
 };
@@ -100,9 +102,17 @@ function tembokCat(m) {
   return m;
 }
 // lantai: pantulannya tajam di dekat kaki benda dan makin kabur untuk yang tinggi, seperti kayu berpernis yang sudah lama dipakai
+// game tidak masuk ke masjid: bahannya jadi bahan biasa, tanpa cermin dan cahaya ruang
+let biasa = false;
+export const tanpaRuang = v => (biasa = v);
+
 export function bahanDalam(T, m, { lantai = 0, kasar = 0.05, cat = 0 } = {}) {
   // butir semen luar ruang (GF_MULUS mematikannya) terlalu kasar untuk cat dan kayu yang dilihat dari dekat
   m.defines = { ...m.defines, GF_DALAM: '', GF_MULUS: '' };
+  if (biasa) {
+    delete m.defines.GF_DALAM;
+    return m;
+  }
   if (cat) return tembokCat(m);
   if (!lantai) return m;
   U.gfLantaiM.value ||= new T.Matrix4();
@@ -119,6 +129,7 @@ export function bahanDalam(T, m, { lantai = 0, kasar = 0.05, cat = 0 } = {}) {
           uniform sampler2D gfLantaiT, gfLantaiZ;
           uniform mat4 gfLantaiM, gfLantaiV;
           uniform vec4 gfLantaiB, gfLantaiS;
+          uniform float gfLantaiY;
           // seberapa jauh benda di titik cermin u dari lantainya: 0 menempel, 1 jauh sekali
           float gfLantaiJauh( vec2 u, float d ) {
             u = clamp( u, .002, .998 );
@@ -131,10 +142,12 @@ export function bahanDalam(T, m, { lantai = 0, kasar = 0.05, cat = 0 } = {}) {
       .replace(
         '#include <opaque_fragment>',
         `#ifdef USE_FOG
-        if ( gfLantaiS.w > .5 ) {
+        if ( gfLantaiS.w > .5 && abs( cameraPosition.y + vFogArah.y - gfLantaiY ) < .3 ) {
           vec3 lP = cameraPosition + vFogArah, lE = - normalize( vFogArah );
           vec3 lN = inverseTransformDirection( normal, viewMatrix );
-          vec4 lC = gfLantaiM * vec4( lP, 1.0 );
+          // diambil sedikit di atas lantai, makin jauh makin tinggi: di garis kaki dinding satu titik cermin
+          // memuat dinding sekaligus penutupnya, dan tepinya jadi bergerigi
+          vec4 lC = gfLantaiM * vec4( lP + vec3( 0.0, .01 + .005 * length( vFogArah ), 0.0 ), 1.0 );
           vec2 lU = lC.xy / lC.w * .5 + .5;
           float lZ = - ( gfLantaiV * vec4( lP, 1.0 ) ).z;
           // papan yang dipasang tangan tidak pernah rata benar: pantulannya bergelombang pelan dan patah di tiap bilah
@@ -167,6 +180,9 @@ export function bahanDalam(T, m, { lantai = 0, kasar = 0.05, cat = 0 } = {}) {
           }
           lS /= lW;
           lS /= max( 1.0 - dot( lS, vec3( .3 ) ), .03 );
+          // jendela dan langit yang terpantul diredam: lapisan pernisnya sudah kusam, di foto 960 hanya samar
+          float lM = dot( lS, vec3( .3, .5, .2 ) );
+          lS /= 1.0 + lM / 1.1;
           float lF = .045 + .955 * pow( 1.0 - max( lE.y, 0.0 ), 5.0 );
           lF *= mix( 1.0, .55, smoothstep( .02, .5, lF ) ) * LAPIS;
           outgoingLight = totalDiffuse * ( 1.0 - lF ) + lS * lF + reflectedLight.directSpecular;
@@ -178,7 +194,7 @@ export function bahanDalam(T, m, { lantai = 0, kasar = 0.05, cat = 0 } = {}) {
       .replaceAll('LAPIS', lantai.toFixed(2));
   };
   const k = m.customProgramCacheKey.bind(m);
-  m.customProgramCacheKey = () => k() + '|gflantai4' + lantai + kasar;
+  m.customProgramCacheKey = () => k() + '|gflantai9' + lantai + kasar;
   return m;
 }
 
@@ -198,17 +214,27 @@ export function dalam(T, { renderer: r, scene, akar, besar = 0, sembunyi = () =>
   U.gfLantaiS.value[3] = 0;
   // penutup di sekeliling lantai, hanya untuk cermin. Kamera cermin ada di bawah lantai, jadi tanpa ini ia mengintip lewat bawah
   // kaki dinding, dan langit di sana ikut terpantul jadi garis putih. Bentuk lubangnya sama dengan lantai() di masjid-salat.js
-  const R = 11.05,
-    S = 13.6,
-    s = new T.Shape([[-150, -150], [150, -150], [150, 150], [-150, 150]].map(v => new T.Vector2(...v))); // prettier-ignore
-  s.holes.push(
-    new T.Path(
-      [[-R, -16.55], [R, -16.55], [R, -11], [S, -11], [S, 11], [R, 11], [R, S], [-R, S], [-R, 11], [-S, 11], [-S, -11], [-R, -11]] // prettier-ignore
-        .map(v => new T.Vector2(...v)),
-    ),
-  );
+  const lubangi = P => {
+    const s = new T.Shape([[-150, -150], [150, -150], [150, 150], [-150, 150]].map(v => new T.Vector2(...v))); // prettier-ignore
+    s.holes.push(new T.Path(P.map(v => new T.Vector2(...v))));
+    return new T.ShapeGeometry(s);
+  };
+  const R = 13.6,
+    S = 16.75; // selasar batu hitam di balik sekat ikut memantul
+  // kaki panel cembung di dinding kiblat (lengkungnya sama dengan kiblat() di masjid-salat.js): lantai di baliknya ikut ditutup
+  const kiblat = [[-13.2, -8.55], [-7.75, -2.45], [2.45, 7.75], [8.55, 13.2]].flatMap(([a, b]) =>
+    [...Array(11).keys()].map(i => [a + ((b - a) * i) / 10, -11.27 + 0.1 + 0.62 * Math.sin((Math.PI * i) / 10) ** 0.8]),
+  ); // prettier-ignore
+  const bentuk = {
+    // prettier-ignore
+    ruang: lubangi([
+      [-R + 0.05, -11.25], ...kiblat, [R - 0.05, -11.25], [R - 0.05, -11], [S, -11], [S, 11], [R - 0.05, 11], [R - 0.05, R - 0.05],
+      [11, R - 0.05], [11, S], [-11, S], [-11, R - 0.05], [-R + 0.05, R - 0.05], [-R + 0.05, 11], [-S, 11], [-S, -11], [-R + 0.05, -11],
+    ]),
+    serambi: lubangi([[18.1, -11.1], [28.1, -11.1], [28.1, 11.1], [18.1, 11.1]]), // prettier-ignore
+  };
   const penutup = new T.Mesh(
-    new T.ShapeGeometry(s),
+    bentuk.ruang,
     new T.MeshBasicMaterial({ color: '#6b5a4c', side: T.DoubleSide, fog: false }),
   );
   penutup.name = 'penutupcermin';
@@ -245,7 +271,9 @@ export function dalam(T, { renderer: r, scene, akar, besar = 0, sembunyi = () =>
     tex.needsUpdate = true;
     letak.set([DALAM.pusat[0] + akar.position.x, tanah(), DALAM.pusat[1] + akar.position.z, 1]);
   };
-  function cermin(k, y, J) {
+  function cermin(k, y, J, g) {
+    penutup.geometry = g;
+    U.gfLantaiY.value = y;
     r.getDrawingBufferSize(uk);
     const w = Math.max(64, Math.round(uk.x * besar)),
       h = Math.max(64, Math.round(uk.y * besar));
@@ -339,7 +367,10 @@ export function dalam(T, { renderer: r, scene, akar, besar = 0, sembunyi = () =>
         return;
       }
       k.updateMatrixWorld();
-      cermin(k, y, J);
+      // satu cermin untuk satu tinggi lantai: di serambi (dan dari plaza yang melihat ke dalamnya) yang dicerminkan ubin kremnya
+      const rendah = u > 17.4 && Math.abs(v) < 16 && k.position.y < y + 3;
+      if (rendah) cermin(k, tanah() + SERAMBI, J, bentuk.serambi);
+      else cermin(k, y, J, bentuk.ruang);
     },
     terang(k) {
       const [u, v] = setempat(k),
@@ -347,9 +378,11 @@ export function dalam(T, { renderer: r, scene, akar, besar = 0, sembunyi = () =>
       if (y < 0.8 || y > 9) return 0;
       const s = Math.max(Math.abs(u), Math.abs(v)),
         q = Math.min(1, Math.max(0, (18.6 - s) / 3.5));
-      // di dalam ruang imam mata menyesuaikan lagi, seperti kamera ponsel
-      const imam = Math.abs(u) < 2.2 && v < -13.6 ? Math.min(1, (-13.6 - v) / 2) : 0;
-      return Math.max(q * q * (3 - 2 * q), imam) * (1 + 0.45 * imam);
+      // di dalam ruang imam mata menyesuaikan lagi, seperti kamera ponsel; berhenti di pintu gerbang VIP
+      const imam = Math.abs(u) < 2.2 && v < -8.35 ? Math.min(1, (-8.35 - v) / 2, Math.max(0, (v + 20.4) / 1.4)) : 0;
+      // serambi beratap rendah: terbuka penuh sesudah 2,5 m masuk dari kisinya
+      const e = Math.min(1, Math.max(0, Math.min(28 - u, u - 14, 11 - Math.abs(v)) / 2.5)) * (y < 3.8 ? 0.85 : 0);
+      return Math.max(q * q * (3 - 2 * q), e * e * (3 - 2 * e), imam) * (1 + 0.45 * imam);
     },
     get siap() {
       return muat;

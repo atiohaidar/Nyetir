@@ -1,13 +1,18 @@
 // Ruang salat Masjid Syamsul Ulum yang rinci, untuk Tinggi dan Ultra di komputer (HP dan Ringan memakai masjid-dalam.js).
 //   bahanSalat(T, K)              bahan bagian dalam: kayu, parket, cat, dan yang menyala
-//   const S = salat({ D, F, LT, msu, titik3, undi });  S.ruang();  S.sekat(sisi, a, b);  S.pasangCahaya(D)
+//   const S = salat({ D, F, LT, msu, titik3, undi });  S.ruang();  S.sekat(sisi);  S.pasangCahaya(D)
 // Bentuk dan warnanya dari foto 360 di dalam masjid. Cahayanya dihitung alat/cahaya/dalam.cpp dan dibaca tampilan/grafis/dalam.js:
 // bahan bernama "nyala" memancarkan cahaya di hitungan itu, dan jendela runcing di sini benar-benar berlubang.
 // Letak: [u, t] di sumbu masjid, u ke utara dan t ke timur.
-import { bahanDalam } from '../../tampilan/grafis/dalam.js';
+import { bahanDalam, tanpaRuang } from '../../tampilan/grafis/dalam.js';
+import { bahanSekat, sekat } from './masjid-sekat.js';
 import { perabot } from './masjid-perabot.js';
 import { bahanMihrab, mihrab, RELUNG } from './masjid-mihrab.js';
+import { bahanTeras, papanPlafon } from './masjid-teras.js';
 const alamat = f => new URL('../../data/dalam/' + f, import.meta.url).href;
+
+// yang hanya tampak di dalam ruang salat, tidak diunduh untuk game
+const lewati = new Set();
 
 // foto kayu menyusul sesudah map terbuka; sebelum itu (dan di alat/) warnanya rata-rata foto yang sama
 function foto(T, nama, rata, srgb = true) {
@@ -20,7 +25,7 @@ function foto(T, nama, rata, srgb = true) {
   t.wrapS = t.wrapT = T.RepeatWrapping;
   if (srgb) t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 16;
-  if (typeof createImageBitmap === 'function' && typeof Image === 'function')
+  if (!lewati.has(nama) && typeof createImageBitmap === 'function' && typeof Image === 'function')
     new T.TextureLoader()
       .loadAsync(alamat(nama))
       .then(b => {
@@ -34,39 +39,53 @@ function foto(T, nama, rata, srgb = true) {
 
 export function bahanSalat(T, K) {
   if (K.BAHAN.catdalam) return;
+  tanpaRuang(!!K.luarSaja);
+  if (K.luarSaja) for (const f of ['rambat', 'rumput', 'sajadah']) lewati.add(f + '.webp');
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, ...o }),
     kayu = foto(T, 'kayu.webp', [109, 50, 16]);
   K.BAHAN.catdalam = ['catdalam', bahanDalam(T, std({ roughness: 0.7 }), { cat: 1 }), 1];
   K.BAHAN.besidalam = ['besidalam', bahanDalam(T, std({ roughness: 0.42, metalness: 0.3 })), 1];
   K.BAHAN.kayudalam = ['kayudalam', bahanDalam(T, std({ map: kayu, roughness: 0.42 })), 2.4];
   K.BAHAN.kayupernis = ['kayupernis', bahanDalam(T, std({ map: kayu, roughness: 0.2 })), 2.4];
-  K.BAHAN.lantaikayu = [
-    'lantaikayu',
+  if (!K.luarSaja)
+    K.BAHAN.lantaikayu = [
+      'lantaikayu',
+      bahanDalam(
+        T,
+        std({
+          map: foto(T, 'parket.webp', [164, 102, 54]),
+          normalMap: foto(T, 'parket-n.webp', [128, 128, 255], false),
+          normalScale: new T.Vector2(0.35, 0.35),
+          roughness: 0.3,
+        }),
+        { lantai: 1, kasar: 0.008 },
+      ),
+      2.36,
+    ];
+  // plafon ruang salat: pernisnya sudah pudar, jadi sisi baloknya tidak memantulkan langit
+  K.BAHAN.kayuplafon = [
+    'kayuplafon',
     bahanDalam(
       T,
-      std({
-        map: foto(T, 'parket.webp', [164, 102, 54]),
-        normalMap: foto(T, 'parket-n.webp', [128, 128, 255], false),
-        normalScale: new T.Vector2(0.35, 0.35),
-        roughness: 0.3,
-      }),
-      { lantai: 1, kasar: 0.014 },
+      new T.MeshPhysicalMaterial({ vertexColors: true, map: kayu, roughness: 0.6, specularIntensity: 0.2 }),
     ),
-    2.36,
+    2.4,
   ];
-  // selasar dan serambi memakai gambar yang sama dengan dulu, hanya cahayanya yang dibaca dari kisi rapat
-  K.BAHAN.bilahdalam = ['bilahdalam', bahanDalam(T, std({ map: K.BAHAN.bilah[1].map, roughness: 0.55 })), 1.6];
+  // plafon selasar dan serambi
+  K.BAHAN.bilahdalam = ['bilahdalam', bahanDalam(T, std({ map: papanPlafon(T), roughness: 0.36 })), 1.2];
   bahanMihrab(T, K, foto);
+  bahanSekat(T, K);
+  bahanTeras(T, K, foto);
   // terangnya di warna titik, boleh lebih dari 1; alat/cahaya.mjs mengenalinya dari tanda ini
   const nyala = new T.MeshBasicMaterial({ vertexColors: true });
   nyala.userData.nyala = true;
   K.BAHAN.nyala = ['nyala', nyala, 1];
 }
 
-export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
+export function salat({ D, F, LT, msu, titik3, undi }) {
   const cat = F.cat,
-    R = 11.05,
-    B = -16.55,
+    R = 13.6, // garis tiang, sekat, dan tepi balkon; lebarnya dihitung dari foto 882: lima bentang di dinding kiblat
+    B = -11.3, // dinding kiblat: di foto 962 sekatnya mulai tepat di sebelahnya
     PL = 9,
     W = 16.45,
     ABU = cat('#5f7382'),
@@ -136,15 +155,30 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
     D.bidang('nyala', ling(r, y - 0.055), [0, -1, 0], [k * 0.96, k, k * 1.03]);
   };
 
+  // lampu benam yang mati: cincin logam dengan lubang gelap dan mata lampu miring di dalamnya (foto 930)
+  const lampuMati = (u, t, y, r) => {
+    const [x, , z] = titik3(u, t, 0),
+      n = 18,
+      ling = (q, v, dx = 0) =>
+        Array.from({ length: n }, (_, i) => {
+          const a = (2 * Math.PI * i) / n;
+          return [x + dx + q * Math.cos(a), v, z + q * Math.sin(a)];
+        });
+    D.tabung(x, z, r * 1.3, y - 0.014, y, cat('#c4bfb4'), { b: 'besidalam', n });
+    D.bidang('besidalam', ling(r * 1.3, y - 0.014), [0, -1, 0], cat('#bdb8ac'));
+    D.bidang('besidalam', ling(r, y - 0.016), [0, -1, 0], [0.012, 0.011, 0.01]);
+    D.bidang('besidalam', ling(r * 0.62, y - 0.018, r * 0.26), [0, -1, 0], [0.09, 0.085, 0.08]);
+  };
+
   // ---------- lantai ----------
   function lantai() {
     const c = Math.cos(0.665),
       s = Math.sin(0.665);
     for (const [a, b, d, e] of [
-      [-R, R, B, R],
-      [R, dinding, -11, 11],
-      [-dinding, -R, -11, 11],
-      [-R, R, R, dinding],
+      [-R, 0, B, 0],
+      [0, R, B, 0],
+      [-R, 0, 0, R],
+      [0, R, 0, R],
     ]) {
       const P = [
         [a, d],
@@ -156,7 +190,7 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
       bidang(
         P.map(p => [...p, LT + 0.012]),
         [0, 1, 0],
-        [0.74, 0.62, 0.66],
+        [0.62, 0.48, 0.5],
         'lantaikayu',
         P.map(([u, t]) => [(u * c - t * s) / 2.36, (u * s + t * c) / 2.36]),
       );
@@ -168,8 +202,8 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
 
   // ---------- langit-langit: papan lebar bersilang dua lapis, di antaranya panel kotak dengan serat berganti arah ----------
   function langit() {
-    const nu = 16,
-      nt = 20,
+    const nu = 20,
+      nt = 18,
       du = (2 * R) / nu,
       dt = (R - B) / nt,
       l = 0.2;
@@ -178,33 +212,42 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
         const u = -R + i * du,
           t = B + j * dt;
         kotak(u, u + du, t, t + dt, PL, PL + 0.02, rona(i, j, 1, 1.5), {
-          b: 'kayudalam',
+          b: 'kayuplafon',
           muka: 'y',
           serat: (i + j) % 2 ? 'u' : 't',
         });
       }
+    // balok dua arah sejajar rata; di tiap persilangan empat papan saling mengunci dan menyisakan lubang kotak gelap
+    const h = 0.055,
+      Y = PL - 0.17,
+      papan = (u0, u1, t0, t1, y, w, serat, muka) => {
+        const [a, b, c, d] = [Math.max(u0, -R), Math.min(u1, R), Math.max(t0, B), Math.min(t1, R)];
+        if (b - a > 0.01 && d - c > 0.01) kotak(a, b, c, d, y, PL, w, { b: 'kayuplafon', serat, muka });
+      };
     for (let i = 0; i <= nu; i++)
-      for (let j = 0; j < nt; j += 4) {
+      for (let j = 0; j <= nt; j++) {
         const u = -R + i * du,
-          t = B + j * dt;
-        kotak(u - l, u + l, t, t + 4 * dt, PL - 0.16, PL, rona(i, j, 5, 1.4), {
-          b: 'kayudalam',
-          serat: 't',
-          muka: 'uUy',
-        });
+          t = B + j * dt,
+          w = k => rona(i, j, k, 1.4);
+        if (i < nu) papan(u + l, u + du - l, t - l, t + l, Y + 0.012, w(9), 'u', 'tTy');
+        if (j < nt) papan(u - l, u + l, t + l, t + dt - l, Y + 0.012, w(5), 't', 'uUy');
+        papan(u - l, u + h, t - l, t - h, Y, w(11), 'u', 'uUtTy');
+        papan(u + h, u + l, t - l, t + h, Y, w(12), 't', 'uUtTy');
+        papan(u - h, u + l, t + h, t + l, Y, w(13), 'u', 'uUtTy');
+        papan(u - l, u - h, t - h, t + l, Y, w(14), 't', 'uUtTy');
+        papan(u - h, u + h, t - h, t + h, PL - 0.03, [0.1, 0.07, 0.06], 'u', 'y');
+        // lis tipis gelap di pertemuan panel dan balok
+        if (i === nu || j === nt) continue;
+        const g = [0.55, 0.42, 0.4],
+          m = 0.035,
+          [p, q, r, s] = [u + l, u + du - l, t + l, t + dt - l];
+        papan(p, q, r, r + m, PL - 0.035, g, 'u', 'Ty');
+        papan(p, q, s - m, s, PL - 0.035, g, 'u', 'ty');
+        papan(p, p + m, r, s, PL - 0.035, g, 't', 'Uy');
+        papan(q - m, q, r, s, PL - 0.035, g, 't', 'uy');
       }
-    for (let j = 0; j <= nt; j++)
-      for (let i = 0; i < nu; i += 4) {
-        const u = -R + i * du,
-          t = B + j * dt;
-        kotak(u, u + 4 * du, t - l, t + l, PL - 0.3, PL - 0.12, rona(i, j, 9, 1.32), {
-          b: 'kayudalam',
-          serat: 'u',
-          muka: 'tTy',
-        });
-      }
-    for (const u of [-6.9, 0, 6.9])
-      for (const t of [-12.4, -5.5, 1.4, 8.3]) lampu(u, t, PL - 0.3, u ? 0.15 : 0.19, u ? 30 : 44);
+    for (const u of [-8.2, 0, 8.2])
+      for (const t of [-8.1, -2.6, 2.9, 8.4]) lampu(u, t, PL - 0.17, u ? 0.15 : 0.19, u ? 30 : 44);
   }
   // plafon rendah: lembar kayu panjang bersambung, sambungannya bercelah tipis
   const plafon = (u0, u1, t0, t1, y, searah) => {
@@ -239,8 +282,8 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
     for (const s of [-1, 1]) {
       kotak(s < 0 ? -R : M, s < 0 ? -M : R, Z - 0.02, Z, LT, 8.3, PUTIH, { muka: 'T' });
       for (const [a, b] of [
-        [2.45, 6.15],
-        [6.75, 10.75],
+        [2.45, 7.75],
+        [8.55, 13.2],
       ]) {
         const n = 20,
           e = i => 0.1 + 0.62 * Math.sin((Math.PI * i) / n) ** 0.8,
@@ -266,6 +309,19 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
             PUTIH,
             { arah: [n0, n1, n1, n0] },
           );
+          // lis kaki abu mengikuti lengkung panelnya
+          D.bidang(
+            'catdalam',
+            [
+              titik3(u(i), Z + e(i) + 0.012, LT),
+              titik3(u(i + 1), Z + e(i + 1) + 0.012, LT),
+              titik3(u(i + 1), Z + e(i + 1) + 0.012, LT + 0.12),
+              titik3(u(i), Z + e(i) + 0.012, LT + 0.12),
+            ],
+            n0,
+            ABU,
+            { arah: [n0, n1, n1, n0] },
+          );
           bidang(
             [
               [u(i), Z, 7.45],
@@ -279,14 +335,43 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
         }
         kotak(...(s > 0 ? [a, b] : [-b, -a]), Z, Z + 0.105, LT, 7.45, PUTIH, { muka: 'uU' });
       }
-      for (const c of [6.45, 10.88])
+      for (const c of [8.15, 13.42])
         kotak(...(s > 0 ? [c - 0.2, c + 0.2] : [-c - 0.2, -c + 0.2]), Z, Z + 0.62, LT, 8.3, ABU, { muka: 'uUT' });
     }
     kotak(-M, M, Z - 0.02, Z, AT, 8.3, PUTIH, { muka: 'T' });
-    mihrab({ D, LT, B, kotak, batang, bidang, lampu, titik3, undi, cat, rona, arah, PUTIH });
-    // dinding menara di kiri kanan ruang
-    for (const s of [-1, 1])
-      bidang([[s * (R - 0.09), Z, LT], [s * (R - 0.09), -11, LT], [s * (R - 0.09), -11, 8.3], [s * (R - 0.09), Z, 8.3]], [-s, 0, 0], KREM); // prettier-ignore
+    // ruang imam digambar dengan letak lamanya (dinding kiblat di t -16,55), lalu digeser bersama dindingnya
+    const g = B + 16.55,
+      p = ([u, t, y]) => [u, t + g, y];
+    mihrab({
+      D,
+      LT,
+      B: B - g,
+      kotak: (u0, u1, t0, t1, ...o) => kotak(u0, u1, t0 + g, t1 + g, ...o),
+      batang: (a, b, ...o) => batang(p(a), p(b), ...o),
+      bidang: (P, ...o) => bidang(P.map(p), ...o),
+      lampu: (u, t, ...o) => lampu(u, t + g, ...o),
+      titik3: (u, t, y) => titik3(u, t + g, y),
+      undi,
+      cat,
+      rona,
+      arah,
+      PUTIH,
+    });
+    // dinding menara yang masif di empat sudut ruang
+    for (const s of [-1, 1]) {
+      const u = s * (R - 0.02);
+      bidang([[u, 11, LT], [u, R, LT], [u, R, 8.3], [u, 11, 8.3]], [-s, 0, 0], PUTIH); // prettier-ignore
+      bidang(
+        [
+          [s * 11, R - 0.02, LT],
+          [u, R - 0.02, LT],
+          [u, R - 0.02, 8.3],
+          [s * 11, R - 0.02, 8.3],
+        ],
+        [0, 0, -1],
+        PUTIH,
+      );
+    }
   }
 
   // ---------- dinding luar balkon: jendela runcing yang benar-benar terbuka, jadi pohon di luar kelihatan ----------
@@ -350,14 +435,13 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
   function balkon() {
     for (const n of ['U', 'S', 'T']) {
       const q = sisi[n],
-        s0 = n === 'T' ? -R : -11;
+        s0 = n === 'T' ? -11 : B;
       dindingBalkon(q);
       // ujung balkon dan selasar: dinding menara sudut
-      for (const s of n === 'T' ? [-1, 1] : [1])
+      for (const s of [-1, 1])
         kotakS(q, s > 0 ? 10.97 : -11.03, s > 0 ? 11.03 : -10.97, R + 0.24, W + 0.15, LT, 8, KREM);
-      if (n !== 'T') kotakS(q, -11.03, -10.97, R + 0.24, W + 0.15, LT, 8, KREM);
       // lantai balkon, plafon di bawahnya, dan langit-langitnya
-      kotakS(q, s0, 11, R, W, 4.78, 4.8, [0.7, 0.55, 0.5], { b: 'kayudalam', muka: 'Y' });
+      kotakS(q, -11, 11, R, W, 4.78, 4.8, [0.74, 0.62, 0.66], { b: 'lantaikayu', muka: 'Y' });
       const pl = (d0, d1, y) => {
         const [a, b] = [q.p(-11, d0, 0), q.p(11, d1, 0)];
         plafon(
@@ -369,15 +453,17 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
           n === 'T' ? 'u' : 't',
         );
       };
-      pl(R + 0.24, dinding, 4.07);
       pl(R + 0.24, W, 7.86);
       // balok muka balkon: dua bidang putih dengan lekuk tipis, dan balok di bawah jendela atas
-      kotakS(q, -11, 11, R - 0.06, R + 0.24, 4.05, 4.46, PUTIH);
-      kotakS(q, -11, 11, R - 0.02, R + 0.24, 4.46, 4.8, PUTIH);
-      kotakS(q, -11, 11, R - 0.06, R + 0.24, 7.42, 7.86, PUTIH);
-      kotakS(q, -11, 11, R - 0.02, R + 0.24, 7.86, 8.3, PUTIH);
+      kotakS(q, s0, 11, R - 0.06, R + 0.24, 4.05, 4.46, PUTIH);
+      kotakS(q, s0, 11, R - 0.02, R + 0.24, 4.46, 4.8, PUTIH);
+      kotakS(q, s0, 11, R - 0.06, R + 0.24, 7.42, 7.86, PUTIH);
+      kotakS(q, s0, 11, R - 0.02, R + 0.24, 7.86, 8.3, PUTIH);
       // tiang beton abu kebiruan menerus sampai balok atas
-      for (const s of [-10.75, -5.25, 5.25, 10.75]) kotakS(q, s - 0.21, s + 0.21, R - 0.3, R + 0.12, LT, 8.34, ABU);
+      // di tengah hanya utara yang menerus (foto 956); di timur dan selatan berhenti di bawah balkon (foto 960)
+      for (const s of [-11, -5.5, 0, 5.5, 11])
+        kotakS(q, s - 0.21, s + 0.21, R - 0.3, R + 0.12, LT, s || n === 'U' ? 8.34 : 4.06, ABU);
+      if (n !== 'T') isiSekat.atas(n);
       // pagar
       if (n === 'T') {
         kotakS(q, -11, 11, R - 0.05, R + 0.03, 4.8, 5.28, [0.5, 0.4, 0.4], { b: 'kayudalam', serat: 's' });
@@ -402,16 +488,40 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
         kotakS(q, -11, 11, R - 0.07, R + 0.03, 5.8, 5.88, [0.55, 0.42, 0.42], { b: 'kayudalam', serat: 's' });
       } else {
         for (const y of [5.02, 5.22, 5.42, 5.62])
-          batang(q.p(-11, R + 0.02, y), q.p(11, R + 0.02, y), 0.025, cat('#3d4346'));
-        batang(q.p(-11, R + 0.02, 5.84), q.p(11, R + 0.02, 5.84), 0.055, cat('#343a3d'));
-        for (let s = -11; s < 11.1; s += 1.1)
+          batang(q.p(s0, R + 0.02, y), q.p(11, R + 0.02, y), 0.025, cat('#3d4346'));
+        batang(q.p(s0, R + 0.02, 5.84), q.p(11, R + 0.02, 5.84), 0.055, cat('#343a3d'));
+        for (let s = s0 + 0.05; s < 11.1; s += 1.105)
           batang(q.p(s, R + 0.02, 4.8), q.p(s, R + 0.02, 5.84), 0.035, cat('#3d4346'));
       }
       // lampu sorot kecil di langit-langit balkon dan di bawahnya
       for (let s = -9.4; s < 10; s += 2.35) {
-        lampu(...q.p(s, 13.9, 0).slice(0, 2), 7.86, 0.07, 46);
-        if (Math.round(s * 10) % 2) lampu(...q.p(s, 12.4, 0).slice(0, 2), 4.07, 0.07, 26);
+        lampu(...q.p(s, 15.1, 0).slice(0, 2), 7.86, 0.07, 46);
       }
+    }
+  }
+
+  // balkon utara: dua sekat melintang dari kaca buram berbingkai hitam (foto 992, 1000, dan 1004); letaknya kira-kira
+  function kacaBuram() {
+    const [u0, u1, y0, y1] = [R + 0.25, W, 4.8, 7.86],
+      h = cat('#17191a');
+    for (const t of [-10.9, -3.75]) {
+      for (const s of [-1, 1])
+        bidang(
+          [
+            [u0, t + s * 0.005, y0],
+            [u1, t + s * 0.005, y0],
+            [u1, t + s * 0.005, y1],
+            [u0, t + s * 0.005, y1],
+          ],
+          [0, 0, s],
+          cat('#8fa3a3'),
+        );
+      for (let i = 0; i <= 3; i++) {
+        const u = u0 + 0.03 + ((u1 - u0 - 0.06) * i) / 3;
+        kotak(u - 0.03, u + 0.03, t - 0.04, t + 0.04, y0, y1, h, { b: 'besidalam' });
+      }
+      for (const y of [y0 + 0.04, 6.05, 7.05, y1 - 0.04])
+        kotak(u0, u1, t - 0.035, t + 0.035, y - 0.03, y + 0.03, h, { b: 'besidalam' });
     }
   }
 
@@ -435,81 +545,15 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
     deret((s, d, y) => [s, R + d, y], [0, 0, -1], -R, R);
   }
 
-  // ---------- sekat kayu antara ruang dan selasar: petak kaca, papan, dan kisi yang tingginya tidak seragam ----------
-  function sekat(n, a, b, d = dinding, y0 = LT + 0.02, y1 = 4.06) {
-    const q = sisi[n],
-      jml = Math.max(1, Math.round((b - a) / 0.92)),
-      l = (b - a) / jml,
-      KUSEN = [0.72, 0.56, 0.52],
-      datar = (s0, s1, y, h) =>
-        kotakS(q, s0, s1, d - 0.045, d + 0.045, y - h / 2, y + h / 2, KUSEN, { b: 'kayudalam', serat: 's' }),
-      isi = (s0, s1, v0, v1, jenis, i) => {
-        if (jenis === 'papan')
-          return kotakS(q, s0, s1, d - 0.014, d + 0.014, v0, v1, rona(i, v0, d, 0.95), { b: 'kayudalam' });
-        if (jenis === 'buram')
-          return kotakS(q, s0, s1, d - 0.004, d + 0.004, v0, v1, [0.62, 0.66, 0.64], { b: 'catdalam' });
-        for (const g of [-1, 1]) {
-          // kisi wajik dari bilah
-          const L = s1 - s0,
-            H = v1 - v0,
-            k = 0.105;
-          for (let c = -H; c < L; c += k) {
-            const p0 = Math.max(0, c),
-              p1 = Math.min(L, c + H);
-            if (p1 - p0 < 0.02) continue;
-            const yy = p => (g > 0 ? v0 + (p - c) : v1 - (p - c));
-            batang(
-              q.p(s0 + p0, d + g * 0.005, yy(p0)),
-              q.p(s0 + p1, d + g * 0.005, yy(p1)),
-              0.02,
-              [0.55, 0.44, 0.42],
-              'kayudalam',
-              0.014,
-            );
-          }
-        }
-      };
-    for (let i = 0; i <= jml; i++)
-      kotakS(q, a + i * l - 0.04, a + i * l + 0.04, d - 0.06, d + 0.06, y0, y1, KUSEN, { b: 'kayudalam' });
-    datar(a, b, y0 + 0.05, 0.1);
-    datar(a, b, y1 - 0.05, 0.1);
-    datar(a, b, 3.12, 0.08);
-    for (let i = 0; i < jml; i++) {
-      const s0 = a + i * l + 0.04,
-        s1 = s0 + l - 0.08,
-        v = [0.62, 0.95, 0.62, 1.35][i % 4],
-        pola = (i * 5 + (n === 'T' ? 2 : 0)) % 7;
-      datar(s0, s1, y0 + v, 0.06);
-      isi(s0, s1, y0 + 0.1, y0 + v - 0.03, pola % 3 === 1 ? 'kisi' : 'papan', i);
-      if (pola === 3) {
-        datar(s0, s1, 2.45, 0.05);
-        isi(s0, s1, 2.475, 3.08, 'kisi', i);
-      }
-      if (pola === 5) isi(s0, s1, y0 + v + 0.03, 3.08, 'buram', i);
-      if (pola % 2 === 0) isi(s0, s1, 3.16, 3.62, 'kisi', i);
-      if (pola % 2 === 0) datar(s0, s1, 3.64, 0.05);
-      else
-        kotakS(q, (s0 + s1) / 2 - 0.025, (s0 + s1) / 2 + 0.025, d - 0.035, d + 0.035, 3.16, y1 - 0.1, KUSEN, {
-          b: 'kayudalam',
-        });
-    }
-  }
-  // ambang di atas pintu tengah: papan kayu dengan kaca di atasnya
-  function palang(n) {
-    const q = sisi[n],
-      w = [0.72, 0.56, 0.52];
-    kotakS(q, -1.7, 1.7, dinding - 0.05, dinding + 0.05, 3.42, 3.62, w, { b: 'kayudalam', serat: 's' });
-    kotakS(q, -1.7, 1.7, dinding - 0.045, dinding + 0.045, 3.96, 4.06, w, { b: 'kayudalam', serat: 's' });
-    for (const s of [-0.85, 0, 0.85])
-      kotakS(q, s - 0.03, s + 0.03, dinding - 0.04, dinding + 0.04, 3.62, 3.96, w, { b: 'kayudalam' });
-  }
+  const isiSekat = sekat({ LT, R, sisi, kotakS, bidang, rona });
   function ruang() {
     lantai();
     langit();
     kiblat();
     balkon();
+    kacaBuram();
     jendelaAtas();
-    // lampu benam di plafon selasar dan serambi
+    // lampu benam di plafon selasar; lampu serambi ada di masjid-teras.js
     for (let i = 0; i < 6; i++) {
       const s = -9.2 + i * 3.7;
       for (const [u, t] of [
@@ -517,8 +561,9 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
         [-15.1, s],
         [s, 15.1],
       ])
-        lampu(u, t, 3.99, 0.09, 34);
-      if (i % 2) for (const u of [19.2, 23, 26.8]) lampu(u, s - 1.8, u === 23 ? 3.69 : 3.82, 0.09, 30);
+        // di selasar timur hanya yang dekat ujungnya menyala
+        if (t > 15 && i > 0 && i < 4) lampuMati(u, t, 4.05, 0.11);
+        else lampu(u, t, 4.06, 0.11, u < -15 ? 0.6 : 26); // yang selatan mati: foto 968
     }
     perabot({ D, F, LT, R, B, kotak, batang, bidang, lampu, titik3, undi, cat, kali, rona, arah });
   }
@@ -528,5 +573,5 @@ export function salat({ D, F, LT, msu, titik3, undi, dinding = 13.6 }) {
     f();
     D.sulih();
   };
-  return { alih, ruang, sekat, palang, kotak, batang, bidang, plafon, lampu };
+  return { alih, arah, titik: titik3, ruang, sekat: isiSekat.bawah, kotak, batang, bidang, plafon, lampu };
 }
