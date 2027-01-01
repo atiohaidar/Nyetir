@@ -100,13 +100,13 @@ Supaya ringan, waktu balapan motor dan mobil parkir tidak ada, dan daun pohonnya
 
 Mobil lawan adalah Ertiga yang sama dengan yang bisa kamu pilih: mesin, ban, berat, dan remnya tidak ditambah apa-apa. Yang berbeda cuma sopirnya, yaitu seberapa dekat ke batas ban ia berani dan seberapa lambat ia mengerem. Di tingkat Santai dan Sedang, sopirnya sedikit lebih santai kalau jauh di depanmu dan sedikit lebih berani kalau tertinggal (paling banyak 12%), di tingkat Jago tidak sama sekali. Jago juga menyetir liar, lihat di bawah. Panah di aspal menunjukkan garis balapnya: hijau berarti gas, kuning berarti siap-siap, merah berarti rem (bentuknya ikut menjadi palang). Panahnya dihitung dari lajumu sendiri. `R` menaruh mobil lagi di lintasan tanpa mengulang balapan.
 
-Di tingkat **Jago** lawannya liar (`js/liar.js`). Mobilnya tetap tidak ditambah apa-apa; yang berubah cuma cara menyetirnya:
+Di tingkat **Jago** lawannya liar (`js/liar.js`). Mobilnya tetap tidak ditambah apa-apa; yang berubah cuma cara menyetirnya. Mereka tidak memakai nyetir niat (`W` + `↑`), jadi kecepatannya tidak melebihi sebelum mereka liar:
 
 - **PIT**: menempel di samping roda belakangmu, menyamakan laju, lalu membanting setir ke buntutmu.
 - **Serempet**: sudah bersebelahan dan di sisi sana ada pohon, tiang, atau tembok, kamu didorong ke situ.
+- **Seruduk**: di depan tikungan remnya diinjak belakangan, lalu pojok belakangmu ditabrak selagi kamu mengerem.
 - **Tutup jalur**: yang di depan bergeser menghalangi yang mau menyalip.
 - **J-turn dan putar balik rem tangan**: kalau terlempar menghadap ke belakang, mereka berputar sendiri dan lanjut balapan.
-- **Nyetir niat**: selama belum yang pertama, mereka memakai tenaga yang sama dengan `W` + `↑` milikmu.
 
 Mereka juga saling serang, jadi kadang yang melintir bukan kamu. Serangan baru mulai sesudah 90 m (keluar dari tikungan basemen), yang baru kena dibiarkan 7 detik, yang hampir berhenti dan motor tidak diserang. Angkanya di `LIAR` dan `SETEL`. Di Main bareng, bot Jago juga begitu.
 
@@ -122,7 +122,7 @@ Mereka juga saling serang, jadi kadang yang melintir bukan kamu. Serangan baru m
 | `alat/peta-patroli.mjs` | Membuat `js/peta-patroli.js`, peta jalan yang bisa dilewati patroli |
 | `alat/sirine.py` | Membuat suara sirine di `aset/suara` dari dua rekaman CC0 |
 | `alat/patroli.mjs` | Membuat `js/rute-patroli.js`: lajur patroli yang menghindari mobil parkir. Jalankan sesudah `sirkuit.mjs` |
-| `js/liar.js` | Sopir liar di tingkat Jago: PIT, serempet, tutup jalur, J-turn |
+| `js/liar.js` | Sopir liar di tingkat Jago: PIT, serempet, seruduk, tutup jalur, J-turn |
 | `js/balap.js` | Aturan: susunan start, putaran, posisi, hasil |
 | `js/lawan.js`, `alat/lawan.mjs` | Gambar mobil lawan, dan pembuat bentuknya di tiga tingkat jarak (`mobil/lawan.bin`, `mobil/lawan-avanza.bin`, butuh paket `meshoptimizer`) |
 | `js/balap-layar.js` | Posisi, putaran, waktu, dan peta kecil di layar |

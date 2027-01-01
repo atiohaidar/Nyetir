@@ -1,34 +1,35 @@
 // Sopir liar: lawan balapan tingkat Jago. Menyetirnya tetap Sopir (bot.js) dan mobilnya tetap tidak ditambah apa-apa. Yang ditambah kelakuannya, supaya jadi yang pertama dengan cara apa pun:
 //   pit      = menyenggol buntut mobil di depannya dari samping supaya melintir
 //   serempet = sudah bersebelahan dan di sisi sana ada pohon, tiang, atau tembok: didorong ke situ
+//   seruduk  = di depan tikungan: remnya diinjak belakangan, pojok belakang korban ditabrak selagi ia mengerem
 //   tutup    = ada yang mau menyalip dari belakang: jalurnya ditutup
 //   jturn    = menghadap ke belakang: mundur kencang (itu arah balapannya), banting setir, langsung ke D
-//   niat     = selama belum yang pertama, gasnya "nyetir niat", persis yang didapat pemain dari W + panah atas
 //   putar    = terlempar menghadap ke belakang tapi masih melaju: putar balik rem tangan
 // Yang dikirim cuma setir, gas, rem, tuas, dan gigi. Yang membuat korbannya melintir cuma benturan dan ban (tabrak.js, gerak.js). Ujinya node uji/liar.mjs
 import { Sopir } from './bot.js'; import { ATUR } from './gerak.js'; import { lengkung } from './patroli-mata.js';
 const G = ATUR.g, jepit = (v, a, b) => Math.min(b, Math.max(a, v)), putar = a => Math.atan2(Math.sin(a), Math.cos(a));
-export const LIAR = { mulai: 90 /* m pertama (sampai keluar tikungan basemen) belum ada yang menyerang, semuanya antre: di situ cuma muat satu mobil */, laju: 6 /* m/s: yang lebih pelan dari ini tidak diserang */, jauh: 12 /* m, mulai mengincar */, ampun: 7 /* detik korban yang baru kena tidak diserang lagi, oleh siapa pun */, jeda: 2.5 /* detik antar percobaan satu sopir */, nafsu: 1.05 /* pengali laju selagi ada yang bisa dikejar di depannya */ };
+export const LIAR = { mulai: 90 /* m pertama (sampai keluar tikungan basemen) belum ada yang menyerang, semuanya antre: di situ cuma muat satu mobil */, laju: 6 /* m/s: yang lebih pelan dari ini tidak diserang */, jauh: 12 /* m, mulai mengincar */, ampun: 7 /* detik korban yang baru kena tidak diserang lagi, oleh siapa pun */, jeda: 2.5 /* detik antar percobaan satu sopir */, seruduk: 3 /* m/s lebih cepat dari korbannya waktu menyeruduk */ };
 // tenaga hantaman, disetel di lapangan kosong: pit dan dorong = g ke arah korban, maks = g totalnya, lama = detik, buntut = letak yang dijaga selagi mendorong
 export const SETEL = { pit: 1.2, dorong: .9, maks: 1.15, lama: 2.4, buntut: -3.4, ikut: 2.5 };
 const DI_BUNTUT = -3.1;  // letak as belakang penyerang dari as belakang korban: bemper depannya setengah meter lewat roda belakang korban (sama dengan patroli.js)
 
 export class SopirLiar extends Sopir {
-  constructor(...a) { super(...a); this.serang = null; this.man = null; this.jeda = 0; this.hitung = { pit: 0, serempet: 0, tutup: 0, jturn: 0, putar: 0 }; this.menutup = false; }
+  constructor(...a) { super(...a); this.serang = null; this.man = null; this.jeda = 0; this.hitung = { pit: 0, serempet: 0, seruduk: 0, tutup: 0, jturn: 0, putar: 0 }; this.menutup = false; }
   // mata = buatMata(K), halang = [x, y, ...] tepi benda yang tidak ada di peta (pembatas), t = jam balapan. Diisi balap.js sebelum pikir()
   lihat(mata, halang, t) { this.mata = mata; this.halang = halang; this.t = t; }
   lepas() { this.serang = this.man = this.incar = null; this.jeda = LIAR.jeda; this.o.tangan = false; }
   pikir(m, aku, lain, h, semangat = 1) {
-    const { o } = this; o.tangan = o.niat = false; this.incar = null; this.jeda = Math.max(0, this.jeda - h); if (!this.mata || aku.tamat || aku.jauh || m.spek.id === 'motor' /* motor yang menyenggol jatuh sendiri */) { this.serang = this.man = null; return super.pikir(m, aku, lain, h, semangat); }
+    const { o } = this; o.tangan = false; this.incar = null; this.jeda = Math.max(0, this.jeda - h); if (!this.mata || aku.tamat || aku.jauh || m.spek.id === 'motor' /* motor yang menyenggol jatuh sendiri */) { this.serang = this.man = null; return super.pikir(m, aku, lain, h, semangat); }
     const arah = putar(this.J.arah(aku.f) - m.t); if (this.man || this.berputar(m, arah, lain)) { const r = this.jalankan(m, h); if (r) return r; }
     // jalan menyempit sampai cuma muat satu mobil (mulut basemen): tidak menyerang, dan yang di belakang mengalah sebelum sampai di situ. Berebut masuk berarti semuanya terkunci
     const mulai = aku.f * this.J.d > LIAR.mulai, sempit = !mulai || this.menyempit(aku.f, 5 + Math.max(0, m.v) * 1.3); if (sempit && this.serang) this.lepas(); if (this.macet > .55 && !this.mundur && Math.abs(m.v) < .5) this.macet = 1.31; // lebih cepat sadar tersangkut daripada sopir biasa
     const baru = !sempit && !this.serang && !this.jeda && !this.mundur && Math.abs(arah) < .6 ? this.pilih(m, aku, lain) : null;
     if (this.serang) { if (this.hantam(m, h)) return o; } else if (baru?.dekat) { this.serang = baru; this.hitung[baru.id]++; if (this.hantam(m, h)) return o; }
-    this.tadi = !!baru; if (baru && !baru.dekat) this.incar = baru.incar; else if (sempit || this.lengkungJalan(aku.f, 2 + Math.max(0, m.v)) > .045) this.antre(m, aku, lain); /* di tikungan tajam tidak menyalip dari luar: menempel di garis balap, menunggu keluar tikungan */ else this.tutup(m, aku, lain);
+    if (baru?.tubruk) { const g = baru.incar.q.m; if (this.tb !== undefined && m.tBentur > this.tb && Math.hypot(g.x - m.x, g.y - m.y) < 6) { baru.incar.q.ampunSampai = this.t + LIAR.ampun; this.jeda = LIAR.jeda; this.hitung.seruduk++; } } this.tb = m.tBentur;
+    this.tadi = !!baru && !baru.tubruk; if (baru && !baru.dekat) this.incar = baru.incar; else if (sempit || this.lengkungJalan(aku.f, 2 + Math.max(0, m.v)) > .045) this.antre(m, aku, lain); /* di tikungan tajam tidak menyalip dari luar: menempel di garis balap, menunggu keluar tikungan */ else this.tutup(m, aku, lain);
     // menyalip dari luar di tikungan: lengkungnya lebih tajam dari garis balap, jadi lebih pelan secukupnya
     const luar = Math.abs(aku.w - this.J.di(this.J.garis, aku.f)) - .8, nikung = luar > 0 && this.lengkungJalan(aku.f, 3 + Math.max(0, m.v)) > .035;
-    const r = super.pikir(m, aku, lain, h, semangat * (nikung ? 1 - Math.min(.18, luar * .1) : baru ? LIAR.nafsu : 1)); const tikung = Math.abs(m.aSamping || 0) / G; o.niat = this.t > 0 && !sempit && tikung < .35 && this.lengkungJalan(aku.f, 4 + Math.max(0, m.v) * 1.2) < .03 && !this.mundur && lain.some(q => !q.tamat && q.f > aku.f); if (!this.mundur) this.hindar(m); o.rem *= 1 - .6 * jepit((tikung - .3) / .4, 0, 1); /* rem penuh sambil menikung = hidungnya melebar ke luar jalan */ return r;  // belum di depan: nyetir niat (NIAT di kendaraan.js), sama dengan W + panah atas di pemain
+    const r = super.pikir(m, aku, lain, h, semangat * (nikung ? 1 - Math.min(.18, luar * .1) : 1)); const tikung = Math.abs(m.aSamping || 0) / G; if (!this.mundur) this.hindar(m); o.rem *= 1 - .6 * jepit((tikung - .3) / .4, 0, 1); /* rem penuh sambil menikung = hidungnya melebar ke luar jalan */ return r;
   }
 
   // ---------- memilih korban. Letak penyerang dilihat dari korbannya: depan = sejauh apa di depan as belakangnya, sisi = + kiri
@@ -45,9 +46,11 @@ export class SopirLiar extends Sopir {
       const beda = m.v - g.v, w = Math.abs(sisi) > .5 ? Math.sign(sisi) : this.lega(g, c, s, 1) ? 1 : -1, rapat = Math.abs(sisi) > 1.5 && Math.abs(sisi) < 2.9;
       if (rapat && depan > -2.4 && Math.abs(beda) < 5 && this.adaKeras(g, c, s, w)) { terbaik = { id: 'serempet', q, w, lama: 0, dekat: true }; jarak = d; continue; }
       if (rapat && depan > DI_BUNTUT - 1 && depan < DI_BUNTUT + 1.3 && beda > -1.5 && beda < 6 && searah > .96) { terbaik = { id: 'pit', q, w, lama: 0, dekat: true }; jarak = d; continue; }
-      if (depan > -1.4 || !tenang) continue;  // sudah hampir lewat: salip saja. Mau menikung tajam: garis balapnya lebih penting
+      if (depan > -1.4) continue;  // sudah hampir lewat: salip saja
+      // mau menikung: tidak sempat ke samping. Remnya diinjak belakangan dan pojok belakang korban diseruduk selagi ban belakangnya ringan. Lajunya tetap dibatasi tikungannya sendiri
+      const seruduk = w => ({ dekat: false, tubruk: true, incar: { q, w: q.w + (Math.abs(sisi) > .3 ? Math.sign(sisi) : w) * .9, vt: g.v + LIAR.seruduk } }); if (!tenang) { if (depan > -9) { terbaik = seruduk(1); jarak = d; } continue; }
       // belum sampai: merapat ke samping buntutnya dulu, di sisi yang muat
-      const muat = w => this.lega(g, c, s, w) && this.kosong(m, g.x + DI_BUNTUT * c - w * 2 * s, g.y + DI_BUNTUT * s + w * 2 * c), sini = muat(w) ? w : muat(-w) ? -w : 0; if (!sini) continue; const galat = DI_BUNTUT - depan; terbaik = { dekat: false, incar: { q, berani: .6, w: q.w + sini * 2, vt: depan < -5.2 && depan > -8 && sisi * sini < 1.4 ? g.v + .8 : g.v + jepit(galat * .9 + .8, 0, 9) } }; jarak = d; }
+      const muat = w => this.lega(g, c, s, w) && this.kosong(m, g.x + DI_BUNTUT * c - w * 2 * s, g.y + DI_BUNTUT * s + w * 2 * c), sini = muat(w) ? w : muat(-w) ? -w : 0; if (!sini) { if (depan > -9) { terbaik = seruduk(1); jarak = d; } continue; } const galat = DI_BUNTUT - depan; terbaik = { dekat: false, incar: { q, berani: .6, w: q.w + sini * 2, vt: depan < -5.2 && depan > -8 && sisi * sini < 1.4 ? g.v + .8 : g.v + jepit(galat * .9 + .8, 0, 9) } }; jarak = d; }
     return terbaik;
   }
   // jalan di depannya sendiri kosong sejauh itu kalau setirnya dibanting ke sana
@@ -65,7 +68,7 @@ export class SopirLiar extends Sopir {
     if (kena || a.lama > (serempet ? 1.3 : SETEL.lama) || depan < -7 || depan > 3.4 || sisi * a.w < .8 || Math.abs(sisi) > 3.6 || searah < .75 || Math.abs(m.vl) > 3 || g.v < 3) return batal();
     // korbannya sedang menikung: lengkungannya diikuti, lalu ditambah ke arahnya. Totalnya tidak lebih dari yang sanggup ditahan ban
     const V = Math.max(36, v * v), maks = SETEL.maks * G / V, k = jepit(g.w / Math.max(3, g.v) - a.w * (serempet ? SETEL.dorong : SETEL.pit) * G / V, -maks, maks); if (!this.aman(m, k, Math.min(11, v * (serempet ? .4 : .5)))) return batal();
-    const S = m.spek; o.setir = jepit(S.ATUR.putaran * Math.tan(jepit(S.UKURAN.L * k + .003 * v * v * k, -S.MENTOK, S.MENTOK)) / Math.tan(S.MENTOK), -S.ATUR.putaran, S.ATUR.putaran); o.laju = 2.6; o.niat = true; const galat = (serempet ? -.4 : SETEL.buntut) - depan, kurang = g.v + jepit(galat * SETEL.ikut, -3, 3) - v; /* lajunya disamakan: kalau kelewatan, yang terdorong tengah badannya dan ia cuma bergeser */ o.gas = jepit(.5 + kurang * .6, 0, 1); o.rem = kurang < -1 ? jepit(-kurang * .12, 0, .5) : 0; m.gigi = 'D'; return true;
+    const S = m.spek; o.setir = jepit(S.ATUR.putaran * Math.tan(jepit(S.UKURAN.L * k + .003 * v * v * k, -S.MENTOK, S.MENTOK)) / Math.tan(S.MENTOK), -S.ATUR.putaran, S.ATUR.putaran); o.laju = 2.6; const galat = (serempet ? -.4 : SETEL.buntut) - depan, kurang = g.v + jepit(galat * SETEL.ikut, -3, 3) - v; /* lajunya disamakan: kalau kelewatan, yang terdorong tengah badannya dan ia cuma bergeser */ o.gas = jepit(.5 + kurang * .6, 0, 1); o.rem = kurang < -1 ? jepit(-kurang * .12, 0, .5) : 0; m.gigi = 'D'; return true;
   }
   // memimpin dan ada yang menempel di belakang: geser ke depan hidungnya. Cuma di jalan yang cukup lurus, dan tidak kalau ia sudah di samping
   tutup(m, aku, lain) {

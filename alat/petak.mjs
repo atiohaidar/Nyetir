@@ -10,6 +10,10 @@ export const PILIHAN = { permainan: true, kendaraan: true, rincian: { gedung: 's
 const BATANG = .15, RANTING = .55, dalam = (g, I, r) => { const p = g.attributes.position; return I.every(i => Math.hypot(p.getX(i), p.getZ(i)) < r); }; // m, di ukuran bentuk dasarnya (setinggi 4,8 m)
 export const padat = (M, o) => { if (o.name === 'gulma') return null; const j = M.padat(o); return j?.saring && o.isInstancedMesh && /^pohon/.test(o.name) ? { ...j, saring: (g, I) => j.saring(g, I) && dalam(g, I, BATANG) } : j; };
 
+// yang empuk: perdu, batang yang lebih tipis dari 5 cm, dan ranting pohon hias. Mobil lewat begitu saja, cuma tertahan sedikit (js/benda.js)
+const tipis = P => { const e = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1], P[a][2] - P[b][2])), h = (e[0] + e[1] + e[2]) / 2; return 2 * Math.sqrt(Math.max(0, h * (h - e[0]) * (h - e[1]) * (h - e[2]))) / Math.max(...e) < .05; };
+export const empuk = (P, o, ranting = false) => !!o.geometry.attributes.aux && (/^perdu/.test(o.name) || (/^pohon/.test(o.name) ? !!ranting : tipis(P)));
+
 // potongan segi banyak P di satu sisi garis P[k] = v
 const potong = (P, k, v, sisi) => {
   const o = [];
