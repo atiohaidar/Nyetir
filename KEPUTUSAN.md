@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Pohon besar kembali juga di parkiran mobil dan sisi barat GKU, jalan depan asrama, jalan TULT ke BTP, dan jalan gerbang selatan. Di Ringan, kemiringan halus tanah cuma dihitung di dekat mobil. | Dicocokkan dengan foto 360; hitungan tanah yang dipangkas membayar pohonnya |
 | 1 Jan 2027 | Parkiran motor GKU, parkiran belakang Rektorat, dan jalan utama barat rindang lagi (palem rajanya kembali). Ketapang dan menjari kecil daunnya dikurangi sebagai gantinya. Lambang rambu dan tulisan papan digambar juga di Ringan. | Dicocokkan dengan foto 360 dari atap mobil, tanpa menambah beban |
 | 1 Jan 2027 | Pohon di tepi jalan tempat lebat dirapatkan (7,5 m), yang jauh dari jalan tetap jarang. Tanah dasar digambar paling akhir. | Dicocokkan dengan foto 360 dari atap mobil; yang berat ternyata tanahnya, bukan pohonnya |
 | 1 Jan 2027 | Jalan ke MSU dan parkiran Fakultas Industri Kreatif ikut tempat lebat. Deret pohon di trotoar jalan MSU digeser ke tanah di belakang trotoarnya. | Di sana memang berpohon, tapi trotoarnya harus kosong |

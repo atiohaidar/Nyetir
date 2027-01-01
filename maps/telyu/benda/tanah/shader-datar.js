@@ -145,7 +145,11 @@ export const FRAG_ISI = `
     vec2 P=vU.xy,E=vU.zw,dX=dFdx(P),dY=dFdy(P),wX=dFdx(vW),wY=dFdy(vW);
     float px=max(length(dX),length(dY)),dkt=1.-smoothstep(.02,.075,px),jh=smoothstep(.014,.05,px);
     gM=sqrt(length(dX)*length(dY));
+#ifdef HEMAT
+    gF=smoothstep(.012,.024,gM); // kemiringan foto cukup di dekat mobil
+#else
     gF=smoothstep(.07,.13,gM);
+#endif
     gN=1.+(.65+1.*smoothstep(.002,.013,gM))*(1.-smoothstep(.030,.095,gM));
     vec2 mu=(vW-uM.xy)/uM.zw,te=smoothstep(vec2(.499),vec2(.44,.45),abs(mu-.5));
     vec4 mc=mix(vec4(1.,K==0?.36:.5,K==4?.24:K==0?.9:.5,.5),texture2D(tM,clamp(mu,.002,.998)),
