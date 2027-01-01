@@ -1,6 +1,5 @@
 // Rumput dan gulma yang tumbuh di sepanjang kanstin dan kaki tembok rendah: di sela kaki jalan, dan lebih tinggi di sisi kebun, menutup garis lurus
 // antara tanah dan beton. Letaknya dari garis kanstin (benda/tanah/) dengan undian sendiri. Hanya Tinggi dan Ultra di komputer.
-import { keadaan } from '../tampilan/grafis/inti.js';
 import { rumpunLiar } from '../tempat/sekitar.js';
 const acak = s => () => (
   (s = Math.imul(s ^ (s >>> 15), 1 | s)),
@@ -71,8 +70,8 @@ export function gulmaTepi(T, garis, lain) {
     tebar: 0.3,
     benih: 21,
     nama: 'gulma',
+    jauh: lain ? 28 : 50,
   });
-  keadaan.dekat[keadaan.dekat.length - 1][1] = lain ? 28 : 50;
   return M; // sependek ini tidak terbaca lagi dari jauh
 }
 // tikar jerami di pulau parkir (benda/tanaman/) terlalu cokelat merah: di rekaman rumput keringnya krem pucat dengan

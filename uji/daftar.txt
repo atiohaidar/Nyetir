@@ -25,6 +25,7 @@ benda.mjs hp
 pembuka.mjs
 motor-latihan.mjs
 fisika.mjs
+loncat.mjs
 periksa.mjs             peta
 lancar-komputer.mjs     peta
 susul.mjs               peta

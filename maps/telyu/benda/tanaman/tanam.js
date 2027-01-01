@@ -1,7 +1,11 @@
 // Menanam: tanam(...) membuat InstancedMesh dari satu bentuk dan daftar letak, jaring(...) membuat satu mesh biasa.
+import { diJalan } from '../../perkakas/simpang.js';
+import { penyaring } from './kurang.js';
+
 export function penanam(bekal) {
   const { T, sebelum, sesudah, G, mat, V, UP, R, geo } = bekal;
-  const M = new T.Matrix4(),
+  const ditanam = penyaring(diJalan),
+    M = new T.Matrix4(),
     Qt = new T.Quaternion(),
     C = new T.Color(),
     SOIL = 0.1;
@@ -22,18 +26,20 @@ export function penanam(bekal) {
   };
   const tanam = (nama, geom, list, jenis = nama) => {
     // [x, z, skala | [sx,sy,sz], putar, warna, y]
-    const m = new T.InstancedMesh(geom, mat, list.length);
+    const ada = ditanam(nama, list),
+      m = new T.InstancedMesh(geom, mat, ada.filter(Boolean).length);
+    let no = 0;
     m.name = nama;
     list.forEach(([x, z, s = 1, r, col, y = SOIL], i) => {
       const S = Array.isArray(s) ? V(...s) : V(s, s, s);
       M.compose(V(x, y, z), Qt.setFromAxisAngle(UP, r ?? R(0, 6.28)), S);
-      m.setMatrixAt(i, M);
+      if (ada[i]) m.setMatrixAt(no, M);
       const k = col
         ? /^(pohon|peneduh|jarang|trembesi)/.test(jenis)
           ? hangat(col, jenis[1] !== 'o')
           : col
         : [R(0.92, 1.08), R(0.95, 1.05), R(0.9, 1.06)];
-      m.setColorAt(i, C.setRGB(k[0], k[1], k[2]));
+      if (ada[i]) m.setColorAt(no++, C.setRGB(k[0], k[1], k[2]));
     });
     m.computeBoundingSphere();
     return pasang(m, true);

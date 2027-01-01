@@ -14,6 +14,7 @@ export function ikutJarak(bekal) {
     CICIL,
     kirim,
     jauhDaun,
+    urutDekat,
     LEBIH,
     MIRING,
     SUSUL,
@@ -80,7 +81,20 @@ export function ikutJarak(bekal) {
         continue;
       }
       const kali = daun ? kasar * jauhDaun.value : kasar,
-        isi = L.map(() => 0);
+        isi = L.map(() => 0),
+        urut = daun || e.pohon;
+      const taruh = (i, t) => {
+        const q = isi[t]++,
+          dst = st.t[t].isi;
+        for (let c = 0; c < dari.length; c++) {
+          const a = dst[c];
+          if (!a) continue;
+          const s = a.itemSize,
+            A = a.array,
+            S = dari[c];
+          for (let w = 0, u = q * s, o = i * s; w < s; w++) A[u + w] = S[o + w];
+        }
+      };
       for (let i = 0; i < n; i++) {
         const X = pusat[i * 5],
           Y = pusat[i * 5 + 1],
@@ -106,17 +120,10 @@ export function ikutJarak(bekal) {
         if (L.dekat && de < L.dekat + R) t++;
         else while (t && de < L[t].mulai) t--;
         if (e.jenis) t = e.jenis[i] * 2 + (d > R * e.penuh[i] * naik * pusat[i * 5 + 4] + SUSUL ? 1 : 0);
-        const q = isi[t]++,
-          dst = st.t[t].isi;
-        for (let c = 0; c < dari.length; c++) {
-          const a = dst[c];
-          if (!a) continue;
-          const s = a.itemSize,
-            A = a.array,
-            S = dari[c];
-          for (let w = 0, u = q * s, o = i * s; w < s; w++) A[u + w] = S[o + w];
-        }
+        if (urut) urutDekat.simpan(d, i, t);
+        else taruh(i, t);
       }
+      if (urut) urutDekat.tuang(taruh);
       L.forEach((t, j) => kirim(t, st.t[j].isi, st.t[j], isi[j]));
     }
     if (!mulaiLagi) return;

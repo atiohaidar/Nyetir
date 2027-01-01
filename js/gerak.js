@@ -7,6 +7,7 @@ export { UKURAN, ATUR, MESIN, PENGGERAK, PANAS, BAN, BADAN, SETIR, BELOK, NGEBUT
 import { banKasar } from './tanah.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), dekati = (v, t, d) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), d);
 export const LANGKAH = 1 / 120;
+const TURUN = .02;  // roda masih turun sejauh ini sesudah pegasnya lepas beban, sebelum ikut terangkat (m)
 
 const RATA = { ban: () => ({ z: 0, x: 0, y: 0, naik: false }), tinggi: () => 0 };
 const lengkung = (T, x) => { for (let i = 1; i < T.length; i++) if (x < T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * Math.max(0, (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return 0; };
@@ -114,7 +115,7 @@ export class Mobil {
    // rebah = motor miring ke dalam tikungan (rad, kiri positif), jatuh = sisa detik tergeletak: lihat rebahkan().
   // panasB dan gosokB = yang sama untuk ban belakang yang diputar mesin (penggerak belakang), bakar = sedang memutar ban belakang di tempat, puntir = puntiran poros kopel dibagi jejak gandar kaku (N). panas = karet ban depan 0 sampai 1, gosok = jarak yang diputar roda depan tanpa jalan (m), untuk gambarnya. rem tangan 0 sampai 1, dan laju tapak roda belakang dan depan (m/s) selama tidak menggelinding biasa: lihat rem-tangan.js
   // parkiran = latihan parkir (kaki ringan, selesai kalau ditinggal diam), tunggu = jeda dari mengerem ke mundur (detik), no = gigi matic 0 sampai 3, rpm = putaran mesin
-  constructor(x = 0, y = 0, t = 0, gigi = 'P', jenis = 'ertiga') { const spek = spekMobil(jenis); Object.assign(this, { spek, x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], beban: [...spek.BEBAN], naik: 0, selip: 0, jd: 0, dorong: 0, tBentur: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, kopel: 1, gigiTadi: gigi, membalik: false, rpm: spek.MESIN.diam, gesek: [1, 1, 1, 1], gulir: 1, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0, niat: 0, niatBelok: 0 }); }
+  constructor(x = 0, y = 0, t = 0, gigi = 'P', jenis = 'ertiga') { const spek = spekMobil(jenis); Object.assign(this, { spek, x, y, t, gigi, v: 0, vl: 0, w: 0, s: 0, vTangan: 0, tTahan: 0, arahTadi: 0, gas: 0, rem: 0, tRem: 0, a: 0, aSamping: 0, k: 0, z: null, vz: 0, angguk: 0, vAngguk: 0, miring: 0, vMiring: 0, ban: [0, 0, 0, 0], angkat: [0, 0, 0, 0], beban: [...spek.BEBAN], naik: 0, selip: 0, jd: 0, dorong: 0, tBentur: 0, jb: 0, no: 0, tPindah: 0, jedaPindah: 0, injak: 0, kopel: 1, gigiTadi: gigi, membalik: false, rpm: spek.MESIN.diam, gesek: [1, 1, 1, 1], gulir: 1, tDiam: 0, jeda: 0, parkiran: false, tunggu: 0, niat: 0, niatBelok: 0 }); }
   get jenisMobil() { return this.spek.id; }  // 'ertiga' atau 'avanza' (m.jenis sudah dipakai jenis permukaan di bawah tiap ban)
   get delta() { return Math.atan(Math.tan(this.spek.MENTOK) * this.s / this.spek.ATUR.putaran); }  // setir ke sudut roda, mentok tepat di Rmin
   // i: { gas, rem, kiri, kanan, setir }, gas dan rem boleh angka 0 sampai 1; setir = putaran yang dituju tangan, jari = setir itu putaran jari di layar HP dan dipakai apa adanya. K = permukaan jalan (Tabrakan), boleh kosong untuk jalan rata
@@ -187,7 +188,7 @@ export class Mobil {
     const K1 = k1 + cb1, K2 = k2 + cd1, D = K1 * K2 - k3 * k3, tb = -vb + sb1 * this.jb, td = -vd + sd1 * this.jd; let Jb = (tb * K2 - td * k3) / D, Jd = (td * K1 - tb * k3) / D;
     if (Math.abs(Jb) > rb || Math.abs(Jd) > rd) for (let n = 0; n < 8; n++) { Jb = jepit((tb - k3 * Jd) / K1, -rb, rb); Jd = jepit((td - k3 * Jb) / K2, -rd, rd); }
     X -= sd * Jd * M; Y += (Jb + cd * Jd) * M; w += (-b * Jb + e * cd * Jd) * I; this.jb = Jb; this.jd = Jd; this.dorong += (Jd / h - this.dorong) * Math.min(1, h / (h + (1 - lentur) * BAN.endap / Math.max(.5, laju)));  // dorong = gaya samping depan (N) untuk setir: di laju pelan, waktu bannya dihitung kaku, tetap butuh jarak endapnya supaya sentakan kanstin tidak menendang setir
-    const lb = Math.abs(Y - w * b), ld = Math.abs(-sd * X + cd * (Y + w * e)); this.selip = Math.max(lb, ld, T ? Math.abs(this.v - (this.putarB ?? this.v)) : 0, Td ? Math.abs(this.v - (this.putarD ?? this.v)) : 0) - .1 * Math.abs(X); if (this.selip < 0) this.selip = 0; if (Math.abs(X) < 1e-5 && this.v === 0) X = 0;  // selip = kecepatan ban menggesek, di luar sudut selip yang biasa
+    const lb = Math.abs(Y - w * b), ld = Math.abs(-sd * X + cd * (Y + w * e)); this.selip = Math.max(lb, ld, T ? Math.abs(this.v - (this.putarB ?? this.v)) : 0, Td ? Math.abs(this.v - (this.putarD ?? this.v)) : 0) - .1 * Math.abs(X); if (this.selip < 0) this.selip = 0; this.selip *= jepit(8 * (N[0] + N[1] + N[2] + N[3]) / (A.massa * A.g), 0, 1); /* di udara tidak ada yang digesek */ if (Math.abs(X) < 1e-5 && this.v === 0) X = 0;  // selip = kecepatan ban menggesek, di luar sudut selip yang biasa
     this.v = X; this.vl = Y - w * b; this.w = w; if (Math.abs(this.vl) < 1e-7) this.vl = 0; if (Math.abs(this.w) < 1e-7) this.w = 0;
     this.a = (this.v - v0 - belok) / h; this.aSamping = ((Jb + cd * Jd) * M + tolak) / h; this.k = Math.abs(this.v) > .05 ? this.w / this.v : Math.tan(d) / U.L;
 
@@ -252,13 +253,13 @@ export class Mobil {
   // empat pegas berdiri di permukaan (K.ban boleh memberi gesek dan gulir = pengali gesek dan hambatan gulir, bawaan 1); hasilnya gaya mendatar [maju, kiri, putar] di kerangka mobil
   pegas(h, K) {
     const { UKURAN: U, ATUR: A, BADAN: B, RODA, BEBAN } = this.spek, c = Math.cos(this.t), s = Math.sin(this.t), Z = RODA.map(([f, w]) => K.ban(this.x + f * c - w * s, this.y + f * s + w * c, c, s, U.rodaR)), b = B.b, S = banKasar(this, h, Z); this.jenis = Z.map(g => g.jenis); this.naikRoda = Z.map(g => g.naik);
-    if (Math.abs(this.z - (Z[0].z + Z[1].z + Z[2].z + Z[3].z) / 4) > (this.dipindah ? .15 : 1.5)) { this.z = null; this.vz = this.vAngguk = this.vMiring = 0; }  // dipindah ke tempat yang tinggi tanahnya lain (ulang, kembali ke jalan): langsung berdiri di situ, tidak jatuh atau terlempar
+    const atas = this.z - (Z[0].z + Z[1].z + Z[2].z + Z[3].z) / 4; if (Math.abs(atas) > (this.dipindah ? .15 : atas > 0 ? 4 : 1.5)) {  /* loncat boleh setinggi 4 m */ this.z = null; this.vz = this.vAngguk = this.vMiring = 0; }  // dipindah ke tempat yang tinggi tanahnya lain (ulang, kembali ke jalan): langsung berdiri di situ, tidak jatuh atau terlempar
     this.dipindah = false; if (this.z == null) { const d = (Z[0].z + Z[1].z) / 2, l = (Z[2].z + Z[3].z) / 2; this.angguk = (d - l) / U.L; this.miring = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; this.z = l + b * this.angguk; }
     const tanah = (Z[0].z + Z[2].z - Z[1].z - Z[3].z) / 2 / U.jejakDepan; let fz = 0, ma = 0, mm = 0, X = 0, Y = 0, P = 0, gulir = 0; this.naik = 0;
     RODA.forEach(([f, w], j) => {
       const g = Z[j], gx = g.x * c + g.y * s, gy = g.y * c - g.x * s, ux = this.v - this.w * w, uy = this.vl + this.w * f, laju = jepit(gx * ux + gy * uy, -2.5, 2.5);
       const tekan = g.z + S.r[j] - (this.z + (f - b) * this.angguk + w * this.miring), vt = laju + S.v[j] - (this.vz + (f - b) * this.vAngguk + w * this.vMiring), lebih = Math.max(0, tekan - B.mentok);
-      const n = jepit(BEBAN[j] + B.pegas * tekan + B.redam * vt + B.pegasMentok * lebih - Math.sign(w) * B.penstabil / U.jejakDepan * (f ? B.stabilDepan : 1 - B.stabilDepan) * (this.miring - tanah), 0, 22000); this.beban[j] = n; this.ban[j] = g.z; this.gesek[j] = g.gesek ?? 1; gulir += n * (g.gulir ?? 1); if (g.naik) this.naik++;
+      const n = jepit(BEBAN[j] + B.pegas * tekan + B.redam * vt + B.pegasMentok * lebih - Math.sign(w) * B.penstabil / U.jejakDepan * (f ? B.stabilDepan : 1 - B.stabilDepan) * (this.miring - tanah), 0, 22000); this.beban[j] = n; this.angkat[j] = Math.max(0, this.z + (f - b) * this.angguk + w * this.miring - BEBAN[j] / B.pegas - TURUN - g.z); this.ban[j] = g.z + this.angkat[j];  /* badannya terangkat melebihi panjang pegas: rodanya menggantung dan ikut lepas dari tanah, seperti di truk */ this.gesek[j] = g.gesek ?? 1; gulir += n * (g.gulir ?? 1); if (g.naik) this.naik++;
       fz += n; ma += n * (f - b); mm += n * w; X -= n * gx; Y -= n * gy; P -= n * (f - b) * gy - n * w * gx;
     });
     // gaya ban bekerja di tanah, titik beratnya di atas: mengerem membuat hidung turun, belok membuat badan miring

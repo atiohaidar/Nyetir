@@ -261,6 +261,7 @@ export async function cahaya(
     Gr?.ikut();
     G?.ikut(cam);
     for (const [m, j] of keadaan.dekat) {
+      if (J?.milik.has(m)) continue; // sudah diatur tampilan/jarak/; diatur dua kali membuatnya berkedip
       const b = m.boundingSphere,
         p = cam.position,
         lihat = m.visible;

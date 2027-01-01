@@ -1,4 +1,4 @@
-// Yang berat untuk laptop di mutu Tinggi dan Ultra (foto tanah 1k, cahaya ruang, pohon dari foto; sekitar 27 MB) tidak ditunggu waktu memuat.
+// Yang berat untuk laptop di mutu Tinggi dan Ultra (foto tanah 1k, cahaya ruang; sekitar 10 MB) tidak ditunggu waktu memuat.
 // Diminta satu per satu lewat map.perkaya(), hanya sesudah gambarnya lancar beberapa saat, dan dihentikan begitu penjaga mutu menurunkan gambar.
 // HP, Ringan, dan Super tidak punya bagian berat, jadi di sana tidak pernah ada yang diminta. Tanpa Three.js, diuji uji/susul.mjs
 //   const S = buatSusul(map, { hemat });   S.bingkai(dt, utuh)   // tiap gambar. utuh = penjaga masih di tingkat waktu dimuat dan iramanya tidak dikunci

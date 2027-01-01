@@ -444,7 +444,7 @@ export function fasad(T, D, K) {
   // tebal } | (g, w, h) => lukis sendiri
   F.tulis = (f, u0, u1, v0, v1, isi, { maju = 0.08, titik = 56, P = null, N = f.N } = {}) => {
     const o = typeof isi === 'string' ? { teks: [isi] } : isi;
-    if (hp) return o.latar && f(u0, u1, v0, v1, o.latar, { maju });
+    if (hp) titik *= 0.6; // Ringan: tulisannya tetap ada, gambarnya lebih kecil
     const h = Math.max(24, Math.min(256, Math.round((v1 - v0) * titik))),
       w = Math.max(24, Math.min(1000, Math.round((h * (u1 - u0)) / (v1 - v0))));
     TULIS.push({
@@ -483,7 +483,7 @@ export function fasad(T, D, K) {
   F.pasang = G => {
     if (!TULIS.length) return G;
     const c = document.createElement('canvas'),
-      S = 1024;
+      S = hp && TULIS.every(q => q.w < 500) ? 512 : 1024;
     let x = 0,
       y = 0,
       t = 0;
@@ -536,7 +536,7 @@ export function fasad(T, D, K) {
     }
     const m = new T.CanvasTexture(c);
     m.colorSpace = T.SRGBColorSpace;
-    m.anisotropy = 8;
+    m.anisotropy = hp ? 2 : 8;
     const e = new T.BufferGeometry();
     e.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     e.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
@@ -652,7 +652,7 @@ export function fasad(T, D, K) {
     if (!tanpaTiang) tiang(x, z, 0, h - 0.1, 0.07, wt);
     const kotak = /lurus|parkir$/.test(jenis) && jenis !== 'larangparkir',
       w = kotak ? '#1f58a8' : jenis === 'serong' ? '#1f58a8' : '#c1322b';
-    if (kotak || hp) {
+    if (kotak) {
       f(0, s, h - s, h, w, { maju: 0, b: 'tembok' });
       F.depan(b(0, -s / 2), b(0, s / 2))(0, s, h - s, h, '#8f9394', { maju: 0, b: 'tembok' });
     } else
@@ -665,7 +665,7 @@ export function fasad(T, D, K) {
         [-Math.cos(hadap), 0, -Math.sin(hadap)],
         '#8f9394',
       );
-    if (!hp) F.tulis(f, 0, s, h - s, h, RAMBU[jenis], { maju: 0.02, titik: 110 });
+    F.tulis(f, 0, s, h - s, h, RAMBU[jenis], { maju: 0.02, titik: hp ? 160 : 110 }); // lambangnya digambar di semua mutu
   };
   // papan penunjuk arah bertingkat (foto 40). kiri dan kanan = [teks | [teks, warna]], dari atas ke bawah
   F.penunjuk = (x, z, hadap, kiri = [], kanan = [], { h = 3.3, lebar = 1.35, tinggi = 0.4 } = {}) => {

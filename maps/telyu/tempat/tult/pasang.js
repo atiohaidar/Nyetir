@@ -1,6 +1,7 @@
 // Mengubah semua bentuk yang terkumpul menjadi mesh di grup gedung.
 // Cara pakai: pasangSemua(bersama), dipanggil berurutan oleh ../buildings.js.
 // Dipanggil paling akhir. Nama dan urutan mesh dipakai berkas lain, jangan diubah.
+import { ADA_POHON } from '../../benda/tanaman/kurang.js';
 import {
   mukaAsrama,
   shaderMuka,
@@ -97,7 +98,9 @@ export function pasangSemua(bersama) {
     const o = pasang(TL, mats.lahan, 'lahandekat', { lempar: false });
     o.userData.gelap = true;
   }
-  pasang(TJ, mats.jauh, 'lahanjauh', { lempar: false, terima: false });
+  // digambar sesudah tanah lain (renderOrder 1): hampir seluruhnya tertutup, jadi jangan sampai dihitung dua kali
+  const dasar = pasang(TJ, mats.jauh, 'lahanjauh', { lempar: false, terima: false });
+  if (dasar) dasar.renderOrder = 1.5;
   const mx = new T.Matrix4(),
     qt = new T.Quaternion(),
     UP = new T.Vector3(0, 1, 0),
@@ -266,6 +269,7 @@ export function pasangSemua(bersama) {
           .replace('void main() {', DAUNAN + 'void main() {');
       },
     );
+    // ADA_POHON false: pohon jauh, pisang, dan gumpal semak jauh yang bentuknya seperti pohon juga tidak ada
     const jenis = (x, z) => {
         const q = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.5) % 1;
         return q < 0.4 ? 0 : q < 0.76 ? 2 : 3; /* gambar 1 bentuknya seperti sehelai daun, tidak dipakai */
@@ -297,26 +301,27 @@ export function pasangSemua(bersama) {
         );
       };
     bagi(
-      POHON.filter(l => !diKompleks(l[0], l[1]) && jauhJalan(l, 13)),
+      POHON.filter(l => ADA_POHON && !diKompleks(l[0], l[1]) && jauhJalan(l, 13)),
       'pohonjauh',
     );
     inst(
       geo(GS),
       mp,
-      SEMAK.filter(l => !diKompleks(l[0], l[1]) && jauhJalan(l)),
+      SEMAK.filter(l => ADA_POHON && !diKompleks(l[0], l[1]) && jauhJalan(l)),
       'semakjauh',
       false,
     );
     inst(
       geo(GB),
       mp,
-      PISANG.filter(l => !diKompleks(l[0], l[1])),
+      PISANG.filter(l => ADA_POHON && !diKompleks(l[0], l[1])),
       'pisang',
       false,
     );
     // pohon jauh untuk siluet daerah lain: [x, z, lebar, tinggi]
     papan = daftar => {
       const g = new T.Group();
+      if (!ADA_POHON) return g;
       for (const m of bagi(
         daftar
           .filter(q => !diTechno(q[0], q[1]))

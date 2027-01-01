@@ -96,9 +96,10 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   let L1 = null, fokusNo = 0; const asli = new Set(); { const ada = new Set(); for (const m of map.benda.mobil.children) if (!ada.has(m.name)) { ada.add(m.name); asli.add(m); } }
   let badan = null;  // badan = letak badan tanpa getaran jalan, dipakai waktu dilihat dari kursi sopir
   const asap = buatAsap(scene, r, hp || !map.cahaya.pasca);
+  const rata4 = a => (a[0] + a[1] + a[2] + a[3]) / 4;  // setinggi apa mobilnya terangkat: bayangannya tetap di tanah
   function gambarMobil(m, s, dt) { // s = keadaan yang sudah dihaluskan antar langkah
     if (m.z == null) m.pegas(0, K); const z = m.ban, dasar = (z[0] + z[1] + z[2] + z[3]) / 4; mobil.position.set(s.x, dasar, -s.y); mobil.rotation.set(0, s.t, 0);
-    { const g = aktif.gelap, [naik, samping] = sandarTanah(s.x, s.y, s.t); g.rotation.set(samping, 0, naik); g.position.y = g.userData.y + (g.position.x - U.L / 2) * naik; } /* gelap di bawah mobil sejajar tanahnya */ bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk); badan = aktif.tenang(m, m, dt, mulai);
+    { const g = aktif.gelap, [naik, samping] = sandarTanah(s.x, s.y, s.t); g.rotation.set(samping, 0, naik); g.position.y = g.userData.y + (g.position.x - U.L / 2) * naik - rata4(m.angkat); } /* gelap di bawah mobil sejajar tanahnya */ bodi.position.y = m.z - BADAN.b * m.angguk - dasar; bodi.rotation.set(m.miring, 0, m.angguk); badan = aktif.tenang(m, m, dt, mulai);
     const [kiri, kanan] = m.sudutRoda(); roda[0].p.rotation.y = kiri; roda[1].p.rotation.y = kanan; roda.forEach((w, i) => { w.p.position.y = U.rodaR + z[i] - dasar; }); aktif.langkah(m); asap.langkah(m, dt); sekitar(dt); // putaran roda dihitung di ertiga.js
   }
   // mobil parkir yang terdorong dan kerucut yang jatuh, untuk semua kendaraan

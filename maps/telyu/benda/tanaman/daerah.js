@@ -1,5 +1,7 @@
 // Tepi jalan lingkar menara, lalu dua fungsi untuk berkas lain di G.userData: tanam (bentuk yang sudah ada ditanam di
 // daerah lain) dan ikut (daun di antara kamera dan kendaraan memudar).
+import { diJalan } from '../../perkakas/simpang.js';
+import { pengganti, geserDeret } from './kurang.js';
 import { SEMAK_LINGKAR, POHON_LINGKAR } from '../../tempat/lingkar.js';
 
 export function untukDaerah(bekal) {
@@ -61,8 +63,18 @@ export function untukDaerah(bekal) {
     }
     m.computeBoundingSphere();
   };
-  G.userData.tanam = (nama, jenis, daftar) => {
-    const m = tanam(nama, bentuk(jenis), daftar, jenis);
+  const gantinya = pengganti(diJalan),
+    sisipan = (G.userData.sisipan = []);
+  G.userData.tanam = (nama, jenis, semula) => {
+    const daftar = geserDeret(semula);
+    const m = tanam(nama, bentuk(jenis), daftar, jenis),
+      kecil = gantinya(nama, daftar);
+    if (kecil) {
+      // pohon besar di luar tempat lebat tidak ditanam (kurang.js); gantinya dititipkan, diambil tempat/daerah.js
+      const q = tanam(kecil.nama, bentuk(kecil.nama), kecil.daftar);
+      G.remove(q);
+      sisipan.push(q);
+    }
     if (jenis === 'peneduhjauh') ragam(m);
     if (/^(trembesi|peneduhtinggi|cemara)$/.test(jenis)) ragamHalus(m);
     m.userData.rendah = /^(pagartanaman|semakrendah|belukar)$/.test(jenis); // tidak ikut daftar pohon jauh (alat/ringan.mjs)

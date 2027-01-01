@@ -62,7 +62,7 @@ const NOL = [11.85, 4.6];
 //   siluet   false = tanpa siluet, atau alamat folder siluet milik halaman (dihitung dengan kendaraan menyala)
 //   rincian  yang berat di Tinggi dan Ultra laptop, bawaannya menyala semua. false = mati semua, atau per bagian:
 //            { gedung, tanah, ruang, pohon }: bentuk dan kaca rinci, foto tanah 1k dengan rumput dekat dan gulma,
-//            cahaya ruang (2,5 MB), pohon dari foto keliling (17 MB). HP, Ringan, dan Super tidak pernah memakainya.
+//            cahaya ruang (2,5 MB). HP, Ringan, dan Super tidak pernah memakainya.
 //            gedung: 'selalu' = bentuk gedungnya juga lengkap di Ringan laptop, supaya letak dan bentuk benda yang bisa
 //            ditabrak sama dengan Tinggi. Kaca dan shadernya tetap yang ringan
 //   permainan true = halaman bergerak sejak awal (game): foto tanah 1k, cahaya ruang, dan pohon foto tidak diunduh
@@ -92,11 +92,12 @@ const DIBUANG = [
     y1: 1.6,
     nama: /^kecil/,
   },
-  // dua kerucut dan satu tanaman di tengah aspal depan lobi TULT
+  // dua kerucut dan satu tanaman di tengah aspal depan lobi TULT, dan satu ketapang di tengah jalan setapak di timurnya
   ...[
     [28.2, -36.35, /^kecil/],
     [26.75, -33.6, /^kecil/],
     [21.2, -51.6, /^menjari3$/],
+    [42.2, -22, /^ketapang3$/],
   ].map(([x, z, nama]) => ({
     denah: [
       [x - 0.4, z - 0.4],
@@ -109,6 +110,10 @@ const DIBUANG = [
     nama,
   })),
 ];
+
+// pohon dari foto keliling (tampilan/impostor.js, 17 MB) tidak dipakai: bentuknya berganti waktu didekati, dan berat. Pohonnya satu
+// bentuk tetap dari jauh sampai dekat (tampilan/jarak/daun.js)
+const POHON_FOTO = false;
 
 export async function muat({
   scene,
@@ -279,6 +284,7 @@ export async function muat({
       K: kit(T, { aniso, hp, ringkas, gambar, luarSaja: permainan }),
       lantai: benda.tanah.userData.lantai,
       tanam: benda.tanaman.userData.tanam,
+      sisipan: benda.tanaman.userData.sisipan,
       papan: benda.gedung.userData.papan,
       catat: g => panggang.tambah(g),
     },
@@ -411,7 +417,7 @@ export async function muat({
         else console.warn('pohon impostor gagal dimuat, memakai yang lama:', e);
       }
     })());
-  const berpohon = D && !hp && !Q.irit && rinciannya('pohon');
+  const berpohon = POHON_FOTO && D && !hp && !Q.irit && rinciannya('pohon');
   if (berpohon && !permainan) setTimeout(() => susulPohon(), 0);
   // game: yang berat diminta halamannya, satu bagian tiap panggilan, dari yang paling terasa
   const berat =

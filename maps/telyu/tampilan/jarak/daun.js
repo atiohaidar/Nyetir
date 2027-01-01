@@ -1,12 +1,16 @@
-// Daun pohon menurut jarak: kartunya diurutkan menurut hilangnya, tingkat ringannya diturunkan, dan shadernya
-// mengecilkan kartu sedikit demi sedikit. daun(g) memberi daftar tingkat, pasangDaun(bahan) memasang shadernya.
+// Daun pohon dan semak: daun(g) menyederhanakan bentuknya dan memberi daftar tingkat, pasangDaun(bahan) memasang shadernya.
 import { acak, bagi, susunIndeks, sisi } from './rapat.js';
 
+// pohon dan semak memakai satu bentuk tetap dari jauh sampai dekat (TETAP bagian kartunya, yang tersisa membesar), jadi tidak berubah atau
+// tiba-tiba lebih lebat waktu didekati
+const TETAP = { irit: 0.2, lain: 0.32, semakIrit: 0.3, semak: 0.5, kecilIrit: 0.45, kecil: 0.7 }, // semak dan pohon kecil (ketapang, menjari): kartunya memang sudah sedikit
+  BATANG_JAUH = 60; // m; dari sini batang dan cabangnya bersisi lebih sedikit, daunnya sama
+
 export function daunJarak(bekal) {
-  const { T, irit, hp, penuh, sisa, diUjung, LAMBAT, D0, jauhDaun, pangkat } = bekal;
+  const { T, irit } = bekal;
   // ---------- daun
   const bahanDaun = new Set(),
-    daun = g => {
+    daun = (g, semak = false) => {
       const P = g.attributes.position,
         A = g.attributes.aux,
         I = g.index,
@@ -47,54 +51,16 @@ export function daunJarak(bekal) {
         q[i * 4 + 3] = k.r < 1 ? k.r + lambat : 1;
       }
       g.setAttribute('gugus', new T.BufferAttribute(q, 4));
-      const t = bertingkat(g, K, cari, q, lambat);
-      if (!irit && !hp && g.userData.dekat) t.push(helaian(g, g.userData.dekat));
-      return t;
+      return bertingkat(g, cari, q, lambat, semak);
     };
-  // tingkat terdekat: kartu yang lama ditambah helai satu per satu. Bentuknya dirakit sekali, dipakai bersama semua daerah
-  const helaian = (g, h) => {
-    const kunci = 'jadi' + penuh;
-    if (h[kunci]) return { dekat: h.jauh, g: bagi(T, h[kunci], h[kunci].index) };
-    const o = new T.BufferGeometry(),
-      P = g.attributes.position.count,
-      m = h.p.length / 3,
-      I = g.index.array.subarray(0, g.drawRange.count),
-      ix = new Uint32Array(I.length + h.i.length);
-    ix.set(I);
-    h.i.forEach((v, i) => {
-      ix[I.length + i] = v + P;
-    });
-    const lob = new Float32Array(m * 4),
-      gg = new Float32Array(m * 4);
-    for (let i = 0; i < m; i++) {
-      for (let e = 0; e < 4; e++) lob[i * 4 + e] = h.l[i * 5 + e];
-      for (let e = 0; e < 3; e++) gg[i * 4 + e] = h.v[i * 3 + e];
-      gg[i * 4 + 3] = 5 + h.jauh;
-    }
-    for (const [k, a] of Object.entries(g.attributes)) {
-      const n = { position: h.p, normal: h.n, uv: h.u, color: h.c, aux: h.a, lob, gugus: gg }[k],
-        d = new a.array.constructor((P + m) * a.itemSize);
-      if (a.isInstancedBufferAttribute) continue;
-      d.set(a.array);
-      if (n) d.set(n, P * a.itemSize);
-      else for (let i = P * a.itemSize; i < d.length; i++) d[i] = a.array[i % a.itemSize];
-      /* cahaya cadangan (pakai.js) sama di semua titik */ o.setAttribute(
-        k,
-        new T.BufferAttribute(d, a.itemSize, a.normalized),
-      );
-    }
-    o.setIndex(new T.BufferAttribute(ix, 1));
-    h[kunci] = o;
-    return { dekat: h.jauh, g: bagi(T, o, o.index) };
-  };
   // kartu daunnya diurutkan menurut hilangnya, dan batang dan cabang (jaring melingkar buatan benda/tanaman/, r titik tiap
   // lingkar) memakai titik yang lebih sedikit menurut
   // lebarnya di layar. Titiknya tetap yang lama, jadi letak dan warnanya tidak berubah; cabang yang lebih tipis dari sepertiga titik layar dilewati
-  const bertingkat = (g, K, cari, q, lambat) => {
+  const bertingkat = (g, cari, q, lambat, semak) => {
     const P = g.attributes.position,
-      I = g.index,
       C = new Map(),
       kartu = [];
+    let I = g.index;
     for (let i = 0; i < I.count; i += 3) {
       const a = I.getX(i);
       if (q[a * 4 + 3] !== 1) {
@@ -105,18 +71,23 @@ export function daunJarak(bekal) {
       (C.get(r) || C.set(r, []).get(r)).push(i);
     }
     kartu.sort((a, b) => a[0] - b[0]); // dari dekat: batang utuh dulu, lalu kartunya menurut urutan hilangnya
-    {
-      const ix = [];
-      for (let i = 0; i < I.count; i += 3)
-        if (q[I.getX(i) * 4 + 3] === 1) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
-      let n = ix.length;
-      for (const [r, i] of kartu) {
-        ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
-        if (r < penuh * 1.2) n = ix.length;
-      }
-      g.setIndex(susunIndeks(T, ix, P.count));
-      g.setDrawRange(0, n);
+    const kecil = kartu.length > 200; // segitiga; yang kurang dari ini (palem) dipakai semua
+    const bagian = lambat && semak ? (irit ? TETAP.semakIrit : TETAP.semak) : lambat ? (!kecil ? 1 : irit ? TETAP.kecilIrit : TETAP.kecil) : irit ? TETAP.irit : TETAP.lain,
+      dipakai = kartu.filter(([r]) => r < bagian);
+    const besar = Math.pow(bagian, -0.36);
+    for (let i = 0; i < P.count; i++) {
+      if (q[i * 4 + 3] === 1) continue;
+      P.setXYZ(i, ...[0, 1, 2].map(e => q[i * 4 + e] + (P.getComponent(i, e) - q[i * 4 + e]) * besar));
+      q[i * 4 + 3] = -besar; // negatif = sudah tetap, isinya pembesaran kartunya
     }
+    P.needsUpdate = true;
+    const ix = [];
+    for (const L of C.values()) for (const i of L) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+    for (const [, i] of dipakai) ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+    const asli = g.index.clone();
+    g.setIndex(susunIndeks(T, ix, P.count));
+    g.setDrawRange(0, ix.length);
+    I = asli;
     const titik = irit ? 627 : 1500; // satu meter di jarak satu meter: HP 844 x 390 dengan 1,5 titik per piksel, atau layar laptop 1080 titik
     const jaring = (L, d) => {
       const a = I.getX(L[0]),
@@ -149,47 +120,25 @@ export function daunJarak(bekal) {
           o.push(U(j, k), U(j + 1, k), U(j, k + 1), U(j, k + 1), U(j + 1, k), U(j + 1, k + 1));
       return o;
     };
-    return [
-      [0.42, 1],
-      [0.17, 1],
-      [sisa * 1.02, 1],
-      ...(irit ? (lambat ? [[sisa * 1.02, 1.3]] : []) : [[sisa * 1.02, 1.8]]),
-    ].map(([f, kali]) => {
-      const mulai = diUjung(f) * 1.03 * (lambat ? LAMBAT : 1) * kali,
-        ix = [];
-      for (const [r, i] of kartu) {
-        if (r >= f * 1.2) break;
-        ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
-      }
-      for (const L of C.values()) for (const v of jaring(L, mulai)) ix.push(v);
-      const x = susunIndeks(T, ix, P.count);
-      return { mulai, g: bagi(T, g, x) };
-    });
+    const jauh = [];
+    for (const [, i] of dipakai) jauh.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+    for (const L of C.values()) for (const v of jaring(L, BATANG_JAUH)) jauh.push(v);
+    return [{ mulai: BATANG_JAUH, g: bagi(T, g, susunIndeks(T, jauh, P.count)) }];
   };
   const pasangDaun = b => {
     if (bahanDaun.has(b)) return;
     bahanDaun.add(b);
     const l = b.onBeforeCompile,
       k0 = b.customProgramCacheKey.bind(b),
-      kunci = k0() + '|jarak' + D0 + ',' + penuh;
+      kunci = k0() + '|jarak';
     b.onBeforeCompile = (s, r) => {
       l.call(b, s, r);
-      s.uniforms.gfJauhDaun = jauhDaun;
       s.vertexShader =
-        'attribute vec4 gugus;uniform float gfJauhDaun;\n' +
+        'attribute vec4 gugus;\n' +
         s.vertexShader.replace(
           '#include <project_vertex>',
           `#ifdef USE_INSTANCING
-            if(gugus.w>4.)transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(.62,.98,distance(cameraPosition,
-              (modelMatrix*instanceMatrix*vec4(gugus.xyz,1.)).xyz)*gfJauhDaun/((gugus.w-5.)*max(1.,
-              length(instanceMatrix[1].xyz)))));
-            else if(gugus.w!=1.){
-              float jl=step(1.5,gugus.w),jr=gugus.w-2.*jl,jd=distance(cameraPosition,
-                (modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz)*gfJauhDaun/max(1.,length(instanceMatrix[1].xyz))
-                /(1.+jl*${(LAMBAT - 1).toFixed(2)}),jf=clamp(pow(${D0.toFixed(1)}/max(jd,.01),${pangkat}),${sisa},${penuh.toFixed(2)});
-              transformed=gugus.xyz+(transformed-gugus.xyz)*(1.-smoothstep(jf*.996,jf*1.2,jr))*min(pow(jf,-.44),3.4);
-              gSkala=min(pow(jf,-.44),3.4);
-            }
+            if(gugus.w<0.)gSkala=-gugus.w;
 #endif
 #include <project_vertex>`,
         );

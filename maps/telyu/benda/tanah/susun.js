@@ -45,7 +45,7 @@ export function siapkanSusun(T, { FB, tM, X0, Z0, SX, SZ, max, enteng = false, t
           FRAG_ISI,
           '#include <normal_fragment_maps>\nnormal=normalize(normal-vTg*nr.x-vBt*nr.y);',
           uni,
-          'tultlahan17',
+          'tultlahan18',
           max < 1024,
         ),
     BK = enteng
