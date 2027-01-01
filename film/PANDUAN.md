@@ -5,7 +5,7 @@ Kamu menulis satu naskah JSON. Studio menjalankan mobilnya dengan fisika yang sa
 ## Urutan kerja (jangan dilompati)
 
 1. **Tulis naskah.** Mulai dari contoh di bawah, lalu ubah.
-2. **Periksa.** Hasilnya teks, selesai dalam hitungan detik setelah kampusnya termuat. Betulkan semua `[SALAH]` dan `[PENTING]`.
+2. **Periksa.** Hasilnya teks, selesai dalam hitungan detik setelah kampusnya termuat. Betulkan semua `[SALAH]` dan `[PENTING]`; `[RINGAN]` boleh dibiarkan kalau memang itu maumu. Langkah ini belum tahu pohon dan atap, jadi mobil yang tertutup baru ketahuan di langkah 3.
 3. **Lihat gambar.** Hasilnya lembar berisi 3 gambar tiap shot (awal, tengah, akhir). Lihat gambarnya. Mobilnya kelihatan? Tertutup pohon? Ceritanya jelas? Kalau belum pas, ubah naskahnya dan ulangi dari langkah 2.
 4. **Ekspor MP4.** Hanya kalau langkah 3 sudah bagus, karena ini yang lama.
 
@@ -36,6 +36,8 @@ node alat/film.mjs lihat   naskahku.json --keluar hasil/
 node alat/film.mjs lihat   naskahku.json --keluar hasil/ --shot 1.0 --gambar 6
 node alat/film.mjs ekspor  naskahku.json --keluar hasil/
 ```
+
+Gambarnya bernama `naskahku-lembar1.jpg`, `naskahku-lembar2.jpg`, atau `naskahku-1.0-lembar1.jpg` kalau memakai `--shot`. Angka di pojok tiap gambar adalah detik filmnya.
 
 `periksa` tidak membuka browser sama sekali. `lihat` dan `ekspor` memakai Chrome tanpa jendela, dan tetap jalan tanpa kartu grafis, hanya lebih lama: kira-kira setengah detik tiap gambar video, jadi film 20 detik bisa 5 menit. Karena itu tanpa kartu grafis ekspornya otomatis setengah ukuran; `--ukuran 1` untuk penuh. Jalankan `ekspor` di latar belakang kalau alatmu punya batas waktu.
 
@@ -126,6 +128,10 @@ Kapan, pilih satu: `"detik": 3` (detik adegan), `"meter": 40` (setelah jalan 40 
 | `klakson`, `sirine` | klakson, strobo | `selama`, `nyala` |
 
 Contoh: `{ "dari": "rektorat", "ke": "danau", "aksi": [{ "detik": 3, "lakukan": "belok", "arah": "kanan" }] }`
+
+Baris `detik 3.9: budi belok kanan` berarti beloknya berhasil. Kalau simpangnya tidak ada, laporan menulis "tidak jadi belok" dan angka yang harus kamu pasang. "menikung ke kiri 67 derajat" di baris shot hanya arah mobilnya selama shot itu, termasuk mengikuti jalan yang melengkung.
+
+**Mau adegan tertangkap?** Setelah `hadang` atau `pit`, sopir yang dikejar tetap berusaha jalan. Suruh ia menyerah: `{ "detik": 4, "lakukan": "rem_mendadak" }` di gerak yang dikejar.
 
 ### shot: kamera
 
