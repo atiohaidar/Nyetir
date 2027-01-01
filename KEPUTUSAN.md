@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 12:39 WIB | AI boleh menambah benda ke film, misalnya becek. Studionya cukup menyediakan caranya: memakai aset yang sudah ada di repo ini, atau membuat sendiri. | Supaya permintaan apa pun bisa dipenuhi tanpa mengubah studionya |
+| 1 Jan 2027, 12:39 WIB | Semua hal di studio film dibuat bisa disetel: angka kamera boleh bergerak, letak kamera bebas, hujan, kabut, warna gambar. Mengubah cukup sepotong, laporan dan panduannya dipendekkan. | Gampang disetel, hemat token, dan AI kecil pun mengerti |
 | 1 Jan 2027, 11:53 WIB | Studio film punya kamera POV orang: berdiri di pinggir jalan melihat mobil lewat, orangnya tidak kelihatan. Sesudah itu studionya digabung ke master dan ditayangkan. | Supaya penonton terasa ada di sana |
 | 1 Jan 2027, 11:37 WIB | Studio film bisa memilih waktu: terang, sore, senja, malam, untuk seluruh film atau per adegan. | Suasananya bisa disesuaikan dengan cerita |
 | 1 Jan 2027, 11:37 WIB | Kamera film bawaannya natural seperti drone, dan fokusnya boleh bangunan, tidak harus mobil. Yang menempel kaku di mobil tetap bisa dipilih. AI harus mengerti caranya dari panduan. | Kamera yang selalu mengikuti mobil terasa kaku |

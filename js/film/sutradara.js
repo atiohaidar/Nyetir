@@ -1,7 +1,7 @@
 // Sutradara: menjalankan satu adegan. Tiap kendaraan punya sopir yang hanya memegang setir, gas, rem, dan rem tangan; geraknya dihitung fisika permainan yang sama (gerak.js, truk.js, tabrak.js).
 // Tanpa three.js dan tanpa angka acak: naskah yang sama selalu menghasilkan gerak yang sama, jadi bisa dihitung dulu untuk diperiksa, lalu diulang persis waktu digambar.
 import { Mobil, LANGKAH, TANGAN } from '../gerak.js'; import { Truk } from '../truk.js'; import { badanMobil, taruh, ambil } from '../tabrak.js'; import { setel } from '../patroli.js';
-import { BADAN_TRUK, cengkeram, Jalur, rutekan, langkahkan, rapat, diJalan, putar } from './jalan.js'; import { GAYA } from './naskah.js';
+import { BADAN_TRUK, cengkeram, Jalur, rutekan, langkahkan, rapat, diJalan, putar } from './jalan.js'; import { GAYA } from './naskah.js'; import { letakkanBenda } from './benda.js';
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), G = 9.81, PIKIR = 4;  // sopirnya berpikir 30 kali per detik
 export const CATAT = 30;  // rekaman letak per detik
 
@@ -144,7 +144,7 @@ export class Adegan {
   // K = Tabrakan yang sudah memuat seluruh petanya, parkir = mobil parkir, pasang(daftar kotak) = cara memasang semuanya (dunia.js memakai caranya sendiri)
   constructor({ K, parkir = [], naskah, adegan, pasang = null }) {
     this.K = K; this.naskah = naskah; this.A = adegan; this.t = 0; this.n = 0; this.catatan = []; this.salah = []; this.aktor = Object.values(adegan.gerak).map(g => new Aktor(this, g, naskah.pemain[g.id])); this.rencanakan(); if (this.salah.length) return;
-    for (const q of this.aktor) q.kini ||= { x: 0, y: 0, t: 0 }; (pasang || (k => { K.pasang(parkir); K.benda?.ulang(); K.mobil.push(...k); }))(this.aktor.flatMap(q => q.k), this.aktor); for (const q of this.aktor) q.m.pegas(0, K);
+    for (const q of this.aktor) q.kini ||= { x: 0, y: 0, t: 0 }; this.benda = letakkanBenda(this); (pasang || (k => { K.pasang(parkir, this.kerucut); K.benda?.ulang(); K.mobil.push(...k); }))(this.aktor.flatMap(q => q.k), this.aktor, this.kerucut); K.mobil.push(...this.benda.flatMap(o => o.kotak || [])); K.basah = this.basah; for (const q of this.aktor) q.m.pegas(0, K);
   }
   cari(id) { return this.aktor.find(q => q.id === id); }
   peristiwa(q, jenis, teks, isi) { this.catatan.push({ t: this.t, siapa: q.id, jenis, teks, ...isi }); }
@@ -176,7 +176,7 @@ export class Adegan {
     const { K, aktor } = this, h = LANGKAH; for (const [i, q] of aktor.entries()) {
       q.ambil(); if (this.n % PIKIR === 0) q.pikir(this.t); const { m } = q, x = m.x, y = m.y; m.satu(h, q.o, K); let b; const lain = K.mobil.filter(k => k.aktor !== q);
       if (q.truk) { const semua = K.mobil; K.mobil = lain; try { b = K.tumbuk(m, h); } finally { K.mobil = semua; } } else b = K.tumbuk(m, h, lain, i === 0); q.taruh(); q.meter += Math.hypot(m.x - x, m.y - y); q.jejak.tambah(m.x, m.y); if (K.kerucut.length) K.senggol(m);
-      if (b && b.laju > .6 && this.t - (q.kenaTadi ?? -9) > .7) { q.kenaTadi = this.t; const s = b.benda?.aktor, sengaja = [q, s].some(a => a?.siasat); this.peristiwa(q, 'tabrakan', `${q.P.judul} ${s ? 'menabrak ' + s.P.judul : b.jenis === 'mobil' ? 'menabrak mobil parkir' : 'menabrak benda di pinggir jalan'} (${Math.round(b.laju * 3.6)} km/jam)`, { dengan: s?.id || b.jenis, laju: b.laju, hentak: b.hentak, sengaja }); } if (b?.benda?.aktor && q.siasat && b.benda.aktor.id === q.ikut && (q.siasat.apa !== 'pit' || q.siasat.masuk)) q.siasat.kena ??= this.t;
+      if (b && b.laju > .6 && this.t - (q.kenaTadi ?? -9) > .7) { q.kenaTadi = this.t; const s = b.benda?.aktor, sengaja = [q, s].some(a => a?.siasat); this.peristiwa(q, 'tabrakan', `${q.P.judul} ${s ? 'menabrak ' + s.P.judul : b.benda?.film ? 'menabrak ' + b.benda.film : b.jenis === 'mobil' ? 'menabrak mobil parkir' : 'menabrak benda di pinggir jalan'} (${Math.round(b.laju * 3.6)} km/jam)`, { dengan: s?.id || b.jenis, laju: b.laju, hentak: b.hentak, sengaja }); } if (b?.benda?.aktor && q.siasat && b.benda.aktor.id === q.ikut && (q.siasat.apa !== 'pit' || q.siasat.masuk)) q.siasat.kena ??= this.t;
       if (b?.benda?.aktor?.siasat && b.benda.aktor.ikut === q.id) b.benda.aktor.siasat.kena ??= this.t;
       if (!Number.isFinite(m.x + m.y + m.t)) throw Error(`hitungan gerak ${q.P.judul} rusak`); if ((m.terguling || m.jatuh) && !q.roboh) { q.roboh = true; this.peristiwa(q, 'jatuh', `${q.P.judul} ${q.truk ? 'terguling' : 'jatuh'}`); } q.lalu = q.kini; q.kini = q.potret();
     }
