@@ -226,6 +226,15 @@ export async function pohon(K, tanam) {
           [PARKIR, TOKO, PMOTOR].some(p => dekat(p, x, z, 0.6)) ||
           Math.floor(x / 23 + z / 31) % 4 === 0,
       }).filter(([x, z]) => !(x < -800 && z > 202 && z < 243)) /* di depan Student Affairs terbuka */,
+      /* kanan mulut halaman GSG, kembaran pagar di kirinya (tempat/barat.js) */ ...susurPagar(
+        [
+          [-658.4, 195.4],
+          [-651.8, 207.3],
+          [-648.6, 207.3],
+          [-648.6, 197],
+        ],
+        { tinggi: 1, warna: [0.26, 0.36, 0.18], hindar: (x, z) => diJalan(x, z, 0.6) },
+      ),
     ];
   const belukar = [
     ...(await tebarAlon(
