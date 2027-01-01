@@ -101,7 +101,7 @@ class Aktor {
       case 'berhenti': case 'rem_mendadak': this.keras = a.lakukan === 'rem_mendadak'; if (a.selama) this.stop = t + a.selama; else { this.berhentiTerus = true; this.stop = this.keras ? 1e9 : t; } break;
       case 'jalan': this.stop = 0; this.berhentiTerus = false; if (a.laju) this.laju = a.laju; break;
       case 'ke': if (!this.kePeta(a.ke.titik)) gagal('tidak menemukan jalan ke sana'); break;
-      case 'belok': { if (a.ke) { const r = this.cariBelok(z); if (!this.kePeta(a.ke.titik, r ? [{ titik: r }] : [])) gagal('tidak menemukan jalan ke sana'); } else { const r = this.cariBelok(z, true); if (!r) gagal(`tidak ada jalan ke ${a.arah} dalam 60 m`); } break; }
+      case 'belok': { if (a.ke) { const r = this.cariBelok(z); if (!this.kePeta(a.ke.titik, r ? [{ titik: r }] : [])) gagal('tidak menemukan jalan ke sana'); } else { const r = this.cariBelok(z, true); if (!r) { const j = this.r?.arah > 0 && this.cariBelok(z, false, 66), l = this.cariBelok(-z); gagal(`tidak ada jalan ke ${a.arah} dalam 60 m${j ? `. Yang terdekat ${Math.round(j.f)} m di depan: pakai "di": [${j.titik}] sebagai ganti detiknya` : l ? `. Yang ada di dekat situ jalan ke ${a.arah === 'kiri' ? 'kanan' : 'kiri'}` : '; pindahkan ke tempat lain, atau pakai "ke" dengan tujuan baru'}`); } } break; }
       case 'geser': this.tuju += z * a.sejauh; break;
       case 'langkah': this.ganti(langkahkan([m.x, m.y, m.t], a.langkah)); this.cara = 'langkah'; this.ikut = null; break;
       case 'klakson': this.klakson = t + (a.selama ?? .6); break;
@@ -115,9 +115,9 @@ class Aktor {
   }
   sisiLega(jumlah) { const { m } = this; let a = 0, b = 0; while (a < 20 && diJalan(m.x - Math.sin(m.t) * (a + 1), m.y + Math.cos(m.t) * (a + 1))) a++; while (b < 20 && diJalan(m.x + Math.sin(m.t) * (b + 1), m.y - Math.cos(m.t) * (b + 1))) b++; return jumlah ? a + b : a >= b ? 1 : -1; }
   // simpang berikutnya ke sisi z (1 kiri, -1 kanan). pakai = langsung dijalani; kalau tidak, hanya titik sesudah beloknya
-  cariBelok(z, pakai) {
+  cariBelok(z, pakai, dari = 0) {
     const { m } = this, a = rapat(m.x, m.y, 12); if (!a) return null; const acuan = this.r?.J, s0 = this.s || 0;
-    for (let f = Math.max(4, m.v * .6); f <= 64; f += 4) { const [x, y, t] = acuan && this.r.arah > 0 && s0 + f < acuan.panjang ? acuan.di(s0 + f) : [m.x + f * Math.cos(m.t), m.y + f * Math.sin(m.t), m.t], h = t + z * Math.PI / 2; for (const d of [60, 40, 26]) for (const miring of [0, -.45, .45]) { const c = h + miring; let ada = true; for (let i = 6; i <= Math.min(d, 24); i += 3) if (!rapat(x + Math.cos(c) * i, y + Math.sin(c) * i, 4)) { ada = false; break; } if (!ada) continue; const p = rapat(x + Math.cos(c) * d, y + Math.sin(c) * d, 7); if (!p) continue; const J = rutekan([a.titik, p.titik], { arah: m.t, kiri: this.truk ? .35 : 1, lebar: this.truk, badan: this.truk ? BADAN_TRUK : undefined, awal: [m.x, m.y] }); if (J.salah != null || J.panjang > (f + d) * 1.25 + 8 || Math.abs(putar(J.di(J.panjang - 2)[2] - h)) > 1) continue; if (pakai) { this.ganti([{ J, arah: 1, diam: 0 }]); this.cara = 'rute'; this.ikut = null; } return J.di(Math.min(J.panjang, f + 20)).slice(0, 2); } }
+    const ujung = dari ? Math.min(260, (acuan?.panjang || 0) - s0) : 64; for (let f = dari || Math.max(4, m.v * .6); f <= ujung; f += 4) { const [x, y, t] = acuan && this.r.arah > 0 && s0 + f < acuan.panjang ? acuan.di(s0 + f) : [m.x + f * Math.cos(m.t), m.y + f * Math.sin(m.t), m.t], h = t + z * Math.PI / 2; for (const d of [60, 40, 26]) for (const miring of [0, -.45, .45]) { const c = h + miring; let ada = true; for (let i = 6; i <= Math.min(d, 24); i += 3) if (!rapat(x + Math.cos(c) * i, y + Math.sin(c) * i, 4)) { ada = false; break; } if (!ada) continue; const p = rapat(x + Math.cos(c) * d, y + Math.sin(c) * d, 7); if (!p) continue; const J = rutekan([a.titik, p.titik], { arah: m.t, kiri: this.truk ? .35 : 1, lebar: this.truk, badan: this.truk ? BADAN_TRUK : undefined, awal: [m.x, m.y] }); if (J.salah != null || J.panjang > (f + d) * 1.25 + 8 && !dari || Math.abs(putar(J.di(J.panjang - 2)[2] - h)) > 1) continue; if (pakai) { this.ganti([{ J, arah: 1, diam: 0 }]); this.cara = 'rute'; this.ikut = null; } if (dari) { const w = acuan.di(Math.max(s0 + 4, s0 + f - 22)); return { f, titik: [Math.round(w[0]), Math.round(w[1])] }; } return J.di(Math.min(J.panjang, f + 20)).slice(0, 2); } }
     return null;
   }
   manuver(t) {
@@ -179,7 +179,7 @@ export class Adegan {
     K.gerakkan(h); this.n++; this.t = this.n * h;
   }
   // keadaan semua kendaraan sekarang, untuk kamera dan pemeriksaan
-  potret() { const o = {}; for (const q of this.aktor) { const { m } = q, [cx, cy] = q.tengah; o[q.id] = { x: cx, y: cy, z: q.truk ? m.z ?? 0 : (m.ban[0] + m.ban[1] + m.ban[2] + m.ban[3]) / 4, t: q.truk ? m.t - m.bengkok / 2 : m.t, v: m.v, vl: m.vl, rem: m.rem > .1, panjang: q.setengah * 2 }; } return o; }
+  potret() { const o = {}; for (const q of this.aktor) { const { m } = q, [cx, cy] = q.tengah; o[q.id] = { x: cx, y: cy, z: q.truk ? m.z ?? 0 : (m.ban[0] + m.ban[1] + m.ban[2] + m.ban[3]) / 4, t: q.truk ? m.t - m.bengkok / 2 : m.t, v: m.v, vl: m.vl, rem: m.rem > .1, panjang: q.setengah * 2, rpm: m.rpm, gas: m.gas, no: m.no, pindah: q.truk ? m.jedaGigi > 0 : m.tPindah > 0, niat: m.niat || 0, gigi: m.gigi, selip: m.selip || 0, lunak: m.jenis?.length ? m.jenis.reduce((a, j) => a + (j?.lunak || 0), 0) / m.jenis.length : 0, sirine: q.sirine && q.P.patroli, klakson: q.klakson > this.t }; } return o; }
 }
 const potong = (J, a, b) => { const o = []; if (b - a < 40) { const [x, y, t] = J.di(a), d = 40 - (b - a); for (let i = d; i > 0; i -= 2) o.push([x - i * Math.cos(t), y - i * Math.sin(t)]); } for (let s = a; s < b; s += .5) o.push(J.di(s).slice(0, 2)); o.push(J.di(b).slice(0, 2)); return o; };
 // titik buatan tangan jadi lengkungan halus yang melewatinya (Catmull-Rom)

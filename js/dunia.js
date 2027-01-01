@@ -20,7 +20,7 @@ const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(awai
 
 // bentuk gedung selalu lengkap di laptop, supaya peta tabrakannya cukup satu (alat/petak.mjs memakai pilihan yang sama). Hemat data: tanpa yang berat, dan cahayanya memakai yang sederhana sejak awal
 const rincian = () => ({ gedung: 'selalu', ...(navigator.connection?.saveData && { tanah: false, ruang: false, pohon: false }) });
-// jenis = yang dipakai dulu ('ertiga', 'avanza', atau 'truk'). Yang lain baru dimuat waktu dipilih
+// jenis = yang dipakai dulu ('ertiga', 'avanza', atau 'truk'; 'film' = tanpa mobil pemain, dipakai studio film). Yang lain baru dimuat waktu dipilih
 export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   const pilihan = pilihMutu(hp), mutu = pilihan.mutu; // tepi halus diurus pengolahan akhir map kalau ada, jadi kanvasnya tidak perlu antialias lagi
   const r = new T.WebGLRenderer({ canvas: kanvas, antialias: !pilihan.Q.pasca && !pilihan.Q.enteng, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .15, 3200);
@@ -31,7 +31,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   tahap('Menyiapkan mobil…');
   const muatMobil = jenis => (jenis === 'motor' ? buatMotorPemain : buatMobilPemain)({ jenis, renderer: r, scene, map, mutu }).catch(e => { e.mobil = true; throw e; }); // mobil = yang gagal cuma berkas mobilnya, lihat gagalMobil di utama.js
   // langsung pakai truk: mobilnya belum diunduh, tempatnya diisi benda kosong sampai pemain memilih mobil
-  const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/telyu/data/jalur/', hp), jenis === 'truk' ? null : muatMobil(jenis), map.bentukMobil()]);
+  const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {}, bingkai() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/telyu/data/jalur/', hp), jenis === 'truk' || jenis === 'film' ? null : muatMobil(jenis), map.bentukMobil()]);
   const luas = await muatLuas(K, './maps/telyu/data/jalur/', hp); await luas.siap(0, 0);
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   // aktif = mobil yang sedang dipakai pemain (hasil buatMobilPemain), punya = semua yang sudah dimuat. Yang tidak dipakai disembunyikan: tidak digambar dan tidak berbayang
@@ -149,7 +149,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     pakaiTruk = jenis === 'truk'; K.ambang(pakaiTruk); pakai(pakaiTruk ? aktif : punya[jenis], !pakaiTruk); G.pakaiMobil(mobil); truk?.nyala(pakaiTruk); if (pakaiTruk) garisJalur.visible = false;
   }
   // balapan: mobil lawan, pembatas, dan garis balapnya dimuat waktu pertama kali dipilih
-  async function siapkanBalap(L) { if (!lawan) { tahap('Menyiapkan lawan…'); const { buatLawan } = await import('./lawan.js'); lawan = await buatLawan({ scene, map, K, hp, mutu, bahan, pantulan: () => cermin?.peta }); tersembunyi.push(lawan.akar); kenaBasemen(lawan.akar); } await lawan.siapkan(L); }
+  async function siapkanBalap(L) { if (!lawan) { tahap('Menyiapkan lawan…'); const { buatLawan } = await import('./lawan.js'); lawan = await buatLawan({ scene, map, K, hp, mutu, bahan, pantulan: () => cermin?.peta, banyak: L?.banyak }); tersembunyi.push(lawan.akar); kenaBasemen(lawan.akar); } await lawan.siapkan(L); }
   let jari = new Map(), jepitan = 0;
   kanvas.addEventListener('pointerdown', e => { kanvas.setPointerCapture(e.pointerId); jari.set(e.pointerId, [e.clientX, e.clientY]); jepitan = 0; });
   kanvas.addEventListener('pointermove', e => { const j = jari.get(e.pointerId); if (!j) return; geser.t = 0; if (jari.size === 1) { geser.a -= (e.clientX - j[0]) * .006; geser.b += (e.clientY - j[1]) * .005; geser.b = Math.max(-1.2, Math.min(1.2, geser.b)); } j[0] = e.clientX; j[1] = e.clientY; if (jari.size === 2) { const [p, q] = [...jari.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (jepitan) geser.z = Math.max(.6, Math.min(1.8, geser.z * jepitan / d)); jepitan = d; } });
@@ -174,7 +174,9 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   map.siap = async (x, z) => { await Promise.race([siapDaerah(x, z, 170), new Promise(f => setTimeout(f, 12000))]); if (!dipantulkan) { dipantulkan = 1; kam.position.set(x, 3, z); map.ikut(kam); await map.panaskan(map.akar); pantulan(); } await map.panaskan(); ringan.siap(); };
 
   const G = buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil });
-  return { K, map, renderer: r, scene, kam, get mobil() { return mobil; }, asap, pasang, siapkanBalap, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
+  // yang dipakai panggung studio film (js/film/panggung.js)
+  const film = { ambil, lapis, PUTIH, HIJAU, geser, bahan, tersembunyi, kenaBasemen, parkir, sekitar, siapDaerah, luas, batas, G, pantulan, get cermin() { return cermin; }, get lawan() { return lawan; } };
+  return { K, map, film, renderer: r, scene, kam, get mobil() { return mobil; }, asap, pasang, siapkanBalap, pantulan: () => { if (dipantulkan === 1) dipantulkan = 2; else pantulan(); }, /* panggilan pertama sudah dikerjakan map.siap */ get truk() { return truk; },
     async kendaraan(jenis) { await kendaraan(jenis); G.kotakMobil(...(pakaiTruk ? truk.kotak : aktif.R.kotak)); },
     gambarMobil(m, s, dt) { if (!pakaiTruk) { gambarMobil(m, s, dt); if (L1.lawan) lawan.langkah(L1, s.a ?? 1, dt, kam, m, r.getRenderTarget()?.height || r.domElement.height); return; } truk.gambarMobil(m, s, dt); if (L1.lawan) lawan.langkah(L1, s.a ?? 1, dt, kam, m, r.domElement.height); const p = truk.posisi; mobil.position.set(p.x, p.z, -p.y); mobil.rotation.set(0, s.t, 0); sekitar(dt); },
     gambarJalur: m => (pakaiTruk ? truk.gambarJalur : gambarJalur)(m), kamera: (...a) => (pakaiTruk ? truk.kamera : kamera)(...a), pandang, get panduan() { return panduan?.userData; }, bantu: (v, contoh = false) => { garisJalur.visible = v && !contoh && !pakaiTruk && !L1.balap; if (panduan) panduan.visible = v; truk?.bantu(v); lawan?.bantu(v); },

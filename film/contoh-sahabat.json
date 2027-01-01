@@ -1,0 +1,33 @@
+{
+  "judul": "Dua Sahabat",
+  "ukuran": "tegak",
+  "musik": "santai",
+  "pemain": {
+    "Tono": { "mobil": "avanza", "warna": "biru" },
+    "Sari": { "mobil": "ertiga", "warna": "merah" }
+  },
+  "adegan": [
+    {
+      "nama": "janjian",
+      "gerak": {
+        "Tono": { "dari": "danau", "hadap": "barat" },
+        "Sari": { "dari": "rektorat", "ke": "danau", "maju": 135, "laju": 35, "aksi": [{ "dekat": "Tono", "jarak": 9, "lakukan": "berhenti" }] }
+      },
+      "shot": [
+        { "kamera": "putar", "lihat": "Tono", "detik": 4, "judul": "DUA SAHABAT" },
+        { "kamera": "berdua", "lihat": ["Sari", "Tono"], "detik": 4, "teks": { "Sari": "Maaf ya, tadi macet." } }
+      ]
+    },
+    {
+      "nama": "jalan bareng",
+      "gerak": {
+        "Tono": { "dari": "boulevard", "ke": "fit", "laju": 30, "gaya": "santai" },
+        "Sari": { "ikuti": "Tono", "jarak": 5 }
+      },
+      "shot": [
+        { "kamera": "berdua", "lihat": ["Tono", "Sari"], "detik": 5, "teks": { "Tono": "Keliling kampus sekali lagi?" } },
+        { "kamera": "belakang", "lihat": ["Sari", "Tono"], "detik": 4, "gerak": "menjauh", "teks": { "Sari": "Sampai bensinnya habis." } }
+      ]
+    }
+  ]
+}

@@ -9,9 +9,10 @@ import { buatIrama, buatDetak, tanggaHP } from './irama.js';
 import { penjaga, pengukur, TANGGA } from '../maps/telyu/tampilan/grafis/lancar.js';
 
 // ---------- tingkatnya sama dengan map: super, ringan, tinggi, ultra (maps/telyu/tampilan/grafis/mutu.js). Pilihannya diingat js/pilihan.js; dipilih = dikunci, tidak turun sendiri
-export function pilihMutu(hp) { const mutu = I.mutu || baku(hp); return { mutu, dipilih: I.tetap, Q: MUTU[mutu] }; }
-let saatTurun = null; export const padaTurun = f => { saatTurun = f; }; // f(mutu sekarang, mutu sebelumnya)
+export function pilihMutu(hp) { if (tetapUkuran?.mutu) return { mutu: tetapUkuran.mutu, dipilih: true, Q: MUTU[tetapUkuran.mutu] }; const mutu = I.mutu || baku(hp); return { mutu, dipilih: I.tetap, Q: MUTU[mutu] }; }
+let saatTurun = null, tetapUkuran = null; export const padaTurun = f => { saatTurun = f; }; // f(mutu sekarang, mutu sebelumnya)
 let aktif = null;
+export const pakaiUkuran = v => { tetapUkuran = { ...tetapUkuran, ...v }; aktif?.ukur(); }; // studio film: kanvasnya { w, h } titik apa adanya dan mutunya { mutu } dipilih halamannya, tidak mengikuti jendela
 // true = lebih berat dari waktu dimuat, jadi berkasnya belum ada: halamannya perlu dimuat ulang
 // true = tadi turun ke mutu yang lebih ringan dari yang dimuat. Hitungan sederhananya baru dipakai sesudah halamannya dimuat ulang (utama.js), jadi sampai itu masih seberat semula di kartu grafis
 export const perluRingan = () => !!aktif && !I.paksa && !!I.mutu && URUT.indexOf(I.mutu) < URUT.indexOf(aktif.muatAwal);
@@ -27,7 +28,7 @@ const URUT = TINGKAT; // dari yang paling ringan. super tidak ikut di Object.key
 export function buatGambar({ renderer: r, scene, kam, map, hp, pilihan, mobil }) {
   const g = r.getContext(), muatAwal = pilihan.mutu; let mutu = muatAwal, paksa = pilihan.dipilih, skala = 1;
   const olah = () => map.cahaya.pasca;
-  function ukur() { const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, MUTU[mutu].rasio), P = olah(), s = skala * Math.min(1, Math.sqrt(TITIK[mutu] * (mutu === 'super' && muatAwal !== mutu ? .5 : 1) /* turun ke sini di tengah jalan: hitungannya belum yang sederhana */ / (W * H * k * k)));
+  function ukur() { if (tetapUkuran) { const { w, h } = tetapUkuran, P = olah(); r.setPixelRatio(1); r.setSize(w, h, false); if (P) P.skala = 1; kam.aspect = w / h; return kam.updateProjectionMatrix(); } const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, MUTU[mutu].rasio), P = olah(), s = skala * Math.min(1, Math.sqrt(TITIK[mutu] * (mutu === 'super' && muatAwal !== mutu ? .5 : 1) /* turun ke sini di tengah jalan: hitungannya belum yang sederhana */ / (W * H * k * k)));
     r.setPixelRatio(P ? k : k * s); r.setSize(W, H, false); if (P) P.skala = s; kam.aspect = W / H; kam.updateProjectionMatrix(); }
 
   // ---------- kabur gerak hanya di ultra: makin cepat makin terasa, dan kendaraan sendiri tetap tajam. Latar lembut hanya waktu permainan berhenti

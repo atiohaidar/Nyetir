@@ -9,9 +9,9 @@ import { buka, gambarPalet } from './ertiga.js';
 import { rupaMobil } from './rupa.js'; import { rapikanJenis } from './kendaraan.js';
 import { gambarPelat } from './pelat.js'; import { buatArmada } from './motor.js';
 import { debu } from './ertiga-detail.js'; import { buatStrobo, tulisanPatroli, CAT_PATROLI, DOFF_PATROLI } from './strobo.js';
-const V = new URL(import.meta.url).search, N = 3;
+const V = new URL(import.meta.url).search;
 
-export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: bahanPantul }) {
+export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: bahanPantul, banyak: N = 3 }) {
   const ringan = hematkah(mutu), jenisDari = q => q.m.spek.id;
   const TINGKAT = ringan ? [[1, 14], [2, 1e9]] : [[0, 22], [1, 60], [2, 1e9]];  // [bentuk, dipakai sampai sekian meter dari kamera]
   const akar = new T.Group(); akar.name = 'lawan'; akar.visible = false; scene.add(akar);
@@ -22,7 +22,7 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   const celah = '{ float celah = smoothstep( .0, .60, vColor.r ); reflectedLight.directSpecular *= celah; reflectedLight.indirectSpecular *= celah; }', sela = { cat: ['#include <color_fragment>', CAT_PATROLI], lampu: ['#include <emissivemap_fragment>', 'totalEmissiveRadiance *= step( .25, fract( vMobil.a ) );'], pelat: ['#include <map_fragment>', '']};
   // debu jalan yang sama dengan mobil pemain
   const KENA_DEBU = '#include <metalnessmap_fragment>\n\t{ float dD = debuJalan( vLetak ); diffuseColor.rgb = mix( diffuseColor.rgb, warnaDebu( vLetak ) * vColor.r, dD ); metalnessFactor *= 1. - dD; roughnessFactor = mix( roughnessFactor, .95, dD ); }';
-  const tulisan = tulisanPatroli(), strobo = Array.from({ length: N }, buatStrobo); akar.add(...strobo);
+  const tulisan = tulisanPatroli(), strobo = Array.from({ length: N }, () => buatStrobo()); akar.add(...strobo);
   for (const n in B) { B[n].name = 'lawan_' + n; B[n].onBeforeCompile = s => { if (n === 'cat') s.uniforms.petaPatroli = { value: tulisan }; s.vertexShader = 'attribute vec4 mobilke; varying vec4 vMobil; varying vec3 vLetak;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvMobil = mobilke; vLetak = position;' + (n === 'pelat' ? ` vMapUv.y = ( vMapUv.y + floor( mobilke.a ) ) / ${N}.0;` : '')); s.fragmentShader = (n === 'cat' ? 'uniform sampler2D petaPatroli; ' : '') + 'varying vec4 vMobil; varying vec3 vLetak;\n' + s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\t' + celah + ({ pelat: ' reflectedLight.indirectSpecular *= .22;' /* seperti pelat pemain: cat tua berdebu */, cat: ' reflectedLight.indirectSpecular *= .62;' }[n] || '')); if (sela[n]?.[1]) s.fragmentShader = s.fragmentShader.replace(sela[n][0], sela[n][0] + '\n\t' + sela[n][1]); if (n === 'cat') s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\t' + DOFF_PATROLI); if (n === 'cat' || n === 'plastik') s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>' + debu(ringan)).replace('#include <metalnessmap_fragment>', n === 'cat' ? KENA_DEBU.replace('debuJalan( vLetak )', 'debuJalan( vLetak ) * ( vMobil.r > 1.5 ? .45 : 1. )') : KENA_DEBU); }; B[n].customProgramCacheKey = () => 'lawan_' + n; bahanPantul.add(B[n]); if (pantulan()) B[n].envMap = pantulan(); }
 
   // ---------- tiap tingkat: [bagian badan..., roda], tempat dan warnanya satu larik untuk semua bagian
@@ -36,7 +36,7 @@ export async function buatLawan({ scene, map, K, hp, mutu, pantulan, bahan: baha
   });
 
   // bayangan: yang dekat ikut peta bayangan benda bergerak, dan semuanya punya gelap di kolongnya
-  const badan = Array.from({ length: N }, () => { const o = new T.Group(), m = new T.Mesh(G.bayang, new T.MeshBasicMaterial()); m.position.x = R.GANDAR; m.layers.set(9); o.add(m); akar.add(o); const lantai = new T.Group(); lantai.add(map.bayangan.sentuh(o)); o.visible = lantai.visible = false; akar.add(lantai); return { o, lantai }; });
+  const badan = Array.from({ length: N }, () => { const o = new T.Group(), m = new T.Mesh(G.bayang, new T.MeshBasicMaterial()); m.position.x = R.GANDAR; m.layers.set(9); o.add(m); akar.add(o); const lantai = new T.Group(); const gelap = map.bayangan.sentuh(o); gelap.position.y = .02; lantai.add(gelap); /* kotaknya dihitung tanpa roda, jadi harus diturunkan ke aspal */ o.visible = lantai.visible = false; akar.add(lantai); return { o, lantai }; });
   jajaran[jenis] = { R, tingkat, badan }; if (kini) for (const b of badan) map.bayangan.bergerak(b.o, true); })().catch(e => { delete dimuat[jenis]; throw e; });
   const semuaBadan = () => Object.values(jajaran).flatMap(j => j.badan);
 

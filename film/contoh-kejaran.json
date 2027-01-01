@@ -1,0 +1,40 @@
+{
+  "judul": "Kejaran di Boulevard",
+  "ukuran": "tegak",
+  "musik": "tegang",
+  "pemain": {
+    "raka": { "mobil": "avanza", "warna": "putih" },
+    "polisi": { "mobil": "patroli" },
+    "polisi2": { "mobil": "patroli_ertiga" },
+    "truk": { "mobil": "truk", "warna": "putih", "peti": "biru" }
+  },
+  "adegan": [
+    {
+      "nama": "kabur dari TULT",
+      "gerak": {
+        "raka": { "dari": "tult", "ke": "rektorat", "laju": 85 },
+        "polisi": { "kejar": "raka", "jarak": 6 },
+        "polisi2": { "kejar": "polisi", "jarak": 6 }
+      },
+      "shot": [
+        { "kamera": "rendah", "lihat": "raka", "detik": 2.5, "judul": "KEJARAN DI BOULEVARD" },
+        { "kamera": "udara", "lihat": "raka", "detik": 3.5 },
+        { "kamera": "kap", "lihat": "polisi", "detik": 2.5, "teks": { "polisi": "Avanza putih, ke arah selatan!" } },
+        { "kamera": "pinggir", "lihat": "raka", "detik": 3 }
+      ]
+    },
+    {
+      "nama": "dihadang di boulevard",
+      "gerak": {
+        "raka": { "dari": "boulevard", "ke": "gerbang_depan", "laju": 50 },
+        "polisi": { "kejar": "raka", "jarak": 4, "aksi": [{ "detik": 1, "lakukan": "pit" }] },
+        "truk": { "dari": "gerbang_depan", "diam": true }
+      },
+      "shot": [
+        { "kamera": "belakang", "lihat": ["polisi", "raka"], "detik": 3 },
+        { "kamera": "samping", "lihat": "raka", "detik": 3, "lambat": 0.5 },
+        { "kamera": "derek", "lihat": "raka", "detik": 4, "teks": "Jalannya habis." }
+      ]
+    }
+  ]
+}
