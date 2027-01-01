@@ -74,7 +74,8 @@ export async function buatDaerah({
           bekal.K.benih(d.benih);
           C.tahap(d.nama + ': menyusun');
           await d.siapkan?.(bekal.K, T);
-          return M.bangun({
+          bekal.sisipan.length = 0;
+          const isi = await M.bangun({
             T,
             hp,
             jeda,
@@ -90,6 +91,8 @@ export async function buatDaerah({
               );
             },
           });
+          for (const m of bekal.sisipan.splice(0)) isi.add(m);
+          return isi;
         }));
     g.name = d.nama;
     return g;

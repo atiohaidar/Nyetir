@@ -63,17 +63,16 @@ export function untukDaerah(bekal) {
     }
     m.computeBoundingSphere();
   };
-  const gantinya = pengganti(diJalan);
+  const gantinya = pengganti(diJalan),
+    sisipan = (G.userData.sisipan = []);
   G.userData.tanam = (nama, jenis, daftar) => {
     const m = tanam(nama, bentuk(jenis), daftar, jenis),
       kecil = gantinya(nama, daftar);
     if (kecil) {
-      // pohon besarnya kosong (kurang.js) tetapi undiannya sudah dijalankan; yang dipakai pohon kecilnya
-      G.remove(m);
-      m.geometry.dispose();
+      // pohon besar di luar tempat lebat tidak ditanam (kurang.js); gantinya dititipkan, diambil tempat/daerah.js
       const q = tanam(kecil.nama, bentuk(kecil.nama), kecil.daftar);
       G.remove(q);
-      return q;
+      sisipan.push(q);
     }
     if (jenis === 'peneduhjauh') ragam(m);
     if (/^(trembesi|peneduhtinggi|cemara)$/.test(jenis)) ragamHalus(m);

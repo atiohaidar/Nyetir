@@ -280,6 +280,7 @@ export async function muat({
       K: kit(T, { aniso, hp, ringkas, gambar, luarSaja: permainan }),
       lantai: benda.tanah.userData.lantai,
       tanam: benda.tanaman.userData.tanam,
+      sisipan: benda.tanaman.userData.sisipan,
       papan: benda.gedung.userData.papan,
       catat: g => panggang.tambah(g),
     },

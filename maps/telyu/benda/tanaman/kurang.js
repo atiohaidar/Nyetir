@@ -3,12 +3,14 @@
 // hitung ulang tabrakannya (urutan alatnya di README). Disaring di tanam(), sesudah undian tiap pohon dijalankan, jadi
 // tanaman lain tidak bergeser.
 //
-// ADA_POHON false = cuma pohon kecil: di sekitar TULT (KECIL) dan pengganti pohon besar di tempat lain (DIGANTI), sisanya semak,
-// pagar tanaman, dan rumput. true = pohon besarnya ditanam lagi, renggang.
+// ADA_POHON false = pohon besar cuma di tempat yang memang lebat (LEBAT), berjarak supaya tajuknya bertaut tanpa bertumpuk;
+// di tempat lain diganti pohon kecil seperti di TULT (DIGANTI). Pohon kecil di sekitar TULT (KECIL) tetap. true = pohon besar di
+// mana-mana, renggang.
 export const ADA_POHON = false;
 const SEMUA =
     /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem|kipas|ketapang|menjari|dadap|pucuk|kecilaula|halamanasrama)/,
-  // palem sawit, ketapang danau, palem GSG, dan kipas selatan: batang atau potnya ada di jaring lain, jadi daunnya tidak boleh hilang sendiri
+  // palem sawit, ketapang danau, palem kipas selatan, dan palem GSG: batang atau potnya ada di jaring lain, jadi daunnya tidak
+  // boleh hilang sendiri
   KECIL = /^(ketapang\d|ketapangbarat|ketapangdanau|palemsawit|palemgsg|kipasselatan|menjari|pohonlingkar|pohonhalaman$)/,
   POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem)/,
   DIKURANGI = /^(peneduh|pohon(?!lingkar)|trembesi|teduh)/,
@@ -69,9 +71,24 @@ const diTrotoar = (x, z) => {
   return false;
 };
 
+// tempat yang memang lebat (denah): x, z, jari-jari
+const LEBAT = [
+    [-155, 250, 115], // BTP dan TUCH
+    [-272, 200, 75], // parkiran GKU
+    [-450, 385, 70], // danau sebelah selatan
+    [-668, 388, 80], // MSU
+    [-739, 129, 90], // fakultas belakang
+    [-805, 305, 85],
+    [-587, 138, 60], // jalan barat
+  ],
+  RAPAT = 11, // jarak terdekat antarpohon di sana, meter: selebar tajuknya
+  RAPAT_JAUH = 16, // yang jauhnya lebih dari TEPI dari jalan
+  TEPI = 18;
+const diLebat = (x, z) => LEBAT.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+
 const diLega = (x, z) => Math.hypot(x - LEGA.x, z - LEGA.z) < LEGA.r;
 
-// Pengganti pohon besar di luar TULT: ketapang kecil seperti di TULT, renggang, cuma di pinggir jalan dan bukan di trotoar.
+// Pengganti pohon besar di luar TULT dan LEBAT: ketapang kecil seperti di TULT, renggang, cuma di pinggir jalan dan bukan di trotoar.
 // pengganti()(nama, daftar) -> { nama, daftar } untuk tanam(), atau null kalau daerah itu tidak perlu diganti. Jarak dan undian
 // dari letaknya sendiri, jadi undian bersama tidak bergeser.
 const DIGANTI = /^(peneduh|pohon|trembesi|teduh)/,
@@ -87,7 +104,7 @@ export function pengganti(diJalan) {
       isi = [];
     berdiri.set(daerah, L);
     for (const [x, z] of daftar) {
-      if (diTrotoar(x, z) || diJalan(x, z, 1.5) || !diJalan(x, z, JAUH_JALAN)) continue;
+      if (diLebat(x, z) || diTrotoar(x, z) || diJalan(x, z, 1.5) || !diJalan(x, z, JAUH_JALAN)) continue;
       const sudah = L.some(([a, b]) => Math.hypot(a - x, b - z) < 0.01);
       if (!sudah && L.some(([a, b]) => Math.hypot(a - x, b - z) < ANTARA)) continue;
       if (!sudah) L.push([x, z]);
@@ -101,10 +118,24 @@ export function pengganti(diJalan) {
 // Satu penyaring untuk satu peta. ditanam(nama, daftar letak [x, z, …]) -> benar untuk tiap pohon yang jadi ditanam.
 // Jarak hanya dibandingkan di dalam satu daerah, jadi hasilnya tidak bergantung daerah mana yang dimuat dulu. Daerah yang
 // dimuat ulang mendapat pohon yang sama: pohon yang sudah tercatat selalu lolos.
-export function penyaring() {
+export function penyaring(diJalan) {
   const berdiri = new Map();
+  const besar = (nama, daftar) => {
+    const daerah = nama.match(DAERAH)?.[1] || '',
+      L = berdiri.get(daerah) || [];
+    berdiri.set(daerah, L);
+    return daftar.map(([x, z]) => {
+      if (!diLebat(x, z) || diTrotoar(x, z) || diJalan(x, z, 1.2)) return false;
+      if (L.some(([a, b]) => Math.hypot(a - x, b - z) < 0.01)) return true;
+      const jarak = diJalan(x, z, TEPI) ? RAPAT : RAPAT_JAUH;
+      if (L.some(([a, b]) => Math.hypot(a - x, b - z) < jarak)) return false;
+      L.push([x, z]);
+      return true;
+    });
+  };
   return (nama, daftar) => {
-    if (!ADA_POHON && SEMUA.test(nama) && !KECIL.test(nama)) return daftar.map(() => false);
+    if (!ADA_POHON && SEMUA.test(nama) && !KECIL.test(nama))
+      return DIGANTI.test(nama) ? besar(nama, daftar) : daftar.map(() => false);
     let no = 0;
     if (/^(perdubelukar|semakgulma|semakrambat)/.test(nama)) return daftar.map(([x, z]) => !(diLega(x, z) && no++ % 2));
     if (!POHON.test(nama)) return daftar.map(() => true);
