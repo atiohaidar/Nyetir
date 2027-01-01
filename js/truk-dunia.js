@@ -1,5 +1,6 @@
 // Truk di pemandangan: model, garis jalur ekor, kamera, dan dua spion. Dimuat dunia.js hanya kalau pemain memilih truk.
 // Koordinat gerak (x, y) menjadi (x, 0, -y) di Three.js, sama dengan dunia.js.
+import { hematkah } from '../maps/telyu/tampilan/grafis/mutu.js';
 import * as T from 'three';
 import { siapkanTruk } from './truk-bentuk.js';
 import { KEPALA as U, ATUR_TRUK as A0, setirTahan } from './truk.js';
@@ -10,7 +11,7 @@ const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), halus = (v, t, r, dt) =>
 const sudut = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lapis, putih, hijau, geser, disentuh, guncangan, tenang }) {
-  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp, halus: (mutuKini().dipakai || pilihMutu(hp).mutu) !== 'ringan' && !hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
+  const M = siapkanTruk(await ambil((hp ? './mobil/truk-ringan.bin' : './mobil/truk.bin') + new URL(import.meta.url).search), { hp, halus: !hematkah(mutuKini().dipakai || pilihMutu(hp).mutu) && !hp }), { akar, kepala, ekor } = M; scene.add(akar); kepala.rotation.order = ekor.rotation.order = 'YXZ';
   akar.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.tanpaBayangan = /kaca|lampu|spion|selang/.test(o.name + o.material.name) || o.material.transparent; } });
   const gelap = [map.bayangan.sentuh(kepala, { gelap: .7 }), map.bayangan.sentuh(ekor, { gelap: .55 })];
   const bahan = Object.values(M.bahan).filter(b => (!b.transparent || !hp) && !/^lampu/.test(b.name));
@@ -62,7 +63,7 @@ export async function buatTruk({ renderer: r, scene, map, K, kam, hp, ambil, lap
   const naikTruk = tinggiTruk(); function kamera(jenis, m, s, L, dt, belakang = false) {
     const { x, y, t, te, z } = P, c = Math.cos(t), n = Math.sin(t), ce = Math.cos(te), ne = Math.sin(te), laju = Math.abs(m.v), aspek = jepit(1.5 / kam.aspect, 1, 1.25), cepat = Math.min(1, laju / 9), px = x + U.pin * c, py = y + U.pin * n, tx = (x + (U.L + U.depan) * c + px - m.E.belakang * ce) / 2, ty = (y + (U.L + U.depan) * n + py - m.E.belakang * ne) / 2, bengkok = sudut(t - te);
     if (belakang && (jenis === 'samping' || jenis === 'atas')) jenis = 'belakang'; if (jenis !== jenisTadi) { mulai = true; jenisTadi = jenis; }
-    geser.t += dt; if (!disentuh() && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
+    geser.t += dt; if (!disentuh() && geser.t > 1.5 && laju > 1.2 && jenis !== 'samping' && jenis !== 'atas') { geser.a = halus(geser.a, geser.k || 0, 2.2, dt); geser.b = halus(geser.b, 0, 2.2, dt); }
     if (mulai) Q.tMundur = Q.mundur = m.gigi === 'R' || L.mundur ? 1 : 0; Q.tMundur = m.v < -.12 ? Math.min(.6, Q.tMundur + dt) : m.v > .12 ? Math.max(0, Q.tMundur - dt * 2) : Q.tMundur; const pel = mulai ? 1e3 : 1, h = dt || .1; Q.mundur = halus(Q.mundur, Q.tMundur > .2 ? 1 : 0, 2.2 * pel, h); const k = Q.mundur * Q.mundur * (3 - 2 * Q.mundur);
     let fov = 50, tepat = true; kabin = jenis === 'depan';
     if (kabin) { // mata sopir di kursi kanan. C: menoleh ke jendela kanan

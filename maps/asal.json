@@ -1,0 +1,27 @@
+{
+  "//": "Ditulis alat/ambil-peta.mjs, jangan diubah dengan tangan",
+  "dari": "https://github.com/Masjid-Syamsul-Ulum/maps-telyu",
+  "commit": "b303dbb07f615bdf1b101bb3a95d13fdde366020",
+  "tanggal": "2026-12-31T21:59:35+00:00",
+  "cabang": "claude/ambil-masjid",
+  "berkas": "b353fbe627a67b2b",
+  "alat": "a80b6608041faba2",
+  "sidik": {
+    "laptop": {
+      "padat": "6b2240ace1cc64b4",
+      "jalan": "fa3b2c72948ffb93",
+      "lereng": "38f9cd693ae30915",
+      "segitiga": 15225860,
+      "bita": 158850949,
+      "unduhan": 4112698
+    },
+    "hp": {
+      "padat": "db53b40f9892eaf9",
+      "jalan": "fa3b2c72948ffb93",
+      "lereng": "38f9cd693ae30915",
+      "segitiga": 6667339,
+      "bita": 54287795,
+      "unduhan": 3449174
+    }
+  }
+}

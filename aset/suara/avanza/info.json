@@ -1,0 +1,78 @@
+{
+ "pad": 0.25,
+ "sampleRate": 44100,
+ "loops": [
+  {
+   "file": "diam.mp3",
+   "dur": 2.55333333,
+   "rpm": 751.9582
+  },
+  {
+   "file": "turun-1150.mp3",
+   "dur": 1.46,
+   "rpm": 1150.6849,
+   "gas": 0
+  },
+  {
+   "file": "naik-1150.mp3",
+   "dur": 1.46,
+   "rpm": 1150.6849,
+   "gas": 1
+  },
+  {
+   "file": "turun-1725.mp3",
+   "dur": 1.46,
+   "rpm": 1726.0274,
+   "gas": 0
+  },
+  {
+   "file": "naik-1725.mp3",
+   "dur": 1.46,
+   "rpm": 1726.0274,
+   "gas": 1
+  },
+  {
+   "file": "turun-2590.mp3",
+   "dur": 1.43666667,
+   "rpm": 2589.3271,
+   "gas": 0
+  },
+  {
+   "file": "naik-2590.mp3",
+   "dur": 1.43666667,
+   "rpm": 2589.3271,
+   "gas": 1
+  },
+  {
+   "file": "turun-3900.mp3",
+   "dur": 1.44666667,
+   "rpm": 3898.6175,
+   "gas": 0
+  },
+  {
+   "file": "naik-3900.mp3",
+   "dur": 1.44666667,
+   "rpm": 3898.6175,
+   "gas": 1
+  },
+  {
+   "file": "turun-5400.mp3",
+   "dur": 1.44333333,
+   "rpm": 5404.157,
+   "gas": 0,
+   "perkiraan": true
+  },
+  {
+   "file": "naik-5400.mp3",
+   "dur": 1.44333333,
+   "rpm": 5404.157,
+   "gas": 1,
+   "perkiraan": true
+  }
+ ],
+ "stater": {
+  "file": "stater.mp3",
+  "dur": 1.26,
+  "hidup": 0.75
+ }
+}

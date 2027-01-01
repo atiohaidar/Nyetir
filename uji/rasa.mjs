@@ -1,7 +1,7 @@
 // Ukuran rasa: seberapa cepat mobil, setir, pedal, dan kamera menjawab tombol. Batasnya dari game mobil dan hitungan ban nyata, supaya rasanya tidak mundur waktu kode diubah. Jalankan: node uji/rasa.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { Mobil, UKURAN as U, ATUR as A, LANGKAH as H, otomatis, MENTOK } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN } from '../js/latihan.js'; import { buatKejar } from '../js/kejar.js'; import { Truk, kendaliTruk } from '../js/truk.js';
-const p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
+const p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
 let gagal = 0; const G = 180 / Math.PI, f = (v, n = 2) => v.toFixed(n), dalam = (v, a, b) => v >= a && v <= b, lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); };
 const RATA = { ban: () => ({ z: 0, x: 0, y: 0, naik: false }), tinggi: () => 0, petak: () => 0 };
 const siap = (km, gigi = 'D') => { const m = new Mobil(0, 0, 0, gigi); m.v = km / 3.6; m.no = km < 25 ? 0 : km < 55 ? 1 : 2; return m; };

@@ -1,0 +1,32 @@
+# Tes yang harus lolos sebelum peta baru dipasang (alat/ambil-peta.mjs). Yang paling lama di atas.
+# "peta" di belakang = membaca bentuk, warna, atau kode peta, jadi tetap dijalankan walaupun peta tabrakannya tidak berubah.
+manuver.mjs
+patuh.mjs
+patroli.mjs
+kawal.mjs
+orang.mjs
+batas.mjs
+batas.mjs hp
+patroli.mjs hp
+drift.mjs
+latihan-truk.mjs
+lintasan.mjs            peta
+balap.mjs
+bareng-balap.mjs
+liar.mjs
+lereng.mjs              peta
+motor-balap.mjs
+tanah.mjs
+contoh.mjs
+basemen.mjs             peta
+latihan.mjs
+benda.mjs
+benda.mjs hp
+pembuka.mjs
+motor-latihan.mjs
+fisika.mjs
+periksa.mjs             peta
+lancar-komputer.mjs     peta
+susul.mjs               peta
+buka.mjs                peta
+memori.mjs              peta

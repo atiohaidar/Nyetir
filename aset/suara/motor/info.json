@@ -1,0 +1,75 @@
+{
+ "pad": 0.25,
+ "sampleRate": 44100,
+ "loops": [
+  {
+   "file": "diam.mp3",
+   "dur": 2.4,
+   "rpm": 1500.0
+  },
+  {
+   "file": "turun-2300.mp3",
+   "dur": 1.45,
+   "rpm": 2317.2414,
+   "gas": 0
+  },
+  {
+   "file": "naik-2300.mp3",
+   "dur": 1.45,
+   "rpm": 2317.2414,
+   "gas": 1
+  },
+  {
+   "file": "turun-3450.mp3",
+   "dur": 1.45,
+   "rpm": 3475.8621,
+   "gas": 0
+  },
+  {
+   "file": "naik-3450.mp3",
+   "dur": 1.45,
+   "rpm": 3475.8621,
+   "gas": 1
+  },
+  {
+   "file": "turun-5200.mp3",
+   "dur": 1.45,
+   "rpm": 5213.7931,
+   "gas": 0
+  },
+  {
+   "file": "naik-5200.mp3",
+   "dur": 1.45,
+   "rpm": 5213.7931,
+   "gas": 1
+  },
+  {
+   "file": "turun-7800.mp3",
+   "dur": 1.45,
+   "rpm": 7779.3103,
+   "gas": 0
+  },
+  {
+   "file": "naik-7800.mp3",
+   "dur": 1.45,
+   "rpm": 7779.3103,
+   "gas": 1
+  },
+  {
+   "file": "turun-11700.mp3",
+   "dur": 1.45,
+   "rpm": 11668.9655,
+   "gas": 0
+  },
+  {
+   "file": "naik-11700.mp3",
+   "dur": 1.45,
+   "rpm": 11668.9655,
+   "gas": 1
+  }
+ ],
+ "angin": {
+  "file": "angin.mp3",
+  "dur": 9.0
+ }
+}

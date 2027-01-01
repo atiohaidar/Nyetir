@@ -3,7 +3,7 @@ import fs from 'node:fs'; import zlib from 'node:zlib';
 import { Mobil, UKURAN as U, ATUR as A, BADAN, LANGKAH as H, otomatis } from '../js/gerak.js';
 import { Tabrakan } from '../js/tabrak.js';
 import { LATIHAN } from '../js/latihan.js';
-const J = new URL('../maps/tult/jalur/', import.meta.url), D = JSON.parse(fs.readFileSync(new URL('mobil.json', J))), isi = new Uint8Array(zlib.inflateSync(fs.readFileSync(new URL('mobil.bin', J))));
+const J = new URL('../maps/telyu/data/jalur/', import.meta.url), D = JSON.parse(fs.readFileSync(new URL('mobil.json', J))), isi = new Uint8Array(zlib.inflateSync(fs.readFileSync(new URL('mobil.bin', J))));
 let gagal = 0; const lapor = (n, ok, t) => { if (!ok) gagal++; console.log(ok ? 'lulus' : 'GAGAL', n, '|', t); }, km = v => (v * 3.6).toFixed(1) + ' km/jam', cm = v => Math.round(v * 100) + ' cm';
 // lapangan buatan: rata, dengan bentuk yang ditentukan sendiri
 const lapangan = f => { const n = 400, d = { x: -20, z: -20, petak: .1, lebar: n, tinggi: n }, a = new Uint8Array(n * n + 1600 + n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const [k, h] = f(-20 + (i + .5) * .1, 20 - (j + .5) * .1) || [0, 0]; a[j * n + i] = k; a[n * n + 1600 + j * n + i] = Math.round(h * 200); } return new Tabrakan(d, a); };

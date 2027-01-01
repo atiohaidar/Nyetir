@@ -1,10 +1,12 @@
-// Bentuk mobil lawan balapan: tiga tingkat dari mobil/ertiga-ringan.bin. Yang tidak pernah kelihatan dari luar dibuang (kabin, kolong, sisi dalam pintu), lalu segitiganya disatukan sampai batas galat tiap tingkat.
-// Jalankan: node alat/lawan.mjs (butuh paket npm meshoptimizer; letak lain: MESHOPT=/tempat/meshopt_simplifier.js). Hasilnya mobil/lawan.bin
+// Bentuk mobil lawan balapan dan mobil teman: tiga tingkat dari mobil/ertiga-ringan.bin atau mobil/avanza-ringan.bin. Yang tidak pernah kelihatan dari luar dibuang (kabin, kolong, sisi dalam pintu), lalu segitiganya disatukan sampai batas galat tiap tingkat.
+// Jalankan: node alat/lawan.mjs [ertiga|avanza] (butuh paket npm meshoptimizer; letak lain: MESHOPT=/tempat/meshopt_simplifier.js). Hasilnya mobil/lawan.bin (Ertiga) atau mobil/lawan-avanza.bin
 import { baca, tulis } from './berkas-mobil.mjs';
 const { MeshoptSimplifier: M } = await import(process.env.MESHOPT || 'meshoptimizer'); await M.ready;
-const D = Object.fromEntries(baca('ertiga-ringan.bin').map(m => [m.nama, m])), RODA = [[1.3325, .740], [-1.4075, .745]], TINGGI = .298;
+const MOBIL = { ertiga: { dari: 'ertiga-ringan.bin', ke: 'lawan.bin', roda: [[1.3325, .740], [-1.4075, .745]], tinggi: .298 }, avanza: { dari: 'avanza-ringan.bin', ke: 'lawan-avanza.bin', roda: [[1.3275, .7025], [-1.3275, .7075]], tinggi: .307 } }, pilih = MOBIL[process.argv[2] || 'ertiga'];
+const D = Object.fromEntries(baca(pilih.dari).map(m => [m.nama, m])), RODA = pilih.roda, TINGGI = pilih.tinggi;
 // bagian mobil -> bahan di js/lawan.js. Yang bukan plastik diberi nomor warna PALET (ertiga.js). Lampu di balik mika merah tidak ikut: cukup lensanya
 const SUSUN = { cat: [['paint']], plastik: [['trim'], ['chrome', 10], ['lamp_low', 45], ['lamp_fog', 44], ['lamp_turn', 5], ['lamp_reverse', 35], ['lamp_tail', 40]], kaca: [['glass_tint'], ['glass_clear']], lampu: [['lens_red'], ['lamp_stop3']], pelat: [['plate']], roda: [['wheel']] };
+if (process.argv[2] === 'avanza') { const ganti = { lamp_low: 46, lamp_fog: 45 }; SUSUN.plastik = SUSUN.plastik.map(([n, k]) => [n, ganti[n] ?? k]); } // reflektor kebiruan dan lampu kabut buram
 const GALAT = [.0025, .008, .025];
 const gabung = (nama, L) => { const P = [], N = [], C = [], U = [], I = []; for (const [n, nomor] of L) { const m = D[n], o = P.length / 3; for (const v of m.P) P.push(v); for (const v of m.N) N.push(v); for (let i = 0; i < m.P.length / 3; i++) { const c = m.C ? m.C[i * 3] : 255; C.push(c, c, c); if (nomor !== undefined) U.push((nomor + .5) / 64, .5); else U.push(m.U ? m.U[i * 2] : 0, m.U ? m.U[i * 2 + 1] : 0); } for (const v of m.I) I.push(v + o); } return { nama, P, N, C, U, I }; };
 const B = Object.entries(SUSUN).map(([n, L]) => gabung(n, L)), badan = B.filter(m => m.nama !== 'roda');
@@ -22,4 +24,4 @@ const B = Object.entries(SUSUN).map(([n, L]) => gabung(n, L)), badan = B.filter(
 
 // ---------- tiga tingkat. Arah permukaan dan gelap celahnya ikut dihitung sebagai galat, jadi lekuk kap dan garis pintunya bertahan
 const keluar = []; GALAT.forEach((galat, no) => { for (const m of B) { if (m.nama === 'pelat' && no > 1) continue; const n = m.P.length / 3, A = new Float32Array(n * 4); for (let i = 0; i < n; i++) A.set([m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2], m.C[i * 3] / 255], i * 4); const [I, e] = M.simplifyWithAttributes(Uint32Array.from(m.I), Float32Array.from(m.P), 3, A, 4, [.35, .35, .35, .25].map(v => v * (no ? .7 : 1)), null, 0, galat, ['ErrorAbsolute', 'Prune']); keluar.push({ nama: m.nama + no, P: Float64Array.from(m.P), N: Float64Array.from(m.N), C: Float64Array.from(m.C), U: Float64Array.from(m.U), I: [...I] }); console.log(no, m.nama, m.I.length / 3, '->', I.length / 3, 'galat', (e * 1000).toFixed(1), 'mm'); } });
-tulis([...keluar, { nama: 'bayang', P: D.bayang.P, I: D.bayang.I }], 'lawan.bin');
+tulis([...keluar, { nama: 'bayang', P: D.bayang.P, I: D.bayang.I }], pilih.ke);

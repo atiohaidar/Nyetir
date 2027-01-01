@@ -1,0 +1,23 @@
+// Mengubah sepotong naskah tanpa menulis ulang semuanya: "1.0.kamera=orang". Dipakai halaman (FILM.ubah) dan terminal (alat/film.mjs). Tanpa three.js.
+//   judul=Pulang            bagian paling atas             raka.warna=merah        pemain
+//   1.waktu=malam           adegan 1                       1.raka.laju=60          gerak raka di adegan 1
+//   1.0.tinggi=[1,8]        shot 0 di adegan 1             1.0.sudut=              menghapus
+//   1.0+={"kamera":"atas"}  shot baru sesudah 1.0          1.+={...}               shot baru di akhir adegan 1
+//   1.0=                    membuang shot 1.0              +={...}                 adegan baru di akhir
+import { rapikan, tebak } from './tempat.js';
+const nilaiDari = t => { t = t.trim(); if (t === '') return undefined; try { return JSON.parse(t); } catch { if (/^[[{]/.test(t)) throw Error(`isi ${t.slice(0, 60)} bukan JSON yang benar`); return t; } };
+const daftar = (o, nama) => { for (const k of nama) if (o[k] !== undefined) return Array.isArray(o[k]) ? o[k] : o[k] = [o[k]]; return o[nama[0]] = []; }, cari = (o, nama) => nama.find(k => o[k] && typeof o[k] === 'object');
+const milik = (o, nama) => Object.keys(o || {}).find(k => rapikan(k) === rapikan(nama));
+function isi(o, jalan, v) { for (; jalan.length > 1;) { const k = jalan.shift(), n = Array.isArray(o) ? +k : milik(o, k) ?? k; if (o[n] == null || typeof o[n] !== 'object') o[n] = /^\d+$/.test(jalan[0]) ? [] : {}; o = o[n]; } const k = Array.isArray(o) ? jalan[0] === '+' ? o.length : +jalan[0] : milik(o, jalan[0]) ?? jalan[0]; if (v !== undefined) o[k] = v; else if (Array.isArray(o)) o.splice(k, 1); else delete o[k]; }
+// N = objek naskah, diubah di tempat. baris = teks "a=b" atau daftarnya. Hasil: { shot: [nama shot yang tersentuh], semua: true kalau yang berubah bukan hanya shot }
+export function ubahNaskah(N, baris) {
+  const kena = new Set(); let semua = false; for (const b of [].concat(baris).flatMap(t => typeof t === 'string' ? t.split(/\n/) : Object.entries(t).map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v) ?? ''}`)).map(t => t.trim()).filter(Boolean)) {
+    const m = /^([^=]*?)(\+?)=([\s\S]*)$/.exec(b); if (!m) throw Error(`"${b}" harus berbentuk letak=isi, misalnya 1.0.kamera=orang`); const P = m[1].trim().split('.').filter(Boolean), tambah = !!m[2], v = nilaiDari(m[3]), A = () => daftar(N, ['adegan', 'scenes', 'scene']);
+    if (!P.length) { if (!tambah || typeof v !== 'object') throw Error(`"${b}" tidak menyebut apa yang diubah`); A().push(v); semua = true; continue; }
+    if (/^\d+$/.test(P[0])) { const no = +P.shift(), L = A(), a = L[no]; if (!a && !(tambah && !P.length && no < L.length)) throw Error(`adegan ${no} tidak ada; adegannya 0 sampai ${L.length - 1}`); if (!P.length) { semua = true; if (tambah) { if (v && typeof v === 'object' && (v.kamera || v.kunci) && !v.shot) daftar(a, ['shot', 'shots']).push(v); else L.splice(no + 1, 0, v); } else if (v === undefined) L.splice(no, 1); else L[no] = v; continue; }
+      if (/^\d+$/.test(P[0])) { const s = +P.shift(), S = daftar(a, ['shot', 'shots']); if (!S[s]) throw Error(`shot ${no}.${s} tidak ada; di adegan ${no} shotnya 0 sampai ${S.length - 1}`); if (!P.length) { semua = true; if (tambah) S.splice(s + 1, 0, v); else if (v === undefined) S.splice(s, 1); else S[s] = v; continue; } if (typeof S[s] === 'string') S[s] = { kamera: S[s] }; if (rapikan(P[0]) === 'detik') semua = true; if (tambah) P.push('+'); isi(S[s], P, v); kena.add(`${no}.${s}`); continue; }
+      semua = true; const g = cari(a, ['gerak', 'movement']), n = g && milik(a[g], P[0]) || (milik(N[cari(N, ['pemain', 'mobil', 'kendaraan', 'cars', 'cast'])], P[0])); if (n) { const G = a[g || 'gerak'] ||= {}; if (P.length > 1 && typeof G[n] === 'string') G[n] = { dari: G[n], diam: true }; P[0] = n; if (tambah) P.push('+'); isi(G, P, v); } else { if (tambah) P.push('+'); isi(a, P, v); } continue; }
+    semua = true; const p = cari(N, ['pemain', 'mobil', 'kendaraan', 'cars', 'cast']), n = p && !Array.isArray(N[p]) && milik(N[p], P[0]); if (n && P.length > 1 && typeof N[p][n] === 'string') N[p][n] = { mobil: N[p][n] }; if (tambah) P.push('+');
+    const ATAS = ['judul', 'ukuran', 'musik', 'waktu', 'halus', 'sinema', 'fps', 'pemain', 'cetakan', 'benda', 'kabut', 'hujan', 'filter', 'kecerahan', 'kontras', 'jenuh', 'hangat', 'vinyet']; if (!n && !(P[0] in N) && !ATAS.includes(rapikan(P[0]))) { const t = tebak(P[0], [...ATAS, ...Object.keys(N[p] || {})]); throw Error(`"${P[0]}" tidak dikenal${t ? `; maksudmu "${t}"?` : ''}. Contoh: 1.0.kamera=orang (shot), 1.raka.laju=60 (gerak), raka.warna=merah (pemain), waktu=malam (film)`); } isi(n ? N[p] : N, n ? [n, ...P.slice(1)] : P, v);
+  } return { shot: [...kena], semua };
+}

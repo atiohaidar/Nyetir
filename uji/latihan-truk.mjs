@@ -1,8 +1,8 @@
 // Pemain tiruan menyelesaikan latihan truk hanya dengan membaca petunjuk di layar: tombol yang disebut petunjuk ditekan, terlambat 0,35 detik. Jalankan: node uji/latihan-truk.mjs
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { Truk, KEPALA as K, ATUR_TRUK as A, kendaliTruk, setirTahan } from '../js/truk.js'; import { LANGKAH as H } from '../js/gerak.js'; import { Tabrakan } from '../js/tabrak.js'; import { LATIHAN_TRUK } from '../js/latihan-truk.js'; import { untukPapan, untukBebas } from '../js/latihan.js';
-const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), p = f => new URL('../maps/tult/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
-const { PARKED } = await import('../maps/tult/cars.js'), PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
+const jepit = (v, a, b) => Math.min(b, Math.max(a, v)), p = f => new URL('../maps/telyu/data/jalur/' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('mobil.json'))), B = new Uint8Array(zlib.inflateSync(fs.readFileSync(p('mobil.bin'))));
+const { PARKED } = await import('../maps/telyu/benda/mobil.js'), PARKIR = PARKED.map(m => ({ x: m.x - 11.85, y: 4.6 - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width }));
 export const acak = n => { let s = n * 7919 + 13; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; };
 // sopir(m, L, h, t) mengembalikan tombol; h = petunjuk yang dilihatnya
 export function main(id, sopir, { reaksi = .35, lama = 240, geser = null, papan = true, bebas = false, rekam = null, bantu = true } = {}) {

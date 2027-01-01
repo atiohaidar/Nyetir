@@ -1,0 +1,78 @@
+{
+  "judul": "Kejaran Malam",
+  "ukuran": "tegak",
+  "musik": "tegang",
+  "waktu": "malam",
+  "pemain": {
+    "Raka": {
+      "mobil": "avanza",
+      "warna": "kuning"
+    },
+    "polisi": {
+      "mobil": "patroli"
+    }
+  },
+  "adegan": [
+    {
+      "nama": "pulang malam",
+      "waktu": "senja",
+      "gerak": {
+        "Raka": {
+          "dari": "boulevard",
+          "ke": "rektorat",
+          "laju": 30,
+          "gaya": "santai"
+        }
+      },
+      "shot": [
+        {
+          "kamera": "drone",
+          "lihat": [
+            "rektorat",
+            "Raka"
+          ],
+          "detik": 5,
+          "judul": "KEJARAN MALAM"
+        }
+      ]
+    },
+    {
+      "nama": "kejar",
+      "gerak": {
+        "Raka": {
+          "dari": "tult",
+          "ke": "rektorat",
+          "maju": 40,
+          "laju": 65
+        },
+        "polisi": {
+          "kejar": "Raka",
+          "jarak": 6
+        }
+      },
+      "shot": [
+        {
+          "kamera": "depan",
+          "lihat": "Raka",
+          "detik": 3
+        },
+        {
+          "kamera": "belakang",
+          "lihat": [
+            "polisi",
+            "Raka"
+          ],
+          "detik": 4,
+          "teks": {
+            "polisi": "Menepi sekarang!"
+          }
+        },
+        {
+          "kamera": "udara",
+          "lihat": "Raka",
+          "detik": 4
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Jalan mana di kampus yang muat untuk truk trailer 10,9 m, dihitung dari peta tabrakan 10 cm. Jalankan: node alat/jalur-truk.mjs [keluaran.svg]
 // Hijau = bisa dicapai dari simpang timur tanpa naik kanstin, sisa 10 cm di tiap sisi (truknya dihitung lurus, jadi tikungan sempit masih bisa gagal). Biru = sapuan kepala, merah = sapuan ekor, dari sopir tiruan yang menyelesaikan tiap latihan.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { Tabrakan } from '../js/tabrak.js'; import { KEPALA as K, EKOR } from '../js/truk.js'; import { main, SOPIR } from '../uji/latihan-truk.mjs';
-const p = f => new URL('../' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('maps/tult/jalur/mobil.json'))), P = new Tabrakan(D, new Uint8Array(zlib.inflateSync(fs.readFileSync(p('maps/tult/jalur/mobil.bin'))))); P.pasang([], []);
+const p = f => new URL('../' + f, import.meta.url), D = JSON.parse(fs.readFileSync(p('maps/telyu/data/jalur/mobil.json'))), P = new Tabrakan(D, new Uint8Array(zlib.inflateSync(fs.readFileSync(p('maps/telyu/data/jalur/mobil.bin'))))); P.pasang([], []);
 const E = EKOR[20], depan = K.L + K.depan, belakang = E.belakang - K.pin, W = K.W / 2 + .1, S = .25, R = .5, X0 = -160, X1 = 128, Y0 = -75, Y1 = 140, nx = (X1 - X0) / S, ny = (Y1 - Y0) / S, isi = new Uint8Array(nx * ny); let muat = 0;
 const titik = []; for (let f = -belakang; f <= depan; f += .3) for (const w of [-W, -W / 3, W / 3, W]) titik.push([f, w]);
 // letak dan arah yang muat, lalu ditelusuri dari simpang: maju atau mundur setengah meter, dan membelok 5 derajat tiap setengah meter (radius 5,7 m)

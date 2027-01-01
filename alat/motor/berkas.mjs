@@ -1,0 +1,36 @@
+// Bentuk motor (GSX-R150) dan pengendaranya: dari ekspor rancangan 3D ke mobil/motor-ringan.bin, motor-lengkap.bin, dan lawan-motor.bin (motor lawan dan teman, dua tingkat).
+// Rancangannya punya 197 bagian. Di sini disatukan menurut kelompok yang bergerak bersama dan bahannya, yang tidak pernah kelihatan dibuang, gelap celahnya dihitung, lalu segitiganya disederhanakan.
+// Jalankan: MESHOPT=/tempat/meshopt_simplifier.js node alat/motor/berkas.mjs motor.json belok.json orang.json
+//   motor.json = ekspor --built dengan standar terlipat; belok.json = ekspor yang sama dengan setang dan kedua roda diputar sedikit (untuk tahu bagian mana ikut siapa); orang.json dari pengendara.py
+// Sumbu hasil: x maju dari gandar belakang, y atas, z kanan (meter). Nama mesh = kelompok.bahan
+import fs from 'node:fs'; import { tulis } from '../berkas-mobil.mjs'; import { ORANG, sinari, lebur, seder, jadi, kulit } from './umum.mjs';
+const [d, belok, orang] = process.argv.slice(2).map(f => JSON.parse(fs.readFileSync(f))), F32 = s => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, U32 = s => new Uint32Array(F32(s).buffer);
+const BAWAH = /^(garpu|spatbor_depan|topi_spatbor|kaliper_depan|baut_kaliper_depan|baut_spatbor|pelindung_garpu|mur_as_depan)$/, LENGAN = /^(lengan_ayun|label_lengan|pelat_lengan|hugger|kaliper_belakang|baut_kaliper_belakang|mur_as_belakang|penyetel_rantai|rantai|keling_rantai|pelindung_rantai|selang_rem_belakang)$/;
+const AS = { rodaD: [1.3, .288], rodaB: [0, .307] }, BUANG = /^(bingkai_(depan|belakang)_putih|kabel_kokpit)$/;
+// ---------- warna: [r, g, b, kasar, logam]
+const PALET = [], kunci = new Map(), nomor = (hex, kasar, logam) => { const w = typeof hex === 'string' ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : hex, k = [...w, kasar, logam].join(); if (!kunci.has(k)) { kunci.set(k, PALET.length); PALET.push([...w, Math.round(kasar * 255), Math.round(logam * 255)]); } return kunci.get(k); };
+const sifat = b => /chrome/.test(b) ? [.09, 1] : /gold/.test(b) ? [.3, 1] : /metallic paint/.test(b) ? [.4, .65] : /satin anodized/.test(b) ? [.38, 1] : /stainless|steel$|6061|Spring/.test(b) ? [.36, .95] : /Cast|powder|satin paint/.test(b) ? [.46, .35] : /oiled/.test(b) ? [.42, .7] : /gloss/.test(b) ? [.2, 0] : /satin black|LCD|Glass|carbonate/.test(b) ? [.36, 0] : /Rubber/.test(b) ? [.86, 0] : /leather/.test(b) ? [.62, 0] : [.6, 0];
+const bahan = (n, b) => b.color === '#0c0e12' ? 'cat' : n === 'kaca_depan' ? 'kaca' : /^(kaca_lampu|sein_.*_lensa)$/.test(n) ? 'mika' : /^(lampu_belakang|prisma_)/.test(n) ? 'merah' : /^(led|lensa_led)$/.test(n) ? 'led' : n === 'spion_kaca' ? 'spion' : 'plastik';
+// ---------- kumpulkan
+const G = new Map(), ambil = n => G.get(n) || G.set(n, { nama: n, P: [], N: [], U: [], I: [] }).get(n), sama = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-4), pelat = [];
+d.bodies.forEach((b, no) => {
+  const n = b.id.split('#')[1], q = belok.bodies[no], pindah = !sama(b.matrix, q.matrix), roda = pindah && b.matrix[12] === 0 && Math.abs(Math.abs(b.matrix[13]) - 650) < .1 && b.matrix[14] > 280 ? b.matrix[13] < 0 ? 'rodaD' : 'rodaB' : null, k = roda || (BAWAH.test(n) ? 'bawah' : LENGAN.test(n) ? 'lengan' : pindah ? 'stang' : 'badan');
+  const s = d.shapes[b.shape], P = F32(s.positions), N = F32(s.normals), I = U32(s.indices), m = b.matrix, as = AS[roda] || [0, 0], X = [], Y = [];
+  for (let i = 0; i < P.length; i += 3) { const [x, y, z] = [P[i], P[i + 1], P[i + 2]], [u, v, w] = [N[i], N[i + 1], N[i + 2]], p = [0, 1, 2].map(r => m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]), a = [0, 1, 2].map(r => m[r] * u + m[4 + r] * v + m[8 + r] * w); X.push(.65 - p[1] / 1000 - as[0], p[2] / 1000 - as[1], -p[0] / 1000); Y.push(-a[1], a[2], -a[0]); }
+  if (/^bingkai_(depan|belakang)$/.test(n)) pelat.push([X, Y, I, n.endsWith('depan') ? 1 : -1]);
+  if (BUANG.test(n)) return; const g = ambil(k + '.' + bahan(n, b)), o = g.P.length / 3, w = (nomor(b.color, ...sifat(b.material)) + .5) / 128; for (const v of X) g.P.push(v); for (const v of Y) g.N.push(v); for (let i = 0; i < X.length / 3; i++) g.U.push(w, 0); for (const v of I) g.I.push(v + o);
+});
+// bidang pelat nomor tepat di muka bingkainya, gambarnya dari js/pelat.js
+for (const [X, Y, I, arah] of pelat) { let n = [0, 0, 0], c = 0; const T = []; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3; if (Y[a] * arah < .5 || Math.abs(Y[a + 2]) > .1) continue; for (let e = 0; e < 3; e++) { const v = I[t + e] * 3; T.push([X[v], X[v + 1], X[v + 2]]); } n = n.map((q, e) => q + Y[a + e]); c++; }
+  n = n.map(v => v / c); const l = Math.hypot(...n); n = n.map(v => v / l); const atas = [-n[1], n[0], 0].map(v => v * arah), sisi = [0, 0, -arah], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], batas = e => { const q = T.map(p => dot(p, e)); return [Math.min(...q), Math.max(...q)]; }, [a0, a1] = batas(atas), [s0, s1] = batas(sisi), jauh = batas(n)[1] + .0012, W = Math.min(s1 - s0 - .006, .285), H = W * 135 / 345, ma = (a0 + a1) / 2, ms = (s0 + s1) / 2, g = ambil('badan.pelat'), o = g.P.length / 3;
+  for (const [u, v] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { g.P.push(...[0, 1, 2].map(e => n[e] * jauh + atas[e] * (ma + v * H) + sisi[e] * (ms + u * W))); g.N.push(...n); g.U.push(u + .5, .5 - v); } g.I.push(o, o + 1, o + 2, o, o + 2, o + 3); console.log('pelat', arah, n.map(v => v.toFixed(2)).join(), W.toFixed(3), H.toFixed(3), 'ruang', (a1 - a0).toFixed(3)); }
+for (const q of orang) { const g = ambil('badan.' + q.nama), peta = new Map(); for (let t = 0; t < q.W.length; t++) { const [w, kasar, logam] = ORANG[q.W[t]], c = nomor(w, kasar, logam); for (let e = 0; e < 3; e++) { const v = q.I[t * 3 + e], k = v * 128 + c; if (!peta.has(k)) { peta.set(k, g.P.length / 3); g.P.push(...q.P.slice(v * 3, v * 3 + 3)); g.N.push(...q.N.slice(v * 3, v * 3 + 3)); g.U.push((c + .5) / 128, q.B[v]); } g.I.push(peta.get(k)); } } }
+if (PALET.length > 128) throw new Error('warna terlalu banyak'); const D = [...G.values()]; console.log(D.map(m => m.nama + ' ' + m.I.length / 3).join(', '), '|', PALET.length, 'warna');
+
+sinari(D.filter(m => !m.nama.startsWith('roda'))); for (const r of ['rodaD', 'rodaB']) sinari(D.filter(m => m.nama.startsWith(r)), [0, 0]);
+
+for (const m of D) lebur(m);
+const bayang = ['badan', 'rodaD', 'rodaB'].map(k => ({ nama: 'bayang.' + k, ...kulit(new RegExp('^' + (k === 'badan' ? '(badan|stang|bawah|lengan)' : k) + '\\.'), D) }));
+const buat = (galat, k, akhir = '', potong) => { const T = D.map(m => jadi(m, m.nama + akhir, seder(m, galat, k, potong))).filter(m => m.I.length); console.log(T.map(m => m.nama + ' ' + m.I.length / 3).join(', ')); return T; };
+tulis([...buat(.0016, .012, '', [3, .008]), ...bayang], 'motor-ringan.bin'); tulis([...buat(.0004, .005), ...bayang], 'motor-lengkap.bin'); tulis([...buat(.005, .02, '|0', [5, .035]), ...buat(.02, .012, '|1', [14, .11]), ...bayang], 'lawan-motor.bin');
+fs.writeFileSync(new URL('../../js/motor-warna.js', import.meta.url), `// Ditulis alat/motor/berkas.mjs, jangan diubah tangan. Tiap warna bahan motor dan pengendaranya: [r, g, b (sRGB), kasar, logam], 0 sampai 255\nexport const PALET_MOTOR = ${JSON.stringify(PALET)};\n`);
