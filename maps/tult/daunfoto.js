@@ -92,6 +92,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) 
         float atasnya = dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
         diffuseColor.rgb *= mix(vec3(1.), mix(mix(vec3(.88, .88, .82), vec3(1.10, 1.10, .98), smoothstep(-.18, .1, atasnya)), vec3(1.32, 1.32, 1.12), smoothstep(.08, .6, atasnya)) * 1.24, vDaun);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, mix(.58, .60, smoothstep(.1, .5, atasnya))) * vec3(1.09, 1.03, .92), vDaun); // zaitun berdebu (sisi bawah helai lebih pucat), dicocokkan dengan warna tajuk di rekaman`)
+      .replace('#include <alphatest_fragment>', '') // sudah dikerjakan di akhir map_fragment
       // makin jauh, alfa rata-rata sebuah titik turun; dinaikkan lagi supaya tajuk tidak menipis
       // satu kartu berisi 2 x 2 (daun halus 3 x 3) ranting kecil yang dibolak-balik: daunnya seukuran daun sungguhan tanpa menambah kartu
       .replace('#include <map_fragment>', `uvD = vMapUv; dxD = dFdx(vMapUv); dyD = dFdy(vMapUv);
@@ -103,9 +104,8 @@ export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) 
         diffuseColor.a *= 1. + .11 * gTingkat;
         ${hemat ? '' : `if (vDaun > .5) { // helai terpisah dari tetangganya: beda terang di dalam satu ranting dikuatkan, tepi helai yang jauh digelapkan
           float rt = dot(textureLod(map, uvD, gTingkat + 3.).rgb, vec3(.3, .6, .1)), ht = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb *= clamp(pow(ht / max(rt, .004), mix(.7, .15, smoothstep(1., 3., gTingkat))), .5, 1.6) * mix(1., mix(.75, 1.08, smoothstep(.42, .95, sampledDiffuseColor.a)), smoothstep(.5, 2.5, gTingkat)); }`}
-        if (vDaun > .5) { vec3 F = cross(dFdx(vViewPosition), dFdy(vViewPosition)); diffuseColor.a *= smoothstep(.09, .32, abs(dot(normalize(F), normalize(vViewPosition)))); } // kartu yang terlihat dari sisi tipisnya dihilangkan`)
-      // cakupan di sekitar ambang (bukan di atasnya saja); tajuk jauh tepinya lunak dan tembus pandang, dan daun yang menutupi mobil dibuang berbutir
-      .replace('#include <alphatest_fragment>', `
+        if (vDaun > .5) { vec3 F = cross(dFdx(vViewPosition), dFdy(vViewPosition)); diffuseColor.a *= smoothstep(.09, .32, abs(dot(normalize(F), normalize(vViewPosition)))); } // kartu yang terlihat dari sisi tipisnya dihilangkan
+        // cakupan di sekitar ambang (bukan di atasnya saja); tajuk jauh tepinya lunak dan tembus pandang, dan daun yang menutupi mobil dibuang berbutir. Dikerjakan di sini, bukan di alphatest_fragment: lubang kartu dibuang sebelum warnanya dihitung
         #ifdef ALPHA_TO_COVERAGE
           diffuseColor.a = saturate((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), .45 * smoothstep(1.2, 3.2, gTingkat) + .001) + .5); if (diffuseColor.a < .06) discard;
         #else
@@ -119,7 +119,7 @@ export function bahanDaun(T, { aniso = 8, hemat = false, enteng = false } = {}) 
           #endif
         }`);
   };
-  mat.customProgramCacheKey = () => 'tult-daunfoto24' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
+  mat.customProgramCacheKey = () => 'tult-daunfoto25' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
   // alfa hanya dipakai untuk cakupan MSAA, jangan sampai tertulis ke kanvas halaman
   const sebelum = r => { u.jam.value = angin * (performance.now() / 1000 % 4000); if (!diminta) susul(); r.getContext().colorMask(true, true, true, false); }, sesudah = r => r.getContext().colorMask(true, true, true, true);
   return { mat, tex, uniform: u, sebelum, sesudah };

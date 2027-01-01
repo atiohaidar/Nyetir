@@ -6,8 +6,8 @@
 //   G.kartu(ms)                                               waktu kartu grafis, kalau browsernya bisa mengukur (pengukur() di bawah)
 // kunci = mutunya tidak boleh berganti, hanya ketajamannya. hp = cukup 30 bingkai per detik
 
-// [mutu, ketajaman, perkiraan beban, detail yang jauh (map.longgar; hanya mutu ringan)]. Titik gambar yang mengecil tidak menolong kalau yang berat banyaknya bentuk, jadi di ujung bawah detail jauhnya ikut dikurangi
-export const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79], ['tinggi', .74, .63], ['tinggi', .62, .49], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25, .85], ['ringan', .62, .21, .7], ['ringan', .62, .19, .5], ['ringan', .54, .175, .4], ['super', 1, .17], ['super', .8, .12], ['super', .64, .08]];
+// [mutu, ketajaman, perkiraan beban, detail yang jauh, terutama pohon (map.longgar)]. Titik gambar yang mengecil tidak menolong kalau yang berat banyaknya bentuk, jadi di ujung bawah detail jauhnya ikut dikurangi
+export const TANGGA = [['ultra', 1, 1.7], ['ultra', .85, 1.32], ['tinggi', 1, 1], ['tinggi', .86, .79, .8], ['tinggi', .74, .63, .65], ['tinggi', .62, .49, .5], ['ringan', 1, .40], ['ringan', .86, .32], ['ringan', .72, .25, .85], ['ringan', .62, .21, .7], ['ringan', .62, .19, .5], ['ringan', .54, .175, .4], ['super', 1, .17], ['super', .8, .12], ['super', .64, .08]];
 const tengah = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 // rata-rata tanpa beberapa bingkai terlama: sentakan sekali-sekali (daerah baru dimuat) bukan tanda gambarnya kebesaran.
 // Bukan nilai tengah, karena di batas 60 bingkainya berselang 17 dan 33 milidetik dan nilai tengahnya tetap kelihatan bagus

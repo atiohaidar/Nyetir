@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Map di repo ini dianggap selesai: tidak ditambah lagi, dan perubahannya tidak perlu lewat atau disamakan dengan repo Maps Tel-U. Fokusnya optimalisasi di semua tempat. | Map-nya sudah cukup |
+| 1 Jan 2027 | Pohon bukan prioritas: boleh disederhanakan kalau memberatkan. Pohon di tengah trotoar samping TULT dan di depan BTP dibuang. | Aslinya tidak ada pohon di trotoar itu |
 | 31 Des 2026, 06:20 WIB | Game tidak boleh membeku karena satu galat: galatnya dicatat dan gambar berikutnya tetap jalan. Kalau kartu grafisnya terputus, game memuat ulang sendiri di posisi yang sama. Perekam Mode developer menyimpan jejak terakhir tiap detik. | Laporan hang dan FPS turun di HP. |
 | 31 Des 2026, 06:20 WIB | Gedung H dibuat lebih nyata menurut foto: genteng tua, tembok krem, lis pudar, serambi kuning, dan sisi Student Affairs. Detail mahal hanya di laptop. | Tempat yang berkesan, tetapi tetap harus ringan di HP. |
 | 30 Des 2026, 22:20 WIB | Jalan kampus menanjak dan menurun seperti aslinya, dibaca dari foto. Halaman GSG tetap rata untuk latihan. | Tio minta tanjakan dan turunannya ikut diperhatikan |

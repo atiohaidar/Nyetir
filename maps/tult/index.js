@@ -51,8 +51,8 @@ const NOL = [11.85, 4.6];
 //   tahap    fungsi(teks), dipanggil tiap ganti langkah
 // pembatas air merah yang dulu menutup jalan lingkar TULT dan jalan keluarnya: jalannya sekarang terbuka
 const DIBUANG = [{ denah: [[55.95, -29.3], [57.45, -29.55], [58.95, -20.1], [57.5, -19.85]], y0: -.4, y1: 1.3, nama: /^kecil/ }, { denah: [[2.2, 75.2], [-.5, 75.2], [-3.2, 95.7], [-1.2, 95.7]], y0: -.4, y1: 1.6, nama: /^kecil/ },
-  // dua kerucut dan satu tanaman di tengah aspal depan lobi TULT
-  ...[[28.2, -36.35, /^kecil/], [26.75, -33.6, /^kecil/], [21.2, -51.6, /^menjari3$/]].map(([x, z, nama]) => ({ denah: [[x - .4, z - .4], [x + .4, z - .4], [x + .4, z + .4], [x - .4, z + .4]], y0: -.2, y1: 1.2, nama }))];
+  // dua kerucut dan satu tanaman di tengah aspal depan lobi TULT, dan satu ketapang di tengah jalan setapak di timurnya
+  ...[[28.2, -36.35, /^kecil/], [26.75, -33.6, /^kecil/], [21.2, -51.6, /^menjari3$/], [42.2, -22, /^ketapang3$/]].map(([x, z, nama]) => ({ denah: [[x - .4, z - .4], [x + .4, z - .4], [x + .4, z + .4], [x - .4, z + .4]], y0: -.2, y1: 1.2, nama }))];
 
 export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posisi = [0, 0], cahaya = true, rinci = false, siluet = true, bergerak = false, tahap = () => {} }) {
   const langkah = async teks => { tahap(teks); await new Promise(f => setTimeout(f, 30)); };
@@ -155,7 +155,7 @@ export async function muat({ scene, renderer, hp = false, mutu = baku(hp), posis
     // bergerak(objek, ya) dan sentuh(objek) = kendaraan yang berjalan, perlu muat({ bergerak: true })
     bayangan: L && { tambah: g => L.bayang.tambah(g), goyang: () => L.bayang.goyang(), kotor: () => L.segarkan(), bergerak: (o, ya = true) => L.gerak?.bergerak(o, ya), sentuh: (o, opsi) => L.gerak?.sentuh(o, opsi), biaya: () => ({ ...L.bayang.biaya(), gerak: L.gerak?.biaya().panggil || 0 }) },
     mutu,
-    longgar: v => D?.longgar(v), // v di bawah 1 = benda jauh lebih cepat disederhanakan; hanya untuk mutu yang punya irit
+    longgar: v => D?.longgar(v), // v di bawah 1 = benda jauh lebih cepat disederhanakan
     olah: nama => { tanah(nama); return L?.olah(MUTU[nama]) || false; }, // ganti pengolahan akhir ke tingkat mutu lain tanpa memuat ulang; bayangan dan rumput tetap
     hemat: () => { tanah('ringan'); return L?.hemat() || false; },          // matikan pengolahan akhir; dipanggil halaman kalau perangkatnya keberatan
     siap: async (x, z, radius) => { C.buru(1); try { await W.siap(x - akar.position.x, z - akar.position.z, radius); } finally { C.buru(-1); } }, // tunggu daerah di sekitar titik ini selesai dimuat
