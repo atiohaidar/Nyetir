@@ -3,16 +3,17 @@
 // hitung ulang tabrakannya (urutan alatnya di README). Disaring di tanam(), sesudah undian tiap pohon dijalankan, jadi
 // tanaman lain tidak bergeser.
 //
-// ADA_POHON false = cuma pohon kecil di sekitar TULT (KECIL), sisanya semak, pagar tanaman, dan rumput. true = pohon lain ikut
-// ditanam, renggang.
+// ADA_POHON false = cuma pohon kecil: di sekitar TULT (KECIL) dan pengganti pohon besar di tempat lain (DIGANTI), sisanya semak,
+// pagar tanaman, dan rumput. true = pohon besarnya ditanam lagi, renggang.
 export const ADA_POHON = false;
 const SEMUA =
     /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem|kipas|ketapang|menjari|dadap|pucuk|kecilaula|halamanasrama)/,
-  KECIL = /^(ketapang\d|ketapangbarat|menjari|pohonlingkar|pohonhalaman$)/,
+  // palem sawit, ketapang danau, palem GSG, dan kipas selatan: batang atau potnya ada di jaring lain, jadi daunnya tidak boleh hilang sendiri
+  KECIL = /^(ketapang\d|ketapangbarat|ketapangdanau|palemsawit|palemgsg|kipasselatan|menjari|pohonlingkar|pohonhalaman$)/,
   POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem)/,
   DIKURANGI = /^(peneduh|pohon(?!lingkar)|trembesi|teduh)/,
   SEDIKIT = 4, // jenis yang buahnya cuma segini tidak dikurangi
-  DIRENGGANGKAN = /^(peneduh|pohon(?!lingkar)|trembesi|teduh|jarang|cemara|palemsawit)/,
+  DIRENGGANGKAN = /^(peneduh|pohon(?!lingkar)|trembesi|teduh|jarang|cemara)/,
   RENGGANG = 13, // jarak terdekat antarpohon, meter
   LEGA = { x: -155, z: 235, r: 130, renggang: 20 }, // sekitar BTP dan TUCH: pohonnya lebih renggang, belukarnya separuh
   DAERAH = /(tengah|aula|feb|gku|danau|selatan|fks|barat|elektro|gsb|gsg|asrama|sukapura)$/;
@@ -69,6 +70,33 @@ const diTrotoar = (x, z) => {
 };
 
 const diLega = (x, z) => Math.hypot(x - LEGA.x, z - LEGA.z) < LEGA.r;
+
+// Pengganti pohon besar di luar TULT: ketapang kecil seperti di TULT, renggang, cuma di pinggir jalan dan bukan di trotoar.
+// pengganti()(nama, daftar) -> { nama, daftar } untuk tanam(), atau null kalau daerah itu tidak perlu diganti. Jarak dan undian
+// dari letaknya sendiri, jadi undian bersama tidak bergeser.
+const DIGANTI = /^(peneduh|pohon|trembesi|teduh)/,
+  JAUH_JALAN = 16, // paling jauh dari tepi jalan, meter
+  ANTARA = 24; // jarak terdekat antarpohon kecil, meter
+const undi = (x, z, n) => Math.abs(Math.sin(x * 12.99 + z * 78.23 + n * 37.7) * 43758.5) % 1;
+export function pengganti(diJalan) {
+  const berdiri = new Map();
+  return (nama, daftar) => {
+    if (ADA_POHON || !DIGANTI.test(nama) || KECIL.test(nama)) return null;
+    const daerah = nama.match(DAERAH)?.[1] || '',
+      L = berdiri.get(daerah) || [],
+      isi = [];
+    berdiri.set(daerah, L);
+    for (const [x, z] of daftar) {
+      if (diTrotoar(x, z) || diJalan(x, z, 1.5) || !diJalan(x, z, JAUH_JALAN)) continue;
+      const sudah = L.some(([a, b]) => Math.hypot(a - x, b - z) < 0.01);
+      if (!sudah && L.some(([a, b]) => Math.hypot(a - x, b - z) < ANTARA)) continue;
+      if (!sudah) L.push([x, z]);
+      const k = 0.5 + 0.16 * undi(x, z, 1);
+      isi.push([x, z, 1.05 + 0.4 * undi(x, z, 2), 6.28 * undi(x, z, 3), [k, k * 1.06, k * 0.8], 0]);
+    }
+    return isi.length ? { nama: nama.length % 2 ? 'ketapang4' : 'ketapang5', daftar: isi } : null;
+  };
+}
 
 // Satu penyaring untuk satu peta. ditanam(nama, daftar letak [x, z, …]) -> benar untuk tiap pohon yang jadi ditanam.
 // Jarak hanya dibandingkan di dalam satu daerah, jadi hasilnya tidak bergantung daerah mana yang dimuat dulu. Daerah yang

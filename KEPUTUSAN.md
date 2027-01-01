@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Pohon besar di luar TULT diganti pohon kecil seperti di TULT, renggang, cuma di pinggir jalan dan taman, bukan di trotoar. Palem di pot dekat danau tetap ada. | Ciri khas kampusnya tetap ada dan tidak gundul, tapi ringan |
 | 1 Jan 2027 | Pohon kecil di sekitar TULT (ketapang, menjari, pohon di jalan lingkar dan halamannya) tetap ada; yang hilang pohon besar yang lebat dan banyak. | Pohon kecil hampir tidak memberatkan |
 | 1 Jan 2027 | Mobil dan motor yang ngebut di tanjakan benar-benar loncat: bannya ikut lepas dari tanah. | Badannya terangkat tapi bannya tetap menempel, jadi aneh |
 | 1 Jan 2027 | Dicoba tanpa pohon sama sekali di seluruh map, di semua mutu, termasuk tabrakan batangnya. Semak, pagar tanaman, dan rumput tetap ada. Sakelarnya `ADA_POHON` di `maps/telyu/benda/tanaman/kurang.js`; kalau dinyalakan lagi pohonnya renggang, dan peta tabrakannya harus dihitung ulang. | Pohon di BTP dan dekat TUCH masih lebat, dan pohon paling memberatkan |
