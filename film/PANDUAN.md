@@ -78,7 +78,7 @@ Contoh yang lebih panjang: `film/contoh-kejaran.json` dan `film/contoh-sahabat.j
 - **gerak**: di dalam adegan, tiap pemain melakukan apa.
 - **shot**: potongan kamera, diputar berurutan. Waktu di dalam adegan terus berjalan dari satu shot ke shot berikutnya. Panjang adegan = jumlah `detik` semua shot-nya.
 
-Pilihan paling atas: `judul`, `ukuran` (`tegak` 1080x1920, `datar` 1920x1080, `kotak` 1080x1080), `musik` (`tegang`, `santai`, `sedih`, `megah`, `tanpa`), `fps` (30), `sinema` (`true` = pita hitam bioskop).
+Pilihan paling atas: `judul`, `ukuran` (`tegak` 1080x1920, `datar` 1920x1080, `kotak` 1080x1080), `musik` (`tegang`, `santai`, `sedih`, `megah`, `tanpa`), `fps` (30), `sinema` (`true` = pita hitam bioskop), `halus` (rasa kamera, lihat bagian shot).
 
 ### pemain
 
@@ -148,14 +148,42 @@ Baris `detik 3.9: budi belok kanan` berarti beloknya berhasil. Kalau simpangnya 
 | `rendah` | dekat aspal, serong depan | pembuka, gagah |
 | `roda` | dekat ban | tegang |
 | `kap` | dari kap mesin ke depan | pandangan sopir |
-| `udara` | drone, dari belakang atas | kejaran, pemandangan. Jangan di bawah atap gerbang |
+| `drone` | terbang pelan di jalurnya sendiri, tidak mengejar mobil. Fokusnya boleh bangunan, mobilnya numpang lewat | pembuka, pindah tempat, suasana |
+| `udara` | mengikuti mobil dari belakang atas | kejaran. Jangan di bawah atap gerbang |
 | `atas` | tegak lurus dari atas | beberapa mobil sekaligus |
 | `putar` | mengelilingi mobil | perkenalan, mobil diam |
 | `pinggir` | berdiri di pinggir jalan | mobil melintas |
 | `derek` | dekat lalu naik tinggi | penutup |
 | `berdua` | dua mobil sekaligus: `"lihat": ["budi", "sari"]` | dialog. Mobilnya harus berdekatan |
 
-Tambahan (semuanya boleh kosong, sudah ada bakunya): `jarak`, `tinggi` (meter), `sisi` (`kiri` atau `kanan`), `sudut` (0 = dari depan mobil, 90 = dari kanannya, 180 = dari belakang), `gerak` (`mendekat`, `menjauh`, `naik`, `turun`), `fov`, `lambat` (`0.4` = gerak lambat), `judul`, `teks`, `transisi` (`"pudar"`).
+Tambahan (semuanya boleh kosong, sudah ada bakunya): `jarak`, `tinggi` (meter), `sisi` (`kiri` atau `kanan`), `sudut` (0 = dari depan mobil, 90 = dari kanannya, 180 = dari belakang), `gerak` (`mendekat`, `menjauh`, `naik`, `turun`, `melintas`, `memutar`), `halus`, `fokus`, `bingkai`, `fov`, `lambat` (`0.4` = gerak lambat), `judul`, `teks`, `transisi` (`"pudar"`).
+
+#### Rasa kameranya: natural atau nempel
+
+Bawaannya **natural**: kamera melayang seperti drone, ikut belok dan rem sedikit terlambat, dan bergeser pelan. Biasanya tidak perlu menulis apa-apa. Menjauh dari tembok dan pohon juga sudah otomatis.
+
+| mau | tulis |
+| --- | --- |
+| natural (bawaan) | tidak usah ditulis |
+| benar-benar nempel dan kaku di mobil | `"halus": "kaku"` |
+| lebih melayang lagi | `"halus": 1.5` (0 = kaku, 1 = drone, paling besar 2) |
+| satu film kaku semua | `"halus": "kaku"` di bagian paling atas naskah; shot tertentu boleh menulis `halus` sendiri |
+
+#### Fokusnya tidak harus mobil
+
+Di `lihat` dan `fokus` boleh ditulis nama pemain, nama tempat (bangunannya yang dibidik), atau titik `[x, y, tinggi]`.
+
+| mau | tulis |
+| --- | --- |
+| bangunan jadi fokus, mobil numpang lewat | `{ "kamera": "drone", "lihat": ["rektorat", "budi"], "detik": 5 }` |
+| drone melihat jalannya, mobil melintas | `{ "kamera": "drone", "lihat": "budi", "detik": 4 }` |
+| kamera ikut mobil, bangunan jadi latarnya | `{ "kamera": "samping", "lihat": ["budi", "gku"], "detik": 4 }` |
+| mulai dari bangunan, lalu pindah ke mobil | `{ "kamera": "udara", "fokus": [{ "lihat": "rektorat" }, { "detik": 2, "lihat": "budi" }], "detik": 5 }` |
+| mobil di pinggir layar, bukan di tengah | `"bingkai": "kiri"` atau `"kanan"` |
+
+`gerak` untuk `drone`: `melintas` (bawaan, bergeser menyamping), `mendekat`, `menjauh`, `naik`, `turun`, `memutar`. Mobilnya harus lewat dekat bangunan itu; atur dengan `dari`, `ke`, dan `maju`. Laporan menulis berapa persen mobilnya terlihat: untuk `drone` 40% ke atas sudah cukup. Di `fokus`, `detik` dihitung dari awal shot, dan `selama` (bawaan 1.8) adalah lamanya berpindah.
+
+Campurkan: buka dengan `drone`, lalu `belakang` atau `samping`, dan pakai yang kaku hanya kalau memang mau terasa tegang.
 
 Teks: `"teks": "Narasi tanpa nama."` atau `"teks": { "budi": "Ayo!" }` atau beberapa: `"teks": [{ "siapa": "budi", "isi": "Ayo!", "detik": 0, "selama": 2 }]`. `detik` di sini dihitung dari awal shot.
 
@@ -208,7 +236,7 @@ Semua tempat boleh diganti koordinat `[x, y]` dalam meter: x makin besar ke utar
 - **Jalur sendiri**: `{ "jalur": [[-503, -252], [-503, -330]], "laju": 40 }`
 - **Setir dan pedal**: `{ "dari": "gsg", "kendali": [{ "detik": 0, "gas": 1, "setir": 0 }, { "detik": 2, "gas": 1, "setir": -0.6, "tangan": true }] }` (gas dan rem 0 sampai 1; setir -1 sampai 1)
 - **Kamera diam**: `{ "kamera": "diam", "mata": [-500, -330, 2], "lihat": "budi" }` (x, y, tinggi)
-- **Kamera bergerak bebas**: `{ "kunci": [{ "detik": 0, "mata": [-6, 0, 2] }, { "detik": 4, "mata": [-3, 2, 1] }], "relatif": "budi", "lihat": "budi" }`. Dengan `relatif`, angkanya meter dari mobil: depan, kiri, atas. Tanpa itu, koordinat kampus.
+- **Kamera bergerak bebas**: `{ "kunci": [{ "detik": 0, "mata": [-6, 0, 2] }, { "detik": 4, "mata": [-3, 2, 1] }], "relatif": "budi", "lihat": "budi" }`. Kameranya lewat mulus di tiap titik tanpa berhenti. Dengan `relatif`, angkanya meter dari mobil: depan, kiri, atas. Tanpa itu, koordinat kampus.
 
 ## Fisikanya sungguhan
 
