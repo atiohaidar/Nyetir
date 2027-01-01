@@ -4,6 +4,8 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027 | Pohon kecil di sekitar TULT (ketapang, menjari, pohon di jalan lingkar dan halamannya) tetap ada; yang hilang pohon besar yang lebat dan banyak. | Pohon kecil hampir tidak memberatkan |
+| 1 Jan 2027 | Mobil dan motor yang ngebut di tanjakan benar-benar loncat: bannya ikut lepas dari tanah. | Badannya terangkat tapi bannya tetap menempel, jadi aneh |
 | 1 Jan 2027 | Dicoba tanpa pohon sama sekali di seluruh map, di semua mutu, termasuk tabrakan batangnya. Semak, pagar tanaman, dan rumput tetap ada. Sakelarnya `ADA_POHON` di `maps/telyu/benda/tanaman/kurang.js`; kalau dinyalakan lagi pohonnya renggang, dan peta tabrakannya harus dihitung ulang. | Pohon di BTP dan dekat TUCH masih lebat, dan pohon paling memberatkan |
 | 1 Jan 2027 | Pohon dikurangi di semua mutu, termasuk Tinggi dan Ultra: yang berdiri di trotoar dibuang semua, sisanya tinggal kira-kira separuh (`maps/telyu/benda/tanaman/kurang.js`). Mengganti keputusan 30 Des 2026 untuk jumlah pohon. | Pohonnya tidak berguna di game dan paling memberatkan |
 | 1 Jan 2027 | Map di repo ini dianggap selesai: tidak ditambah lagi, dan perubahannya tidak perlu lewat atau disamakan dengan repo Maps Tel-U. Skill `edit-peta` dihapus. Fokusnya optimalisasi di semua tempat. Mengganti keputusan 31 Des 2026 tentang patokan peta. | Map-nya sudah cukup |

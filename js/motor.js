@@ -128,7 +128,7 @@ export async function buatArmada({ map, akar, mutu, bahanPantul, pantulan, N }) 
     sembunyi(i) { const q = para[i]; if (q) q.o.visible = q.lantai.visible = false; },
     // q = lawan (balap.js) nomor i; letaknya sudah dihaluskan, d = jarak ke kamera, belakang = di luar pandangan
     gambar(i, q, { x, y, t, dasar }, d, belakang, dt) {
-      if (i >= N) return; const p = para[i] ||= satu(), { m } = q; if (!p.nyala) { p.nyala = true; map.bayangan.bergerak(p.o, true); } p.o.visible = !belakang && d < 420; p.lantai.visible = p.o.visible && d < 200; p.o.position.set(x, dasar, -y); p.o.rotation.set(0, t, 0); { const [naik, samping] = sandarTanah(x, y, t); p.lantai.position.set(x, dasar - naik * L / 2, -y); p.lantai.rotation.set(samping, t, naik, 'YXZ'); }
+      if (i >= N) return; const p = para[i] ||= satu(), { m } = q; if (!p.nyala) { p.nyala = true; map.bayangan.bergerak(p.o, true); } p.o.visible = !belakang && d < 420; p.lantai.visible = p.o.visible && d < 200; p.o.position.set(x, dasar, -y); p.o.rotation.set(0, t, 0); { const [naik, samping] = sandarTanah(x, y, t); p.lantai.position.set(x, dasar - (m.angkat[0] + m.angkat[2]) / 2 - naik * L / 2, -y); p.lantai.rotation.set(samping, t, naik, 'YXZ'); }
       const teks = q.pelat || 'BOT ' + (i + 1); if (teks !== p.teks) { p.teks = teks; gambarPelat(p.k, teks, 'motor'); p.t.needsUpdate = true; } p.B.cat.color.setRGB(...q.cat); const no = d < JAUH ? 0 : 1; p.X.bagian.forEach((L, j) => { for (const m of L) m.visible = j === no; }); p.X.pose(m, dasar, m.v * dt);
     },
   };
