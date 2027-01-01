@@ -691,12 +691,9 @@ ${
             ${hemat ? '' : 'if (vMapUv.x < 1.5) '}diffuseColor.a *= smoothstep(${
               hemat ? '.09, .32' : 'vTaj.z > -.5 ? .16 : .09, vTaj.z > -.5 ? .40 : .32'
             }, abs(dot(normalize(F), normalize(vViewPosition))));
-          } // kartu yang terlihat dari sisi tipisnya dihilangkan`,
-      )
-      // cakupan di sekitar ambang (bukan di atasnya saja); tajuk jauh tepinya lunak dan tembus pandang, dan daun yang menutupi mobil dibuang berbutir
-      .replace(
-        '#include <alphatest_fragment>',
-        `
+          } // kartu yang terlihat dari sisi tipisnya dihilangkan
+          // cakupan di sekitar ambang (bukan di atasnya saja); tajuk jauh tepinya lunak dan tembus pandang, dan daun yang
+          // menutupi mobil dibuang berbutir. Di sini, bukan di alphatest_fragment: lubang kartu dibuang sebelum warnanya dihitung
 #ifdef ALPHA_TO_COVERAGE
           ${hemat ? '' : 'if (!gPro) '}diffuseColor.a = saturate((diffuseColor.a
             - alphaTest) / max(fwidth(diffuseColor.a), .45 * smoothstep(1.2, 3.2, gTingkat) + .001) + .5);
@@ -715,9 +712,10 @@ ${
             if (bt > vPudar) discard;
 #endif
           }`,
-      );
+      )
+      .replace('#include <alphatest_fragment>', ''); // sudah dikerjakan di akhir map_fragment
   };
-  mat.customProgramCacheKey = () => 'tult-daunfoto44' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
+  mat.customProgramCacheKey = () => 'tult-daunfoto45' + (hemat ? 'h' : '') + (enteng ? 'e' : '');
   // alfa hanya dipakai untuk cakupan MSAA, jangan sampai tertulis ke kanvas halaman
   const sebelum = r => {
       u.jam.value = angin * ((performance.now() / 1000) % 4000);

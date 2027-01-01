@@ -48,6 +48,18 @@ export function jarak(T, { akar, hp = false, kali = 1, penuh = 1, irit = null })
     pangkat = 1.25,
     sisa = 0.055,
     diUjung = f => D0 * Math.pow(f, -1 / pangkat);
+  // pohon digambar dari yang dekat: daun di belakangnya langsung tertolak kartu grafis tanpa dihitung warnanya. Cukup
+  // berkelompok menurut jarak (6 sampai 460 m), jadi urutannya jarang berubah dan tidak perlu diurutkan sungguhan
+  const KELOMPOK = Array.from({ length: 16 }, () => []),
+    urutDekat = {
+      simpan: (d, i, t) => KELOMPOK[Math.max(0, Math.min(15, (Math.log2(d / 6) * 2.4) | 0))].push(i, t),
+      tuang: taruh => {
+        for (const K of KELOMPOK) {
+          for (let c = 0; c < K.length; c += 2) taruh(K[c], K[c + 1]);
+          K.length = 0;
+        }
+      },
+    };
 
   // balapan: benda yang disembunyikan (dan tidak menjatuhkan bayangan), dan jarak daun yang dihitung sekian kali lebih jauh
   const PARKIR = /^(skuter$|mobil_)/,
@@ -76,6 +88,7 @@ export function jarak(T, { akar, hp = false, kali = 1, penuh = 1, irit = null })
     PARKIR,
     polos,
     jauhDaun,
+    urutDekat,
     // yang berubah selama jalan, selalu dibaca lewat bekal
     imp: null, // pohon utuh (tampilan/impostor.js), datang belakangan
     slotAktif: null,

@@ -1130,7 +1130,8 @@ async function pohon(K, tanam, hp) {
     ]),
     await tanam('peneduhpelatarantengah', 'peneduhtinggi', [
       ...W(aman(teduh), 0.62, 0.84, 0.18, 0.28),
-      ...W(aman(trotoar, 0.8), 0.5, 0.7, 0.2, 0.32),
+      // deret di trotoar depan BTP tidak ditanam lagi; undiannya tetap dijalankan supaya tanaman lain tidak bergeser
+      ...W(aman(trotoar, 0.8), 0.5, 0.7, 0.2, 0.32).slice(0, 0),
     ]),
     await tanam('cemaratengah', 'cemara', W(aman(pinus), 1, 1.35, 0.22, 0.3)),
     await tanam(

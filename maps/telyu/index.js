@@ -92,11 +92,12 @@ const DIBUANG = [
     y1: 1.6,
     nama: /^kecil/,
   },
-  // dua kerucut dan satu tanaman di tengah aspal depan lobi TULT
+  // dua kerucut dan satu tanaman di tengah aspal depan lobi TULT, dan satu ketapang di tengah jalan setapak di timurnya
   ...[
     [28.2, -36.35, /^kecil/],
     [26.75, -33.6, /^kecil/],
     [21.2, -51.6, /^menjari3$/],
+    [42.2, -22, /^ketapang3$/],
   ].map(([x, z, nama]) => ({
     denah: [
       [x - 0.4, z - 0.4],

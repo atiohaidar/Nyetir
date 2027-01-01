@@ -107,7 +107,10 @@ export function cicilJarak(bekal) {
           if (n < 60) continue;
           pasangDaun(m.material);
           ulang(m, daun(g), { skala: true });
-          dorong.at(-1).daun = true;
+          const e = dorong.at(-1);
+          e.daun = true;
+          // daun digambar sebelum tanah dan gedung, dari tingkat yang dekat: yang tertutup daun tidak usah dihitung
+          e.L.forEach((t, j) => (t.m.renderOrder = -1 + j * 0.01));
         } else if (/^mobil_(?!bayangan)/.test(nm)) {
           if (n > 200)
             ulang(

@@ -360,7 +360,7 @@ node alat/jalur-truk.mjs   # gambar jalan yang muat untuk truk
 node server.js 5000       # buka di http://localhost:5000
 ```
 
-Kalau peta di maps-telyu berubah, ambil dengan `node alat/ambil-peta.mjs`. Hitung ulang, tes, dan pemasangannya sudah termasuk, lihat [Susunan peta](#susunan-peta).
+Peta diubah langsung di `maps/telyu/`, tidak diambil lagi dari maps-telyu, lihat [Susunan peta](#susunan-peta).
 
 ## Mutu gambar
 
@@ -429,9 +429,11 @@ maps/telyu/
 └── data/         foto, siluet, cahaya panggang, jalur pijak, peta tabrakan
 ```
 
-Patokannya [Maps Tel-U](https://github.com/Masjid-Syamsul-Ulum/maps-telyu). Isi `maps/telyu/` di sini sama persis dengan di sana, kecuali peta tabrakan milik game: `data/jalur/mobil.bin`, `mobil.json`, dan folder `mobil/`. Jadi jangan mengedit peta di sini; perubahannya hilang waktu peta diambil lagi. Commit yang sedang dipakai dicatat di `maps/asal.json`.
+Asalnya [Maps Tel-U](https://github.com/Masjid-Syamsul-Ulum/maps-telyu), commit-nya dicatat di `maps/asal.json`. Sejak 1 Jan 2027 petanya berdiri sendiri: dianggap selesai, diubah langsung di sini, dan tidak disamakan lagi.
 
 ### Mengambil peta
+
+**Hati-hati:** ini menimpa semua perubahan peta yang dibuat di sini. Dipakai hanya kalau memang mau kembali ke Maps Tel-U.
 
 ```
 npm i --no-save @napi-rs/canvas playwright

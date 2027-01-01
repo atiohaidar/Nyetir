@@ -3,7 +3,7 @@
 import { halang } from '../halang.js';
 
 export function susunIrit(bekal) {
-  const { irit, akar, T, pasang, gabung, kunciBentuk, jadiSatu, ulang, dorong, potong, milik, jauhDaun } = bekal;
+  const { irit, akar, T, pasang, gabung, kunciBentuk, jadiSatu, ulang, dorong, potong, milik, jauhDaun, urutDekat } = bekal;
   const { geser: GESER, sudut: SUDUT, buah: BUAH } = irit,
     H = halang(akar, GESER * 1.35),
     Fr = new T.Frustum(),
@@ -176,6 +176,23 @@ export function susunIrit(bekal) {
     st.b.copy(tegak);
     st.pr = pr;
     st.versi = e.versi;
+    const taruh = (i, t) => {
+      const u = isi[t]++,
+        q = s[t];
+      if (paksa || q.no[u] !== i) {
+        q.no[u] = i;
+        if (mulai[t] < 0) mulai[t] = u;
+      }
+      if (mulai[t] >= 0)
+        for (let c = 0; c < dari.length; c++) {
+          const a = q.isi[c];
+          if (!a) continue;
+          const w = a.itemSize,
+            A = a.array,
+            S = dari[c];
+          for (let v = 0, g = u * w, r = i * w; v < w; v++) A[g + v] = S[r + v];
+        }
+    };
     let lihat = null,
       ya = true;
     for (let i = 0, o = 0; i < n; i++, o += 5) {
@@ -210,22 +227,10 @@ export function susunIrit(bekal) {
           lz = Math.abs(dx * M[a + 8] + dz * M[a + 10]);
         if (Math.abs(lx) > 10 && lz < 19 + 3 * Math.abs(lx)) t += lx > 0 ? belah : belah * 2;
       }
-      const u = isi[t]++,
-        q = s[t];
-      if (paksa || q.no[u] !== i) {
-        q.no[u] = i;
-        if (mulai[t] < 0) mulai[t] = u;
-      }
-      if (mulai[t] >= 0)
-        for (let c = 0; c < dari.length; c++) {
-          const a = q.isi[c];
-          if (!a) continue;
-          const w = a.itemSize,
-            A = a.array,
-            S = dari[c];
-          for (let v = 0, g = u * w, r = i * w; v < w; v++) A[g + v] = S[r + v];
-        }
+      if (e.daun) urutDekat.simpan(d, i, t);
+      else taruh(i, t);
     }
+    if (e.daun) urutDekat.tuang(taruh);
     s.forEach((q, t) => {
       q.n = isi[t];
       L[t].m.count = isi[t];
