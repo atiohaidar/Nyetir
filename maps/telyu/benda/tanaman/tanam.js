@@ -1,9 +1,10 @@
 // Menanam: tanam(...) membuat InstancedMesh dari satu bentuk dan daftar letak, jaring(...) membuat satu mesh biasa.
-import { ditanam } from './kurang.js';
+import { penyaring } from './kurang.js';
 
 export function penanam(bekal) {
   const { T, sebelum, sesudah, G, mat, V, UP, R, geo } = bekal;
-  const M = new T.Matrix4(),
+  const ditanam = penyaring(),
+    M = new T.Matrix4(),
     Qt = new T.Quaternion(),
     C = new T.Color(),
     SOIL = 0.1;

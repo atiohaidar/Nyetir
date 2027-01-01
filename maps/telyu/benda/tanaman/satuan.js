@@ -1,5 +1,7 @@
 // Tanaman satuan yang digabung ke satu mesh: glodokan, pisang, palem, hanjuang, juntai, agave.
 // Rentang titiknya dicatat di userData.ganti supaya bisa diganti pohon utuh (tampilan/jarak/impor.js).
+import { ADA_POHON } from './kurang.js';
+
 export function tanamanSatuan(bekal) {
   const {
     rig,
@@ -37,8 +39,10 @@ export function tanamanSatuan(bekal) {
       f();
       ganti.titik.push([a, lain.p.length / 3]);
     }; // bagian yang nanti diganti tampilan/impostor.js: rentang titiknya, dan gantinya [jenis, x, y, z, lebar, tinggi, putaran, undian]
-  catat(() => tempel(lain, menjariBesar, 13.05, SOIL, 8.85, 1, -PI / 6));
-  ganti.daftar.push(['jari', 13.05, SOIL, 8.85, 1.42, 1.5, -PI / 6, 0.4]);
+  // tanpa pohon: bentuknya tetap dibuat supaya undiannya sama, tetapi ditaruh di wadah yang dibuang
+  const pohonnya = ADA_POHON ? lain : rig();
+  catat(() => tempel(pohonnya, menjariBesar, 13.05, SOIL, 8.85, 1, -PI / 6));
+  if (ADA_POHON) ganti.daftar.push(['jari', 13.05, SOIL, 8.85, 1.42, 1.5, -PI / 6, 0.4]);
   for (const [x, z, h, n] of [
     [-4, 25.8, 3.3],
     [-7.5, 26.8, 3.6],
@@ -48,8 +52,8 @@ export function tanamanSatuan(bekal) {
     [-12.6, 32, 4.2],
     [6.6, 35.6, 5.2],
   ])
-    tempel(lain, glodokan(h, n || 8), x, 0, z, 1, R(0, 6));
-  tempel(lain, kolomRimbun(6.5, 0.34, 2.4), 1, 0, 37.8);
+    tempel(pohonnya, glodokan(h, n || 8), x, 0, z, 1, R(0, 6));
+  tempel(pohonnya, kolomRimbun(6.5, 0.34, 2.4), 1, 0, 37.8);
   const pisang = pelepah('pisang', 11, 1.75, 0.28, 0.8, 0.5, 1.25),
     palem = pelepah('palem', 15, 1.9, 0.36, 1.5, 0.1, 1.15),
     hanjuang = perduUngu(1.5, 6);
@@ -62,14 +66,14 @@ export function tanamanSatuan(bekal) {
     [-60.4, 29, 1.7],
     [-63.8, 26.4, 1.6],
   ])
-    tempel(lain, pisang, x, 0, z, s, R(0, 6), x < 0 ? [0.2, 0.2, 0.15] : [0.42, 0.4, 0.32]);
+    tempel(pohonnya, pisang, x, 0, z, s, R(0, 6), x < 0 ? [0.2, 0.2, 0.15] : [0.42, 0.4, 0.32]);
   for (const [x, z, s] of [
     [5.8, 38.6, 1.1],
     [3.2, 41.5, 1.25],
     [-1, 40, 1],
     [7.4, 42, [0.85, 2.15, 0.85]],
   ])
-    tempel(lain, palem, x, 0, z, s, R(0, 6), [0.25, 0.22, 0.37]);
+    tempel(pohonnya, palem, x, 0, z, s, R(0, 6), [0.25, 0.22, 0.37]);
   for (const [x, z, s] of [
     [-18.4, 24.6, 1.25],
     [-1.6, 24, 1.3],
@@ -84,10 +88,10 @@ export function tanamanSatuan(bekal) {
     [-11.3, 29.1, 0.74],
   ])
     tempel(lain, hanjuang, x, 0, z, s, R(0, 6));
-  tempel(lain, manggaan(), 3.9, 0, 26, 1, 0, [0.5, 0.5, 0.5]);
+  tempel(pohonnya, manggaan(), 3.9, 0, 26, 1, 0, [0.5, 0.5, 0.5]);
   // anakan pohon berdaun panjang di ujung pulau kiri, dan tanaman berduri berbunga merah di pulau dekat mobil
   tempel(
-    lain,
+    pohonnya,
     menjariRig(
       [
         [
@@ -189,7 +193,7 @@ export function tanamanSatuan(bekal) {
       2,
     );
   tempel(
-    lain,
+    pohonnya,
     menjariRig(
       [
         [

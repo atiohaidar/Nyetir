@@ -1,9 +1,19 @@
-// Pohon yang tidak ditanam: yang berdiri di trotoar atau perkerasan jalan, dan separuh pohon lainnya supaya game ringan.
-// Berlaku sama di semua mutu, karena batang pohon juga masuk peta tabrakan: sesudah diubah, hitung ulang tabrakannya (README,
-// "Peta tabrakan"). Disaring di tanam(), sesudah undian tiap pohon dijalankan, jadi tanaman lain tidak bergeser.
-const POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem)/,
+// Pohon yang tidak ditanam, supaya game ringan: yang berdiri di trotoar atau perkerasan jalan, separuh pohon lainnya, lalu yang
+// terlalu dekat dengan pohon lain. Berlaku sama di semua mutu, karena batang pohon juga masuk peta tabrakan: sesudah diubah,
+// hitung ulang tabrakannya (urutan alatnya di README). Disaring di tanam(), sesudah undian tiap pohon dijalankan, jadi
+// tanaman lain tidak bergeser.
+//
+// ADA_POHON false = tidak ada pohon sama sekali, tinggal semak, pagar tanaman, dan rumput. true = pohon yang renggang.
+export const ADA_POHON = false;
+const SEMUA =
+    /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem|kipas|ketapang|menjari|dadap|pucuk|kecilaula|halamanasrama)/,
+  POHON = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palem)/,
   DIKURANGI = /^(peneduh|pohon|trembesi|teduh)/,
-  SEDIKIT = 4; // jenis yang buahnya cuma segini tidak dikurangi
+  SEDIKIT = 4, // jenis yang buahnya cuma segini tidak dikurangi
+  DIRENGGANGKAN = /^(peneduh|pohon|trembesi|teduh|jarang|cemara|palemsawit)/,
+  RENGGANG = 13, // jarak terdekat antarpohon, meter
+  LEGA = { x: -155, z: 235, r: 130, renggang: 20 }, // sekitar BTP dan TUCH: pohonnya lebih renggang, belukarnya separuh
+  DAERAH = /(tengah|aula|feb|gku|danau|selatan|fks|barat|elektro|gsb|gsg|asrama|sukapura)$/;
 
 // letak pohon di trotoar (denah)
 const TROTOAR = [
@@ -56,10 +66,37 @@ const diTrotoar = (x, z) => {
   return false;
 };
 
-// daftar letak [x, z, …] -> benar untuk tiap pohon yang jadi ditanam
-export function ditanam(nama, daftar) {
-  if (!POHON.test(nama)) return daftar.map(() => true);
-  const kurang = DIKURANGI.test(nama) && daftar.length > SEDIKIT;
-  let no = 0;
-  return daftar.map(([x, z]) => !diTrotoar(x, z) && !(kurang && no++ % 2));
+const diLega = (x, z) => Math.hypot(x - LEGA.x, z - LEGA.z) < LEGA.r;
+
+// Satu penyaring untuk satu peta. ditanam(nama, daftar letak [x, z, …]) -> benar untuk tiap pohon yang jadi ditanam.
+// Jarak hanya dibandingkan di dalam satu daerah, jadi hasilnya tidak bergantung daerah mana yang dimuat dulu. Daerah yang
+// dimuat ulang mendapat pohon yang sama: pohon yang sudah tercatat selalu lolos.
+export function penyaring() {
+  const berdiri = new Map();
+  return (nama, daftar) => {
+    if (!ADA_POHON && SEMUA.test(nama)) return daftar.map(() => false);
+    let no = 0;
+    if (/^(perdubelukar|semakgulma|semakrambat)/.test(nama)) return daftar.map(([x, z]) => !(diLega(x, z) && no++ % 2));
+    if (!POHON.test(nama)) return daftar.map(() => true);
+    const kurang = DIKURANGI.test(nama) && daftar.length > SEDIKIT,
+      renggang = DIRENGGANGKAN.test(nama),
+      daerah = nama.match(DAERAH)?.[1] || '',
+      L = berdiri.get(daerah) || [];
+    berdiri.set(daerah, L);
+    return daftar.map(([x, z]) => {
+      if (diTrotoar(x, z) || (kurang && no++ % 2)) return false;
+      if (!renggang) return true;
+      const jarak = diLega(x, z) ? LEGA.renggang : RENGGANG;
+      let sudah = false,
+        dekat = false;
+      for (const [a, b] of L) {
+        const d = Math.hypot(a - x, b - z);
+        if (d < 0.01) sudah = true;
+        else if (d < jarak) dekat = true;
+      }
+      if (sudah) return true;
+      if (!dekat) L.push([x, z]);
+      return !dekat;
+    });
+  };
 }
