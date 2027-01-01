@@ -97,7 +97,8 @@ const LEBAT = [
     [-643, 140, 68], // jalan utama barat dan mediannya
     [-690, 90, 45],
     [-247, 112, 72, 9], // parkiran motor GKU
-    [-580, 205, 48, 9], // parkiran belakang Rektorat
+    [-580, 212, 52, 6], // parkiran antara GSG dan Gedung Bangkit
+    [-697, 220, 52, 7], // tepi halaman GSG
   ],
   RAPAT = 7.5, // jarak terdekat antarpohon di sana, meter: selebar tajuknya
   RAPAT_JAUH = 16, // yang jauhnya lebih dari TEPI dari jalan
