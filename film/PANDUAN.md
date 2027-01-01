@@ -84,7 +84,7 @@ Isian shot: `lihat` (pemain, tempat, atau dua sekaligus), `detik`, `jarak`, `tin
 
 **Angka di shot boleh bergerak**: `"tinggi": [1, 12]` naik selama shot, `"lambat": [1, 0.2, 1]` melambat di tengah.
 
-**Becek**: `"benda": [{ "benda": "genangan", "di": "raka", "maju": 20 }]` di adegannya. Tambah `"hujan": 0.6` kalau mau hujan.
+**Becek**: `"benda": [{ "benda": "genangan", "di": "raka", "maju": 20 }]` di adegannya. Tambah `"hujan": 0.6` kalau mau hujan. Benda lain, juga buatan sendiri, bisa ditaruh dan dibidik kamera dengan namanya: benda.md.
 
 ## Kalau bermasalah
 

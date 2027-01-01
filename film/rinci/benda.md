@@ -15,7 +15,7 @@ Tulis di satu adegan, atau di bagian paling atas naskah supaya ada di semua adeg
 | isian | artinya |
 | --- | --- |
 | `di` | pemain (dihitung dari tempat ia mulai, mengikuti rutenya), tempat, atau `[x, y]`. Kosong = pemain pertama, 15 m di depannya |
-| `maju`, `kiri`, `kanan` | geser berapa meter |
+| `maju`, `kiri`, `kanan` | geser berapa meter, dilihat dari arah mobilnya melaju |
 | `tinggi` | diangkat dari tanah, meter |
 | `putar`, `hadap` | diputar (derajat), atau menghadap utara, barat, atau nama tempat. Muka tulisannya menghadap ke arah mobil melaju, jadi `"putar": 180` menghadap mobil yang datang; `papan` dan `spanduk` bertulisan di dua sisi |
 | `jumlah`, `jarak`, `deret` | berderet: `maju` (bawaan) atau `samping` |
@@ -27,6 +27,17 @@ Tulis di satu adegan, atau di bagian paling atas naskah supaya ada di semua adeg
 `maju`, `kiri`, `tinggi`, dan `putar` boleh bergerak selama adegan: `"putar": [0, 360]`. Benda yang bergerak ditembus mobil.
 
 Sopir **tidak** menghindari benda sendiri. Taruh di pinggir (`"kiri": 4`), atau memang untuk ditabrak. Kamera juga tidak menghindarinya, jadi lihat gambarnya.
+
+## Membidiknya dengan kamera
+
+Nama benda boleh dipakai di `lihat`, `fokus`, dan `pusat`, seperti nama pemain. Benda yang sejenis dibedakan dengan `"nama"`.
+
+| mau | tulis |
+| --- | --- |
+| bendanya jelas, mobil lewat | `{ "kamera": "bebas", "pusat": "warung", "sudut": 30, "detik": 3 }` (0 = dari muka bendanya, 90 = dari kanannya; jaraknya otomatis) |
+| ikut mobil, benda jadi latarnya | `{ "kamera": "samping", "lihat": ["budi", "warung"] }` |
+
+Laporan menulis benda mana yang masuk layar, dan sebesar apa. Mengubah benda ke-0 di adegan 0: `0.benda.0.maju=40`, dan menambah: `'0.benda+={"benda":"peti"}'`.
 
 ## Siap pakai
 
@@ -74,7 +85,7 @@ Simpan sekali di `cetakan` (bagian paling atas naskah), pakai berkali-kali:
 "adegan": [{ "benda": [{ "benda": "warung", "di": "budi", "maju": 24, "kiri": -5 }], ... }]
 ```
 
-`bentuk`: `kotak`, `tabung`, `bola`, `limas`, `kerucut`, `cincin`, `bidang`, `tulisan`, `gambar`. `di` = [ke depan, ke kiri, tinggi alasnya]. Boleh ditambah `putar`, `tembus` (0 sampai 1, kaca), `kasar` (0 = mengilap), `logam`, `nyala` (bercahaya), `lampu` (menerangi sekitar waktu malam, radius meter).
+`bentuk`: `kotak`, `tabung`, `bola`, `limas`, `kerucut`, `cincin`, `bidang`, `tulisan`, `gambar`. `di` = [ke depan, ke kiri, tinggi alasnya]. Tulisan dan gambar menghadap ke depan; `"putar": 180` di bagiannya membuatnya menghadap ke belakang. Boleh ditambah `putar`, `tembus` (0 sampai 1, kaca), `kasar` (0 = mengilap), `logam`, `nyala` (bercahaya), `lampu` (menerangi sekitar waktu malam, radius meter).
 
 ## Model dan salinan
 

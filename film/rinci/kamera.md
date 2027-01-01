@@ -84,7 +84,7 @@ Di shot, `jarak`, `tinggi`, `sudut`, `fov`, `miring`, `toleh`, `dongak`, `goyang
 
 `{ "kamera": "bebas", "pusat": "budi", "sudut": [0, 180], "jarak": 8, "tinggi": [1, 4], "detik": 4 }`
 
-`pusat` boleh pemain, tempat, atau `[x, y]`. Kalau pusatnya pemain, `sudut` 0 = di depan mobil, 90 = di kanannya, 180 = di belakang. Kalau pusatnya tempat, `sudut` = arah kompas: 0 utara, 90 timur, 180 selatan, 270 barat. Yang dilihat = pusatnya, kecuali `lihat` ditulis. Kamera ini tidak menghindari tembok sendiri; laporan memberi tahu kalau kameranya di dalam tembok.
+`pusat` boleh pemain, tempat, benda tambahan, atau `[x, y]`. Kalau pusatnya pemain, `sudut` 0 = di depan mobil, 90 = di kanannya, 180 = di belakang. Kalau pusatnya tempat, `sudut` = arah kompas: 0 utara, 90 timur, 180 selatan, 270 barat. Yang dilihat = pusatnya, kecuali `lihat` ditulis. Kamera ini tidak menghindari tembok sendiri; laporan memberi tahu kalau kameranya di dalam tembok.
 
 ### Koordinat sendiri
 

@@ -45,6 +45,7 @@ Browser: `FILM.ubah('1.0.kamera=orang')`, lalu `await FILM.lihat(undefined, { sh
 | `budi.warna=merah` | pemain |
 | `1.waktu=malam` | adegan 1 |
 | `1.budi.laju=60` | gerak budi di adegan 1 |
+| `1.benda.0.maju=40` | benda pertama di adegan 1 |
 | `1.0.kamera=orang` | shot 0 di adegan 1 |
 | `1.0.sudut=` | menghapus satu isian |
 | `1.0=` | membuang shot 1.0 |
