@@ -7,7 +7,8 @@ Kamu menulis satu naskah JSON. Studio menjalankan mobilnya dengan fisika yang sa
 1. **Tulis naskah.** Mulai dari contoh di bawah, lalu ubah.
 2. **Periksa.** Hasilnya teks, selesai dalam hitungan detik setelah kampusnya termuat. Betulkan semua `[SALAH]` dan `[PENTING]`; `[RINGAN]` boleh dibiarkan kalau memang itu maumu. Langkah ini belum tahu pohon dan atap, jadi mobil yang tertutup baru ketahuan di langkah 3.
 3. **Lihat gambar.** Hasilnya lembar berisi 3 gambar tiap shot (awal, tengah, akhir). Lihat gambarnya. Mobilnya kelihatan? Tertutup pohon? Ceritanya jelas? Kalau belum pas, ubah naskahnya dan ulangi dari langkah 2.
-4. **Ekspor MP4.** Hanya kalau langkah 3 sudah bagus, karena ini yang lama.
+4. **Video cepat.** MP4 kecil dan kasar, untuk menilai gerak, tempo, dan suaranya. Masih boleh bolak-balik merevisi di sini.
+5. **Ekspor versi bagus.** Mutu Ultra, ukuran penuh. Hanya kalau semuanya sudah pas, karena ini yang lama.
 
 Kalau kamu tidak bisa melihat gambar, pakai laporan teksnya: di situ tertulis mobil mana yang terlihat, di sisi mana, sebesar apa, tertutup atau tidak, dan kejadian apa di detik berapa.
 
@@ -20,13 +21,13 @@ await FILM.periksa(naskah)                    // { lolos, bisa, masalah, teks } 
 await FILM.lihat(naskah)                      // sama, ditambah .lembar = daftar gambar data:image/jpeg
 await FILM.lihat(naskah, { shot: '1.0' })     // satu shot saja, lebih cepat dan lebih besar. '1' = semua shot di adegan 1
 await FILM.lihat(naskah, { shot: '1.0', gambar: 6 })  // 6 gambar untuk satu shot, untuk melihat kejadiannya
-await FILM.ekspor(naskah)                     // membuat MP4. Hasilnya di FILM.video.url dan tombol Unduh
-await FILM.ekspor(naskah, { ukuran: 0.5 })    // setengah ukuran, kira-kira 4 kali lebih cepat
+await FILM.pratinjau(naskah)                  // video cepat. Hasilnya di FILM.video.url dan tombol Unduh
+FILM.ekspor(naskah)                           // versi bagus. Halamannya dimuat ulang dulu supaya mutunya Ultra, lalu lanjut sendiri
 ```
 
-`naskah` boleh teks atau objek. Tanpa naskah, yang dipakai adalah isi kotak di halaman. Kalau alatmu memotong perintah yang lama, panggil tanpa `await`, lalu baca `document.body.dataset.status` sampai isinya `siap`, `selesai`, `perlu dibetulkan`, atau `gagal`; hasilnya ada di `FILM.laporan`, `FILM.lembar`, dan `FILM.video`.
+`naskah` boleh teks atau objek. Tanpa naskah, yang dipakai adalah isi kotak di halaman. Jangan menunggu `FILM.ekspor` dengan `await`, karena halamannya dimuat ulang: baca `document.body.dataset.status` sampai `selesai`. Kalau alatmu memotong perintah yang lama, panggil tanpa `await`, lalu baca `document.body.dataset.status` sampai isinya `siap`, `selesai`, `perlu dibetulkan`, atau `gagal`; hasilnya ada di `FILM.laporan`, `FILM.lembar`, dan `FILM.video`.
 
-Kalau kamu hanya bisa mengeklik: isi kotak naskah, tekan **Periksa**, **Lihat gambar**, lalu **Ekspor MP4**. Laporannya tampil di halaman.
+Kalau kamu hanya bisa mengeklik: isi kotak naskah, tekan **Periksa**, **Lihat gambar**, **Video cepat**, lalu **Ekspor versi bagus**. Laporannya tampil di halaman.
 
 **Di terminal (repo ini sudah ada di komputer, perlu Node dan Playwright).**
 
@@ -34,12 +35,13 @@ Kalau kamu hanya bisa mengeklik: isi kotak naskah, tekan **Periksa**, **Lihat ga
 node alat/film.mjs periksa naskahku.json
 node alat/film.mjs lihat   naskahku.json --keluar hasil/
 node alat/film.mjs lihat   naskahku.json --keluar hasil/ --shot 1.0 --gambar 6
+node alat/film.mjs pratinjau naskahku.json --keluar hasil/
 node alat/film.mjs ekspor  naskahku.json --keluar hasil/
 ```
 
 Gambarnya bernama `naskahku-lembar1.jpg`, `naskahku-lembar2.jpg`, atau `naskahku-1.0-lembar1.jpg` kalau memakai `--shot`. Angka di pojok tiap gambar adalah detik filmnya.
 
-`periksa` tidak membuka browser sama sekali. `lihat` dan `ekspor` memakai Chrome tanpa jendela, dan tetap jalan tanpa kartu grafis, hanya lebih lama: kira-kira setengah detik tiap gambar video, jadi film 20 detik bisa 5 menit. Karena itu tanpa kartu grafis ekspornya otomatis setengah ukuran; `--ukuran 1` untuk penuh. Jalankan `ekspor` di latar belakang kalau alatmu punya batas waktu.
+`periksa` tidak membuka browser sama sekali. Yang lain memakai Chrome tanpa jendela, dan tetap jalan tanpa kartu grafis, hanya lebih lama. `ekspor` mutu Ultra membutuhkan kartu grafis; tanpa itu hasilnya otomatis mutu Super setengah ukuran, dan keterangannya ditulis di akhir. Jalankan `pratinjau` dan `ekspor` di latar belakang kalau alatmu punya batas waktu.
 
 ## Contoh paling kecil
 
@@ -97,6 +99,7 @@ Warna: putih, hitam, abu, perak, merah, marun, biru, biru_muda, navy, hijau, hij
 | --- | --- |
 | pergi dari A ke B | `{ "dari": "rektorat", "ke": "danau", "laju": 40 }` |
 | lewat tempat tertentu | tambah `"lewat": ["gku"]` |
+| diam dulu, lalu jalan | `{ "dari": "danau", "ke": "gku", "diam": true, "aksi": [{ "detik": 3, "lakukan": "jalan" }] }` |
 | diam | `{ "dari": "danau", "diam": true, "hadap": "barat" }` |
 | mengikuti dengan santai | `{ "ikuti": "budi", "jarak": 7 }` |
 | mengejar | `{ "kejar": "budi", "jarak": 5 }` (polisi otomatis menyalakan sirine) |
@@ -131,7 +134,7 @@ Contoh: `{ "dari": "rektorat", "ke": "danau", "aksi": [{ "detik": 3, "lakukan": 
 
 Baris `detik 3.9: budi belok kanan` berarti beloknya berhasil. Kalau simpangnya tidak ada, laporan menulis "tidak jadi belok" dan angka yang harus kamu pasang. "menikung ke kiri 67 derajat" di baris shot hanya arah mobilnya selama shot itu, termasuk mengikuti jalan yang melengkung.
 
-**Mau adegan tertangkap?** Setelah `hadang` atau `pit`, sopir yang dikejar tetap berusaha jalan. Suruh ia menyerah: `{ "detik": 4, "lakukan": "rem_mendadak" }` di gerak yang dikejar.
+**Mau adegan tertangkap?** Setelah `hadang` atau `pit`, sopir yang dikejar tetap berusaha jalan. Suruh ia menyerah: `{ "detik": 4, "lakukan": "rem_mendadak" }` di gerak yang dikejar. Jangan diberi `selama`, karena sesudah itu ia jalan lagi.
 
 ### shot: kamera
 
@@ -195,7 +198,7 @@ Di kampus Telkom University. Utara ke TULT, selatan ke gerbang depan.
 
 Arah (`hadap`): utara, timur, selatan, barat, atau nama tempat.
 
-Jalan yang enak: `boulevard` ke `rektorat` (lebar, pohon palem), `jalan_barat` (panjang dan lurus, untuk ngebut), `parkiran_motor` dan `gsg` (lapang, untuk drift dan donat), `danau` (tenang, untuk cerita).
+Jalan yang enak: `boulevard` ke `rektorat` (lebar, pohon palem), `tult` ke `rektorat` (paling kencang, sampai 80 km/jam), `parkiran_motor` dan `gsg` (lapang, untuk drift dan donat), `danau` (tenang, untuk cerita).
 
 ## Kalau mau mengatur lebih jauh
 
@@ -215,7 +218,7 @@ Yang sering terjadi:
 
 | masalah | obatnya |
 | --- | --- |
-| mobil tertutup pohon | ganti `sisi`, atau kamera `belakang`, `rendah`, `udara` |
+| mobil tertutup pohon (di atas 70% jadi masalah, di bawah 30% biasanya masih bagus) | ganti `sisi`, atau kamera `belakang`, `rendah`, `udara` |
 | aksi tidak pernah terjadi | pemicunya terlalu jauh; pakai `detik` lebih kecil, tambah `maju`, atau panjangkan shot |
 | dua mobil tidak muat di layar | kecilkan `jarak`, atau pakai `udara` |
 | mobil sudah lewat ketika shot mulai | waktunya terus berjalan antar shot; kurangi `maju` atau mulai adegan baru |

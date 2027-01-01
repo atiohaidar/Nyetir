@@ -160,9 +160,10 @@ Membuat film pendek di kampus: kejar-kejaran, cerita, atau pertemanan. Naskahnya
 
 1. **Periksa** menghitung geraknya saja dan membalas laporan teks: siapa terlihat di shot mana, kejadian apa di detik berapa, dan apa yang harus dibetulkan.
 2. **Lihat gambar** membuat lembar contoh, tiga gambar tiap shot.
-3. **Ekspor MP4** merekam gambar demi gambar bersama suara mesin, sirine, tabrakan, dan musiknya. Tidak pernah tersendat, karena waktunya tidak ikut jam.
+3. **Video cepat** membuat MP4 kecil untuk menilai gerak, tempo, dan suaranya. Revisi di sini.
+4. **Ekspor versi bagus** memakai mutu Ultra dan ukuran penuh. Direkam gambar demi gambar bersama suara mesin, sirine, tabrakan, dan musiknya. Tidak pernah tersendat, karena waktunya tidak ikut jam.
 
-Dari terminal: `node alat/film.mjs periksa|lihat|ekspor naskah.json`. Kodenya di `js/film/`: `naskah.js` membaca naskah, `jalan.js` mencari rute, `sutradara.js` menyetir, `kamera.js` membingkai, `periksa.js` menulis laporan, `panggung.js` menggambar, `suara.js` dan `rekam.js` membuat MP4. Musiknya dibuat dari rumus, jadi bebas dipakai. Tesnya `uji/film.mjs`, dan `uji/film-browser.mjs` untuk gambar dan videonya.
+Dari terminal: `node alat/film.mjs periksa|lihat|pratinjau|ekspor naskah.json`. Kodenya di `js/film/`: `naskah.js` membaca naskah, `jalan.js` mencari rute, `sutradara.js` menyetir, `kamera.js` membingkai, `periksa.js` menulis laporan, `panggung.js` menggambar, `suara.js` dan `rekam.js` membuat MP4. Musiknya dibuat dari rumus, jadi bebas dipakai. Tesnya `uji/film.mjs`, dan `uji/film-browser.mjs` untuk gambar dan videonya.
 
 ## Patroli
 

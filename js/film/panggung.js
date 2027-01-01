@@ -23,7 +23,7 @@ export async function buatPanggung({ kanvas, tahap, mutu }) {
   async function mulai(naskah, i, A) {
     Math.random = benih(77 + i); const D = new Adegan({ K, parkir: F.parkir, naskah, adegan: naskah.adegan[i], pasang: (kotak, aktor) => {
       const M = aktor.filter(q => !q.truk), L = { lawan: M.map(q => ({ get m() { return q.m; }, k: q.k[0], get kini() { return q.kini; }, get lalu() { return q.lalu; }, cat: q.P.cat, pelat: q.P.pelat, get strobo() { return q.sirine && q.P.patroli; }, jenisMobil: q.P.jenis })) }; dunia.pasang(L); for (const q of aktor) if (q.truk) K.mobil.push(...q.k); kini = { L, aktor };
-    } }); if (D.salah.length) throw Error(D.salah[0].pesan); const B = D.aktor.filter(q => q.truk); truk.forEach((t, j) => { t.nyala(!!B[j]); t.segar(); if (B[j]) { t.M.bahan.cat?.color.setRGB(...B[j].P.cat); t.M.bahan.trailer?.color.setRGB(...B[j].P.peti.map(v => v * 1.34)); } }); for (const a of asap) a.bersih(); Object.assign(kini, { D, A, B, naskah, i, tadi: 0 }); return D;
+    } }); if (D.salah.length) throw Error(D.salah[0].pesan); const B = D.aktor.filter(q => q.truk); truk.forEach((t, j) => { t.nyala(!!B[j]); t.segar(); if (B[j]) { t.M.bahan.cat?.color.setRGB(...B[j].P.cat); t.M.bahan.trailer?.color.setRGB(...B[j].P.peti.map(v => v * 1.34)); } }); asap.forEach(a => { a.bersih(); a.O.visible = false; }); Object.assign(kini, { D, A, B, naskah, i, tadi: 0 }); return D;
   }
   // majukan fisikanya sampai detik t, lalu letakkan semua kendaraan
   function sampai(t) { const { D } = kini; while (D.t < t - 1e-9) D.langkah(); kini.a = Math.min(1, Math.max(0, 1 - (D.t - t) / LANGKAH)); }
@@ -41,7 +41,7 @@ export async function buatPanggung({ kanvas, tahap, mutu }) {
   return { dunia, K, parkir: F.parkir, kanvas, ukuran, siapkanPemain, mulai, tertutup, gl: r.getContext(),
     // pindah ke shot baru: daerah di sekitar kamera dimuat dulu
     async shot(s, contoh = false) { kini.subjek = s.S.lihat?.[0] && kini.D.cari(s.S.lihat[0]) ? s.S.lihat[0] : kini.D.aktor[0].id; kini.contoh = contoh; const h = s.H[0]; await dekatkan(h.mata[0], h.mata[1]); },
-    async gambar(h) { sampai(h.t); if (Math.hypot(h.mata[0] - daerah[0], h.mata[1] - daerah[1]) > 40) await dekatkan(h.mata[0], h.mata[1]); const dt = susun(h, kanvas.width, kanvas.height); F.cermin?.langkah(dunia.mobil.position); gambar(h, dt); },
+    async gambar(h) { sampai(h.t); if (Math.hypot(h.mata[0] - daerah[0], h.mata[1] - daerah[1]) > 40) await dekatkan(h.mata[0], h.mata[1]); const dt = denganJam(1000 + h.t * 1000, () => susun(h, kanvas.width, kanvas.height)); F.cermin?.langkah(dunia.mobil.position); gambar(h, dt); },
     pantulkan() { dunia.pandang({ mata: [dunia.mobil.position.x, -dunia.mobil.position.z, 3], lihat: [dunia.mobil.position.x + 5, -dunia.mobil.position.z, 1], fov: 50 }); F.cermin?.penuh(dunia.mobil.position); },
     selesai() { Math.random = acakAsli; } };
 }

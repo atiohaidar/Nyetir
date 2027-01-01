@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 10:24 WIB | Studio film punya dua video: video cepat yang mutunya boleh jelek untuk revisi, dan versi bagus mode Ultra yang dirender sesudah semuanya pas. | Revisinya jadi cepat, yang lama cukup sekali |
 | 1 Jan 2027, 09:56 WIB | Studio film dibuat: AI menulis naskah JSON, mobilnya boleh diganti-ganti termasuk warna, truk, dan polisi, geraknya diatur tapi tetap taat fisika game. Harus bisa dipakai AI yang murah, dan diuji dengan model yang lebih kecil. | Supaya AI apa pun bisa membuat film dari kampus ini, kejar-kejaran atau cerita, tanpa memasang repo |
 | 1 Jan 2027, 09:56 WIB | AI melihat beberapa gambar contoh dan laporan teks dulu. Video MP4 baru diekspor kalau sudah pas. | AI cuma bisa melihat gambar, dan mengekspor video itu lama |
 | 1 Jan 2027, 07:23 WIB | Detail luar Masjid Syamsul Ulum terbaru dari Maps Tel-U dipasang. Tes memori HP dihitung sesudah satu putaran pemanasan, batasnya tetap 6 MB. | Putaran pertama selalu naik sedikit lalu datar, jadi peta yang sehat sempat ditolak |
