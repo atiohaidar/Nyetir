@@ -32,7 +32,7 @@ export async function buatPanggung({ kanvas, tahap, mutu }) {
     lawan.langkah(L, a, dt, kam, null, H); B.forEach((b, j) => { const u = b.lalu, v = b.kini, s = {}; for (const k in v) s[k] = k === 't' || k === 'te' ? u[k] + Math.atan2(Math.sin(v[k] - u[k]), Math.cos(v[k] - u[k])) * a : u[k] + (v[k] - u[k]) * a; truk[j].gambarMobil(b.m, s, dt); });
     if (dt > 0 && !kini.contoh) D.aktor.filter(b => !b.truk).forEach((b, j) => { if (!asap[j] && b.m.selip > 1.5) { asap[j] = buatAsap(scene, r, !map.cahaya.pasca); F.tersembunyi.push(asap[j].O); } asap[j]?.langkah(b.m, dt); }); F.sekitar(dt); return dt;
   }
-  function gambar(h, dt) { denganJam(1000 + h.t * 1000, () => { map.ikut(kam, dt, dunia.mobil.position, null); F.batas.langkah(kam.position.x, kam.position.z); F.G.gambar(dt); }); }
+  function gambar(h, dt, geser = 0) { denganJam(10000 + h.t * 1000 + geser, () => { map.ikut(kam, dt, dunia.mobil.position, null); F.batas.langkah(kam.position.x, kam.position.z); F.G.gambar(dt); }); }
   const ukuran = (w, h) => { pakaiUkuran({ w, h }); };
   // seberapa banyak mobil yang disorot benar-benar kelihatan: digambar dengan dan tanpa kendaraan, lalu dibandingkan. Hasil 0 (kelihatan semua) sampai 1 (tertutup), null kalau memang di luar layar
   const uji = document.createElement('canvas'), ug = uji.getContext('2d', { willReadFrequently: true }); uji.width = uji.height = 96; const baca = () => { ug.drawImage(kanvas, 0, 0, 96, 96); return ug.getImageData(0, 0, 96, 96).data; };
@@ -41,7 +41,9 @@ export async function buatPanggung({ kanvas, tahap, mutu }) {
   return { dunia, K, parkir: F.parkir, kanvas, ukuran, siapkanPemain, mulai, tertutup, gl: r.getContext(),
     // pindah ke shot baru: daerah di sekitar kamera dimuat dulu
     async shot(s, contoh = false) { kini.subjek = s.S.lihat?.[0] && kini.D.cari(s.S.lihat[0]) ? s.S.lihat[0] : kini.D.aktor[0].id; kini.contoh = contoh; const h = s.H[0]; await dekatkan(h.mata[0], h.mata[1]); },
-    async gambar(h) { sampai(h.t); if (Math.hypot(h.mata[0] - daerah[0], h.mata[1] - daerah[1]) > 40) await dekatkan(h.mata[0], h.mata[1]); const dt = denganJam(1000 + h.t * 1000, () => susun(h, kanvas.width, kanvas.height)); F.cermin?.langkah(dunia.mobil.position); gambar(h, dt); },
+    async gambar(h) { sampai(h.t); if (Math.hypot(h.mata[0] - daerah[0], h.mata[1] - daerah[1]) > 40) await dekatkan(h.mata[0], h.mata[1]); const dt = denganJam(10000 + h.t * 1000, () => susun(h, kanvas.width, kanvas.height)); F.cermin?.langkah(dunia.mobil.position); gambar(h, dt); },
+    // mutu Tinggi dan Ultra: matanya menyesuaikan terang pelan-pelan. Waktu kameranya pindah, selesaikan dulu di gambar kecil, supaya awal shot tidak kesilauan atau gelap
+    sesuaikan(h) { if (!map.cahaya.pasca) return; const { width: w, height: t } = kanvas, k = 96 / Math.max(w, t); pakaiUkuran({ w: Math.max(2, Math.round(w * k)), h: Math.max(2, Math.round(t * k)) }); for (let i = 12; i >= 0; i--) gambar(h, .2, -200 * i); pakaiUkuran({ w, h: t }); dunia.pandang(h); },
     pantulkan() { dunia.pandang({ mata: [dunia.mobil.position.x, -dunia.mobil.position.z, 3], lihat: [dunia.mobil.position.x + 5, -dunia.mobil.position.z, 1], fov: 50 }); F.cermin?.penuh(dunia.mobil.position); },
     selesai() { Math.random = acakAsli; } };
 }
