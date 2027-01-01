@@ -4,6 +4,7 @@ Terbaru di atas.
 
 | Waktu | Keputusan | Alasan |
 | --- | --- | --- |
+| 1 Jan 2027, 11:53 WIB | Studio film punya kamera POV orang: berdiri di pinggir jalan melihat mobil lewat, orangnya tidak kelihatan. Sesudah itu studionya digabung ke master dan ditayangkan. | Supaya penonton terasa ada di sana |
 | 1 Jan 2027, 11:37 WIB | Studio film bisa memilih waktu: terang, sore, senja, malam, untuk seluruh film atau per adegan. | Suasananya bisa disesuaikan dengan cerita |
 | 1 Jan 2027, 11:37 WIB | Kamera film bawaannya natural seperti drone, dan fokusnya boleh bangunan, tidak harus mobil. Yang menempel kaku di mobil tetap bisa dipilih. AI harus mengerti caranya dari panduan. | Kamera yang selalu mengikuti mobil terasa kaku |
 | 1 Jan 2027, 10:24 WIB | Studio film punya dua video: video cepat yang mutunya boleh jelek untuk revisi, dan versi bagus mode Ultra yang dirender sesudah semuanya pas. | Revisinya jadi cepat, yang lama cukup sekali |

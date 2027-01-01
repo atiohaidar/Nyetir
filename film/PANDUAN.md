@@ -165,7 +165,8 @@ Baris `detik 3.9: budi belok kanan` berarti beloknya berhasil. Kalau simpangnya 
 | `udara` | mengikuti mobil dari belakang atas | kejaran. Jangan di bawah atap gerbang |
 | `atas` | tegak lurus dari atas | beberapa mobil sekaligus |
 | `putar` | mengelilingi mobil | perkenalan, mobil diam |
-| `pinggir` | berdiri di pinggir jalan | mobil melintas |
+| `pinggir` | kamera di pinggir jalan, membesarkan mobil yang jauh | mobil melintas |
+| `orang` | POV: mata orang yang berdiri di pinggir jalan, menoleh mengikuti mobilnya. Orangnya tidak kelihatan | saksi, penonton, terasa ada di sana |
 | `derek` | dekat lalu naik tinggi | penutup |
 | `berdua` | dua mobil sekaligus: `"lihat": ["budi", "sari"]` | dialog. Mobilnya harus berdekatan |
 
@@ -195,6 +196,8 @@ Di `lihat` dan `fokus` boleh ditulis nama pemain, nama tempat (bangunannya yang 
 | mobil di pinggir layar, bukan di tengah | `"bingkai": "kiri"` atau `"kanan"` |
 
 `gerak` untuk `drone`: `melintas` (bawaan, bergeser menyamping), `mendekat`, `menjauh`, `naik`, `turun`, `memutar`. Mobilnya harus lewat dekat bangunan itu; atur dengan `dari`, `ke`, dan `maju`. Laporan menulis berapa persen mobilnya terlihat: untuk `drone` 40% ke atas sudah cukup. Di `fokus`, `detik` dihitung dari awal shot, dan `selama` (bawaan 1.8) adalah lamanya berpindah. Mobilnya baru jelas sesudah `detik` + `selama`, jadi sisakan paling sedikit 2 detik lagi sebelum shotnya habis.
+
+Untuk `orang`, tempat berdirinya dipilih otomatis. Mau menentukan sendiri: `"mata": [-512, -392]`, atau `sisi`. Tingginya setinggi mata (1,62 m); `"tinggi": 1.1` untuk anak kecil atau orang duduk. Cocok 3 sampai 5 detik, ketika mobilnya melintas.
 
 Campurkan: buka dengan `drone`, lalu `belakang` atau `samping`, dan pakai yang kaku hanya kalau memang mau terasa tegang.
 
