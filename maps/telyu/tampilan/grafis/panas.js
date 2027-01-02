@@ -21,10 +21,25 @@ export function cicil() {
     kb = 0,
     tahap = null,
     saat = null;
-  const tutup = () => {
+  // potongan kerja yang lebih dari PANJANG ms tanpa jeda(): untuk perekam, dengan letak kodenya. dari = jeda() tempat potongan
+  // itu mulai, sampai = jeda() tempat berhentinya, jadi kode yang berat ada di antara keduanya
+  const PANJANG = 40,
+    panjang = [],
+    situs = () =>
+      (new Error().stack || '')
+        .split('\n')
+        .slice(1)
+        .filter(s => s.includes('/') && !s.includes('panas.js'))
+        .slice(0, 4)
+        .map(s => s.replace(/^\s*at\s+/, '').replace(/https?:\/\/[^/]+\//, '').replace(/\?[^:)]*/, ''))
+        .join(' < ');
+  let dari = null;
+  const tutup = (sampai = null) => {
     if (aktif) {
-      ms += performance.now() - sejak;
+      const d = performance.now() - sejak;
+      ms += d;
       aktif = false;
+      if (d > PANJANG && panjang.length < 20) panjang.push({ ms: Math.round(d), tahap, dari, sampai: sampai ?? situs() });
     }
   };
   let sejak = performance.now(),
@@ -44,8 +59,10 @@ export function cicil() {
           if (d < 400) jatah += (Math.min(11, Math.max(POTONG, d * 0.14)) - jatah) * 0.2;
           f();
         },
-        t = setTimeout(maju, buru ? 0 : 150);
-      tutup();
+        t = setTimeout(maju, buru ? 0 : 150),
+        di = situs();
+      tutup(di);
+      dari = di;
       if (!buru) requestAnimationFrame(maju);
     });
   return {
@@ -72,7 +89,7 @@ export function cicil() {
       saat = f;
     },
     pakai() {
-      const q = { ms, kb: Math.round(kb) };
+      const q = { ms, kb: Math.round(kb), panjang: panjang.splice(0) };
       ms = kb = 0;
       // dipanggil dari gambar halaman: potongan daerahnya pasti sudah berhenti, yang belum ditutup sedang menunggu unduhan
       aktif = false;
