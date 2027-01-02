@@ -6,9 +6,13 @@
 import { KISI } from '../panggang/ruang.js';
 import { petaLereng, letakLereng } from '../lereng-gambar.js';
 import { BAYANG_SUPER, UDARA_SUPER, pasangSuper } from './super.js';
-export const SURYA = [0.448, 0, 0.894]; // arah matahari (mendatar)
-export const KUNCI = [0.393, 0.485, 0.781]; // arah cahaya matahari: 29 derajat di atas cakrawala
-export const PUSAT = [0.393, 0.485, 0.781]; // piringan matahari di gambar langit, sama dengan arah cahayanya
+import { MATAHARI } from './matahari.js';
+// pagi = timur (z positif), sore = barat: dicerminkan timur ke barat, tingginya sama (matahari.js)
+MATAHARI.dibaca = true;
+const BARAT = MATAHARI.sore ? -1 : 1;
+export const SURYA = [0.448, 0, 0.894 * BARAT]; // arah matahari (mendatar)
+export const KUNCI = [0.393, 0.485, 0.781 * BARAT]; // arah cahaya matahari: 29 derajat di atas cakrawala
+export const PUSAT = [0.393, 0.485, 0.781 * BARAT]; // piringan matahari di gambar langit, sama dengan arah cahayanya
 
 // diisi cahaya(): modul pemandangan (tempat/kota.js) tahu perlu menambah benda atau tidak. dekat = [mesh, jarak]: benda
 // kecil yang disembunyikan tampilan/cahaya.js bila kamera jauh

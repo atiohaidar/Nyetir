@@ -21,7 +21,9 @@ const ambil = async (alamat) => new GLTFLoader().parseAsync((await mekarkan(awai
 // bentuk gedung selalu lengkap di laptop, supaya peta tabrakannya cukup satu (alat/petak.mjs memakai pilihan yang sama). Hemat data: tanpa yang berat, dan cahayanya memakai yang sederhana sejak awal
 const rincian = () => ({ gedung: 'selalu', ...(navigator.connection?.saveData && { tanah: false, ruang: false, pohon: false }) });
 // jenis = yang dipakai dulu ('ertiga', 'avanza', atau 'truk'; 'film' = tanpa mobil pemain, dipakai studio film). Yang lain baru dimuat waktu dipilih
-export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
+// sore = cahaya sore dari studio film (js/film/cahaya.js): petanya sama, cahayanya diwarnai ulang di shader dan arah mataharinya tetap. Harus dipilih sebelum dunia dibuat
+export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga', sore = false }) {
+  const suasana = sore ? await import('./film/cahaya.js' + new URL(import.meta.url).search) : null; suasana?.titipkan(); // sebelum shader pertama disusun
   const pilihan = pilihMutu(hp), mutu = pilihan.mutu; // tepi halus diurus pengolahan akhir map kalau ada, jadi kanvasnya tidak perlu antialias lagi
   const r = new T.WebGLRenderer({ canvas: kanvas, antialias: !pilihan.Q.pasca && !pilihan.Q.enteng, powerPreference: 'high-performance' }), scene = new T.Scene(), kam = new T.PerspectiveCamera(50, 1, .15, 3200);
   r.debug.checkShaderErrors = new URLSearchParams(location.search).has('uji'); // memeriksa kesalahan shader memaksa halaman menunggu kartu grafis
@@ -33,6 +35,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
   // langsung pakai truk: mobilnya belum diunduh, tempatnya diisi benda kosong sampai pemain memilih mobil
   const kosong = () => ({ jenis: 'ertiga', mobil: new T.Group(), bodi: null, roda: [], spion() {}, panaskan() {}, bingkai() {} }), [K, awal, lain] = await Promise.all([muatTabrakan('./maps/telyu/data/jalur/', hp), jenis === 'truk' || jenis === 'film' ? null : muatMobil(jenis), map.bentukMobil()]);
   const luas = await muatLuas(K, './maps/telyu/data/jalur/', hp); await luas.siap(0, 0);
+  let cahaya = null; try { cahaya = suasana?.buatCahaya({ scene, map, K, mutu: pilihan.Q }) || null; cahaya?.pilih('sore'); } catch (e) { console.warn('cahaya sore tidak bisa dipasang, tetap pagi:', e); cahaya = null; } const bersuasana = f => (cahaya ? cahaya.dengan(f) : f());
   const parkir = PARKED.map(m => ({ x: m.x - NOL[0], y: NOL[1] - m.z, t: m.angle - Math.PI / 2, panjang: m.length, lebar: m.width, tipe: m.type }));
   // aktif = mobil yang sedang dipakai pemain (hasil buatMobilPemain), punya = semua yang sudah dimuat. Yang tidak dipakai disembunyikan: tidak digambar dan tidak berbayang
   const bahan = new Set(), punya = {}, tersembunyi = []; let aktif = null, mobil = null, bodi = null, roda = null, U = null, BADAN = null; const kenaBasemen = a => a.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) map.kenaBasemen(m, { dalam: /^(kabin|panel)$/.test(m.name) }); });
@@ -189,7 +192,7 @@ export async function buatDunia({ kanvas, hp, tahap, jenis = 'ertiga' }) {
     segar() { geser.a = geser.b = geser.k = 0; geser.z = 1; mulai = true; asap.bersih(); truk?.segar(); },
     // penjaga kelancaran dan tahap gambar akhir ada di gambar.js
     hemat(dt) { sembunyikanBasemen(); G.hemat(dt); }, giliran: G.giliran, catat: G.catat, setMutu: G.setMutu, olah: G,
-    gambar(dt) { const panggil0 = r.info.render.frame; if (!K.gelap(mobil.position.x, -mobil.position.z)) cermin?.langkah(mobil.position); /* di basemen pantulannya dihitung bahannya sendiri */ if (pakaiTruk) truk.sebelum(dt); else aktif.spion(sopir, kam, dt); if (map.cahaya.air) map.cahaya.air.tahan = r.info.render.frame !== panggil0; map.ikut(kam, dt, mobil.position, rute()); luas.ikut(mobil.position.x, mobil.position.z); batas.langkah(kam.position.x, kam.position.z); G.gambar(dt); if (pakaiTruk) truk.sesudah(); else aktif.bingkai(); },
+    gambar(dt) { const panggil0 = r.info.render.frame; if (!K.gelap(mobil.position.x, -mobil.position.z)) cermin?.langkah(mobil.position); /* di basemen pantulannya dihitung bahannya sendiri */ /* pantulan di cat mobil tetap diambil di cahaya pagi: bahan mobilnya sendiri yang diwarnai sore */ bersuasana(() => { if (pakaiTruk) truk.sebelum(dt); else aktif.spion(sopir, kam, dt); if (map.cahaya.air) map.cahaya.air.tahan = r.info.render.frame !== panggil0; map.ikut(kam, dt, mobil.position, rute()); luas.ikut(mobil.position.x, mobil.position.z); batas.langkah(kam.position.x, kam.position.z); G.gambar(dt); if (pakaiTruk) truk.sesudah(); else aktif.bingkai(); }); },
     // latar kabur lembut untuk layar hasil: fokus(1) sesudah permainan berhenti, fokus(0) waktu mulai lagi
     fokus(v) { if (!G.fokus(v)) return; const no = fokusNo = (fokusNo || 0) + 1; if (!v) return; let t0 = performance.now(), n = 0; const satu = t => { if (no !== fokusNo || n++ > 70) return; const dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t; this.gambar(dt); requestAnimationFrame(satu); }; requestAnimationFrame(satu); },
     get mutu() { return G.mutu; }, biaya: () => ({ ...map.bayangan.biaya(), ...G.biaya() }),

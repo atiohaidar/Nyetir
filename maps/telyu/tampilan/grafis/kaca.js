@@ -1,7 +1,7 @@
 // Kaca gedung dengan ruangan di baliknya. Ruangannya tidak punya bentuk: tiap titik kaca menebak dinding, lantai, plafon,
 // atau tirai mana yang terlihat menurut arah pandang, jadi isinya bergeser wajar waktu kamera berpindah.
 // Kegelapan, tirai, dan lampu tiap ruangan diundi dari letaknya. Tidak meniru isi ruangan sungguhan.
-import { keadaan } from './inti.js';
+import { keadaan, SURYA } from './inti.js';
 import { GLSL_LERENG, kerutLereng } from '../lereng-gambar.js';
 // KAKI = lantai ruangan dihitung dari kaki gedungnya, juga di tanah yang lebih rendah
 const RUANG_RINGAN = `
@@ -52,8 +52,8 @@ export const GLSL_SEBERANG = `
     float y = P.y + t * jauh;
     float n1 = sin( q.x * .19 + 1.7 * sin( q.y * .11 ) ), n2 = sin( q.y * .23 + 1.4 * sin( q.x * .13 ) + 2.0 ),
       n3 = sin( q.x * .83 + q.y * .61 + 1.9 * n1 ), n4 = sin( q.y * 2.1 - q.x * 1.7 + 2.0 * n3 + y * 1.3 );
-    float T = tinggi * ( 7.6 + 2.6 * n1 * n2 + 1.5 * n2 + .9 * n3 + .35 * n4 ), sr = .5 + .5 * dot( a, vec2( .448,
-      .894 ) );
+    float T = tinggi * ( 7.6 + 2.6 * n1 * n2 + 1.5 * n2 + .9 * n3 + .35 * n4 ), sr = .5 + .5 * dot( a, vec2( ${SURYA[0]},
+      ${SURYA[2]} ) ); // arah matahari mendatar (matahari.js)
     // yang membelakangi matahari gelap
     vec3 daun = mix( vec3( .022, .034, .018 ), vec3( .105, .135, .052 ), smoothstep( -.7, 1.1,
       .8 * n3 * n2 + .5 * n4 + ( y / max( T, 1.0 ) - .55 ) * 1.6 ) ) * mix( 1.25, .55, sr );
